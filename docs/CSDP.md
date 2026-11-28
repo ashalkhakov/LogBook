@@ -2229,7 +2229,9 @@ derivation 7) is read from it.
   down and never become one, and an order may come from a reminder
   instead. Two records, one raised from the other.
 - **Who did the labour** (a user or a garage): two fact types with an
-  exclusive-or, as a reminder's work is.
+  exclusive-or, as a reminder's work is; its work time or its cost, an
+  inclusive-or; and its cost in its service's currency, as its items'
+  are (`LabourInTheServiceCurrency`), for the service's cost to add it.
 
 ### Set-comparison constraints
 
@@ -2252,7 +2254,10 @@ derivation 7) is read from it.
   (join subsets, through each one's asset);
 - *Service repaired Failure* only where the failure concerns the
   service's asset: of it, or of an asset fitted in it then (a join subset
-  through *Record concerns Asset*);
+  through *Record concerns Asset*). Until that is derived, the rule
+  (`RepairedFailureOfItsAsset`) asks of the asset fitted in it now, one
+  level down; and a failure is repaired after it happened
+  (`FailureBeforeItsRepair`);
 - *Event was by User* and *Record was entered by User* only for a user
   who uses the record's asset; *Service is assigned to User* the same (a
   join subset through *User uses Asset*);
@@ -2343,7 +2348,7 @@ A value comparison constraint compares two values of one instance.
 | Asset | sold (its AssetSale's moment) or disposed of on or after it was acquired |
 | TyreSet | bought on or before the first change that fitted it |
 | Reminder | done on or after the moment it was set (its record's moment) |
-| Downtime | it ended at or after it started |
+| Downtime | it ended at or after it started (`DowntimeEndsAfterItStarts`; it starts at its event's moment) |
 | Question | its lower limit below its upper |
 | Service | planned for a date on or after the moment of the request it was raised from |
 | Failure | at or before the moment of each service that repaired it |

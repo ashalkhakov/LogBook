@@ -232,6 +232,9 @@ FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
 // save, added or changed in what makes them do a reminder's work (moment,
 // vehicle, distance, kind, checklist, items), settled; a vehicle an event
 // moved from too.
+// First, what they read: a vehicle's readings from its trips, the stock a
+// component change moves, a labour's cost in its service's currency, and
+// the maker's plans the changes reach (docs/CSDP.md, derivation 17).
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error;
 @end
 

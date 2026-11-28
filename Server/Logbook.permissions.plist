@@ -52,6 +52,14 @@
       update = ( { relation = owner; } );
       delete = ( { relation = owner; } );
     };
+    // An asset's ratings (by its class's attributes): its owner's, seen
+    // by whoever sees it.
+    AssetRating = {
+      read   = ( { relation = read; from = asset; } );
+      insert = ( { relation = owner; from = asset; } );
+      update = ( { relation = owner; from = asset; } );
+      delete = ( { relation = owner; from = asset; } );
+    };
     VehicleDriver = {
       read   = ( { relation = driver; from = vehicle; } );
       insert = ( { relation = owner; from = vehicle; } );
@@ -83,6 +91,13 @@
       "call.Reschedule" = ( { relation = driver; } );
     };
     ServiceItem = {
+      read   = ( { relation = read; from = service; } );
+      insert = ( { relation = owner; from = service; } );
+      update = ( { relation = owner; from = service; } );
+      delete = ( { relation = owner; from = service; } );
+    };
+    // A service's labour goes with it, as its items do.
+    Labour = {
       read   = ( { relation = read; from = service; } );
       insert = ( { relation = owner; from = service; } );
       update = ( { relation = owner; from = service; } );
@@ -140,6 +155,13 @@
     WeightUnit   = { insert = ( ); update = ( ); delete = ( ); };
     CostKind     = { insert = ( { where = "$user.@count > 0"; } ); update = ( ); delete = ( ); };
     ExchangeRate = { insert = ( { where = "$user.@count > 0"; } ); update = ( ); delete = ( ); };
+    // The taxonomy (docs/CSDP.md, Classes; A failure): one for everyone,
+    // added to by anyone signed in, and linked (a mode to the classes it
+    // applies to) by them too; removed by no one. A class's attributes
+    // are added, not changed.
+    EquipmentClass     = { insert = ( { where = "$user.@count > 0"; } ); update = ( { where = "$user.@count > 0"; } ); delete = ( ); };
+    FailureMode        = { insert = ( { where = "$user.@count > 0"; } ); update = ( { where = "$user.@count > 0"; } ); delete = ( ); };
+    ClassAttributeUnit = { insert = ( { where = "$user.@count > 0"; } ); update = ( ); delete = ( ); };
 
     Catalog = {
       owner   = ( { where = "catalogOwner.email IN $user"; } );

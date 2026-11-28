@@ -26,9 +26,9 @@ NS_ASSUME_NONNULL_BEGIN
 // name, as a list says them: "River battery, Tray"; nil: none.
 @property (nonatomic, readonly, nullable) NSString *lb_components;
 // Its state, worked out, never set (docs/CSDP.md, step 3, 13): 'Disposed'
-// once sold (an income of kind 'Sale') or disposed of; else 'In stock'
-// while its unit is at a location (on a shelf); else 'In service'.
-// ('Out of service', while a downtime lasts, comes with downtime.)
+// once sold (an income of kind 'Sale') or disposed of; else 'Out of
+// service' while a downtime of it lasts (started, not ended); else 'In
+// stock' while its unit is at a location (on a shelf); else 'In service'.
 @property (nonatomic, readonly) NSString *lb_state;
 @end
 

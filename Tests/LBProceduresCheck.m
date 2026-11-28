@@ -48,6 +48,10 @@
 #import "LBVehicleSummary.h"
 #import "Asset+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
+#import "Failure+CoreDataClass.h"
+#import "Downtime+CoreDataClass.h"
+#import "Labour+CoreDataClass.h"
+#import "User+CoreDataClass.h"
 #import "VehicleKind+CoreDataClass.h"
 #import "EquipmentClass+CoreDataClass.h"
 #import "ClassAttributeUnit+CoreDataClass.h"
@@ -1334,6 +1338,121 @@ static void LBClasses(void) {
     LBCheck(@"disposed of: Disposed", LBSave(world.context, @"scrapped") && [generator.lb_state isEqualToString:@"Disposed"], generator.lb_state);
 }
 
+/* Failures, downtime and labour (docs/CSDP.md, A failure; Downtime; A
+   service). */
+static void LBFailuresAndDowntime(void) {
+    LBWorld *world = LBNewWorld();
+    DistanceUnit *hours = LBUnit(@"h", world.context);
+    NSDate *day = LBMoment(@"2024-04-10");
+    Asset *generator = LBMakeAsset([Asset class], world.anna, @"Honda", @"EU22i", nil, day, nil, nil, nil, NULL);
+    generator.id = LBID(2);
+    generator.vehicleName = @"Generator";
+    generator.meterUnit = hours;
+    generator.fuel = @"Petrol";
+    LBSave(world.context, @"a generator");
+    Failure *failed = LBInsert([Failure class], world.context);
+    LBEvent(world, failed, (Vehicle *)generator, 63, @"2026-11-20 17:50");
+    failed.failureMode = @"Fails to start on demand";
+    failed.failureMechanism = @"Contamination";
+    failed.failureCause = @"Operation";
+    failed.detectionMethod = @"On demand";
+    failed.failureImpact = @"Critical";
+    NSString *why = LBRefusal(world.context);
+    LBCheck(@"a failure of a metered asset at no reading: refused", [why containsString:@"was at some Usage"], why);
+    failed = LBInsert([Failure class], world.context);
+    LBEvent(world, failed, (Vehicle *)generator, 63, @"2026-11-20 17:50");
+    failed.failureMode = @"Fails to start on demand";
+    failed.failureCause = @"Operation";
+    failed.failureImpact = @"Critical";
+    failed.mileageQuantity = LBNumber(@"212");
+    failed.mileageDistanceUnit = hours;
+    Downtime *down = LBInsert([Downtime class], world.context);
+    LBEvent(world, down, (Vehicle *)generator, 64, @"2026-11-20 17:50");
+    down.failure = failed;
+    LBCheck(@"the generator failed to start, at 212 h (Operation, Critical); down since: Out of service", LBSave(world.context, @"failed")
+                && [generator.lb_state isEqualToString:@"Out of service"],
+            generator.lb_state);
+    down.endedAt = LBMoment(@"2026-11-20 17:00");
+    why = LBRefusal(world.context);
+    LBCheck(@"a downtime ending before it started: refused", [why containsString:@"ended at"], why);
+
+    /* The repair: Ben's 0.75 h and a garage's 40 EUR, a spark plug. */
+    Service *repair = LBService(world, (Vehicle *)generator, 61, @"2026-11-22 10:00", @"214", @[ @"Spark plug replacement" ]);
+    repair.mileageDistanceUnit = hours;
+    User *ben = LBInsert([User class], world.context);
+    ben.email = @"ben@example.org";
+    Labour *own = LBInsert([Labour class], world.context);
+    own.id = LBID(62);
+    own.service = repair;
+    own.worker = ben;
+    own.workTime = LBNumber(@"0.75");
+    Labour *bill = LBInsert([Labour class], world.context);
+    bill.id = LBID(65);
+    bill.service = repair;
+    bill.garage = @"Garage Müller";
+    bill.labourCostAmount = LBNumber(@"40");
+    bill.labourCostCurrency = @"EUR";
+    [repair addFailuresObject:failed];
+    down.endedAt = LBMoment(@"2026-11-22 10:45");
+    LBCheck(@"repaired: its labour (Ben's 0.75 h, the garage's 40 EUR); its cost 50 + 40 = 90 EUR; the downtime over, in service",
+            LBSave(world.context, @"repaired") && LBIs(repair.totalAmount, @"90") && [failed.services containsObject:repair]
+                && [generator.lb_state isEqualToString:@"In service"],
+            [NSString stringWithFormat:@"%@ %@", repair.totalAmount, generator.lb_state]);
+    bill.worker = ben;
+    why = LBRefusal(world.context);
+    LBCheck(@"a labour by a user and a garage: refused", why.length && [why containsString:@"Labour"], why);
+    Labour *nothing = LBInsert([Labour class], world.context);
+    nothing.id = LBID(66);
+    nothing.service = repair;
+    nothing.worker = ben;
+    why = LBRefusal(world.context);
+    LBCheck(@"a labour of no time and no cost: refused", [why containsString:@"took some WorkTime"], why);
+    bill.labourCostCurrency = @"USD";
+    why = LBRefusal(world.context);
+    LBCheck(@"a labour's cost in another currency than its service's: refused", [why containsString:@"Currency2"], why);
+
+    /* Repairs only of its asset or what is fitted in it, after the failure. */
+    Failure *golfs = LBInsert([Failure class], world.context);
+    LBEvent(world, golfs, world.golf, 70, @"2026-11-01 08:00");
+    golfs.failureMode = @"Fails to start on demand";
+    golfs.failureImpact = @"Degraded";
+    golfs.mileageQuantity = LBNumber(@"1000");
+    golfs.mileageDistanceUnit = world.km;
+    LBSave(world.context, @"the Golf's failure");
+    [repair addFailuresObject:golfs];
+    why = LBRefusal(world.context);
+    LBCheck(@"a repair of another asset's failure: refused", [why containsString:@"repaired some Failure"], why);
+    Failure *later = LBInsert([Failure class], world.context);
+    LBEvent(world, later, (Vehicle *)generator, 71, @"2026-11-25 08:00");
+    later.failureMode = @"Fails to start on demand";
+    later.failureImpact = @"Incipient";
+    later.mileageQuantity = LBNumber(@"220");
+    later.mileageDistanceUnit = hours;
+    [repair addFailuresObject:later];
+    why = LBRefusal(world.context);
+    LBCheck(@"a repair before the failure: refused", [why containsString:@"Moment2"], why);
+
+    /* Its starter battery, an asset fitted in it, failed: the generator's
+       service repairs it. */
+    Asset *battery = LBMakeNewAsset([Asset class], world.anna, @"Starter battery", day, NULL);
+    battery.id = LBID(72);
+    battery.vehicleName = @"Starter battery";
+    battery.lb_hasNoMeter = YES;
+    ComponentChange *fitted = LBInsert([ComponentChange class], world.context);
+    LBEvent(world, fitted, (Vehicle *)generator, 73, @"2026-11-01 09:00");
+    fitted.mileageQuantity = LBNumber(@"200");
+    fitted.mileageDistanceUnit = hours;
+    fitted.stockUnit = battery.stockUnit;
+    Failure *flat = LBInsert([Failure class], world.context);
+    LBEvent(world, flat, (Vehicle *)battery, 74, @"2026-11-21 08:00");
+    flat.failureMode = @"Fails to start on demand";
+    flat.failureImpact = @"Critical";
+    [repair addFailuresObject:flat];
+    LBCheck(@"a repair of a failure of an asset fitted in its asset: saved", LBSave(world.context, @"the battery repaired")
+                && battery.parent == generator && [flat.services containsObject:repair],
+            battery.parent.vehicleName);
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         if (argc < 3) {
@@ -1366,6 +1485,7 @@ int main(int argc, const char *argv[]) {
         LBFuelAndHierarchy();
         LBPlans();
         LBClasses();
+        LBFailuresAndDowntime();
         printf("procedures: %lu failed\n", (unsigned long)LBFailures);
     }
     return LBFailures ? 1 : 0;

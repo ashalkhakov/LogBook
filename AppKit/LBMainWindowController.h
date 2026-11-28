@@ -230,6 +230,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, weak) IBOutlet LBMainWindowController *windowController;
 @end
 
+// A service's labour: its cost in the service's currency (said as it is
+// saved).
+@interface LBLabourController : NSArrayController
+@property (nonatomic, weak) IBOutlet LBMainWindowController *windowController;
+@end
+
 // The vehicles' controller: a new one is the signed-in user's.
 @interface LBVehicleController : NSArrayController
 @property (nonatomic, weak) IBOutlet LBMainWindowController *windowController;

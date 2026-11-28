@@ -1,5 +1,6 @@
 #import "LBStockProcedures.h"
 #import "PlanTask+CoreDataClass.h"
+#import "Downtime+CoreDataClass.h"
 #import "VehicleKind+CoreDataClass.h"
 #import "LogbookValidation.h"
 #import "Income+CoreDataClass.h"
@@ -1267,6 +1268,15 @@ static DistanceUnit *LBDistanceUnitOf(User *owner) {
     if (self.disposalDate) return @"Disposed";
     for (Record *record in self.records) {
         if ([record isKindOfClass:[Income class]] && !record.isDeleted && [((Income *)record).incomeKind isEqualToString:@"Sale"]) return @"Disposed";
+    }
+    /* Down now: a downtime of it started, not ended. */
+    NSDate *now = [NSDate date];
+    for (Record *record in self.records) {
+        if (![record isKindOfClass:[Downtime class]] || record.isDeleted) continue;
+        Downtime *down = (Downtime *)record;
+        if (down.timestamp && [down.timestamp compare:now] != NSOrderedDescending && (!down.endedAt || [down.endedAt compare:now] == NSOrderedDescending)) {
+            return @"Out of service";
+        }
     }
     if (self.stockUnit.location) return @"In stock";
     return @"In service";

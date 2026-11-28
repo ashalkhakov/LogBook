@@ -12,6 +12,7 @@
 #import "Location+CoreDataClass.h"
 #import "Trip+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
+#import "Labour+CoreDataClass.h"
 #import "Asset+CoreDataClass.h"
 #import "DistanceUnit+CoreDataClass.h"
 #import "Attachment+CoreDataClass.h"
@@ -1179,6 +1180,18 @@ static BOOL LBChangesWork(Event *event) {
     return [keys intersectsSet:[NSSet setWithArray:event.changedValues.allKeys]];
 }
 
+/* A labour's cost is in its service's currency: said where the cost was
+   given and its currency not (LabourInTheServiceCurrency). */
+static void LBPriceLabourInItsServicesCurrency(NSManagedObjectContext *context) {
+    NSMutableSet *objects = [NSMutableSet setWithSet:context.insertedObjects];
+    [objects unionSet:context.updatedObjects];
+    for (NSManagedObject *object in objects) {
+        if (![object isKindOfClass:[Labour class]] || object.isDeleted) continue;
+        Labour *labour = (Labour *)object;
+        if (labour.labourCostAmount && !labour.labourCostCurrency) labour.labourCostCurrency = labour.service.currency;
+    }
+}
+
 #pragma mark The maker's plans
 
 /* Objects in the order of their ids, the same on every device. */
@@ -1340,6 +1353,7 @@ static BOOL LBFollowChangedPlans(NSManagedObjectContext *context, NSError **erro
        plans the changes reach. */
     LBSettleTripReadings(self);
     LBMoveFittedUnits(self);
+    LBPriceLabourInItsServicesCurrency(self);
     if (!LBFollowChangedPlans(self, error)) return NO;
     NSMutableSet<Vehicle *> *vehicles = [NSMutableSet set];
     NSString *vehicleKey = NSStringFromSelector(@selector(vehicle));

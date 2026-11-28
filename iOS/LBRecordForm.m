@@ -15,6 +15,8 @@
 #import "Trip+CoreDataClass.h"
 #import "MeterReading+CoreDataClass.h"
 #import "Inspection+CoreDataClass.h"
+#import "Failure+CoreDataClass.h"
+#import "Downtime+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
 #import "Question+CoreDataClass.h"
 #import "Answer+CoreDataClass.h"
@@ -274,6 +276,25 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         LBField *checklist = LBMakeField(@"Checklist", @selector(checklist), LBFieldChoice);
         checklist.choices = LBAll(context, [Checklist class], nil, @selector(checklistName));
         [fields addObject:checklist];
+    }
+    if ([object isKindOfClass:[Failure class]]) {
+        [fields addObject:LBMakeField(@"Mode", @selector(failureMode), LBFieldText)];
+        [fields addObject:LBMakeField(@"Mechanism", @selector(failureMechanism), LBFieldText)];
+        LBField *cause = LBMakeField(@"Cause", @selector(failureCause), LBFieldChoice);
+        cause.choices = @[ @"Design", @"Fabrication", @"Installation", @"Operation", @"Maintenance", @"Unknown" ];
+        [fields addObject:cause];
+        [fields addObject:LBMakeField(@"Found by", @selector(detectionMethod), LBFieldText)];
+        LBField *impact = LBMakeField(@"Impact", @selector(failureImpact), LBFieldChoice);
+        impact.choices = @[ @"Critical", @"Degraded", @"Incipient" ];
+        [fields addObject:impact];
+    }
+    if ([object isKindOfClass:[Downtime class]]) {
+        [fields addObject:LBMakeField(@"Until", @selector(endedAt), LBFieldDate)];
+        LBField *after = LBMakeField(@"After", @selector(failure), LBFieldChoice);
+        Asset *asset = ((Record *)object).vehicle;
+        after.choices = asset ? LBAll(context, [Failure class], [NSPredicate predicateWithFormat:@"vehicle == %@", asset], @selector(timestamp)) : @[];
+        [fields addObject:after];
+        [fields addObject:LBMakeField(@"Planned", @selector(wasPlanned), LBFieldSwitch)];
     }
     if ([object isKindOfClass:[Record class]]) [fields addObject:LBMakeField(@"Note", @selector(note), LBFieldText)];
     return fields;

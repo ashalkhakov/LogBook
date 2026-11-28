@@ -128,7 +128,7 @@ NSString * const LBAnyOf = @"Any of";
 
 + (NSArray<NSString *> *)lbKinds {
     return @[ @"FillUp", @"Service", @"Expense", @"Trip", @"Income", @"TyreChange", @"TyreSet", @"ComponentChange",
-              @"Document", @"MeterReading", @"Inspection" ];
+              @"Document", @"MeterReading", @"Inspection", @"Failure", @"Downtime" ];
 }
 
 + (NSString *)lbKindOfEntityNamed:(NSString *)name {

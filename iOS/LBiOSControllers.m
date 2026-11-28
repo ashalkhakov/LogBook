@@ -294,7 +294,7 @@ static char LBSyncedStoreKey;
 @implementation LBMainViewController
 
 + (NSArray<NSString *> *)loggedKinds {
-    return @[ @"FillUp", @"Service", @"Expense", @"Trip", @"MeterReading", @"Inspection" ];
+    return @[ @"FillUp", @"Service", @"Expense", @"Trip", @"MeterReading", @"Inspection", @"Failure", @"Downtime" ];
 }
 
 - (instancetype)initWithPhone:(LBPhone *)phone {

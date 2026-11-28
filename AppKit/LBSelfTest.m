@@ -16,6 +16,9 @@
 #import "LBAssets.h"
 #import "Asset+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
+#import "Failure+CoreDataClass.h"
+#import "Downtime+CoreDataClass.h"
+#import "Labour+CoreDataClass.h"
 #import "Move+CoreDataClass.h"
 #import "Location+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
@@ -435,6 +438,8 @@ static void LBAttachmentSteps(LBMainWindowController *controller, Vehicle *kept)
 }
 
 static NSArray *LBServerObjects(Class cls, NSPredicate *predicate);
+static void LBTypeInCell(NSWindow *window, NSString *table, NSInteger column, NSString *text);
+static BOOL LBIs(NSDecimalNumber *number, NSString *value);
 static void LBImportSteps(LBMainWindowController *controller);
 static void LBBicycleSteps(LBMainWindowController *controller);
 static void LBMainTrackSteps(LBMainWindowController *controller);
@@ -810,6 +815,13 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBType(window, @"ServiceItemTask", @"Oil change");
     LBType(window, @"ServiceItemCostValue", @"50");
     LBCheck(@"its task and cost typed", [item.task isEqualToString:@"Oil change"] && item.costAmount.integerValue == 50, item.task);
+    /* Its labour: an hour and a half, the user's own. */
+    LBClick(window, @"addLabour");
+    Labour *labour = service.labours.anyObject;
+    LBCheck(@"a labour of it", labour != nil, service.labours);
+    LBTypeInCell(window, @"ServiceLaboursTable", 0, @"1.5");
+    LBTypeInCell(window, @"ServiceLaboursTable", 1, @"30");
+    LBChoose(window, @"ServiceLabourWorker", controller.store.user.lbTitle);
     LBCheck(@"with no odometer reading yet, a warning that no next reminder would be made",
             [controller reminderWarnings].count == 1 && [[controller reminderWarnings].firstObject.localizedDescription containsString:@"Oil change"],
             [controller reminderWarnings]);
@@ -818,6 +830,12 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBMenuCommand(window, @selector(save:));
     LBCheck(@"the service saved", !controller.store.context.hasChanges && !controller.lastError,
             controller.lastError.localizedRecoverySuggestion ?: controller.lastError);
+    Labour *keptLabour = [LBServerObjects([Labour class], [NSPredicate predicateWithFormat:@"service.id == %@", service.id]) firstObject];
+    LBCheck(@"its labour the server's: 1.5 h, by the user, 30 in the service's currency", LBIs(keptLabour.workTime, @"1.5")
+                && [keptLabour.worker.email isEqualToString:controller.store.user.email] && LBIs(keptLabour.labourCostAmount, @"30")
+                && [keptLabour.labourCostCurrency isEqualToString:service.currency],
+            [NSString stringWithFormat:@"%@ by %@, %@ %@", keptLabour.workTime, keptLabour.worker.email, keptLabour.labourCostAmount,
+                                       keptLabour.labourCostCurrency]);
     [tabs selectTabViewItemWithIdentifier:@"reminders"];
     LBSpin();
     NSUUID *nextID = LBNamedUUID([@"next of " stringByAppendingString:firstID.UUIDString.lowercaseString]);
@@ -3154,6 +3172,36 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     LBCheck(@"its State, In service; its Criticality chosen, High, the server's",
             [state.stringValue isEqualToString:@"In service"] && [rated.criticality isEqualToString:@"High"],
             [NSString stringWithFormat:@"%@, %@ (here %@); %@", state.stringValue, rated.criticality, bike.criticality, controller.lastError ?: @""]);
+    /* A failure of it, and the downtime after it: out of service until
+       it ended. */
+    [tabs selectTabViewItemWithIdentifier:@"records"];
+    LBSpin();
+    Failure *dropped = (Failure *)LBAddRecord(controller, [Failure class]);
+    dropped.timestamp = [NSDate dateWithTimeIntervalSinceNow:-6500];
+    LBType(window, @"FailureMode", @"Chain drops");
+    LBChoose(window, @"FailureCause", @"Maintenance");
+    LBChoose(window, @"FailureImpact", @"Degraded");
+    Failure *keptFailure = LBSaved(controller, dropped, @"the failure saved");
+    LBCheck(@"the server has it: Chain drops (Maintenance), Degraded", [keptFailure.failureMode isEqualToString:@"Chain drops"]
+                && [keptFailure.failureCause isEqualToString:@"Maintenance"] && [keptFailure.failureImpact isEqualToString:@"Degraded"],
+            [NSString stringWithFormat:@"%@ %@ %@", keptFailure.failureMode, keptFailure.failureCause, keptFailure.failureImpact]);
+    Downtime *stopped = (Downtime *)LBAddRecord(controller, [Downtime class]);
+    stopped.timestamp = [NSDate dateWithTimeIntervalSinceNow:-6400];
+    LBChoose(window, @"DowntimeFailure", dropped.lbTitle);
+    Downtime *keptDowntime = LBSaved(controller, stopped, @"the downtime saved");
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBCheck(@"the downtime after the failure, the server's; the bicycle's State: Out of service",
+            [keptDowntime.failure.id isEqual:dropped.id] && [state.stringValue isEqualToString:@"Out of service"],
+            [NSString stringWithFormat:@"%@ / %@", keptDowntime.failure.id, state.stringValue]);
+    [tabs selectTabViewItemWithIdentifier:@"records"];
+    LBSpin();
+    LBChooseRecord(controller, stopped);
+    [controller.chosenRecords[NSStringFromClass([Downtime class])] setValue:[NSDate dateWithTimeIntervalSinceNow:-60] forKey:@"endedAt"];
+    LBSaved(controller, stopped, @"the downtime ended");
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBCheck(@"ended: In service again", [state.stringValue isEqualToString:@"In service"], state.stringValue);
     [tabs selectTabViewItemWithIdentifier:@"records"];
     LBSpin();
     LBAddRecord(controller, [FillUp class]);

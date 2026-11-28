@@ -19,6 +19,7 @@
 #import "LBFieldIssues.h"
 #import <ODataSync/ODataSignIn.h>
 #import "ComponentChange+CoreDataClass.h"
+#import "Labour+CoreDataClass.h"
 #import "VehicleDriver+CoreDataClass.h"
 #import "FillUp+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
@@ -1262,6 +1263,16 @@ static CGFloat LBUsedHeight(NSView *view) {
     LBFormValues *service = _windowController.chosenRecords[NSStringFromClass([Service class])];
     item.costCurrency = [service valueForKey:@"currency"];
     return item;
+}
+
+@end
+
+@implementation LBLabourController
+
+- (id)newObject {
+    /* Its cost's currency is its service's, filled in as it is saved,
+       once it has a cost (LBProcedures.h). */
+    return [super newObject];
 }
 
 @end
