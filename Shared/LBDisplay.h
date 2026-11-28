@@ -18,6 +18,7 @@
 #import "Schedule+CoreDataClass.h"
 #import "Reminder+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
+#import "MaintenanceType+CoreDataClass.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -27,6 +28,10 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface Vehicle (LBDisplay) <LBTitled>
+@end
+
+// A type of maintenance by its name (EN 13306's).
+@interface MaintenanceType (LBDisplay) <LBTitled>
 @end
 @interface User (LBDisplay) <LBTitled>
 // What the user's costs are in: the currency they prefer, else this

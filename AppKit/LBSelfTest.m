@@ -806,8 +806,12 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
     for (NSMenuItem *item in kinds.itemArray) {
         if (item.representedObject) [offered addObject:item.title];
     }
-    LBCheck(@"a service's kinds are the model's two", [offered isEqualToArray:(@[ @"Maintenance", @"Repair" ])], [kinds itemTitles]);
-    LBChoose(window, @"ServiceKind", @"Maintenance");
+    LBCheck(@"a service's types are the model's four (EN 13306)", [[NSSet setWithArray:offered] isEqualToSet:[NSSet setWithArray:(@[ @"Preventive, predetermined", @"Preventive, condition-based", @"Corrective, immediate", @"Corrective, deferred" ])]], [kinds itemTitles]);
+    LBChoose(window, @"ServiceKind", @"Preventive, predetermined");
+    NSPopUpButton *serviceState = (NSPopUpButton *)LBControl(window.contentView, @"ServiceState");
+    LBCheck(@"its State: Done, entered after the fact; the model's states offered", [serviceState.titleOfSelectedItem isEqualToString:@"Done"]
+                && [serviceState indexOfItemWithTitle:@"Planned"] >= 0 && [serviceState indexOfItemWithTitle:@"Closed"] >= 0,
+            [serviceState itemTitles]);
     LBClick(window, @"addServiceItem");
     ServiceItem *item = controller.serviceItems.selectedObjects.firstObject;
     LBCheck(@"an item of it, in its currency", item && item.service == service && [item.costCurrency isEqualToString:service.currency],
@@ -2133,7 +2137,7 @@ static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowContro
     LBSpin();
     Service *service = (Service *)LBAddRecord(controller, [Service class]);
     LBType(window, @"ServiceGarage", @"Our workshop");
-    LBChoose(window, @"ServiceKind", @"Repair");
+    LBChoose(window, @"ServiceKind", @"Corrective, deferred");
     LBType(window, @"ServiceMileageValue", @"90000");
     LBType(window, @"ServiceMileageUnit", @"km");
     NSDecimalNumber *before = [LBServerOf(bolt) totalQuantity];
@@ -2185,7 +2189,7 @@ static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowContro
 
     service = (Service *)LBAddRecord(controller, [Service class]);
     LBType(window, @"ServiceGarage", @"Our workshop");
-    LBChoose(window, @"ServiceKind", @"Repair");
+    LBChoose(window, @"ServiceKind", @"Corrective, deferred");
     LBType(window, @"ServiceMileageValue", @"90100");
     LBType(window, @"ServiceMileageUnit", @"km");
     LBClick(window, @"ServiceParts");

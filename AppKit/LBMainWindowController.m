@@ -1046,7 +1046,13 @@ static CGFloat LBUsedHeight(NSView *view) {
         fillUp.totalCurrency = currency;
     }
     if ([record isKindOfClass:[Expense class]]) record.totalCurrency = currency;
-    if ([record isKindOfClass:[Service class]]) ((Service *)record).currency = currency;
+    if ([record isKindOfClass:[Service class]]) {
+        /* Entered after the fact: done, preventive unless it says not. */
+        Service *service = (Service *)record;
+        service.currency = currency;
+        service.workState = LBWorkDone;
+        service.maintenanceType = LBMaintenanceType(self.context, LBPreventivePredetermined);
+    }
     if ([record isKindOfClass:[Income class]]) ((Income *)record).earnedCurrency = currency;
     if ([record isKindOfClass:[Trip class]]) {
         Trip *trip = (Trip *)record;

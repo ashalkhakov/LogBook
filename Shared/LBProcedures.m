@@ -12,6 +12,7 @@
 #import "Location+CoreDataClass.h"
 #import "Trip+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
+#import "MaintenanceType+CoreDataClass.h"
 #import "Labour+CoreDataClass.h"
 #import "Asset+CoreDataClass.h"
 #import "DistanceUnit+CoreDataClass.h"
@@ -80,6 +81,22 @@ static void LBSHA1(const uint8_t *data, size_t length, uint8_t digest[20]) {
         digest[4 * i + 2] = (uint8_t)(h[i] >> 8);
         digest[4 * i + 3] = (uint8_t)h[i];
     }
+}
+
+NSString * const LBWorkDraft = @"Draft";
+NSString * const LBWorkPlanned = @"Planned";
+NSString * const LBWorkDone = @"Done";
+NSString * const LBWorkClosed = @"Closed";
+NSString * const LBWorkCancelled = @"Cancelled";
+NSString * const LBPreventivePredetermined = @"Preventive, predetermined";
+NSString * const LBCorrectiveDeferred = @"Corrective, deferred";
+NSString * const LBCorrectiveImmediate = @"Corrective, immediate";
+
+MaintenanceType *LBMaintenanceType(NSManagedObjectContext *context, NSString *name) {
+    if (!context || !name) return nil;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([MaintenanceType class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"name == %@", name];
+    return [[context executeFetchRequest:fetch error:NULL] firstObject];
 }
 
 NSUUID *LBNamedUUID(NSString *name) {

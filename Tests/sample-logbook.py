@@ -92,7 +92,7 @@ for i, days_ago in enumerate(range(118, 0, -12)):
 service_km = 63520
 service = {"@odata.type": "#Default.Service", "Id": str(uuid.uuid4()), "Timestamp": moment(100, 10),
            "MileageQuantity": service_km, "MileageDistanceUnit@odata.bind": "DistanceUnits('km')",
-           "Garage": "Garage Müller", "Title": "Yearly service", "ServiceKind@odata.bind": "CostKinds('Maintenance')",
+           "Garage": "Garage Müller", "Title": "Yearly service", "MaintenanceType@odata.bind": "MaintenanceTypes('Preventive, predetermined')", "WorkState": "Done",
            "Currency": "EUR", "Driver@odata.bind": "Users('%s')" % email, "EnteredBy@odata.bind": "Users('%s')" % email,
            "Vehicle@odata.bind": "Assets(%s)" % golf}
 items = [("Oil change", 89), ("Oil filter", 18.5), ("Air filter", 32), ("Wiper blades", 27)]

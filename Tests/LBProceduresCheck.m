@@ -49,6 +49,8 @@
 #import "Asset+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
 #import "Failure+CoreDataClass.h"
+#import "WorkRequest+CoreDataClass.h"
+#import "MaintenanceType+CoreDataClass.h"
 #import "Downtime+CoreDataClass.h"
 #import "Labour+CoreDataClass.h"
 #import "User+CoreDataClass.h"
@@ -218,7 +220,8 @@ static Service *LBService(LBWorld *world, Vehicle *vehicle, unsigned n, NSString
     service.mileageQuantity = LBNumber(km);
     service.mileageDistanceUnit = world.km;
     service.garage = @"Garage Müller";
-    service.serviceKind = world.maintenance;
+    service.maintenanceType = LBMaintenanceType(world.context, LBPreventivePredetermined);
+    service.workState = LBWorkDone;
     service.currency = @"EUR";
     unsigned i = 0;
     for (NSString *task in tasks) {
@@ -1453,6 +1456,97 @@ static void LBFailuresAndDowntime(void) {
             battery.parent.vehicleName);
 }
 
+/* Work requests and work orders' states (docs/CSDP.md, A work request; A
+   service). */
+static void LBWorkOrders(void) {
+    LBWorld *world = LBNewWorld();
+    Schedule *oil = LBOilSchedule(world, 2);
+    LBSave(world.context, @"the oil's schedule");
+    Reminder *due = [oil lb_startFrom:LBMoment(@"2026-01-01 10:00") mileage:LBNumber(@"10000") unit:world.km by:world.anna
+                                   at:LBMoment(@"2026-01-01 18:00") error:NULL];
+    LBSave(world.context, @"started");
+    WorkRequest *asked = LBInsert([WorkRequest class], world.context);
+    asked.id = LBID(60);
+    asked.vehicle = world.golf;
+    asked.enteredBy = world.anna;
+    asked.requestedAt = LBMoment(@"2026-11-20 18:00");
+    asked.requestedBy = world.anna;
+    asked.title = @"Oil light on";
+    asked.priority = @"Urgent";
+    User *ben = LBInsert([User class], world.context);
+    ben.email = @"ben@example.org";
+    Service *order = LBInsert([Service class], world.context);
+    order.id = LBID(61);
+    order.vehicle = world.golf;
+    order.enteredBy = world.anna;
+    order.currency = @"EUR";
+    order.workState = LBWorkPlanned;
+    order.maintenanceType = LBMaintenanceType(world.context, LBPreventivePredetermined);
+    order.plannedDate = LBMoment(@"2026-11-22");
+    order.assignee = ben;
+    order.workRequest = asked;
+    ServiceItem *item = LBInsert([ServiceItem class], world.context);
+    item.id = LBID(62);
+    item.task = @"Oil change";
+    item.service = order;
+    LBCheck(@"a work order planned from a request, assigned to Ben: no moment, reading or driver yet; Maintenance, its type's kind",
+            LBSave(world.context, @"planned") && !order.timestamp && [order.serviceKind.name isEqualToString:@"Maintenance"],
+            order.serviceKind.name);
+    LBCheck(@"planned, it does not do the oil's work", due.lb_isOpen, nil);
+    order.workState = LBWorkDone;
+    NSString *why = LBRefusal(world.context);
+    LBCheck(@"done with no moment, reading or driver: refused", [why containsString:@"was at some Moment"] && [why containsString:@"Usage"]
+                && [why containsString:@"driver"],
+            why);
+    /* The refusal rolled it back: done again, now with all it needs. */
+    order.workState = LBWorkDone;
+    order.timestamp = LBMoment(@"2026-11-22 10:00");
+    order.driver = world.anna;
+    order.mileageQuantity = LBNumber(@"24000");
+    order.mileageDistanceUnit = world.km;
+    LBCheck(@"done at 24000 km: it closes the oil's reminder", LBSave(world.context, @"done") && !due.lb_isOpen && due.event == order,
+            LBDue(due));
+    order.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveImmediate);
+    LBCheck(@"made corrective: a Repair", LBSave(world.context, @"corrective") && [order.serviceKind.name isEqualToString:@"Repair"],
+            order.serviceKind.name);
+    asked.turnedDownOn = LBMoment(@"2026-11-21");
+    why = LBRefusal(world.context);
+    LBCheck(@"a request ordered and turned down: refused", [why containsString:@"turned down"], why);
+
+    /* A fill-up still happened at a moment; only done work repairs. */
+    FillUp *fill = LBInsert([FillUp class], world.context);
+    fill.id = LBID(70);
+    fill.vehicle = world.golf;
+    fill.enteredBy = world.anna;
+    fill.driver = world.anna;
+    fill.mileageQuantity = LBNumber(@"24100");
+    fill.mileageDistanceUnit = world.km;
+    fill.volumeQuantity = LBNumber(@"30");
+    fill.volumeVolumeUnit = LBFetchKey([VolumeUnit class], NSStringFromSelector(@selector(code)), @"L", world.context);
+    fill.fuel = @"Petrol";
+    fill.station = @"Shell";
+    fill.totalAmount = LBNumber(@"50");
+    fill.totalCurrency = @"EUR";
+    why = LBRefusal(world.context);
+    LBCheck(@"a fill-up at no moment: refused", [why containsString:@"was at some Moment"], why);
+    Failure *broke = LBInsert([Failure class], world.context);
+    LBEvent(world, broke, world.golf, 71, @"2026-11-23 08:00");
+    broke.failureMode = @"Fails to start on demand";
+    broke.failureImpact = @"Critical";
+    broke.mileageQuantity = LBNumber(@"24200");
+    broke.mileageDistanceUnit = world.km;
+    Service *later = LBInsert([Service class], world.context);
+    later.id = LBID(72);
+    later.vehicle = world.golf;
+    later.enteredBy = world.anna;
+    later.currency = @"EUR";
+    later.workState = LBWorkDraft;
+    later.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveDeferred);
+    [later addFailuresObject:broke];
+    why = LBRefusal(world.context);
+    LBCheck(@"a draft order repairing a failure: refused, only work done repairs", [why containsString:@"DoneService"] || [why containsString:@"repaired"], why);
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         if (argc < 3) {
@@ -1486,6 +1580,7 @@ int main(int argc, const char *argv[]) {
         LBPlans();
         LBClasses();
         LBFailuresAndDowntime();
+        LBWorkOrders();
         printf("procedures: %lu failed\n", (unsigned long)LBFailures);
     }
     return LBFailures ? 1 : 0;

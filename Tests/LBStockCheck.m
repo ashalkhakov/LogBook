@@ -937,11 +937,11 @@ static void LBPartsUsed(void) {
     golf.fuel = @"Petrol";
     LBCheck(@"parts: a workshop with 5 brake pads and 4 tyres, and Anna's Golf", LBSave(context, &why), why);
     DistanceUnit *km = LBFetchKey([DistanceUnit class], @"code", @"km", context);
-    CostKind *repair = LBFetchKey([CostKind class], @"name", @"Repair", context);
 
     Service *brakes = LBInsert([Service class], context);
     LBJob(brakes, golf, anna, @"2026-10-12T09:00:00Z", km);
-    brakes.serviceKind = repair;
+    brakes.maintenanceType = LBMaintenanceType(brakes.managedObjectContext, LBCorrectiveDeferred);
+    brakes.workState = LBWorkDone;
     brakes.currency = @"EUR";
     brakes.garage = @"Anna's workshop";
     ServiceItem *labour = LBInsert([ServiceItem class], context);

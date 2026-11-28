@@ -175,7 +175,8 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     if ([record isKindOfClass:[Service class]]) {
         Service *service = (Service *)record;
         service.currency = LBCurrencyOf(phone);
-        service.serviceKind = [CostKind lbServiceKindsInContext:store.context].firstObject;
+        service.workState = LBWorkDone;
+        service.maintenanceType = LBMaintenanceType(store.context, LBPreventivePredetermined);
     }
     if ([record isKindOfClass:[Expense class]]) record.totalCurrency = LBCurrencyOf(phone);
     if ([record isKindOfClass:[Trip class]]) {
@@ -254,9 +255,9 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     }
     if ([object isKindOfClass:[Service class]]) {
         [fields addObject:LBMakeField(@"Garage", @selector(garage), LBFieldText)];
-        LBField *kind = LBMakeField(@"Kind", @selector(serviceKind), LBFieldChoice);
-        kind.choices = [CostKind lbServiceKindsInContext:context];
-        [fields addObject:kind];
+        LBField *type = LBMakeField(@"Type", @selector(maintenanceType), LBFieldChoice);
+        type.choices = LBAll(context, [MaintenanceType class], nil, @selector(name));
+        [fields addObject:type];
         [fields addObject:LBMakeField(@"Title", @selector(title), LBFieldText)];
     }
     if ([object isKindOfClass:[Expense class]]) {

@@ -74,6 +74,23 @@ FOUNDATION_EXPORT NSDate *LBOwnerDay(Asset *_Nullable vehicle, NSDate *moment);
 // A day so many months on, as addMonths() has it.
 FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
 
+@class MaintenanceType;
+
+// A work order's states (the model's WorkState) and its types of
+// maintenance (MaintenanceType, EN 13306; reference data): a service
+// entered after the fact is done, preventive and predetermined unless it
+// says otherwise; a repair is corrective.
+FOUNDATION_EXPORT NSString * const LBWorkDraft;
+FOUNDATION_EXPORT NSString * const LBWorkPlanned;
+FOUNDATION_EXPORT NSString * const LBWorkDone;
+FOUNDATION_EXPORT NSString * const LBWorkClosed;
+FOUNDATION_EXPORT NSString * const LBWorkCancelled;
+FOUNDATION_EXPORT NSString * const LBPreventivePredetermined;
+FOUNDATION_EXPORT NSString * const LBCorrectiveDeferred;
+FOUNDATION_EXPORT NSString * const LBCorrectiveImmediate;
+// The maintenance type of the name, in the context; nil where it has none.
+FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectContext *context, NSString *name);
+
 @interface Event (LBProcedures)
 // Whether the event does the reminder's work (its schedule's, or its own):
 // a service with an item of the task, an expense of the kind, an inspection

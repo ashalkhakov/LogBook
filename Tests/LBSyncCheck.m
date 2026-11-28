@@ -342,7 +342,8 @@ int main(int argc, const char *argv[]) {
         service.mileageQuantity = LBNumber(@"148500");
         service.mileageDistanceUnit = LBFetch([DistanceUnit class], @selector(code), @"km", anna);
         service.garage = @"Garage Müller";
-        service.serviceKind = [CostKind lbServiceKindsInContext:anna.context].firstObject;
+        service.maintenanceType = LBMaintenanceType(anna.context, LBPreventivePredetermined);
+        service.workState = LBWorkDone;
         service.currency = @"EUR";
         ServiceItem *item = LBInsert([ServiceItem class], anna);
         item.service = service;

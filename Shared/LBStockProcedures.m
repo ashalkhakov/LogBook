@@ -1,5 +1,6 @@
 #import "LBStockProcedures.h"
 #import "PlanTask+CoreDataClass.h"
+#import "Service+CoreDataClass.h"
 #import "Downtime+CoreDataClass.h"
 #import "VehicleKind+CoreDataClass.h"
 #import "LogbookValidation.h"
@@ -1498,8 +1499,9 @@ static BOOL LBPlansOfMigrated(NSManagedObjectContext *context, NSError **error) 
 /* What the migrating model holds made what this one asks: each vehicle a
    unit of its product, bought as it was (or come in by an opening move),
    put in service; metered in its readings' unit; of its kind, the class
-   of its name; the units' dimensions and the vehicle kinds (the reference
-   data); its schedules its product's plan; the sale's kind 'Sale'. */
+   of its name; the units' dimensions, the vehicle kinds and the types of
+   maintenance (the reference data); its services done, of their kind's
+   type; its schedules its product's plan; the sale's kind 'Sale'. */
 static BOOL LBFillMigrated(NSManagedObjectContext *context, NSError **error) {
     NSError * __autoreleasing ignored = nil;
     if (!error) error = &ignored;
@@ -1554,6 +1556,18 @@ static BOOL LBFillMigrated(NSManagedObjectContext *context, NSError **error) {
         [vehicle setValue:nil forKey:@"carModel"];
         [vehicle setValue:nil forKey:@"vin"];
         [vehicle setValue:nil forKey:@"vehicleKind"];
+    }
+    /* Its services, entered after the fact: done, of the type their
+       kind was (a repair corrective, deferred; maintenance preventive,
+       predetermined), which their kind is derived from now. */
+    NSFetchRequest *services = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Service class])];
+    for (Service *service in [context executeFetchRequest:services error:NULL] ?: @[]) {
+        if (!service.workState) service.workState = LBWorkDone;
+        if (!service.maintenanceType) {
+            NSString *type = [service.serviceKind.name isEqualToString:@"Repair"] ? LBCorrectiveDeferred : LBPreventivePredetermined;
+            service.maintenanceType = LBMaintenanceType(context, type);
+            if (!service.maintenanceType) return LBRefuse(error, [NSString stringWithFormat:@"No maintenance type %@ to give the services", type]);
+        }
     }
     if (!LBPlansOfMigrated(context, error)) return NO;
     /* An asset's sale: of kind 'Sale', not 'Car sale'. */

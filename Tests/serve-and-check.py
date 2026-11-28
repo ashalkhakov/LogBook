@@ -423,7 +423,7 @@ def oil_change(vehicle, user, moment, km, tasks=("Oil change",), as_user=None):
     """A service and its items, in one change set: its statuses."""
     service = {"@odata.type": "#Default.Service", "Id": str(uuid.uuid4()), "Timestamp": moment, "MileageQuantity": km,
                "MileageDistanceUnit@odata.bind": "DistanceUnits('km')", "Garage": "Garage Müller",
-               "ServiceKind@odata.bind": "CostKinds('Maintenance')", "Currency": "EUR",
+               "MaintenanceType@odata.bind": "MaintenanceTypes('Preventive, predetermined')", "WorkState": "Done", "Currency": "EUR",
                "Driver@odata.bind": "Users('%s')" % user, "EnteredBy@odata.bind": "Users('%s')" % user,
                "Vehicle@odata.bind": "Assets(%s)" % vehicle}
     items = [("POST", "ServiceItems", {"Id": str(uuid.uuid4()), "Task": task, "CostAmount": 40, "CostCurrency": "EUR",
@@ -828,7 +828,7 @@ def parts_used(ben, cid, cat, bolt, shelf):
         car = cars[user]
         service = {"@odata.type": "#Default.Service", "Id": str(uuid.uuid4()), "Timestamp": "2026-10-12T09:00:00Z",
                    "MileageQuantity": 80000, "MileageDistanceUnit@odata.bind": "DistanceUnits('km')", "Garage": "Anna's garage",
-                   "Currency": "USD", "ServiceKind@odata.bind": "CostKinds('Repair')", "Vehicle@odata.bind": "Assets(%s)" % car["Id"],
+                   "Currency": "USD", "MaintenanceType@odata.bind": "MaintenanceTypes('Corrective, deferred')", "WorkState": "Done", "Vehicle@odata.bind": "Assets(%s)" % car["Id"],
                    "Driver@odata.bind": "Users('%s')" % user, "EnteredBy@odata.bind": "Users('%s')" % user}
         contact = {"Id": str(uuid.uuid4()), "ContactName": user, "User@odata.bind": "Users('%s')" % user, "Catalog@odata.bind": cat}
         customer = {"Id": str(uuid.uuid4()), "Contact@odata.bind": "Contacts(%s)" % contact["Id"], "Catalog@odata.bind": cat}

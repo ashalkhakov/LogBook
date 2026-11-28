@@ -23,6 +23,10 @@
 - (NSString *)lbTitle { return self.vehicleName ?: @""; }
 @end
 
+@implementation MaintenanceType (LBDisplay)
+- (NSString *)lbTitle { return self.name ?: @""; }
+@end
+
 @implementation User (LBDisplay)
 - (NSString *)lbTitle { return self.personName.length ? self.personName : self.email ?: @""; }
 

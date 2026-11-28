@@ -1993,7 +1993,9 @@ Facts worked out from others by rules, not arithmetic:
 1. **Each record's kind of cost** (`Record is of CostKind`):
    - a fill-up is of 'Fuel';
    - a service is of 'Maintenance' if its type is preventive, of 'Repair'
-     if corrective;
+     if corrective: each MaintenanceType is booked as a ServiceKind
+     (reference data), and the service's kind is its type's
+     (`ServiceKindOfItsType`, derived and stored);
    - a tyre set, bought, is of 'Tyres';
    - a document with a cost is of 'Documents';
    - an expense is of the kind it says.
@@ -2181,6 +2183,12 @@ definition a Service that is in WorkState 'Done' or 'Closed'*. Each
 DoneService is a MeteredEvent (its asset metered), and was at a moment
 and by a user; only a DoneService does a reminder's work or repairs a
 failure. A service planned is a record, not yet an event that happened.
+In the model a Service is an Event's subtype, not a MeteredEvent's; an
+event's moment and driver are no mandatory roles, but rules: every event
+but a service has them (`EventsHaveAMoment`, `EventsHaveADriver`), and a
+DoneService has them and its usage (`DoneServiceHasAMoment`,
+`DoneServiceHasADriver`, `DoneServiceHasAUsage`); only it repairs and does
+a reminder's work (`RepairedWhenDone`, `ReminderDoneByWorkDone`).
 
 MeteredEvent and DoneService are no entities of their own in Core Data (a
 derived subtype's fact types are its supertype's): the usage is Event's,

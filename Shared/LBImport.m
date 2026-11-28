@@ -603,7 +603,7 @@ static NSString *LBPlate(NSString *plate) {
         }
         NSMutableDictionary *values = [@{ @"timestamp" : [write stringFromDate:moment], @"mileageQuantity" : first[serviceDistance] ?: @"",
                                           @"mileageDistanceUnit" : distanceUnit, @"driver" : driver.email ?: @"",
-                                          @"currency" : currency, @"serviceKind" : @"Maintenance" } mutableCopy];
+                                          @"currency" : currency, @"maintenanceType" : LBPreventivePredetermined, @"workState" : LBWorkDone } mutableCopy];
         if (first[@"Title"].length) values[@"title"] = first[@"Title"];
         if (first[@"Service location"].length) values[@"garage"] = first[@"Service location"];
         if (first[@"Payment method"].length) values[@"paymentMethod"] = first[@"Payment method"];
@@ -1210,7 +1210,7 @@ static NSString *LBDecimal(double value) {
         double reading = readingAt(bike, when);
         NSMutableDictionary *values = [@{ @"timestamp" : [write stringFromDate:when], @"mileageQuantity" : LBDecimal(reading),
                                           @"mileageDistanceUnit" : @"km", @"driver" : user.email ?: @"", @"currency" : currency,
-                                          @"serviceKind" : @"Maintenance" } mutableCopy];
+                                          @"maintenanceType" : LBPreventivePredetermined, @"workState" : LBWorkDone } mutableCopy];
         if (LBText(invoice, @"ZSHOP")) values[@"garage"] = LBText(invoice, @"ZSHOP");
         NSMutableArray *note = [NSMutableArray array];
         if (LBText(invoice, @"ZNUMBER")) [note addObject:[NSString stringWithFormat:@"Invoice %@.", LBText(invoice, @"ZNUMBER")]];
