@@ -4,7 +4,7 @@
 #import "LBDisplay.h"
 
 /* The order the picker offers them in: the most asked for first. */
-static NSString * const LBReportNames[] = { @"CostsByMonth", @"Fuel", @"Logbook" };
+static NSString * const LBReportNames[] = { @"CostsByMonth", @"Fuel", @"Logbook", @"Maintenance" };
 
 @implementation LBReportsController {
     NSArray<NSURL *> *_reports;
@@ -81,6 +81,13 @@ static NSString * const LBReportNames[] = { @"CostsByMonth", @"Fuel", @"Logbook"
         rows = vehicle ? [data recordsOfVehicle:vehicle from:[from isKindOfClass:[NSDate class]] ? from : nil
                                              to:[to isKindOfClass:[NSDate class]] ? to : nil]
                        : @[];
+    } else if ([dataSetName isEqualToString:@"Assets"] || [dataSetName isEqualToString:@"Classes"]
+               || [dataSetName isEqualToString:@"Failures"]) {
+        id from = parameters[@"From"], to = parameters[@"To"];
+        NSDate *start = [from isKindOfClass:[NSDate class]] ? from : nil, *end = [to isKindOfClass:[NSDate class]] ? to : nil;
+        rows = [dataSetName isEqualToString:@"Assets"]    ? [data indicatorsOfAssetsFrom:start to:end]
+               : [dataSetName isEqualToString:@"Classes"] ? [data indicatorsOfClassesFrom:start to:end]
+                                                          : [data failuresFrom:start to:end];
     } else {
         return nil;
     }

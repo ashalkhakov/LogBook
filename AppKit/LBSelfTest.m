@@ -730,6 +730,21 @@ static void LBReportSteps(LBMainWindowController *controller) {
                                              encoding:NSUTF8StringEncoding];
     LBCheck(@"logbook to a day long past: the fill-up asked for again, and not there", ![before containsString:@"Fill-up"]
                 && [before containsString:@"By kind"], nil);
+    NSString *maintenance = LBShowReport(controller, @"Maintenance");
+    if (getenv("LB_SCREENSHOT")) {
+        NSString *path = [[@(getenv("LB_SCREENSHOT")) stringByDeletingPathExtension] stringByAppendingString:@"-maintenance.png"];
+        system([NSString stringWithFormat:@"screencapture -x -o -l %ld '%@'", (long)controller.window.windowNumber, path].UTF8String);
+    }
+    LBCheck(@"maintenance: each asset's reliability and upkeep, by class, failures by mode", [maintenance containsString:@"Family Golf"]
+                && [maintenance containsString:@"Reliability"] && [maintenance containsString:@"MTBF"] && [maintenance containsString:@"On time"]
+                && [maintenance containsString:@"Failures by mode"],
+            nil);
+    LBReportData *data = [[LBReportData alloc] initWithContext:controller.context];
+    NSDictionary *golf = nil;
+    for (NSDictionary *row in [data indicatorsOfAssetsFrom:nil to:nil]) {
+        if ([row[@"Asset"] isEqual:@"Family Golf"]) golf = row;
+    }
+    LBCheck(@"maintenance: the Golf's row, its availability and its costs' currency", golf[@"Availability"] && golf[@"Backlog"], golf);
 }
 
 /* A day typed into a date field as its formatter says one: the model's

@@ -66,6 +66,7 @@
 #import "Checklist+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
 #import "Reminder+CoreDataClass.h"
+#import "LBIndicators.h"
 
 static NSUInteger LBFailures;
 static NSManagedObjectModel *LBModel;
@@ -1658,6 +1659,173 @@ static void LBConditionBased(void) {
     LBCheck(@"one covering an asset's unit: refused, the asset's documents are its own", [why containsString:@"StockUnit"], why);
 }
 
+/* A reading of an asset in hours. */
+static void LBHours(LBWorld *world, Asset *asset, unsigned n, NSString *moment, NSString *hours) {
+    MeterReading *reading = LBInsert([MeterReading class], world.context);
+    LBEvent(world, reading, (Vehicle *)asset, n, moment);
+    reading.mileageQuantity = LBNumber(hours);
+    reading.mileageDistanceUnit = asset.meterUnit;
+}
+
+static Failure *LBFailed(LBWorld *world, Asset *asset, unsigned n, NSString *moment, NSString *hours, NSString *mode, NSString *until) {
+    Failure *failure = LBInsert([Failure class], world.context);
+    LBEvent(world, failure, (Vehicle *)asset, n, moment);
+    failure.failureMode = mode;
+    failure.failureImpact = @"Critical";
+    if (hours) {
+        failure.mileageQuantity = LBNumber(hours);
+        failure.mileageDistanceUnit = asset.meterUnit;
+    }
+    if (until) {
+        Downtime *down = LBInsert([Downtime class], world.context);
+        LBEvent(world, down, (Vehicle *)asset, n + 1, moment);
+        down.failure = failure;
+        down.endedAt = LBMoment(until);
+    }
+    return failure;
+}
+
+static Reminder *LBDueOn(LBWorld *world, Asset *asset, unsigned n, NSString *task, NSString *due) {
+    Reminder *reminder = LBInsert([Reminder class], world.context);
+    reminder.id = LBID(n);
+    reminder.vehicle = asset;
+    reminder.enteredBy = world.anna;
+    reminder.task = task;
+    reminder.setAt = LBMoment(@"2025-10-01 08:00");
+    reminder.dueDate = LBMoment(due);
+    return reminder;
+}
+
+static BOOL LBNear(NSNumber *number, double value) {
+    return number && fabs(number.doubleValue - value) < 0.001;
+}
+
+/* The maintenance indicators (EN 15341; docs/CSDP.md, Indicators): a
+   generator's November. */
+static void LBMaintenanceIndicators(void) {
+    NSTimeZone *zone = [NSTimeZone defaultTimeZone];
+    [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneForSecondsFromGMT:0]];
+    LBWorld *world = LBNewWorld();
+    EquipmentClass *generators = LBInsert([EquipmentClass class], world.context);
+    generators.name = @"Generator";
+    Asset *generator = LBMakeAsset([Asset class], world.anna, @"Honda", @"EU22i", nil, LBMoment(@"2024-04-10"), nil, nil, nil, NULL);
+    generator.id = LBID(2);
+    generator.vehicleName = @"Generator";
+    generator.meterUnit = LBUnit(@"h", world.context);
+    generator.fuel = @"Petrol";
+    generator.equipmentClass = generators;
+    generator.criticality = @"High";
+    LBHours(world, generator, 3, @"2025-10-31 18:00", @"150");
+    LBHours(world, generator, 4, @"2025-11-28 18:00", @"260");
+    LBHours(world, generator, 5, @"2025-12-03 18:00", @"275");
+    /* Two failures, down 40 h 55 min and 4 h; a planned stop of 2 h for a
+       service; a failure in October, before the period. */
+    LBFailed(world, generator, 10, @"2025-11-20 17:50", @"212", @"Fails to start on demand", @"2025-11-22 10:45");
+    LBFailed(world, generator, 12, @"2025-11-25 08:00", @"230", @"Fails to start on demand", @"2025-11-25 12:00");
+    LBFailed(world, generator, 14, @"2025-10-20 08:00", @"140", @"Low output", @"2025-10-20 09:00");
+    Service *preventive = LBService(world, (Vehicle *)generator, 20, @"2025-11-10 08:00", @"170", @[ @"Oil change" ]);
+    preventive.mileageDistanceUnit = generator.meterUnit;
+    Labour *oil = LBInsert([Labour class], world.context);
+    oil.id = LBID(21);
+    oil.service = preventive;
+    oil.worker = world.anna;
+    oil.workTime = LBNumber(@"0.25");
+    Downtime *stop = LBInsert([Downtime class], world.context);
+    LBEvent(world, stop, (Vehicle *)generator, 22, @"2025-11-10 08:00");
+    stop.forService = preventive;
+    stop.wasPlanned = YES;
+    stop.endedAt = LBMoment(@"2025-11-10 10:00");
+    Service *repair = LBService(world, (Vehicle *)generator, 23, @"2025-11-22 10:00", @"214", @[ @"Spark plug replacement" ]);
+    repair.mileageDistanceUnit = generator.meterUnit;
+    repair.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveImmediate);
+    Labour *plug = LBInsert([Labour class], world.context);
+    plug.id = LBID(24);
+    plug.service = repair;
+    plug.worker = world.anna;
+    plug.workTime = LBNumber(@"0.75");
+    /* Open at the month's end: one planned (1.5 h), one in December's
+       future; one cancelled. */
+    Service *planned = LBInsert([Service class], world.context);
+    LBEvent(world, planned, (Vehicle *)generator, 25, @"2025-11-27 09:00");
+    planned.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveDeferred);
+    planned.workState = LBWorkPlanned;
+    planned.plannedDate = LBMoment(@"2025-12-05");
+    planned.currency = @"EUR";
+    Labour *planning = LBInsert([Labour class], world.context);
+    planning.id = LBID(26);
+    planning.service = planned;
+    planning.worker = world.anna;
+    planning.workTime = LBNumber(@"1.5");
+    Service *cancelled = LBInsert([Service class], world.context);
+    LBEvent(world, cancelled, (Vehicle *)generator, 27, @"2025-11-12 09:00");
+    cancelled.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveDeferred);
+    cancelled.workState = LBWorkCancelled;
+    cancelled.currency = @"EUR";
+    /* Reminders due in November: one done the day before, one two days
+       late, one cancelled; one due in December. */
+    LBDueOn(world, generator, 30, @"Oil change", @"2025-11-15").doneAt = LBMoment(@"2025-11-14 16:00");
+    LBDueOn(world, generator, 31, @"Air filter", @"2025-11-20").doneAt = LBMoment(@"2025-11-22 10:00");
+    LBDueOn(world, generator, 32, @"Valve clearance", @"2025-11-25").cancelDate = LBMoment(@"2025-11-24");
+    LBDueOn(world, generator, 33, @"Spark plugs", @"2025-12-10");
+    /* Its starter battery, fitted in it, failed with no downtime. */
+    Asset *battery = LBMakeNewAsset([Asset class], world.anna, @"Starter battery", LBMoment(@"2024-04-10"), NULL);
+    battery.id = LBID(40);
+    battery.vehicleName = @"Starter battery";
+    battery.lb_hasNoMeter = YES;
+    ComponentChange *fitted = LBInsert([ComponentChange class], world.context);
+    LBEvent(world, fitted, (Vehicle *)generator, 41, @"2025-10-01 09:00");
+    fitted.mileageQuantity = LBNumber(@"120");
+    fitted.mileageDistanceUnit = generator.meterUnit;
+    fitted.stockUnit = battery.stockUnit;
+    LBFailed(world, battery, 42, @"2025-11-21 08:00", nil, @"Low output", nil);
+    BOOL saved = LBSave(world.context, @"the generator's November");
+    LBCheck(@"a generator's November: failures, downtime, services, open orders, reminders; its battery's failure", saved
+                && battery.parent == generator, LBRefusal(world.context));
+
+    LBIndicators *november = [LBIndicators indicatorsOfAsset:generator from:LBMoment(@"2025-11-01") to:LBMoment(@"2025-11-30")];
+    double down = 40 + 55.0 / 60 + 4 + 2, up = 720 - down;
+    LBCheck(@"November: kept 720 h; down 46.9 h, after failures 44.9 h; up the rest", fabs(november.keptHours - 720) < 0.001
+                && fabs(november.downHours - down) < 0.001 && fabs(november.failureDownHours - (down - 2)) < 0.001
+                && fabs(november.upHours - up) < 0.001,
+            november.row);
+    LBCheck(@"three failures, its battery's among them (not October's): MTBF up / 3, MTTR 44.9 / 3; available up / 720",
+            november.failures == 3 && LBNear(november.mtbfHours, up / 3) && LBNear(november.mttrHours, (down - 2) / 3)
+                && LBNear(november.availability, up / 720),
+            november.row);
+    LBCheck(@"preventive: half the services' cost (50 of 100 EUR), a quarter of their labour (0.25 of 1 h)",
+            LBIs(november.maintenanceCost, @"100") && [november.currency isEqualToString:@"EUR"] && LBNear(november.preventiveCostShare, 0.5)
+                && LBNear(november.preventiveLabourShare, 0.25),
+            november.row);
+    LBCheck(@"used 110 h (150 to 260): 100 EUR / 110 h", LBIs(november.usage, @"110") && [november.usageUnit isEqualToString:@"h"]
+                && LBNear(november.costPerUsage, 100.0 / 110),
+            november.row);
+    LBCheck(@"the backlog at its end: the planned order, 1.5 h (not the cancelled one)", november.backlog == 1
+                && fabs(november.backlogHours - 1.5) < 0.001,
+            november.row);
+    LBCheck(@"schedule compliance: one of the three due on time (late, cancelled, December's not counted)",
+            november.remindersDue == 3 && november.remindersOnTime == 1 && LBNear(november.scheduleCompliance, 1.0 / 3), november.row);
+    LBIndicators *before = [LBIndicators indicatorsOfAsset:generator from:LBMoment(@"2025-10-20") to:LBMoment(@"2025-10-31")];
+    LBCheck(@"October's last 12 days: October's failure, down 1 h; none of November's; the order not yet entered", before.failures == 1
+                && fabs(before.downHours - 1) < 0.001 && before.backlog == 0 && fabs(before.keptHours - 288) < 0.001,
+            before.row);
+    LBIndicators *golf = [LBIndicators indicatorsOfAsset:world.golf from:LBMoment(@"2025-11-01") to:LBMoment(@"2025-11-30")];
+    LBCheck(@"the Golf's November: nothing recorded, available all of it; no MTBF, no compliance", LBNear(golf.availability, 1)
+                && !golf.mtbfHours && !golf.scheduleCompliance && !golf.row[@"MTBF"],
+            golf.row);
+    LBIndicators *both = [LBIndicators sumOf:@[ november, golf ]];
+    LBCheck(@"summed (a class's): 3 failures over 1440 h kept, available (1440 - 46.9) / 1440", both.failures == 3
+                && LBNear(both.availability, (1440 - down) / 1440) && LBNear(both.mtbfHours, (1440 - down) / 3)
+                && LBIs(both.maintenanceCost, @"100"),
+            both.row);
+    NSArray *modes = LBFailuresByMode(@[ generator, battery ], LBMoment(@"2025-11-01"), LBMoment(@"2025-11-30"));
+    LBCheck(@"failures by mode: Fails to start on demand twice, 44.9 h down; Low output once (the battery's), none",
+            modes.count == 2 && [modes[0][@"Mode"] isEqualToString:@"Fails to start on demand"] && [modes[0][@"Failures"] integerValue] == 2
+                && LBNear(modes[0][@"MTTR"], (down - 2) / 2) && [modes[1][@"Mode"] isEqualToString:@"Low output"]
+                && LBNear(modes[1][@"DowntimeHours"], 0),
+            modes);
+    [NSTimeZone setDefaultTimeZone:zone];
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         if (argc < 3) {
@@ -1693,6 +1861,7 @@ int main(int argc, const char *argv[]) {
         LBFailuresAndDowntime();
         LBWorkOrders();
         LBConditionBased();
+        LBMaintenanceIndicators();
         printf("procedures: %lu failed\n", (unsigned long)LBFailures);
     }
     return LBFailures ? 1 : 0;

@@ -33,6 +33,14 @@ NS_ASSUME_NONNULL_BEGIN
                                                           from:(nullable NSDate *)from
                                                             to:(nullable NSDate *)to;
 
+// The maintenance indicators (LBIndicators.h) of every asset from..to
+// (days; either nil: open), the critical first: Asset, Class,
+// Criticality and an indicators' row; of each class of them, summed:
+// Class and its row; their failures by mode and item.
+- (NSArray<NSDictionary<NSString *, id> *> *)indicatorsOfAssetsFrom:(nullable NSDate *)from to:(nullable NSDate *)to;
+- (NSArray<NSDictionary<NSString *, id> *> *)indicatorsOfClassesFrom:(nullable NSDate *)from to:(nullable NSDate *)to;
+- (NSArray<NSDictionary<NSString *, id> *> *)failuresFrom:(nullable NSDate *)from to:(nullable NSDate *)to;
+
 // Rows as the JSON a dataset binds.
 + (NSString *)JSONOfRows:(NSArray<NSDictionary<NSString *, id> *> *)rows;
 

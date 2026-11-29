@@ -443,6 +443,10 @@
 			isa = PBXBuildFile;
 			fileRef = B7B9A497CDE38865D5D45891 /* UIKit.framework */;
 		};
+		9F2E252C6E79E4DB2A74044A /* LBIndicators.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 222C68F7441DCC2BD1AB5FA0 /* LBIndicators.m */;
+		};
 		9F8BE3DFB7CD7A8341EACB58 /* StockSale.xib */ = {
 			isa = PBXBuildFile;
 			fileRef = 883F7B11593A75CB7C5E95E0 /* StockSale.xib */;
@@ -500,6 +504,10 @@
 			isa = PBXBuildFile;
 			fileRef = 2AB66C65BE330D1517DF768E /* CoreData.framework */;
 		};
+		B033AD55AB4D62817D0CC7BA /* Maintenance.rdl */ = {
+			isa = PBXBuildFile;
+			fileRef = B690572F984AD5A611AB75C4 /* Maintenance.rdl */;
+		};
 		B1DADC5231D11B5B7F3AAE89 /* RDLKitUI.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = 584640704EF6A5925E5FAEBF /* RDLKitUI.xcframework */;
@@ -516,6 +524,10 @@
 		B5161D2BC4CE3B16C3B19378 /* ODataIncrementalStore.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = 563C3FC39964597407DB858B /* ODataIncrementalStore.xcframework */;
+		};
+		B642C199176760646AA696F1 /* LBIndicators.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 222C68F7441DCC2BD1AB5FA0 /* LBIndicators.m */;
 		};
 		B6C159C29CA09B6E7954B039 /* ORMRuntime.xcframework */ = {
 			isa = PBXBuildFile;
@@ -732,6 +744,10 @@
 		F0AD21C68D0222A76B701F15 /* LBLocalActions.m */ = {
 			isa = PBXBuildFile;
 			fileRef = 0573CF7D416C8F082B374C6E /* LBLocalActions.m */;
+		};
+		F5B914926C79893A56FB7009 /* LBIndicators.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 222C68F7441DCC2BD1AB5FA0 /* LBIndicators.m */;
 		};
 		F9356E42A276A84634661374 /* ODataSync.xcframework */ = {
 			isa = PBXBuildFile;
@@ -964,6 +980,12 @@
 			path = Info.plist;
 			sourceTree = "<group>";
 		};
+		222C68F7441DCC2BD1AB5FA0 /* LBIndicators.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBIndicators.m;
+			sourceTree = "<group>";
+		};
 		227D6A8CB446AED3F885D090 /* UDQuantityField.m */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
@@ -1097,6 +1119,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = text.xml;
 			path = Logbook.rdl;
+			sourceTree = "<group>";
+		};
+		3D78CDC0F21C5D8CA17B8741 /* LBIndicators.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBIndicators.h;
 			sourceTree = "<group>";
 		};
 		3E3F1752022340EB917EE401 /* LBiOSSelfTest.m */ = {
@@ -1631,6 +1659,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
 			path = LBPlanned.m;
+			sourceTree = "<group>";
+		};
+		B690572F984AD5A611AB75C4 /* Maintenance.rdl */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = Maintenance.rdl;
 			sourceTree = "<group>";
 		};
 		B7670FC7C874BC5F07604ED6 /* LBDisplay.m */ = {
@@ -2171,6 +2205,7 @@
 				354385FB5717E232F0F7E8EE /* CostsByMonth.rdl */,
 				EEE3822C8E2C03EB633ED3AE /* Fuel.rdl */,
 				3BDBA2A5A0991EDBEFB7DC21 /* Logbook.rdl */,
+				B690572F984AD5A611AB75C4 /* Maintenance.rdl */,
 			);
 			path = Reports;
 			sourceTree = "<group>";
@@ -2277,6 +2312,8 @@
 				B7670FC7C874BC5F07604ED6 /* LBDisplay.m */,
 				016E3CDFD6B10734D786ACB4 /* LBImport.h */,
 				352653C4276B2B999855FBF3 /* LBImport.m */,
+				3D78CDC0F21C5D8CA17B8741 /* LBIndicators.h */,
+				222C68F7441DCC2BD1AB5FA0 /* LBIndicators.m */,
 				448CD2F507979C79B3D30B79 /* LBLocalActions.h */,
 				0573CF7D416C8F082B374C6E /* LBLocalActions.m */,
 				720CFEC4A9475E281A1CF956 /* LBLocalStore.h */,
@@ -2482,6 +2519,7 @@
 				259654FD508E5BF614256C60 /* CostsByMonth.rdl */,
 				00FBA85C05869297B715A3D3 /* Fuel.rdl */,
 				528729F595FA1EDB414383AA /* Logbook.rdl */,
+				B033AD55AB4D62817D0CC7BA /* Maintenance.rdl */,
 				A3F9A68618A035B090B017EA /* Assets.xcassets */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2632,6 +2670,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				743FCF79A5D881093D2F7D31 /* LBProceduresCheck.m */,
+				9F2E252C6E79E4DB2A74044A /* LBIndicators.m */,
 				CED58ABEA9D41F3D78CB5077 /* LBProcedures.m */,
 				9E1A21028381AC3063F3B451 /* LBPlanned.m */,
 				22D5BC554409F86D85810C11 /* LBStockProcedures.m */,
@@ -2655,6 +2694,7 @@
 				3F41127A5339F1DA846D2D0A /* LBConflicts.m */,
 				E72A8983F4E6FF9801131FCA /* LBDisplay.m */,
 				3F7C532CB7E0493F83FB6C39 /* LBImport.m */,
+				F5B914926C79893A56FB7009 /* LBIndicators.m */,
 				F0AD21C68D0222A76B701F15 /* LBLocalActions.m */,
 				76BD0C0C6014EC946C220ED3 /* LBLocalStore.m */,
 				E73043F2D16EEE3508B1033E /* LBPlanned.m */,
@@ -2722,6 +2762,7 @@
 				E4BB8CF203F232AF1CA4BAFE /* LBConflicts.m */,
 				4585977F8EC64CE45902C9E3 /* LBDisplay.m */,
 				89A02AE57FC82B49FE45B67F /* LBImport.m */,
+				B642C199176760646AA696F1 /* LBIndicators.m */,
 				03DC87140492556BB818E764 /* LBLocalActions.m */,
 				A3EAE0A410A2F53727F78C99 /* LBLocalStore.m */,
 				5B672684CC818796AB007ED1 /* LBPlanned.m */,

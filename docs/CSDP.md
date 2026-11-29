@@ -2642,8 +2642,13 @@ done or cancelled after their date (`LateReminders`) or done past their
 usage (`DoneLateByMileage`). The report by month is a grouped list: each
 asset's costs for each month in its owner's currency, each cost at the
 latest exchange rate on or before its day, the latest month first
-(`CostsByMonth`). The indicators are grouped lists the same way, per
-asset, per class and per maintainable item, over a period.
+(`CostsByMonth`). The indicators (30-37) are not queries yet: a
+downtime's overlap with a period chosen when the report is shown, and
+the period's start and end as a parameter, are more than a query says
+today. They are worked out in code from the same facts
+(`Shared/LBIndicators.m`), per asset, per class (summed over its
+assets) and per failure mode and maintainable item, over the period the
+Maintenance report is shown for (`Reports/Maintenance.rdl`).
 
 A service's cost is worked out from its items and labour, less its
 discount, in its currency (`ServiceCost`): "Record cost Money" is partly

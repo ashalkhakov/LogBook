@@ -3,6 +3,9 @@
 #import "LBStore.h"
 #import "LogbookValidation.h"
 #import "FillUp+CoreDataClass.h"
+#import "LBIndicators.h"
+#import "Asset+CoreDataClass.h"
+#import "EquipmentClass+CoreDataClass.h"
 
 @implementation LBReportData {
     NSManagedObjectContext *_context;
@@ -99,6 +102,52 @@ static NSString *LBDateText(NSDate *date) {
         [rows addObject:row];
     }
     return rows;
+}
+
+/* Every asset there, the critical first, then by name. */
+- (NSArray<Asset *> *)assets {
+    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:@"Asset"];
+    NSArray<Asset *> *assets = [_context executeFetchRequest:request error:NULL] ?: @[];
+    NSDictionary *rank = @{ @"High": @0, @"Medium": @1, @"Low": @2 };
+    return [assets sortedArrayUsingComparator:^NSComparisonResult(Asset *a, Asset *b) {
+        NSNumber *ra = rank[a.criticality ?: @""] ?: @3, *rb = rank[b.criticality ?: @""] ?: @3;
+        NSComparisonResult byRank = [ra compare:rb];
+        return byRank != NSOrderedSame ? byRank : [a.vehicleName ?: @"" localizedStandardCompare:b.vehicleName ?: @""];
+    }];
+}
+
+- (NSArray *)indicatorsOfAssetsFrom:(NSDate *)from to:(NSDate *)to {
+    NSMutableArray *rows = [NSMutableArray array];
+    for (Asset *asset in [self assets]) {
+        NSMutableDictionary *row = [[[LBIndicators indicatorsOfAsset:asset from:from to:to] row] mutableCopy];
+        row[@"Asset"] = asset.vehicleName ?: @"";
+        row[@"Class"] = asset.equipmentClass.name ?: @"";
+        row[@"Criticality"] = asset.criticality ?: @"";
+        [rows addObject:row];
+    }
+    return rows;
+}
+
+- (NSArray *)indicatorsOfClassesFrom:(NSDate *)from to:(NSDate *)to {
+    NSMutableDictionary<NSString *, NSMutableArray *> *byClass = [NSMutableDictionary dictionary];
+    for (Asset *asset in [self assets]) {
+        NSString *name = asset.equipmentClass.name;
+        if (!name) continue;
+        if (!byClass[name]) byClass[name] = [NSMutableArray array];
+        [byClass[name] addObject:[LBIndicators indicatorsOfAsset:asset from:from to:to]];
+    }
+    NSMutableArray *rows = [NSMutableArray array];
+    for (NSString *name in [byClass.allKeys sortedArrayUsingSelector:@selector(localizedStandardCompare:)]) {
+        NSMutableDictionary *row = [[[LBIndicators sumOf:byClass[name]] row] mutableCopy];
+        row[@"Class"] = name;
+        row[@"Assets"] = @(byClass[name].count);
+        [rows addObject:row];
+    }
+    return rows;
+}
+
+- (NSArray *)failuresFrom:(NSDate *)from to:(NSDate *)to {
+    return LBFailuresByMode([self assets], from, to);
 }
 
 + (NSString *)JSONOfRows:(NSArray *)rows {
