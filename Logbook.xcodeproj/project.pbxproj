@@ -110,6 +110,10 @@
 			isa = PBXBuildFile;
 			fileRef = 2BD1112FC8A77EA76CFC4A1B /* LBScreen.m */;
 		};
+		22D5BC554409F86D85810C11 /* LBStockProcedures.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 9E4DA9E6FA751F2E5CD4DA94 /* LBStockProcedures.m */;
+		};
 		231C5DA685A4BEF1681D0474 /* LBProcedures.m */ = {
 			isa = PBXBuildFile;
 			fileRef = FA961075CB2A673BD7F848CD /* LBProcedures.m */;
@@ -343,6 +347,10 @@
 			fileRef = CAD875D95E6BAE91C5CF6970 /* ODataService.xcframework */;
 			settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };
 		};
+		7A30DA7D8AF3F30F2395EDDB /* LBWorkOrderWindowController.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 6D2E195C078936BE1105C66D /* LBWorkOrderWindowController.m */;
+		};
 		7BBA7D3B23EBBC1300884F80 /* LBVehicleSummary.m */ = {
 			isa = PBXBuildFile;
 			fileRef = DA69776518CC1CE3869BB9FD /* LBVehicleSummary.m */;
@@ -484,6 +492,10 @@
 			fileRef = 7702BA6BAA271DD442048BC6 /* HTTPServerKit.xcframework */;
 			settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };
 		};
+		AF612782FCE0C3A41BF3625D /* LBDisplay.m */ = {
+			isa = PBXBuildFile;
+			fileRef = B7670FC7C874BC5F07604ED6 /* LBDisplay.m */;
+		};
 		B0322B7D65CBAABEB5609AF6 /* CoreData.framework */ = {
 			isa = PBXBuildFile;
 			fileRef = 2AB66C65BE330D1517DF768E /* CoreData.framework */;
@@ -554,6 +566,10 @@
 			isa = PBXBuildFile;
 			fileRef = A060906032CE4D13C16DEA86 /* LBPartsPanelController.m */;
 		};
+		C72B7210318FAB6A2B5FE383 /* LBVehicleSummary.m */ = {
+			isa = PBXBuildFile;
+			fileRef = DA69776518CC1CE3869BB9FD /* LBVehicleSummary.m */;
+		};
 		C84DC34E113C7F7313C34038 /* LBStockControllers.m */ = {
 			isa = PBXBuildFile;
 			fileRef = 0C70284B01D938EB0C94402F /* LBStockControllers.m */;
@@ -613,6 +629,10 @@
 		DA523C778E500B2C2E0F8561 /* ODataService.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = CAD875D95E6BAE91C5CF6970 /* ODataService.xcframework */;
+		};
+		DB89B1D0E8C51651810D3A66 /* WorkOrder.xib */ = {
+			isa = PBXBuildFile;
+			fileRef = B10D9EDC0257288986A6E48A /* WorkOrder.xib */;
 		};
 		DE8B3107DA8A2881A7B20B8E /* Foundation.framework */ = {
 			isa = PBXBuildFile;
@@ -1299,6 +1319,12 @@
 			path = LBCalendarController.h;
 			sourceTree = "<group>";
 		};
+		6D2E195C078936BE1105C66D /* LBWorkOrderWindowController.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBWorkOrderWindowController.m;
+			sourceTree = "<group>";
+		};
 		6F3BEF4BA47D456DE143C31A /* LBAlerts.h */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
@@ -1477,6 +1503,12 @@
 			path = LBPartsPanelController.m;
 			sourceTree = "<group>";
 		};
+		A2BBA85581FD19BD4340BD63 /* LBAssets.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBAssets.h;
+			sourceTree = "<group>";
+		};
 		A2E053C015E7AD1CE22B8AD9 /* LBWorkflow.m */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
@@ -1561,6 +1593,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = net.daringfireball.markdown;
 			path = docs/SERVER.md;
+			sourceTree = "<group>";
+		};
+		B10D9EDC0257288986A6E48A /* WorkOrder.xib */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = file.xib;
+			path = WorkOrder.xib;
 			sourceTree = "<group>";
 		};
 		B29454D488C4F49E273C15A0 /* Foundation.framework */ = {
@@ -1715,6 +1753,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
 			path = LBDisplay.h;
+			sourceTree = "<group>";
+		};
+		D4CB4B3F1F0F5A16FBA91A9A /* LBWorkOrderWindowController.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBWorkOrderWindowController.h;
 			sourceTree = "<group>";
 		};
 		D754F8EB42F3ADAE0E299F79 /* LBSelfTest.m */ = {
@@ -2191,6 +2235,8 @@
 				4EC3D6008DF36665D482D905 /* LBTiming.m */,
 				54D9B95BA710144DC1887114 /* LBUpdater.h */,
 				63F76DCE6702DEFBD71EE19B /* LBUpdater-Apple.m */,
+				D4CB4B3F1F0F5A16FBA91A9A /* LBWorkOrderWindowController.h */,
+				6D2E195C078936BE1105C66D /* LBWorkOrderWindowController.m */,
 				28B91CF6E1B70CF2E99FFAC6 /* LBWorkspace.h */,
 				52EAAB5943E40BE68F2AB101 /* LBWorkspace.m */,
 				694E25C06D350F4886223FAB /* Lists.xib */,
@@ -2205,6 +2251,7 @@
 				883F7B11593A75CB7C5E95E0 /* StockSale.xib */,
 				F32AA887B6CB0E32A179DED7 /* StockWindow.xib */,
 				8D341169CE8F76D36154B583 /* TasksWindow.xib */,
+				B10D9EDC0257288986A6E48A /* WorkOrder.xib */,
 				9F9B62C3CEAF21088CC988DF /* main.m */,
 			);
 			path = AppKit;
@@ -2221,6 +2268,7 @@
 		9D10A42589C8F5479091BEBD /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				A2BBA85581FD19BD4340BD63 /* LBAssets.h */,
 				30E7D8345B87ED605821A180 /* LBCalendar.h */,
 				1D9F102F5FD4B4919A213D1F /* LBCalendar.m */,
 				81606360A961AF809407450F /* LBConflicts.h */,
@@ -2424,6 +2472,7 @@
 				9F8BE3DFB7CD7A8341EACB58 /* StockSale.xib */,
 				20F1409E469AF3CE4125FEB3 /* StockPurchase.xib */,
 				55163AC23A466DC095BC188A /* StockCount.xib */,
+				DB89B1D0E8C51651810D3A66 /* WorkOrder.xib */,
 				C4EC79F8329D4E41803D8946 /* CatalogSettings.xib */,
 				72F298546B4BBA2B1AD0CAED /* Parts.xib */,
 				70729DFCD31B9162AEE7E120 /* TasksWindow.xib */,
@@ -2585,6 +2634,9 @@
 				743FCF79A5D881093D2F7D31 /* LBProceduresCheck.m */,
 				CED58ABEA9D41F3D78CB5077 /* LBProcedures.m */,
 				9E1A21028381AC3063F3B451 /* LBPlanned.m */,
+				22D5BC554409F86D85810C11 /* LBStockProcedures.m */,
+				C72B7210318FAB6A2B5FE383 /* LBVehicleSummary.m */,
+				AF612782FCE0C3A41BF3625D /* LBDisplay.m */,
 				B773B63B2D9EE0EACF095C02 /* LogbookModel.m */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2660,6 +2712,7 @@
 				3E8947C4E7D3BE07ECE29527 /* LBTasksWindowController.m */,
 				69D7392C369CC87D8182114D /* LBTiming.m */,
 				044AA23AA30A8FF82812654E /* LBUpdater-Apple.m */,
+				7A30DA7D8AF3F30F2395EDDB /* LBWorkOrderWindowController.m */,
 				E06DC11CB2123E4490D076A1 /* LBWorkspace.m */,
 				D150CB72C0373BBF67E78758 /* main.m */,
 				5AA4112F777D647934A73C69 /* UDCalendarView.m */,

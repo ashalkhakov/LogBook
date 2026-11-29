@@ -291,6 +291,44 @@ def walk(odata, workflow):
     check("its move made into the shelf: one more there", held() == (before or 0) + 1, (held(), before))
     check("received: no task left", settled([]) == [], tasks())
 
+    # A work order (Model/MaintenanceOrder.bpmn): saved as a draft, planned
+    # by the asset's owner, done, closed.
+    status, body = request("POST", odata + "Users('anna@example.org')/Default.MakeAsset",
+                           {"Name": "Golf", "Make": "Volkswagen", "Model": "Golf VII", "Kind": "Car", "Year": 2016, "Fuel": "Petrol",
+                            "Day": "2000-01-01T00:00:00Z"})
+    check("an asset, made as Stock makes one", status < 300, (status, body))
+    golf = (body or {}).get("Id", "").lower()
+    work = str(uuid.uuid4())
+    status, body = request("POST", odata + "Records", {
+        "@odata.type": "#Default.Service", "Id": work, "Vehicle@odata.bind": "Assets(%s)" % golf,
+        "EnteredBy@odata.bind": "Users('anna@example.org')", "Currency": "EUR", "WorkState": "Draft", "Title": "Oil light on",
+        "MaintenanceType@odata.bind": "MaintenanceTypes('Corrective, deferred')"})
+    check("a work order saved as a draft: no moment, reading or driver", status == 201, (status, body))
+    check("starts a maintenance order: Plan the work", settled(["Plan the work"]) == ["Plan the work"], tasks())
+    status, body = request("PATCH", odata + "Records(%s)" % work, {"WorkState": "Planned", "PlannedDate": "2026-11-22",
+                                                                   "Assignee@odata.bind": "Users('anna@example.org')"})
+    check("planned as PlanWorkOrder saves it", status == 204, (status, body))
+    status, body = submit(tasks()[0][1], "Service", {"id": work, "workState": "Planned", "plannedDate": "2026-11-22",
+                                                     "assignee": "anna@example.org"})
+    check("its form submitted to the task", status == 204, (status, body))
+    check("planned: Do the work", settled(["Do the work"]) == ["Do the work"], tasks())
+    status, body = request("PATCH", odata + "Records(%s)" % work, {"WorkState": "Done", "Timestamp": "2026-11-22T10:00:00Z",
+                                                                   "MileageQuantity": 24000, "MileageDistanceUnit@odata.bind": "DistanceUnits('km')",
+                                                                   "Driver@odata.bind": "Users('anna@example.org')"})
+    check("done, at 24000 km, as DoWorkOrder saves it", status == 204, (status, body))
+    status, body = submit(tasks()[0][1], "Service", {"id": work, "workState": "Done", "timestamp": "2026-11-22T10:00:00Z",
+                                                     "mileageQuantity": "24000"})
+    check("its form submitted to the task", status == 204, (status, body))
+    check("done: no task left", settled([]) == [], tasks())
+    state = None
+    for _ in range(100):
+        status, body = request("GET", odata + "Records(%s)?$select=WorkState" % work)
+        state = (body or {}).get("WorkState")
+        if state == "Closed":
+            break
+        time.sleep(0.05)
+    check("and the order closed by its process", state == "Closed", (status, body))
+
 
 if __name__ == "__main__":
     main()

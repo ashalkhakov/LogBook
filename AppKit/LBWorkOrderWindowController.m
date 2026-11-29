@@ -1,0 +1,105 @@
+#import "LBWorkOrderWindowController.h"
+#import "LBFormValues.h"
+#import "LBTasks.h"
+#import "Service+CoreDataClass.h"
+#import "Asset+CoreDataClass.h"
+#import <ORMRuntime/ORMFlowSession.h>
+
+@interface LBWorkOrderWindowController ()
+@property (nonatomic, readwrite, strong) LBFormValues *planForm;
+@property (nonatomic, readwrite, strong) LBFormValues *doForm;
+@end
+
+@implementation LBWorkOrderWindowController {
+    ORMFlowSession *_flow;
+    NSError *_flowError;
+}
+
+- (instancetype)initWithStore:(LBStore *)store service:(Service *)service {
+    if ((self = [super initWithStore:store nibName:@"WorkOrder"])) {
+        _service = [self own:service];
+        NSError *error = nil;
+        _flow = [ORMFlowSession flowNamed:@"Maintenance" error:&error];
+        if (!_flow) _flowError = error;
+    }
+    return self;
+}
+
+- (ORMFlowSession *)flow {
+    return _flow;
+}
+
+- (NSString *)businessKey {
+    return _service.id.UUIDString;
+}
+
+- (NSArray<NSArrayController *> *)editedControllers {
+    return _workItems ? @[ _workItems ] : @[];
+}
+
+- (void)readAgain {
+    if (_service.id) [self fetch:[Service class] where:[NSPredicate predicateWithFormat:@"id == %@", _service.id] sortedBy:nil];
+    [self willChangeValueForKey:@"service"];
+    [self didChangeValueForKey:@"service"];
+}
+
+/* Opened for one of its tasks: that step's sheet over it at once. */
+- (void)screenDidShow {
+    [super screenDidShow];
+    if (!self.task.entryName || ![self.task.flowName isEqualToString:@"Maintenance"] || self.window.attachedSheet) return;
+    [self openStep:self.task.entryName];
+}
+
+/* The flow's entry's step: its form on the order, in its sheet. */
+- (void)openStep:(NSString *)entry {
+    if (!_service.id || ![self commitEdits]) return;
+    NSError *error = nil;
+    ORMFlowStep *step = [_flow beginAt:entry key:_service.id.UUIDString error:&error];
+    if (!step) return [self reportError:error ?: _flowError];
+    LBFormValues *values = [self valuesOfForm:step.formName given:step.given object:_service];
+    if (!values) return;
+    if ([step.formName isEqualToString:@"PlanWorkOrder"]) {
+        self.planForm = values;
+        [self.window beginSheet:_planPanel completionHandler:nil];
+    } else if ([step.formName isEqualToString:@"DoWorkOrder"]) {
+        self.doForm = values;
+        [self.window beginSheet:_doPanel completionHandler:nil];
+    } else {
+        [self refuse:[NSString stringWithFormat:@"%@ has no view in the work order's window.", step.formName]];
+    }
+}
+
+- (IBAction)planWork:(id)sender {
+    [self openStep:@"Plan"];
+}
+
+- (IBAction)doWork:(id)sender {
+    [self openStep:@"Do"];
+}
+
+- (IBAction)submitStep:(id)sender {
+    LBFormValues *values = _planForm ?: _doForm;
+    NSWindow *sheet = _planForm ? _planPanel : _doPanel;
+    if (!values || ![self submitForm:values sheet:sheet]) return;
+    [self endStep];
+}
+
+- (void)endStep {
+    NSWindow *sheet = self.window.attachedSheet;
+    if (sheet) [self.window endSheet:sheet];
+    [sheet orderOut:nil];
+    self.planForm = nil;
+    self.doForm = nil;
+    [self readAgain];
+}
+
+- (IBAction)dismissForm:(id)sender {
+    [self.context rollback];
+    [self endStep];
+}
+
+- (void)cancelOperation:(id)sender {
+    if (self.window.attachedSheet) [self dismissForm:sender];
+}
+
+@end

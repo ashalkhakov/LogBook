@@ -63,6 +63,7 @@
 #import "LBStockItemWindowController.h"
 #import "LBStockOrderWindowController.h"
 #import "LBTasksWindowController.h"
+#import "LBWorkOrderWindowController.h"
 #import "StockTransfer+CoreDataClass.h"
 #import "LBTasks.h"
 #import "LBStockCountWindowController.h"
@@ -442,6 +443,7 @@ static void LBTypeInCell(NSWindow *window, NSString *table, NSInteger column, NS
 static BOOL LBIs(NSDecimalNumber *number, NSString *value);
 static void LBImportSteps(LBMainWindowController *controller);
 static void LBBicycleSteps(LBMainWindowController *controller);
+static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept);
 static void LBMainTrackSteps(LBMainWindowController *controller);
 static void LBInvenTreeSteps(LBMainWindowController *controller);
 
@@ -2987,10 +2989,91 @@ static void LBLogbookSteps(LBMainWindowController *controller) {
     LBCalendarSteps(controller);
     LBImportSteps(controller);
     LBBicycleSteps(controller);
+    LBWorkOrderSteps(controller, kept);
     LBMainTrackSteps(controller);
     LBInvenTreeSteps(controller);
     LBQuantityFieldAlone();
     LBConnectSteps();
+}
+
+/* A work order (Model/MaintenanceOrder.bpmn) on the vehicle: saved as a
+   draft, its Plan the work task opened from Go > Tasks in the work order's
+   window, planned in its sheet as a user does and submitted; then Do the
+   work, done at a reading, submitted; closed by its process. */
+static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept) {
+    NSManagedObjectContext *context = controller.context;
+    /* The window's own vehicle: kept is the server's. */
+    NSFetchRequest *mine = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Vehicle class])];
+    mine.predicate = [NSPredicate predicateWithFormat:@"id == %@", kept.id];
+    Vehicle *vehicle = [[context executeFetchRequest:mine error:NULL] firstObject];
+    LBCheck(@"the vehicle, in the window's context", vehicle != nil, kept.id);
+    if (!vehicle) return;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.vehicle = vehicle;
+    order.enteredBy = controller.store.user;
+    order.currency = @"EUR";
+    order.workState = LBWorkDraft;
+    order.title = @"Brakes squeal";
+    order.maintenanceType = LBMaintenanceType(context, LBCorrectiveDeferred);
+    LBCheck(@"a work order saved as a draft", [controller saveChanges], controller.lastError);
+    LBTasksWindowController *tasks = LBTasksWindow();
+    NSArray *names = LBTasksOf(tasks, order, @[ @"Plan the work" ]);
+    LBCheck(@"its maintenance order started: Plan the work, the owner's", [names isEqualToArray:@[ @"Plan the work" ]],
+            tasks.messageLabel.stringValue ?: names);
+    LBWorkOrderWindowController * (^open)(void) = ^LBWorkOrderWindowController *(void) {
+        for (NSUInteger i = 0; i < tasks.openTasks.count; i++) {
+            if (![tasks.openTasks[i].businessKey isEqualToString:order.id.UUIDString]) continue;
+            LBShown(tasks);
+            [tasks.table selectRowIndexes:[NSIndexSet indexSetWithIndex:i] byExtendingSelection:NO];
+            LBClick(LBShown(tasks), @"open");
+            LBWorkOrderWindowController *window = (LBWorkOrderWindowController *)tasks.stepWindow;
+            window.quiet = YES;
+            return [window isKindOfClass:[LBWorkOrderWindowController class]] ? window : nil;
+        }
+        return nil;
+    };
+    LBWorkOrderWindowController *planning = open();
+    LBCheck(@"opened in the work order's window, Plan's sheet at once: PlanWorkOrder", planning
+                && planning.window.attachedSheet == planning.planPanel && [planning.planForm.session.form.name isEqualToString:@"PlanWorkOrder"],
+            planning.lastError ?: planning.planForm);
+    if (!planning) return;
+    [planning.planForm setValue:LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], nil) forKey:@"plannedDate"];
+    LBChoose(planning.planPanel, @"planAssignee", controller.store.user.lbTitle);
+    LBChoose(planning.planPanel, @"planState", @"Planned");
+    LBClick(planning.planPanel, @"submitPlan");
+    Service *there = LBServerOf(order);
+    LBCheck(@"planned: the server's, assigned to the user; the sheet gone", [there.workState isEqualToString:@"Planned"] && there.plannedDate
+                && [there.assignee.email isEqualToString:controller.store.user.email] && !planning.window.attachedSheet,
+            planning.lastError ?: there.workState);
+    [planning close];
+    names = LBTasksOf(tasks, order, @[ @"Do the work" ]);
+    LBCheck(@"then Do the work", [names isEqualToArray:@[ @"Do the work" ]], names);
+    LBWorkOrderWindowController *doing = open();
+    LBCheck(@"Do's sheet at once: DoWorkOrder", doing && doing.window.attachedSheet == doing.doPanel
+                && [doing.doForm.session.form.name isEqualToString:@"DoWorkOrder"],
+            doing.lastError ?: doing.doForm);
+    if (!doing) return;
+    [doing.doForm setValue:[NSDate dateWithTimeIntervalSinceNow:-60] forKey:@"timestamp"];
+    LBType(doing.doPanel, @"doMileageValue", @"30000");
+    LBType(doing.doPanel, @"doMileageUnit", @"km");
+    LBChoose(doing.doPanel, @"doDriver", controller.store.user.lbTitle);
+    LBChoose(doing.doPanel, @"doState", @"Done");
+    LBClick(doing.doPanel, @"addWorkItem");
+    LBTypeInCell(doing.doPanel, @"workItemsTable", 0, @"Brake pads");
+    LBClick(doing.doPanel, @"submitDo");
+    names = LBTasksOf(tasks, order, @[]);
+    there = LBServerOf(order);
+    for (int i = 0; i < 50 && ![there.workState isEqualToString:@"Closed"]; i++) {
+        LBSpin();
+        there = LBServerOf(order);
+    }
+    LBCheck(@"done at 30000 km, its task Brake pads: no task left, the order closed by its process", names.count == 0
+                && [there.workState isEqualToString:@"Closed"] && LBIs(there.mileageQuantity, @"30000")
+                && [[there.serviceItems valueForKey:@"task"] containsObject:@"Brake pads"],
+            doing.lastError ?: [NSString stringWithFormat:@"%@ %@ %@ %@", names, there.workState, there.mileageQuantity,
+                                                          [there.serviceItems valueForKey:@"task"]]);
+    [doing close];
 }
 
 /* File > Import…: the menu's item, its summary's view (ImportSummary.xib)

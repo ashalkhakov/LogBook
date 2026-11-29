@@ -55,6 +55,16 @@
 // SendSupplierReturn): returned, its moves made as it saves
 // (lb_returnChangedReturns), or cancelled.
 //
+// Maintenance order (Model/MaintenanceOrder.bpmn): each work order saved
+// not yet done, a draft or planned (a service entered done has none),
+// starts it, its variable service the order's id, asset its asset's. Plan
+// the work is its asset's owner's (owner:<asset>), Do the work its owner's
+// or whoever it is assigned to (assignee:<service>), done with the flow
+// Maintenance (Model/Maintenance.flow: Plan, its PlanWorkOrder; Do, its
+// DoWorkOrder): planned, or cancelled; done, or cancelled. Its service task:
+//
+//   closeWorkOrder  the order closed (WorkState Closed)
+//
 // Settings: Workflow, the engine's store: a SQLite file (default
 // Workflow.sqlite beside a SQLite logbook; Temporary, in memory, and with
 // a temporary logbook), or a database's URL; WorkflowStoreType, its kind
