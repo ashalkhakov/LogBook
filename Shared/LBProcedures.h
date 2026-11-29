@@ -250,8 +250,9 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // vehicle, distance, kind, checklist, items), settled; a vehicle an event
 // moved from too.
 // First, what they read: a vehicle's readings from its trips, the stock a
-// component change moves, a labour's cost in its service's currency, and
-// the maker's plans the changes reach (docs/CSDP.md, derivation 17).
+// component change moves, a labour's cost in its service's currency, an
+// inspection's answers' work requests (condition-based work), and the
+// maker's plans the changes reach (docs/CSDP.md, derivations 16 and 17).
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error;
 @end
 

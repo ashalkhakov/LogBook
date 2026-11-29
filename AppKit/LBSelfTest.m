@@ -58,6 +58,8 @@
 #import "Attachment+CoreDataClass.h"
 #import "ExpenseKind+CoreDataClass.h"
 #import "Option+CoreDataClass.h"
+#import "Question+CoreDataClass.h"
+#import "WorkRequest+CoreDataClass.h"
 #import "ExchangeRate+CoreDataClass.h"
 #import "LBStockWindowController.h"
 #import "LBStockItemWindowController.h"
@@ -579,9 +581,17 @@ static void LBListSteps(LBMainWindowController *controller) {
     LBTypeInRow(lists, @"an option", @"Low beams");
     LBClick(lists, @"addOption");
     LBTypeInRow(lists, @"another option", @"High beams");
+    LBType(lists, @"optionTask", @"Lamp replacement");
     LBClick(lists, @"moveQuestionUp");
     NSArray *texts = [owner.questions.arrangedObjects valueForKey:NSStringFromSelector(@selector(questionText))];
     LBCheck(@"the questions in the order put", [texts isEqualToArray:(@[ @"Which lights are out?", @"Are the tyres fine?" ])], texts);
+    /* A measurement: in %, at least 80, else a battery wanted. */
+    LBClick(lists, @"addQuestion");
+    LBTypeInRow(lists, @"a measured question", @"Battery health");
+    LBChoose(lists, @"answerKind", @"Measurement");
+    LBType(lists, @"questionUnit", @"%");
+    LBType(lists, @"questionLowerLimit", @"80");
+    LBType(lists, @"questionLimitTask", @"Battery replacement");
 
     [owner.tabs selectTabViewItemWithIdentifier:@"exchangeRates"];
     LBSpin();
@@ -628,10 +638,15 @@ static void LBListSteps(LBMainWindowController *controller) {
     NSArray<Question *> *questions = [kept.questions.allObjects
         sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(@selector(position)) ascending:YES] ]];
     LBCheck(@"and the checklist, the user's, its questions in order, the first any-of of two options",
-            [kept.user.email isEqualToString:controller.store.user.email] && questions.count == 2
+            [kept.user.email isEqualToString:controller.store.user.email] && questions.count == 3
                 && [questions[0].questionText isEqualToString:@"Which lights are out?"] && [questions[0].answerKind isEqualToString:LBAnyOf]
                 && questions[0].options.count == 2 && [questions[1].answerKind isEqualToString:LBYesOrNo],
             kept);
+    LBCheck(@"High beams calling for a lamp; Battery health measured in %, at least 80, else a battery",
+            questions.count == 3 && [[questions[0].options valueForKey:@"task"] containsObject:@"Lamp replacement"]
+                && [questions[2].answerKind isEqualToString:@"Measurement"] && [questions[2].measureUnit isEqualToString:@"%"]
+                && LBIs(questions[2].lowerLimit, @"80") && [questions[2].task isEqualToString:@"Battery replacement"],
+            questions.count == 3 ? questions[2] : questions);
     ExchangeRate *keptRate = [LBServerObjects([ExchangeRate class], [NSPredicate predicateWithFormat:@"%K == %@",
                                                                       NSStringFromSelector(@selector(baseCurrency)), @"USD"]) firstObject];
     LBCheck(@"and the rate", [keptRate.quoteCurrency isEqualToString:controller.store.user.currency]
@@ -2357,7 +2372,7 @@ static void LBKindSteps(LBMainWindowController *controller) {
     LBChoose(window, @"InspectionChecklist", @"Monthly check");
     LBSpin();
     NSArray *rows = controller.answersController.answers.arrangedObjects;
-    LBCheck(@"its checklist's questions, in order, to answer: the form's rows", rows.count == 2
+    LBCheck(@"its checklist's questions, in order, to answer: the form's rows", rows.count == 3
                 && [[rows[0] valueForKeyPath:@"question.questionText"] isEqualToString:@"Which lights are out?"],
             [rows valueForKeyPath:@"question.questionText"]);
     NSTableView *answers = (NSTableView *)LBControl(window.contentView, @"answersTable");
@@ -2380,16 +2395,26 @@ static void LBKindSteps(LBMainWindowController *controller) {
             @(controller.answersController.answers.selectionIndex));
     LBChoose(window, @"answerYesNo", @"Yes");
     [rows[1] setValue:@"front left worn" forKey:@"note"];
+    /* The battery measured, 76% (below its 80): typed in its row. */
+    [answers selectRowIndexes:[NSIndexSet indexSetWithIndex:2] byExtendingSelection:NO];
+    LBSpin();
+    [answers editColumn:[answers columnWithIdentifier:@"reading"] row:2 withEvent:nil select:YES];
+    LBTypeInRow(window, @"the battery's reading", @"76");
     LBCheck(@"answered: an option chosen, and yes", [[[rows[0] valueForKey:@"options"] valueForKey:@"optionText"] isEqualToArray:@[ @"Low beams" ]]
                 && [[rows[1] valueForKey:@"yesNo"] isEqualToString:@"Yes"],
             ([NSString stringWithFormat:@"%@ %@", [[rows[0] valueForKey:@"options"] valueForKey:@"optionText"], [rows[1] valueForKey:@"yesNo"]]));
     Inspection *keptInspection = LBSaved(controller, inspection, @"the inspection saved");
     NSMutableDictionary *said = [NSMutableDictionary dictionary];
     for (Answer *answer in keptInspection.answers) {
-        said[answer.question.questionText ?: @"?"] = answer.yesNo ?: [[answer.options valueForKey:@"optionText"] anyObject] ?: @"";
+        said[answer.question.questionText ?: @"?"] = answer.yesNo ?: [[answer.options valueForKey:@"optionText"] anyObject] ?: answer.reading.stringValue ?: @"";
     }
-    LBCheck(@"the server has its answers", [said isEqualToDictionary:(@{ @"Which lights are out?": @"Low beams", @"Are the tyres fine?": @"Yes" })],
+    LBCheck(@"the server has its answers", [said isEqualToDictionary:(@{ @"Which lights are out?": @"Low beams", @"Are the tyres fine?": @"Yes",
+                                                                          @"Battery health": @"76" })],
             said);
+    WorkRequest *wanted = [LBServerObjects([WorkRequest class], [NSPredicate predicateWithFormat:@"answer.inspection == %@", keptInspection])
+        firstObject];
+    LBCheck(@"the battery below its limit: a work request raised, Battery replacement", [wanted.title isEqualToString:@"Battery replacement"],
+            wanted.title);
     LBChooseRecord(controller, inspection);
     [answers selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
     LBSpin();

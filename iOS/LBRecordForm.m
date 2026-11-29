@@ -480,9 +480,10 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     if ([self isViewLoaded]) [self.tableView reloadData];
 }
 
-- (void)answer:(BOOL)yes toQuestionAt:(NSUInteger)index {
+/* The question's answer in this inspection, made where it has none. */
+- (Answer *)answerMadeTo:(NSUInteger)index {
     NSArray *questions = [self questions];
-    if (index >= questions.count) return;
+    if (index >= questions.count) return nil;
     Question *question = questions[index];
     Answer *answer = [self answerTo:question];
     if (!answer) {
@@ -491,7 +492,21 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         answer.inspection = self.inspection;
         answer.question = question;
     }
-    answer.yesNo = yes ? @"Yes" : @"No";
+    return answer;
+}
+
+- (void)answer:(BOOL)yes toQuestionAt:(NSUInteger)index {
+    [self answerMadeTo:index].yesNo = yes ? @"Yes" : @"No";
+}
+
+/* A measurement typed: its reading (none, for nothing typed). */
+- (void)measure:(NSString *)typed toQuestionAt:(NSUInteger)index {
+    NSDecimalNumber *reading = typed.length ? [NSDecimalNumber decimalNumberWithString:typed locale:[NSLocale currentLocale]] : nil;
+    [self answerMadeTo:index].reading = reading && ![reading isEqualToNumber:[NSDecimalNumber notANumber]] ? reading : nil;
+}
+
+- (void)measurementChanged:(UITextField *)field {
+    [self measure:field.text toQuestionAt:(NSUInteger)field.tag];
 }
 
 - (NSArray<Attachment *> *)attachments {
@@ -890,6 +905,19 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         Question *question = [self questions][(NSUInteger)row];
         cell.textLabel.text = question.questionText;
         cell.textLabel.numberOfLines = 0;
+        /* A measurement: a number, in its unit. */
+        if ([question.answerKind isEqualToString:@"Measurement"]) {
+            UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, 90, 30)];
+            field.keyboardType = UIKeyboardTypeDecimalPad;
+            field.textAlignment = NSTextAlignmentRight;
+            field.placeholder = question.measureUnit ?: @"";
+            field.text = [self answerTo:question].reading ? LBTextOfNumber([self answerTo:question].reading) : nil;
+            field.tag = row;
+            field.accessibilityIdentifier = [NSString stringWithFormat:@"measure-%ld", (long)row];
+            [field addTarget:self action:@selector(measurementChanged:) forControlEvents:UIControlEventEditingChanged];
+            cell.accessoryView = field;
+            return cell;
+        }
         UISwitch *toggle = [[UISwitch alloc] init];
         toggle.on = [[self answerTo:question].yesNo isEqualToString:@"Yes"];
         toggle.tag = row;

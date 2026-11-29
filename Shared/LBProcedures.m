@@ -12,6 +12,10 @@
 #import "Location+CoreDataClass.h"
 #import "Trip+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
+#import "WorkRequest+CoreDataClass.h"
+#import "Option+CoreDataClass.h"
+#import "Question+CoreDataClass.h"
+#import "Answer+CoreDataClass.h"
 #import "MaintenanceType+CoreDataClass.h"
 #import "Labour+CoreDataClass.h"
 #import "Asset+CoreDataClass.h"
@@ -1209,6 +1213,63 @@ static void LBPriceLabourInItsServicesCurrency(NSManagedObjectContext *context) 
     }
 }
 
+#pragma mark Condition-based work
+
+static NSArray *LBInIDOrder(id<NSFastEnumeration> objects);
+
+/* The task an answer calls for (docs/CSDP.md, Checklists and inspections):
+   the first of its options, in order, that calls for one; for a
+   measurement out of its question's limits, the question's; nil, none. */
+static NSString *LBTaskCalledFor(Answer *answer) {
+    Question *question = answer.question;
+    if ([question.answerKind isEqualToString:@"Measurement"]) {
+        NSDecimalNumber *reading = answer.reading;
+        if (!reading || !question.task) return nil;
+        BOOL below = question.lowerLimit && [reading compare:question.lowerLimit] == NSOrderedAscending;
+        BOOL above = question.upperLimit && [reading compare:question.upperLimit] == NSOrderedDescending;
+        return below || above ? question.task : nil;
+    }
+    NSArray *chosen = [answer.options.allObjects sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"position" ascending:YES] ]];
+    for (Option *option in chosen) {
+        if (!option.isDeleted && option.task.length) return option.task;
+    }
+    return nil;
+}
+
+/* Each answer saved that calls for a task raises a work request for it,
+   once: made when the inspection was, by who went through it, its title
+   the task; the owner orders it or turns it down. An answer that no longer
+   calls for one takes back its request, while nothing was done with it
+   (neither ordered nor turned down). */
+static void LBRaiseRequestsOfAnswers(NSManagedObjectContext *context) {
+    NSMutableSet *objects = [NSMutableSet setWithSet:context.insertedObjects];
+    [objects unionSet:context.updatedObjects];
+    for (NSManagedObject *object in LBInIDOrder(objects)) {
+        if (![object isKindOfClass:[Answer class]] || object.isDeleted) continue;
+        Answer *answer = (Answer *)object;
+        Inspection *inspection = answer.inspection;
+        NSString *task = LBTaskCalledFor(answer);
+        WorkRequest *request = answer.workRequest;
+        if (!task) {
+            if (request && !request.isDeleted && !request.service && !request.turnedDownOn) [context deleteObject:request];
+            continue;
+        }
+        if (request && !request.isDeleted) {
+            if (!request.service && !request.turnedDownOn) request.title = task;
+            continue;
+        }
+        if (!inspection || !answer.id) continue;
+        request = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([WorkRequest class]) inManagedObjectContext:context];
+        request.id = LBNamedUUID([@"request of " stringByAppendingString:LBIDText(answer.id)]);
+        request.vehicle = inspection.vehicle;
+        request.enteredBy = inspection.enteredBy ?: inspection.driver;
+        request.requestedAt = inspection.timestamp ?: [NSDate date];
+        request.requestedBy = inspection.driver ?: inspection.enteredBy;
+        request.title = task;
+        request.answer = answer;
+    }
+}
+
 #pragma mark The maker's plans
 
 /* Objects in the order of their ids, the same on every device. */
@@ -1371,6 +1432,7 @@ static BOOL LBFollowChangedPlans(NSManagedObjectContext *context, NSError **erro
     LBSettleTripReadings(self);
     LBMoveFittedUnits(self);
     LBPriceLabourInItsServicesCurrency(self);
+    LBRaiseRequestsOfAnswers(self);
     if (!LBFollowChangedPlans(self, error)) return NO;
     NSMutableSet<Vehicle *> *vehicles = [NSMutableSet set];
     NSString *vehicleKey = NSStringFromSelector(@selector(vehicle));

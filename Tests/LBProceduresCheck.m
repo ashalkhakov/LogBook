@@ -50,6 +50,11 @@
 #import "PlanTask+CoreDataClass.h"
 #import "Failure+CoreDataClass.h"
 #import "WorkRequest+CoreDataClass.h"
+#import "Document+CoreDataClass.h"
+#import "Inspection+CoreDataClass.h"
+#import "Option+CoreDataClass.h"
+#import "Question+CoreDataClass.h"
+#import "Answer+CoreDataClass.h"
 #import "MaintenanceType+CoreDataClass.h"
 #import "Downtime+CoreDataClass.h"
 #import "Labour+CoreDataClass.h"
@@ -1547,6 +1552,112 @@ static void LBWorkOrders(void) {
     LBCheck(@"a draft order repairing a failure: refused, only work done repairs", [why containsString:@"DoneService"] || [why containsString:@"repaired"], why);
 }
 
+/* Condition-based work and warranties (docs/CSDP.md, Checklists and
+   inspections; A document). */
+static void LBConditionBased(void) {
+    LBWorld *world = LBNewWorld();
+    Checklist *check = LBInsert([Checklist class], world.context);
+    check.id = LBID(80);
+    check.checklistName = @"Monthly check";
+    check.user = world.anna;
+    Question *lights = LBInsert([Question class], world.context);
+    lights.id = LBID(81);
+    lights.checklist = check;
+    lights.questionText = @"Which of these are not working?";
+    lights.position = 1;
+    lights.answerKind = @"Any of";
+    Option *lowBeams = LBInsert([Option class], world.context);
+    lowBeams.id = LBID(82);
+    lowBeams.question = lights;
+    lowBeams.optionText = @"Low beams";
+    lowBeams.position = 1;
+    lowBeams.task = @"Lamp replacement";
+    Option *horn = LBInsert([Option class], world.context);
+    horn.id = LBID(83);
+    horn.question = lights;
+    horn.optionText = @"Horn";
+    horn.position = 2;
+    Question *health = LBInsert([Question class], world.context);
+    health.id = LBID(84);
+    health.checklist = check;
+    health.questionText = @"Battery health";
+    health.position = 2;
+    health.answerKind = @"Measurement";
+    health.measureUnit = @"%";
+    health.lowerLimit = LBNumber(@"80");
+    health.task = @"Battery replacement";
+    LBCheck(@"a checklist: an option calling for a lamp, a measurement at least 80%", LBSave(world.context, @"the checklist"), nil);
+    Inspection *looked = LBInsert([Inspection class], world.context);
+    LBEvent(world, looked, world.golf, 85, @"2026-11-01 09:00");
+    looked.checklist = check;
+    looked.mileageQuantity = LBNumber(@"24000");
+    looked.mileageDistanceUnit = world.km;
+    Answer *seen = LBInsert([Answer class], world.context);
+    seen.id = LBID(86);
+    seen.inspection = looked;
+    seen.question = lights;
+    [seen addOptionsObject:lowBeams];
+    [seen addOptionsObject:horn];
+    Answer *measured = LBInsert([Answer class], world.context);
+    measured.id = LBID(87);
+    measured.inspection = looked;
+    measured.question = health;
+    measured.reading = LBNumber(@"76");
+    BOOL saved = LBSave(world.context, @"the inspection");
+    LBCheck(@"inspected: the low beams out, the battery at 76%: a work request each, for its task, when and by whom it was",
+            saved && [seen.workRequest.title isEqualToString:@"Lamp replacement"] && [measured.workRequest.title isEqualToString:@"Battery replacement"]
+                && [seen.workRequest.requestedAt isEqualToDate:looked.timestamp] && seen.workRequest.requestedBy == world.anna
+                && seen.workRequest.vehicle == world.golf,
+            [NSString stringWithFormat:@"%@, %@", seen.workRequest.title, measured.workRequest.title]);
+    WorkRequest *battery = measured.workRequest;
+    measured.reading = LBNumber(@"85");
+    LBCheck(@"corrected to 85%, within its limits: its request taken back", LBSave(world.context, @"corrected") && !measured.workRequest
+                && !battery.managedObjectContext,
+            measured.workRequest.title);
+    seen.workRequest.turnedDownOn = LBMoment(@"2026-11-02");
+    LBSave(world.context, @"turned down");
+    [seen removeOptionsObject:lowBeams];
+    LBCheck(@"one turned down stays as it was when the answer changes", LBSave(world.context, @"the horn only")
+                && seen.workRequest.turnedDownOn,
+            seen.workRequest);
+    Answer *wrong = LBInsert([Answer class], world.context);
+    wrong.id = LBID(88);
+    wrong.inspection = looked;
+    wrong.question = lights;
+    wrong.reading = LBNumber(@"3");
+    NSString *why = LBRefusal(world.context);
+    LBCheck(@"a reading of an any-of question: refused", [why containsString:@"Measurement"], why);
+
+    /* Warranties: until a date or a usage; a chain's, its unit's. */
+    StockItem *chain = LBInsert([StockItem class], world.context);
+    chain.id = LBID(90);
+    chain.itemName = @"KMC X9";
+    chain.catalog = world.golf.stockUnit.stockItem.catalog;
+    chain.created = [NSDate date];
+    chain.sku = @"W-1";
+    StockUnit *unit = LBInsert([StockUnit class], world.context);
+    unit.id = LBID(91);
+    unit.stockItem = chain;
+    Document *warranty = LBInsert([Document class], world.context);
+    warranty.id = LBID(92);
+    warranty.vehicle = world.golf;
+    warranty.enteredBy = world.anna;
+    warranty.documentKind = @"Warranty";
+    warranty.issuer = @"KMC";
+    warranty.documentNumber = @"W-0001";
+    warranty.date = LBMoment(@"2026-08-01");
+    warranty.expiresOnDate = LBMoment(@"2027-08-01");
+    warranty.validUntilQuantity = LBNumber(@"5000");
+    warranty.validUntilDistanceUnit = world.km;
+    warranty.covered = unit;
+    LBCheck(@"a chain's warranty: until 2027-08-01 or 5000 km, covering its unit", LBSave(world.context, @"the warranty")
+                && warranty.covered == unit,
+            nil);
+    warranty.covered = world.golf.stockUnit;
+    why = LBRefusal(world.context);
+    LBCheck(@"one covering an asset's unit: refused, the asset's documents are its own", [why containsString:@"StockUnit"], why);
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         if (argc < 3) {
@@ -1581,6 +1692,7 @@ int main(int argc, const char *argv[]) {
         LBClasses();
         LBFailuresAndDowntime();
         LBWorkOrders();
+        LBConditionBased();
         printf("procedures: %lu failed\n", (unsigned long)LBFailures);
     }
     return LBFailures ? 1 : 0;

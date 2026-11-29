@@ -4457,6 +4457,64 @@
                                                                                                     </binding>
                                                                                                 </connections>
                                                                                             </customView>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentValidUntilLabel">
+                                                                                                <rect key="frame" x="4" y="654.5" width="96" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Or until:" id="DocumentValidUntilLabelCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                            </textField>
+                                                                                            <customView identifier="DocumentValidUntil" id="DocumentValidUntil" customClass="UDQuantityField">
+                                                                                                <rect key="frame" x="106" y="648" width="172" height="26"/>
+                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                                                                <userDefinedRuntimeAttributes>
+                                                                                                    <userDefinedRuntimeAttribute type="number" keyPath="decimals">
+                                                                                                        <integer key="value" value="3"/>
+                                                                                                    </userDefinedRuntimeAttribute>
+                                                                                                    <userDefinedRuntimeAttribute type="number" keyPath="unitWidth">
+                                                                                                        <real key="value" value="94"/>
+                                                                                                    </userDefinedRuntimeAttribute>
+                                                                                                </userDefinedRuntimeAttributes>
+                                                                                                <connections>
+                                                                                                    <outlet property="units" destination="distanceUnitsSource" id="DocumentValidUntilUnits"/>
+                                                                                                    <binding destination="DocumentForm" name="value" keyPath="selection.validUntilQuantity" id="DocumentValidUntilValue">
+                                                                                                        <dictionary key="options">
+                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
+                                                                                                        </dictionary>
+                                                                                                    </binding>
+                                                                                                    <binding destination="DocumentForm" name="unit" keyPath="selection.validUntilDistanceUnit" id="DocumentValidUntilUnitChosen"/>
+                                                                                                </connections>
+                                                                                            </customView>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentCoversLabel">
+                                                                                                <rect key="frame" x="4" y="622.5" width="96" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Covers:" id="DocumentCoversLabelCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                            </textField>
+                                                                                            <popUpButton verticalHuggingPriority="750" identifier="DocumentCovers" id="DocumentCovers">
+                                                                                                <rect key="frame" x="104" y="616" width="176" height="26"/>
+                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                                                                <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="DocumentCoversCell">
+                                                                                                    <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <menu key="menu" id="DocumentCoversMenu"/>
+                                                                                                </popUpButtonCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="DocumentForm" name="content" keyPath="selection.choices.covered" id="DocumentCoversContent"/>
+                                                                                                    <binding destination="DocumentForm" name="contentValues" keyPath="selection.choices.covered.lbTitle" previousBinding="DocumentCoversContent" id="DocumentCoversValues">
+                                                                                                        <dictionary key="options">
+                                                                                                            <bool key="NSInsertsNullPlaceholder" value="YES"/>
+                                                                                                            <string key="NSNullPlaceholder">Its asset</string>
+                                                                                                        </dictionary>
+                                                                                                    </binding>
+                                                                                                    <binding destination="DocumentForm" name="selectedObject" keyPath="selection.covered" previousBinding="DocumentCoversValues" id="DocumentCoversChosen"/>
+                                                                                                </connections>
+                                                                                            </popUpButton>
                                                                                         </subviews>
                                                                                     </view>
                                                                                 </tabViewItem>
@@ -5179,6 +5237,21 @@
                                                                                                 </textFieldCell>
                                                                                                 <connections>
                                                                                                     <binding destination="answers" name="value" keyPath="arrangedObjects.yesNo" id="answersTableAnswerTextValue"/>
+                                                                                                </connections>
+                                                                                            </tableColumn>
+                                                                                            <tableColumn identifier="reading" width="80" minWidth="40" maxWidth="1000" id="answersTableReadingColumn">
+                                                                                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Reading">
+                                                                                                    <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </tableHeaderCell>
+                                                                                                <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="answersTableReadingCell">
+                                                                                                    <numberFormatter key="formatter" formatterBehavior="custom10_4" generatesDecimalNumbers="YES" usesGroupingSeparator="NO" groupingSize="0" minimumIntegerDigits="1" maximumIntegerDigits="42" maximumFractionDigits="3" id="answersTableReadingFormatter"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="answers" name="value" keyPath="arrangedObjects.reading" id="answersTableReadingValue"/>
                                                                                                 </connections>
                                                                                             </tableColumn>
                                                                                             <tableColumn identifier="options" width="110" minWidth="40" maxWidth="1000" id="answersTableOptionsColumn">
