@@ -208,6 +208,17 @@
                 </binding>
               </connections>
             </textField>
+            <button toolTip="The parts the work takes, reserved from stock while it is planned; shipped once it is done" verticalHuggingPriority="750" identifier="planParts" id="planParts">
+              <rect key="frame" x="14" y="12" width="100" height="32"/>
+              <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+              <buttonCell key="cell" type="push" title="Parts…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="planPartsCell">
+                <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                <font key="font" metaFont="system"/>
+              </buttonCell>
+              <connections>
+                <action selector="reserveParts:" target="-2" id="planPartsAction"/>
+              </connections>
+            </button>
             <button verticalHuggingPriority="750" identifier="dismissPlan" id="dismissPlan">
               <rect key="frame" x="226" y="12" width="90" height="32"/>
               <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>

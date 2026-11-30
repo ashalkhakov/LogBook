@@ -3,13 +3,14 @@
 // Its steps are the flow Maintenance's (Model/Maintenance.flow): Plan, the
 // model's PlanWorkOrder (when, by whom, its type; planned, or cancelled),
 // and Do, DoWorkOrder (when, at what reading, by whom, the tasks done;
-// done, or cancelled), each in a sheet over it; submitted to the order's
+// done, or cancelled), each in a sheet over it, Plan's with the parts the
+// work takes; submitted to the order's
 // open task of it, which its process goes on with. Opened from Go > Tasks,
 // its task's step is shown at once.
 
 #import "LBStockEditor.h"
 
-@class Service, ORMFlowSession;
+@class Service, ORMFlowSession, LBPartsPanelController;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -35,6 +36,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)doWork:(nullable id)sender;
 - (IBAction)submitStep:(nullable id)sender;
 - (IBAction)dismissForm:(nullable id)sender;
+// Plan's Parts…: the parts the work takes (Parts.xib, as a record's),
+// reserved from stock as the plan is submitted, shipped once the work is
+// done (docs/STOCK.md, Parts reserved by work orders). Closed with the
+// sheet.
+- (IBAction)reserveParts:(nullable id)sender;
+@property (nonatomic, readonly, strong, nullable) LBPartsPanelController *partsPanel;
 
 @end
 

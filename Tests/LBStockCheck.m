@@ -23,7 +23,10 @@
 // - parts used by a service or a tyre change: a sale of them to the
 //   vehicle owner's customer (the contact that stands for them, made),
 //   shipped as the event is saved, on its day; the service's cost with
-//   them; more than is held, and a used part reduced, refused.
+//   them; more than is held, and a used part reduced, refused;
+// - a work order's parts reserved: a draft's nothing, a planned one's
+//   committed and not shipped (more than is held too: short), a cancelled
+//   one's given back, a done one's shipped.
 
 #import <Foundation/Foundation.h>
 #import "StockUnit+CoreDataClass.h"
@@ -1040,6 +1043,104 @@ static void LBPartsUsed(void) {
     [context rollback];
 }
 
+/* A work order's parts reserved while it is planned (docs/STOCK.md, Parts
+   reserved by work orders): committed, not shipped; shipped once done; a
+   cancelled one's given back. */
+static void LBPartsReserved(void) {
+    NSManagedObjectContext *context = LBNewStore();
+    LBStock stock = { context, nil, nil, nil, nil };
+    NSString *why = nil;
+    NSError *error = nil;
+    User *anna = LBInsert([User class], context);
+    anna.email = @"anna@example.org";
+    anna.personName = @"Anna";
+    stock.anna = anna;
+    Catalog *catalog = LBInsert([Catalog class], context);
+    catalog.catalogName = @"Workshop";
+    catalog.catalogOwner = anna;
+    catalog.documentPrefix = @"GAR";
+    catalog.currency = @"EUR";
+    stock.catalog = catalog;
+    Warehouse *garage = LBInsert([Warehouse class], context);
+    garage.warehouseName = @"Garage";
+    garage.catalog = catalog;
+    stock.warehouse = garage;
+    Location *shelf = LBInsert([Location class], context);
+    shelf.locationName = @"Shelf A";
+    shelf.warehouse = garage;
+    stock.shelf = shelf;
+    StockItem *plugs = LBItem(&stock, @"Spark plug");
+    plugs.unitCostAmount = LBN(@"8");
+    plugs.unitCostCurrency = @"EUR";
+    LBKeep(&stock, plugs, @"5");
+    Vehicle *golf = LBMakeAsset([Vehicle class], anna, @"Volkswagen", @"Golf VII", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
+    golf.vehicleName = @"Golf";
+    golf.manufactureYear = 2016;
+    golf.fuel = @"Petrol";
+    LBCheck(@"reserved: a workshop with 5 spark plugs, and Anna's Golf", LBSave(context, &why), why);
+    DistanceUnit *km = LBFetchKey([DistanceUnit class], @"code", @"km", context);
+
+    Service *repair = LBInsert([Service class], context);
+    LBJob(repair, golf, anna, @"2026-11-22T10:00:00Z", km);
+    repair.maintenanceType = LBMaintenanceType(context, LBCorrectiveImmediate);
+    repair.workState = LBWorkDraft;
+    repair.title = @"Won't start";
+    /* Not done yet: no moment, no reading. */
+    NSDate *moment = repair.timestamp;
+    repair.timestamp = nil;
+    [repair setValue:nil forKey:@"mileageQuantity"];
+    [repair setValue:nil forKey:@"mileageDistanceUnit"];
+    repair.currency = @"EUR";
+    SaleLine *line = [repair lb_usePart:plugs quantity:LBN(@"2") from:shelf error:&error];
+    SaleOrder *sale = repair.lb_partsSale;
+    LBCheck(@"a draft work order's 2 plugs: its sale a draft, nothing committed or shipped",
+            line && LBSaveShipping(context, &why) && [sale.orderState isEqualToString:LBOrderDraft] && sale.shipments.count == 0
+                && plugs.committed == nil && LBSame(plugs.available, @"5"),
+            why ?: error ?: @[ sale.orderState ?: @"none", plugs.committed ?: @"none" ]);
+    LBCheck(@"its sale ordered today, the day they were reserved: the order has no moment yet",
+            [sale.saleOrdered isEqual:LBDay(LBOwnerDay(golf, [NSDate date]))], sale.saleOrdered);
+
+    repair.workState = LBWorkPlanned;
+    NSISO8601DateFormatter *iso = [[NSISO8601DateFormatter alloc] init];
+    repair.plannedDate = [iso dateFromString:@"2026-11-22T00:00:00Z"];
+    LBCheck(@"planned: reserved, its sale confirmed, nothing shipped; 2 committed, 3 available, 5 held",
+            LBSaveShipping(context, &why) && [sale.orderState isEqualToString:LBOrderConfirmed] && sale.shipments.count == 0
+                && LBSame(plugs.committed, @"2") && LBSame(plugs.available, @"3") && LBSame(LBHeld(&stock, plugs), @"5"),
+            why ?: @[ sale.orderState ?: @"none", plugs.committed ?: @"none", plugs.available ?: @"none", LBHeld(&stock, plugs) ]);
+    LBCheck(@"3 wanted after all, still planned: 3 committed, nothing shipped",
+            [repair lb_setUsed:LBN(@"3") ofPart:line by:anna at:[NSDate date] error:&error] && LBSaveShipping(context, &why)
+                && LBSame(plugs.committed, @"3") && sale.shipments.count == 0,
+            why ?: error ?: plugs.committed);
+
+    Service *other = LBInsert([Service class], context);
+    LBJob(other, golf, anna, @"2026-11-29T10:00:00Z", km);
+    other.maintenanceType = LBMaintenanceType(context, LBPreventivePredetermined);
+    other.workState = LBWorkPlanned;
+    other.currency = @"EUR";
+    [other lb_usePart:plugs quantity:LBN(@"4") from:shelf error:&error];
+    LBCheck(@"another planned for 4, more than is left: reserved all the same; 7 committed, 2 short, none available",
+            LBSaveShipping(context, &why) && LBSame(plugs.committed, @"7") && LBSame(plugs.shortage, @"2") && plugs.available == nil,
+            why ?: @[ plugs.committed ?: @"none", plugs.shortage ?: @"none" ]);
+    other.workState = LBWorkCancelled;
+    LBCheck(@"that one cancelled: its sale cancelled, its 4 given back; 3 committed",
+            LBSaveShipping(context, &why) && [other.lb_partsSale.orderState isEqualToString:LBOrderCancelled]
+                && LBSame(plugs.committed, @"3") && plugs.shortage == nil,
+            why ?: @[ other.lb_partsSale.orderState ?: @"none", plugs.committed ?: @"none" ]);
+
+    repair.workState = LBWorkDone;
+    repair.timestamp = moment;
+    [repair setValue:LBN(@"150000") forKey:@"mileageQuantity"];
+    [repair setValue:km forKey:@"mileageDistanceUnit"];
+    LBCheck(@"the repair done: its 3 shipped, at its moment; none committed, 2 held",
+            LBSaveShipping(context, &why) && sale.shipments.count == 1 && plugs.committed == nil
+                && LBSame(LBHeld(&stock, plugs), @"2")
+                && [[sale.shipments.anyObject valueForKeyPath:@"moves.@max.moment"] isEqual:[iso dateFromString:@"2026-11-22T10:00:00Z"]],
+            why ?: @[ plugs.committed ?: @"none", LBHeld(&stock, plugs) ]);
+    repair.workState = LBWorkCancelled;
+    LBCheck(@"done, then cancelled: refused, its parts shipped", !LBSaveShipping(context, &why) && [why containsString:@"shipped"], why);
+    [context rollback];
+}
+
 /* A count taken in a window (a child context), submitted: the main
    context knew its ID before the window's save brought it there (a list
    asked for it), so it is updated there, not inserted, with no state
@@ -1291,6 +1392,7 @@ int main(int argc, const char *argv[]) {
         LBStockProcedures();
         LBReturns();
         LBPartsUsed();
+        LBPartsReserved();
         LBCountFromAWindow();
         LBTickedThroughABinding();
         LBUnits();

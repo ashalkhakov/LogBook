@@ -893,7 +893,10 @@ static BOOL LBWithin(Location *location, Location *counted) {
         NSUUID *uuid = LBNamedUUID([NSString stringWithFormat:@"parts of %@", LBText(self.id)]);
         sale = LBNamed([SaleOrder class], context, uuid);
         if (!sale) {
-            sale = [catalog lb_newSaleOrderTo:[catalog lb_customerFor:self.vehicle.owner] on:LBEventDay(self)];
+            /* Ordered on the event's day; a work order not done yet has
+               none: the day its parts are reserved, the owner's today. */
+            NSDate *day = self.timestamp ? LBEventDay(self) : LBOwnerDay(self.vehicle, [NSDate date]);
+            sale = [catalog lb_newSaleOrderTo:[catalog lb_customerFor:self.vehicle.owner] on:day];
             sale.id = uuid;
         }
         sale.shipsFrom = location;
@@ -909,6 +912,8 @@ static BOOL LBWithin(Location *location, Location *counted) {
 }
 
 /* How many of the line have been shipped: its moves'. */
+static BOOL LBLive(NSSet<NSManagedObject *> *objects);
+
 static NSDecimalNumber *LBShippedOf(SaleLine *line) {
     return LBMovedBy(line.moves);
 }
@@ -941,6 +946,15 @@ static NSDecimalNumber *LBShippedOf(SaleLine *line) {
 - (BOOL)lb_shipParts:(NSError **)error {
     SaleOrder *sale = self.lb_partsSale;
     if (!sale || [sale.orderState isEqualToString:LBOrderCancelled]) return YES;
+    /* A work order's parts follow its state: a draft's are only noted; a
+       planned one's reserved, its sale confirmed (what it wants committed,
+       not available to others) and not shipped; a cancelled one's sale
+       cancelled; a done (or closed) one's shipped. A tyre change, and a
+       service entered after the fact, are done. */
+    NSString *state = [self isKindOfClass:[Service class]] ? ((Service *)self).workState : nil;
+    if ([state isEqualToString:LBWorkCancelled]) return [sale lb_cancel:error];
+    if ([state isEqualToString:LBWorkDraft]) return YES;
+    BOOL done = !state || [state isEqualToString:LBWorkDone] || [state isEqualToString:LBWorkClosed];
     for (SaleLine *line in sale.saleLines) {
         if (line.isDeleted) continue;
         NSDecimalNumber *shipped = LBShippedOf(line);
@@ -949,7 +963,11 @@ static NSDecimalNumber *LBShippedOf(SaleLine *line) {
                                                               LBQuantityText(shipped), line.stockItem.itemName]);
         }
     }
-    if ([sale.orderState isEqualToString:LBOrderDraft] && ![sale lb_confirm:error]) return NO;
+    if ([sale.orderState isEqualToString:LBOrderDraft]) {
+        if (!LBLive(sale.saleLines)) return YES;
+        if (![sale lb_confirm:error]) return NO;
+    }
+    if (!done) return YES;
     NSMutableDictionary *left = [NSMutableDictionary dictionary];
     for (SaleLine *line in sale.saleLines) {
         if (line.isDeleted || line.stockItem.isAPhantomKit) continue;

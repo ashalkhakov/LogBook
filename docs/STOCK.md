@@ -173,7 +173,7 @@ orders](#fulfilment-orders) give it):
 | Quantity | Is | In the model |
 |---|---|---|
 | on hand | what the holdings keep | `StockItem totals Quantity` (there) |
-| committed | what confirmed sale orders still want of it: their lines' outstanding | to add |
+| committed | what confirmed sale orders still want of it: their lines' outstanding (a planned work order's parts among them, [below](#parts-reserved-by-work-orders)) | to add |
 | available | on hand less committed | to add |
 | incoming | what confirmed purchase orders still bring: their lines' outstanding | to add |
 | can make | a kit's, from its components on hand | `StockItem can make Quantity` (there) |
@@ -473,6 +473,25 @@ owner. Stock leaves a warehouse one way only: as a sale shipped.
 - **Who may:** the staff of the warehouse the parts ship from, keepers
   among them, make and change such a sale and its lines. The catalog's
   warehouse staff make the owner's contact and customer.
+
+### Parts reserved by work orders
+
+A work order (a service not done yet, docs/CSDP.md's A service) takes its
+parts the same way, as a sale of them, but its state says what becomes of
+them, as SAP's reservations become goods issues:
+
+| The order | Its parts' sale | In stock |
+|---|---|---|
+| a draft | a draft | nothing yet |
+| planned (released, in progress) | confirmed, nothing shipped | reserved: committed, not available to others; short where more than is held (reorder then sees them) |
+| done, closed | shipped, as the order is saved, on its day and at its moment | out |
+| cancelled | cancelled | given back: no longer committed |
+
+More than is held may be reserved: what is short is to be bought. Done,
+the shipment is refused where the location holds too few, as any is.
+More or fewer wanted while it is planned: the line changed, nothing
+shipped. On the desktop, the work order's Plan sheet has Parts… (the
+record's Parts panel, titled Parts reserved for it).
 
 Offline on the phone, the service and its sale refer to each other, and
 ODataSync cannot send two such new objects yet (ODataKit#61). Until it

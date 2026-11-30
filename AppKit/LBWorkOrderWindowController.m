@@ -1,6 +1,7 @@
 #import "LBWorkOrderWindowController.h"
 #import "LBFormValues.h"
 #import "LBTasks.h"
+#import "LBPartsPanelController.h"
 #import "Service+CoreDataClass.h"
 #import "Asset+CoreDataClass.h"
 #import <ORMRuntime/ORMFlowSession.h>
@@ -8,6 +9,7 @@
 @interface LBWorkOrderWindowController ()
 @property (nonatomic, readwrite, strong) LBFormValues *planForm;
 @property (nonatomic, readwrite, strong) LBFormValues *doForm;
+@property (nonatomic, readwrite, strong) LBPartsPanelController *partsPanel;
 @end
 
 @implementation LBWorkOrderWindowController {
@@ -84,7 +86,15 @@
     [self endStep];
 }
 
+- (IBAction)reserveParts:(id)sender {
+    if (!_planForm) return;
+    if (!_partsPanel) self.partsPanel = [[LBPartsPanelController alloc] initWithEvent:_service];
+    [_partsPanel showWindow:sender];
+}
+
 - (void)endStep {
+    [_partsPanel close];
+    self.partsPanel = nil;
     NSWindow *sheet = self.window.attachedSheet;
     if (sheet) [self.window endSheet:sheet];
     [sheet orderOut:nil];

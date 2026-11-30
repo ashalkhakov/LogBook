@@ -177,7 +177,9 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 @end
 
 // A service's or a tyre change's parts: the lines of a sale of them to the
-// vehicle's owner, shipped from a warehouse as the event is saved.
+// vehicle's owner, shipped from a warehouse as the event is saved; a work
+// order's reserved while it is planned (docs/STOCK.md, Parts reserved by
+// work orders).
 @interface Event (LBParts)
 // Whether it may use parts: a service, a tyre change.
 @property (nonatomic, readonly) BOOL lb_usesParts;
@@ -199,11 +201,16 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 // where they came from, now, by the user). None of a line nothing of which
 // was shipped: the line deleted. Refused as a return is.
 - (BOOL)lb_setUsed:(NSDecimalNumber *)used ofPart:(SaleLine *)part by:(User *)user at:(NSDate *)now error:(NSError **)error;
-// Its parts shipped: what is left of each line, from where its sale ships
-// from, on its day and at its moment, by whoever entered it; the sale
-// confirmed first where a draft. Refused, nothing changed, where the
-// location holds too few, or a line was changed to less than has been
-// shipped (-lb_setUsed: says fewer). Nothing to do: YES.
+// Its parts as its state has them. Done (a tyre change, a service done or
+// closed, or of no state): shipped, what is left of each line, from where
+// its sale ships from, on its day and at its moment, by whoever entered
+// it; the sale confirmed first where a draft. A work order planned (or
+// released, in progress): reserved, its sale confirmed and nothing
+// shipped, so what it wants is committed. A draft: nothing yet. Cancelled:
+// its sale cancelled (refused once some of it was shipped). Refused,
+// nothing changed, where the location holds too few, or a line was
+// changed to less than has been shipped (-lb_setUsed: says fewer).
+// Nothing to do: YES.
 - (BOOL)lb_shipParts:(NSError **)error;
 @end
 

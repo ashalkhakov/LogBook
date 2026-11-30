@@ -1968,6 +1968,7 @@ static void LBStockLookingBackSteps(LBStockWindowController *stock, StockItem *b
    assembled; orders, a count, the lists. Each saved, the server's, and the
    windows told of each other's changes. */
 static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowController *stock, StockItem *bolt);
+static void LBReservedPartsSteps(LBMainWindowController *controller, StockItem *bolt);
 
 static void LBStockSteps(LBMainWindowController *controller) {
     [NSApp sendAction:@selector(showStock:) to:nil from:nil];
@@ -2262,6 +2263,96 @@ static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowContro
     LBCheck(@"100 bolts used, of the few there: refused at saving, in the procedure's words",
             controller.lastError && [controller.lastError.localizedDescription containsString:@"holds"], controller.lastError);
     LBMenuCommand(window, @selector(revertChanges:));
+    LBReservedPartsSteps(controller, bolt);
+}
+
+/* A work order's parts reserved as it is planned (WorkOrder.xib's Plan,
+   its Parts…): committed on the server, not shipped; shipped once done. */
+static void LBReservedPartsSteps(LBMainWindowController *controller, StockItem *bolt) {
+    NSManagedObjectContext *context = controller.context;
+    Asset *asset = controller.vehicles.selectedObjects.firstObject;
+    LBCheck(@"reserving: an asset chosen", asset != nil, nil);
+    if (!asset) return;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.vehicle = (Vehicle *)asset;
+    order.enteredBy = controller.store.user;
+    order.currency = @"EUR";
+    order.workState = LBWorkDraft;
+    order.title = @"Loose bracket";
+    order.maintenanceType = LBMaintenanceType(context, LBCorrectiveDeferred);
+    LBCheck(@"a work order to reserve parts for, saved as a draft", [controller saveChanges], controller.lastError);
+    LBTasksWindowController *tasks = LBTasksWindow();
+    LBTasksOf(tasks, order, @[ @"Plan the work" ]);
+    LBWorkOrderWindowController * (^open)(void) = ^LBWorkOrderWindowController *(void) {
+        for (NSUInteger i = 0; i < tasks.openTasks.count; i++) {
+            if (![tasks.openTasks[i].businessKey isEqualToString:order.id.UUIDString]) continue;
+            LBShown(tasks);
+            [tasks.table selectRowIndexes:[NSIndexSet indexSetWithIndex:i] byExtendingSelection:NO];
+            LBClick(LBShown(tasks), @"open");
+            LBWorkOrderWindowController *window = (LBWorkOrderWindowController *)tasks.stepWindow;
+            window.quiet = YES;
+            return [window isKindOfClass:[LBWorkOrderWindowController class]] ? window : nil;
+        }
+        return nil;
+    };
+    LBWorkOrderWindowController *planning = open();
+    LBCheck(@"its Plan sheet", planning && planning.window.attachedSheet == planning.planPanel, planning.lastError);
+    if (!planning) return;
+    NSDecimalNumber *held = [LBServerOf(bolt) totalQuantity];
+    NSDecimalNumber *committed = [LBServerOf(bolt) committed] ?: [NSDecimalNumber zero];
+    LBClick(planning.planPanel, @"planParts");
+    LBPartsPanelController *parts = planning.partsPanel;
+    LBCheck(@"Plan's Parts…: the parts panel, of the order, its title Parts reserved for",
+            parts.window.isVisible && parts.event == planning.service && [parts.window.title hasPrefix:@"Parts reserved for"],
+            parts.window.title);
+    if (!parts) return;
+    parts.quiet = YES;
+    NSPopUpButton *from = (NSPopUpButton *)LBControl(parts.window.contentView, @"partsFrom");
+    LBChoose(parts.window, @"partsFrom", [from indexOfItemWithTitle:@"Corner Workshop: Main / Default"] >= 0 ? @"Corner Workshop: Main / Default"
+                                                                                                    : @"Main / Default");
+    LBChoose(parts.window, @"partItem", @"Bolt");
+    LBType(parts.window, @"partQuantity", @"3");
+    LBClick(parts.window, @"usePart");
+    LBCheck(@"3 bolts in the panel", parts.parts.count == 1 && LBIs(parts.parts.firstObject.quantity, @"3"), parts.lastError ?: parts.parts);
+    LBClick(parts.window, @"partsDone");
+    [planning.planForm setValue:LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], nil) forKey:@"plannedDate"];
+    LBChoose(planning.planPanel, @"planAssignee", controller.store.user.lbTitle);
+    LBChoose(planning.planPanel, @"planState", @"Planned");
+    LBClick(planning.planPanel, @"submitPlan");
+    Service *there = LBServerOf(order);
+    SaleOrder *sale = there.partsSale;
+    StockItem *bolts = LBServerOf(bolt);
+    LBCheck(@"planned: on the server its 3 bolts reserved, its sale confirmed, none shipped; 3 more committed, as many held; the panel closed",
+            [there.workState isEqualToString:@"Planned"] && [sale.orderState isEqualToString:@"Confirmed"] && sale.shipments.count == 0
+                && [bolts.committed compare:[committed decimalNumberByAdding:[NSDecimalNumber decimalNumberWithString:@"3"]]] == NSOrderedSame
+                && [bolts.totalQuantity compare:held] == NSOrderedSame && !planning.partsPanel,
+            planning.lastError ?: [NSString stringWithFormat:@"%@ %@ %lu shipments, committed %@ -> %@, held %@ -> %@", there.workState,
+                                                             sale.orderState, (unsigned long)sale.shipments.count, committed,
+                                                             bolts.committed, held, bolts.totalQuantity]);
+    [planning close];
+    LBTasksOf(tasks, order, @[ @"Do the work" ]);
+    LBWorkOrderWindowController *doing = open();
+    LBCheck(@"its Do sheet", doing && doing.window.attachedSheet == doing.doPanel, doing.lastError);
+    if (!doing) return;
+    [doing.doForm setValue:[NSDate dateWithTimeIntervalSinceNow:-60] forKey:@"timestamp"];
+    LBType(doing.doPanel, @"doMileageValue", @"90200");
+    LBType(doing.doPanel, @"doMileageUnit", @"km");
+    LBChoose(doing.doPanel, @"doDriver", controller.store.user.lbTitle);
+    LBChoose(doing.doPanel, @"doState", @"Done");
+    LBClick(doing.doPanel, @"submitDo");
+    there = LBServerOf(order);
+    /* Its sale fetched afresh: the server's context may hold the one it read
+       before the shipment. */
+    sale = [LBServerObjects([SaleOrder class], [NSPredicate predicateWithFormat:@"id == %@", order.lb_partsSale.id]) firstObject];
+    bolts = LBServerOf(bolt);
+    LBCheck(@"done: its 3 bolts shipped, as many fewer held, none of them committed",
+            sale.shipments.count == 1
+                && [bolts.totalQuantity compare:[held decimalNumberBySubtracting:[NSDecimalNumber decimalNumberWithString:@"3"]]] == NSOrderedSame
+                && [bolts.committed ?: [NSDecimalNumber zero] compare:committed] == NSOrderedSame,
+            doing.lastError ?: [NSString stringWithFormat:@"%@ %lu shipments, held %@, committed %@", there.workState,
+                                                          (unsigned long)sale.shipments.count, bolts.totalQuantity, bolts.committed]);
+    [doing close];
 }
 
 static void LBKindSteps(LBMainWindowController *controller) {

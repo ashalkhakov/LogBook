@@ -288,7 +288,7 @@ Maximo's work order with its actuals are.
 - Service 61 is in WorkState 'Planned'.
 - Service 61 is planned for Date 2026-11-22.
 - Service 61 is assigned to User 'ben@example.org'.
-- Service 61 reserves Quantity 1 of StockItem 'NGK BPR6ES'.
+- Service 61 has parts sold in SaleOrder 64.
 
 > He does it on the day: at 10:00, at 214 h, he replaces the fouled spark
 > plug in 45 minutes, and the generator runs again.
@@ -325,7 +325,13 @@ Maximo's work order with its actuals are.
 - Service 7 was paid in Instalments 2.
 
 A service planned says what is to be done, when and by whom, and the
-parts it reserves: committed, as a sale order's lines are. Done, it says
+parts it reserves. They are the lines of the sale of its parts, the one a
+service done has (Stock's parts used by services): while the service is
+planned the sale is confirmed and nothing of it shipped, so its lines'
+outstanding is committed, as any confirmed sale's is; done, it is shipped;
+cancelled, it is cancelled (docs/STOCK.md, Parts reserved by work orders).
+So a reservation is no fact type of its own: one would count the same
+parts twice, once reserved and again sold. Done, it says
 when and at what reading it was done, its tasks and their costs, its
 labour, and the failures it repaired. Its states are draft, planned,
 released, in progress, done, closed and cancelled; a service recorded
@@ -1218,7 +1224,7 @@ Service is in WorkState                         s7 | 'Done'
                                                 s61 | 'Done'
 Service is planned for Date                     s61 | 2026-11-22
 Service is assigned to User                     s61 | ben@example.org
-Service reserves Quantity of StockItem          s61 | 1 | 'NGK BPR6ES'
+Service has parts sold in SaleOrder             s61 | so64
 Service was at Moment                           s7 | 2026-06-01 09:30
 Service was at Usage                            s7 | 148000 km
                                                 s61 | 214 h
@@ -1887,8 +1893,6 @@ one order but a reminder's order is one of many over the years.
   v1 | 2026-10-01 | 3900 EUR     the same date again: not allowed
   ```
 
-- **Service reserves Quantity of StockItem:** one quantity per order per
-  item; the uniqueness spans the service and the item, elementary.
 - **EquipmentClass has ClassAttribute in AttributeUnit:** one unit per class's
   attribute; **Asset has Rating for ClassAttribute:** one rating per
   asset's attribute. Each spans two of three roles, elementary.
