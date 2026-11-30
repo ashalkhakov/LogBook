@@ -29,6 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 // The logbook's page shown at the chosen vehicle's Vehicle tab (a new
 // vehicle's details to fill in).
 - (void)showVehicleTab;
+// The same at its Reminders tab.
+- (void)showRemindersTab;
 // The record (of any context) shown: its vehicle chosen, the logbook's
 // page at Records, the record chosen. NO where it is no vehicle's here.
 - (BOOL)showRecord:(Record *)record;

@@ -114,7 +114,8 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // due its intervals after where it is counted from, which is the moment and
 // distance given; else the latest event of the vehicle that did its work,
 // its moment and its distance (the vehicle's latest at its moment where it
-// has none); else now and the vehicle's latest distance. A distance where
+// has none); else now and the vehicle's latest distance (what it was
+// acquired at, where no event says one). A distance where
 // none is known is left out (due on a date only); refused when it would be
 // due at nothing, or the schedule has an open reminder already.
 - (nullable Reminder *)lb_startFrom:(nullable NSDate *)lastDone
@@ -146,6 +147,16 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
                                         at:(NSDate *)now
                                  cancelled:(Reminder *_Nullable *_Nullable)cancelled
                                      error:(NSError **)error;
+@end
+
+@interface Schedule (LBPlans)
+// Taken off its product's plan, as the migration's review does (docs/CSDP.md,
+// A unit that is an asset): the asset's own from now, as it is, its
+// reminders kept. Its plan task, followed by no other schedule then, is
+// deleted (no asset made later follows it); the work's other plan task of
+// the product, then the only one, loses the note that said they conflicted.
+// Nothing for a schedule that follows no plan task.
+- (void)lb_takeOffPlan;
 @end
 
 @interface Reminder (LBProcedures)

@@ -1826,6 +1826,82 @@ static void LBMaintenanceIndicators(void) {
     [NSTimeZone setDefaultTimeZone:zone];
 }
 
+/* The migration's review (docs/CSDP.md, A unit that is an asset): two
+   Golfs of one product, their oil every 15,000 and 20,000 km, two plan
+   tasks the migration said conflicted, each followed by one; the second
+   taken off the plan, the Golf's own; then the first. */
+static void LBMigrationReview(void) {
+    LBWorld *world = LBNewWorld();
+    Vehicle *other = LBVehicle(world, 2, @"Other Golf");
+    StockItem *golfs = world.golf.stockUnit.stockItem;
+    LBCheck(@"two Golfs of one product, before it had a plan", LBSave(world.context, @"the other Golf") && golfs
+                && other.stockUnit.stockItem == golfs,
+            other.stockUnit.stockItem.itemName);
+    Schedule *mine = LBOilSchedule(world, 10);
+    Schedule *theirs = LBOilSchedule(world, 11);
+    theirs.vehicle = other;
+    theirs.intervalQuantity = LBNumber(@"20000");
+    PlanTask *at15 = LBPlanTask(world, golfs, 12, @"Oil change", nil, @"15000", 12);
+    PlanTask *at20 = LBPlanTask(world, golfs, 13, @"Oil change", nil, @"20000", 12);
+    at15.note = @"From the logbook before plans: at other intervals for Other Golf every 20000 km or 12 months. Review the plan.";
+    at20.note = @"From the logbook before plans: at other intervals for Golf every 15000 km or 12 months. Review the plan.";
+    mine.planTask = at15;
+    theirs.planTask = at20;
+    world.anna.isToReviewTheMigration = YES;
+    LBCheck(@"as the migration leaves them: each following its own, both said to conflict; Anna to review", LBSave(world.context, @"migrated")
+                && golfs.planTasks.count == 2 && at15.schedules.count == 1 && at20.schedules.count == 1,
+            LBRefusal(world.context));
+
+    [theirs lb_takeOffPlan];
+    LBCheck(@"the other Golf's taken off the plan: saved, its own; its plan task gone, the other's no longer said to conflict",
+            LBSave(world.context, @"taken off") && !theirs.planTask && !theirs.endedOn && !at20.managedObjectContext
+                && golfs.planTasks.count == 1 && !at15.note && at15.schedules.count == 1,
+            [NSString stringWithFormat:@"%@ %@ %lu", theirs.planTask, at15.note, (unsigned long)golfs.planTasks.count]);
+    LBCheck(@"its schedule as it was: 20000 km, going on", LBIs(theirs.intervalQuantity, @"20000") && !theirs.endedOn, LBDue(theirs.lb_openReminder));
+
+    Vehicle *third = LBVehicle(world, 3, @"Third Golf");
+    BOOL added = LBSave(world.context, @"a third Golf");
+    NSArray *thirds = [third.records.allObjects filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id record, NSDictionary *b) {
+        return [record isKindOfClass:[Schedule class]];
+    }]];
+    LBCheck(@"a Golf added after follows the plan left: oil every 15000 km, once", added && LBFollowing(third, at15)
+                && LBIs(LBFollowing(third, at15).intervalQuantity, @"15000") && thirds.count == 1,
+            @(thirds.count));
+    [mine lb_takeOffPlan];
+    LBCheck(@"the Golf's own taken off too: the plan task still followed by the third, kept", LBSave(world.context, @"taken off again")
+                && !mine.planTask && at15.managedObjectContext && at15.schedules.count == 1,
+            @(at15.schedules.count));
+    [theirs lb_takeOffPlan];
+    LBCheck(@"one following no plan: nothing done", !world.context.hasChanges, nil);
+
+    world.anna.isToReviewTheMigration = NO;
+    LBCheck(@"reviewed: saved", LBSave(world.context, @"reviewed") && !world.anna.isToReviewTheMigration, nil);
+}
+
+/* An asset bought (a purchase received, put in service), then a plan for
+   its product: saved. */
+static void LBPlanOfABoughtAsset(void) {
+    LBWorld *world = LBNewWorld();
+    NSError *error = nil;
+    Asset *bought = LBMakeAsset([Asset class], world.anna, @"Honda", @"EU22i", @"EAJJ-1", LBMoment(@"2026-11-01"),
+                                LBNumber(@"1099"), @"EUR", @"Power Shop", &error);
+    bought.id = LBID(2);
+    bought.vehicleName = @"Generator";
+    bought.meterUnit = LBUnit(@"h", world.context);
+    LBCheck(@"a generator bought from a shop", bought && LBSave(world.context, @"bought"), error ?: LBRefusal(world.context));
+    bought.purchaseMileageQuantity = LBNumber(@"12");
+    bought.purchaseMileageDistanceUnit = bought.meterUnit;
+    LBCheck(@"acquired at 12 h", LBSave(world.context, @"its reading"), LBRefusal(world.context));
+    PlanTask *oil = LBPlanTask(world, bought.stockUnit.stockItem, 3, @"Oil change", nil, nil, 12);
+    PlanTask *plugs = LBPlanTask(world, bought.stockUnit.stockItem, 4, @"Spark plug", nil, nil, 0);
+    plugs.intervalQuantity = LBNumber(@"50");
+    plugs.intervalDistanceUnit = bought.meterUnit;
+    BOOL saved = LBSave(world.context, @"the plan");
+    LBCheck(@"its product's plan added: saved; the spark plug, every 50 h and never read since, due at 12 + 50 = 62 h",
+            saved && LBFollowing(bought, oil) && LBIs(LBFollowing(bought, plugs).lb_openReminder.dueMileageQuantity, @"62"),
+            saved ? LBDue(LBFollowing(bought, plugs).lb_openReminder) : LBRefusal(world.context));
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         if (argc < 3) {
@@ -1862,6 +1938,8 @@ int main(int argc, const char *argv[]) {
         LBWorkOrders();
         LBConditionBased();
         LBMaintenanceIndicators();
+        LBMigrationReview();
+        LBPlanOfABoughtAsset();
         printf("procedures: %lu failed\n", (unsigned long)LBFailures);
     }
     return LBFailures ? 1 : 0;

@@ -41,6 +41,7 @@
 #import "LBAppController.h"
 #import "LBReportData.h"
 #import "LBNewAssetSheet.h"
+#import "LBReviewController.h"
 #import "EquipmentClass+CoreDataClass.h"
 #import "LBReportsController.h"
 #import "LBRemindersController.h"
@@ -2999,12 +3000,14 @@ static void LBGeneratorSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     LBAddAsset(window, @{ @"newAssetName": @"Self-test Generator", @"newAssetKind": @"Generator", @"newAssetMake": @"Honda",
                           @"newAssetModel": @"EU22i", @"newAssetSerial": @"EAJJ-1234567", @"newAssetPrice": @"1099",
-                          @"newAssetCurrency": @"EUR", @"newAssetSeller": @"Power Shop", @"newAssetMeter": @"h" });
+                          @"newAssetCurrency": @"EUR", @"newAssetSeller": @"Power Shop", @"newAssetMeter": @"h",
+                          @"newAssetReading": @"12" });
     Asset *generator = controller.vehicles.selectedObjects.firstObject;
     LBCheck(@"a generator added, chosen: an asset, no vehicle; of the class Generator, made; in hours",
             [generator.vehicleName isEqualToString:@"Self-test Generator"] && !generator.lb_isVehicle
                 && [generator.lb_kind isEqualToString:@"Generator"] && [generator.meterUnit.code isEqualToString:@"h"]
-                && [generator.lb_serial isEqualToString:@"EAJJ-1234567"],
+                && [generator.lb_serial isEqualToString:@"EAJJ-1234567"]
+                && [generator.purchaseMileageQuantity compare:[NSDecimalNumber decimalNumberWithString:@"12"]] == NSOrderedSame,
             [NSString stringWithFormat:@"%@ %@ %@", generator.vehicleName, generator.lb_kind, generator.meterUnit.code]);
     NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
@@ -3028,6 +3031,120 @@ static void LBGeneratorSteps(LBMainWindowController *controller) {
     LBCheck(@"New Asset… cancelled: the sheet gone, nothing made", !window.attachedSheet && [controller.vehicles.arrangedObjects count] == listed
                 && !controller.context.hasChanges,
             nil);
+}
+
+/* Every object of the context read again (FreeCoreData has no
+   -refreshAllObjects). */
+static void LBRefreshAll(NSManagedObjectContext *context) {
+    for (NSManagedObject *object in [context.registeredObjects allObjects]) [context refreshObject:object mergeChanges:NO];
+}
+
+/* The sidebar's row of that title, its index; -1 for none. */
+static NSInteger LBSidebarRow(NSString *title) {
+    NSOutlineView *sidebar = [LBWorkspace current].sidebar;
+    for (NSInteger r = 0; r < sidebar.numberOfRows; r++) {
+        if ([[[sidebar itemAtRow:r] valueForKey:@"title"] isEqual:title]) return r;
+    }
+    return -1;
+}
+
+/* The migration's review (Review.xib), as a store migrated from before
+   assets leaves it: the user to review it, the generator's product with
+   two plan tasks of its oil, said to conflict. Under Work in the sidebar;
+   the generator's two schedules listed with the conflict; one taken off
+   the plan, its plan task gone at the server and the other's conflict no
+   longer said; an open reminder shown in Reminders; Done Reviewing: gone
+   from the sidebar, the user no longer to review it at the server. */
+static void LBReviewSteps(LBMainWindowController *controller) {
+    NSWindow *window = controller.window;
+    LBWorkspace *workspace = [LBWorkspace current];
+    NSManagedObjectContext *server = LBServerContext();
+    /* What the server has now, not what this context read before the
+       generator was made (its location's holdings). */
+    LBRefreshAll(server);
+    User *there = [LBServerObjects([User class], [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)),
+                                                                              controller.store.user.email]) firstObject];
+    Asset *generator = (Asset *)LBVehicleNamed(@"Self-test Generator");
+    StockItem *product = generator.stockUnit.stockItem;
+    PlanTask *often = nil, *seldom = nil;
+    for (NSString *hours in @[ @"50", @"100" ]) {
+        PlanTask *plan = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([PlanTask class]) inManagedObjectContext:server];
+        plan.id = [NSUUID UUID];
+        plan.stockItem = product;
+        plan.task = @"Oil change";
+        plan.intervalQuantity = [NSDecimalNumber decimalNumberWithString:hours];
+        plan.intervalDistanceUnit = generator.meterUnit;
+        plan.note = @"From the logbook before plans: at other intervals. Review the plan.";
+        if ([hours isEqual:@"50"]) often = plan;
+        else seldom = plan;
+    }
+    there.isToReviewTheMigration = YES;
+    NSError *error = nil;
+    LBCheck(@"as a migration leaves it: the generator's product's oil every 50 h and every 100 h, said to conflict; to review",
+            there && product && LBServerSaved(&error)
+                && [LBServerObjects([Schedule class], [NSPredicate predicateWithFormat:@"planTask == %@", often]) count] == 1
+                && [LBServerObjects([Schedule class], [NSPredicate predicateWithFormat:@"planTask == %@", seldom]) count] == 1,
+            error);
+    [controller readAgain];
+    [workspace reloadSidebar];
+    LBSpin();
+    NSInteger row = LBSidebarRow(@"Review the Update");
+    LBCheck(@"the sidebar's Review the Update, under Work", row >= 0 && controller.store.user.isToReviewTheMigration, nil);
+    if (row < 0) return;
+    [workspace.sidebar selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+    LBSpin();
+    LBReviewController *review = workspace.review;
+    NSPredicate *ofGenerator = [NSPredicate predicateWithFormat:@"vehicle.vehicleName == 'Self-test Generator'"];
+    NSArray *listed = [review.plannedSchedules filteredArrayUsingPredicate:ofGenerator];
+    LBCheck(@"shown (Review.xib loaded, connected): the generator's two schedules, its product, the conflict said",
+            workspace.shownScreen == review && review.schedulesTable && review.remindersTable && listed.count == 2
+                && [[listed.firstObject valueForKeyPath:@"planTask.note"] hasPrefix:@"From the logbook"]
+                && [[listed.firstObject valueForKeyPath:@"planTask.stockItem.lbTitle"] containsString:@"EU22i"],
+            [listed valueForKey:@"lbEvery"]);
+    /* LB_SCREENSHOT=file.png: the review, beside it (macOS). */
+    if (getenv("LB_SCREENSHOT")) {
+        NSString *path = [[@(getenv("LB_SCREENSHOT")) stringByDeletingPathExtension] stringByAppendingString:@"-review.png"];
+        system([NSString stringWithFormat:@"screencapture -x -o -l %ld '%@'", (long)window.windowNumber, path].UTF8String);
+    }
+    Schedule *own = nil;
+    for (Schedule *schedule in listed) {
+        if ([schedule.intervalQuantity compare:[NSDecimalNumber decimalNumberWithString:@"50"]] == NSOrderedSame) own = schedule;
+    }
+    review.schedules.selectedObjects = own ? @[ own ] : @[];
+    LBSpin();
+    LBCheck(@"one chosen: Take Off the Plan enabled", ((NSButton *)LBControl(window.contentView, @"takeOffPlan")).isEnabled, nil);
+    LBClick(window, @"takeOffPlan");
+    LBRefreshAll(LBServerContext());
+    NSArray *left = [LBServerObjects([PlanTask class], [NSPredicate predicateWithFormat:@"stockItem == %@", product]) copy];
+    Schedule *keptOwn = [LBServerObjects([Schedule class], [NSPredicate predicateWithFormat:@"id == %@", own.id]) firstObject];
+    LBCheck(@"taken off: the generator's own at the server, its plan task gone, the other no longer said to conflict; one row left",
+            keptOwn && !keptOwn.planTask && left.count == 1 && ![left.firstObject note] && !keptOwn.endedOn
+                && [review.plannedSchedules filteredArrayUsingPredicate:ofGenerator].count == 1,
+            [NSString stringWithFormat:@"%@ %lu %@", keptOwn.planTask, (unsigned long)left.count, [left.firstObject note]]);
+
+    Reminder *open = [review.openReminders filteredArrayUsingPredicate:ofGenerator].firstObject;
+    LBCheck(@"the generator's open reminders listed", open != nil, review.openReminders);
+    review.reminders.selectedObjects = open ? @[ open ] : @[];
+    LBSpin();
+    LBClick(window, @"showReminder");
+    NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
+    LBCheck(@"Show in Reminders: the generator's Reminders tab, the reminder chosen", workspace.shownScreen == nil
+                && [tabs.selectedTabViewItem.identifier isEqual:@"reminders"]
+                && [controller.remindersController.reminders.selectedObjects containsObject:open],
+            tabs.selectedTabViewItem.identifier);
+
+    row = LBSidebarRow(@"Review the Update");
+    if (row >= 0) [workspace.sidebar selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+    LBSpin();
+    LBClick(window, @"doneReviewing");
+    /* Asked of the server again (the app's changes synced first). */
+    there = [LBServerObjects([User class], [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)),
+                                                                     controller.store.user.email]) firstObject];
+    LBCheck(@"Done Reviewing: gone from the sidebar, the user no longer to review it, at the server", LBSidebarRow(@"Review the Update") < 0
+                && !controller.store.user.isToReviewTheMigration && !there.isToReviewTheMigration && workspace.shownScreen != review,
+            ([NSString stringWithFormat:@"row %ld, here %d, there %d, shown %@, error %@", (long)LBSidebarRow(@"Review the Update"),
+                                        controller.store.user.isToReviewTheMigration, there.isToReviewTheMigration, workspace.shownScreen,
+                                        controller.lastError]));
 }
 
 /* The logbook's steps: a vehicle added, and everything done with it. */
@@ -3115,6 +3232,7 @@ static void LBLogbookSteps(LBMainWindowController *controller) {
     LBImportSteps(controller);
     LBBicycleSteps(controller);
     LBGeneratorSteps(controller);
+    LBReviewSteps(controller);
     LBWorkOrderSteps(controller, kept);
     LBMainTrackSteps(controller);
     LBInvenTreeSteps(controller);

@@ -4,7 +4,7 @@
 // class typed is made), its name, make, model, year (a vehicle's), fuel
 // and serial; when it was
 // acquired, for how much, from whom; what its meter counts in, or that it
-// has none. Add makes it as
+// has none, and what it read then. Add makes it as
 // Stock does (LBMakeAsset): its product (found by its make and model, so
 // that it follows the product's maintenance plan, or made), a unit of it,
 // bought (or come in, where its price is not said) and put in service;
@@ -39,8 +39,13 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) NSString *currency;
 @property (nonatomic, copy, nullable) NSString *seller;
 @property (nonatomic, copy, nullable) NSString *meter;
-// Whether the kind is a vehicle's: its Year shown only then.
+// What its meter read when it was acquired, in the meter's unit: what a
+// plan by usage is counted from.
+@property (nonatomic, copy, nullable) NSDecimalNumber *reading;
+// Whether the kind is a vehicle's: its Year shown only then. Whether it has
+// a meter: its reading then shown only so.
 @property (nonatomic, readonly) BOOL isVehicle;
+@property (nonatomic, readonly) BOOL isMetered;
 // Why the last Add was refused; empty while none was.
 @property (nonatomic, copy) NSString *problem;
 

@@ -384,6 +384,10 @@
 			isa = PBXBuildFile;
 			fileRef = 87A06910E93B88B1492B7095 /* LBStockDisplay.m */;
 		};
+		8556C83AEC22E7F6855A9ABC /* LBReviewController.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 5596FCBEF05ED59C2E0772B1 /* LBReviewController.m */;
+		};
 		8800FD168A2C69561DAD95C9 /* LBStockProcedures.m */ = {
 			isa = PBXBuildFile;
 			fileRef = 9E4DA9E6FA751F2E5CD4DA94 /* LBStockProcedures.m */;
@@ -425,6 +429,10 @@
 		9702E8799FE21A6131A21C3D /* LBCalendar.m */ = {
 			isa = PBXBuildFile;
 			fileRef = 1D9F102F5FD4B4919A213D1F /* LBCalendar.m */;
+		};
+		977570D6C7FE8E177BC2C193 /* Review.xib */ = {
+			isa = PBXBuildFile;
+			fileRef = 6374B1988D8F09AE2041512A /* Review.xib */;
 		};
 		9A2330CCE28224322303C700 /* OTelKit.xcframework */ = {
 			isa = PBXBuildFile;
@@ -1274,6 +1282,12 @@
 			path = .deps/ODataKit.xcframework;
 			sourceTree = SOURCE_ROOT;
 		};
+		5596FCBEF05ED59C2E0772B1 /* LBReviewController.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBReviewController.m;
+			sourceTree = "<group>";
+		};
 		563C3FC39964597407DB858B /* ODataIncrementalStore.xcframework */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = wrapper.xcframework;
@@ -1329,6 +1343,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
 			path = LBStockPhone.m;
+			sourceTree = "<group>";
+		};
+		6374B1988D8F09AE2041512A /* Review.xib */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = file.xib;
+			path = Review.xib;
 			sourceTree = "<group>";
 		};
 		63F76DCE6702DEFBD71EE19B /* LBUpdater-Apple.m */ = {
@@ -1573,6 +1593,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = net.daringfireball.markdown;
 			path = README.md;
+			sourceTree = "<group>";
+		};
+		A420852494F96F1119E4A430 /* LBReviewController.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBReviewController.h;
 			sourceTree = "<group>";
 		};
 		A4F02A3C0166E04AF0057DB0 /* README.md */ = {
@@ -2276,6 +2302,8 @@
 				97554471CF37E140DE30D80A /* LBRemindersController.m */,
 				0A6433DEAA58B45842DD06D1 /* LBReportsController.h */,
 				AA1BB6F3704843F4C100FA9B /* LBReportsController.m */,
+				A420852494F96F1119E4A430 /* LBReviewController.h */,
+				5596FCBEF05ED59C2E0772B1 /* LBReviewController.m */,
 				A7F01558353D8EA091BF515C /* LBScreen.h */,
 				2BD1112FC8A77EA76CFC4A1B /* LBScreen.m */,
 				13623D0A57E5BB10F9182DD5 /* LBSelfTest.h */,
@@ -2309,6 +2337,7 @@
 				D37FE9DFA26ADB6BB0C21185 /* NewAsset.xib */,
 				7B58A3F22B5132525D3F4330 /* Parts.xib */,
 				4E83A3CB72FBFB07198EF507 /* Preferences.xib */,
+				6374B1988D8F09AE2041512A /* Review.xib */,
 				1B50BA5E1C91FF419EF82E8F /* StockCount.xib */,
 				D0D9070083F80CD0D5733CD9 /* StockItem.xib */,
 				FA5B18C260290594D3ADCF14 /* StockPurchase.xib */,
@@ -2545,6 +2574,7 @@
 				1C4A264FCFA2C77B33A648D2 /* ImportSummary.xib */,
 				0386ABE84B86E8AA7EC592F7 /* InvenTreeConnect.xib */,
 				362A7798753187085354BAD6 /* NewAsset.xib */,
+				977570D6C7FE8E177BC2C193 /* Review.xib */,
 				B71574A70BF424AC03F6ED06 /* Logbook.png */,
 				259654FD508E5BF614256C60 /* CostsByMonth.rdl */,
 				00FBA85C05869297B715A3D3 /* Fuel.rdl */,
@@ -2772,6 +2802,7 @@
 				8ECBB7BC40A4F45ACBFC0E2F /* LBPreferencesController.m */,
 				A2A340CC7CD54ABA2AE1056F /* LBRemindersController.m */,
 				4AF4261543FF6ED24F470557 /* LBReportsController.m */,
+				8556C83AEC22E7F6855A9ABC /* LBReviewController.m */,
 				21BD9F1495B3FB6AD6DD933B /* LBScreen.m */,
 				DFBD0FF8323401C8CF5C5DF2 /* LBSelfTest.m */,
 				17A5EC43F70F3F6A0365515A /* LBStockCountWindowController.m */,

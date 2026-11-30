@@ -331,6 +331,11 @@ static CGFloat LBUsedHeight(NSView *view) {
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
 }
 
+- (void)showRemindersTab {
+    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    [tabs selectTabViewItemWithIdentifier:@"reminders"];
+}
+
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
     if (context == LBVehicleChosen) [self vehicleChosen];
     else if (context == LBRecordChosen) LBTimed(@"record chosen", ^{ [self recordChosen]; });

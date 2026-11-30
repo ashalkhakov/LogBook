@@ -384,6 +384,11 @@ static User *LBActorOf(Event *event) {
         Event *latest = LBLatestMetered(self.vehicle, from);
         mileage = latest.mileageQuantity;
         unit = latest.mileageDistanceUnit;
+        /* None read since: what it was acquired at. */
+        if (!latest && self.vehicle.purchaseMileageQuantity && self.vehicle.purchaseMileageDistanceUnit) {
+            mileage = self.vehicle.purchaseMileageQuantity;
+            unit = self.vehicle.purchaseMileageDistanceUnit;
+        }
     }
     NSDate *dueDate;
     NSDecimalNumber *dueMileage;
@@ -1422,6 +1427,33 @@ static BOOL LBFollowChangedPlans(NSManagedObjectContext *context, NSError **erro
     }
     return YES;
 }
+
+/* The note the migration gives a plan task whose work the product has
+   at other intervals too (LBStockProcedures.m, LBPlansOfMigrated). */
+static NSString * const LBConflictNote = @"From the logbook before plans:";
+
+@implementation Schedule (LBPlans)
+
+- (void)lb_takeOffPlan {
+    PlanTask *plan = self.planTask;
+    if (!plan) return;
+    self.planTask = nil;
+    StockItem *item = plan.stockItem;
+    BOOL followed = NO;
+    for (Schedule *other in plan.schedules) {
+        if (!other.isDeleted) followed = YES;
+    }
+    if (!followed) [self.managedObjectContext deleteObject:plan];
+    /* The same work of the product, now at one interval only: no conflict. */
+    NSMutableArray<PlanTask *> *same = [NSMutableArray array];
+    for (PlanTask *each in item.planTasks) {
+        if (each.isDeleted || (each == plan && !followed)) continue;
+        if ((each.task == plan.task || [each.task isEqualToString:plan.task]) && each.checklist == plan.checklist) [same addObject:each];
+    }
+    if (same.count == 1 && [same.firstObject.note hasPrefix:LBConflictNote]) same.firstObject.note = nil;
+}
+
+@end
 
 @implementation NSManagedObjectContext (LBProcedures)
 

@@ -1608,6 +1608,8 @@ static BOOL LBFillMigrated(NSManagedObjectContext *context, NSError **error) {
             if (!vehicle.kind) return LBRefuse(error, [NSString stringWithFormat:@"%@ is of a kind there is no class of: %@",
                                                                                vehicle.vehicleName ?: @"A vehicle", kind]);
         }
+        /* Its owner to review what was made of it. */
+        vehicle.owner.isToReviewTheMigration = YES;
         [vehicle setValue:nil forKey:@"make"];
         [vehicle setValue:nil forKey:@"carModel"];
         [vehicle setValue:nil forKey:@"vin"];

@@ -60,6 +60,14 @@ NSString * const LBNoMeter = @"None";
     return [_windowController.vehicleKinds containsObject:self.kind ?: @""] && [[self classNamesVehicles:YES] containsObject:self.kind];
 }
 
++ (NSSet *)keyPathsForValuesAffectingIsMetered {
+    return [NSSet setWithObject:@"meter"];
+}
+
+- (BOOL)isMetered {
+    return ![self.meter isEqualToString:LBNoMeter];
+}
+
 - (NSArray<NSString *> *)fuels {
     /* The common ones, as the logbook's own vehicles say them; any other
        typed. */
@@ -87,6 +95,7 @@ NSString * const LBNoMeter = @"None";
     self.serial = nil;
     self.year = nil;
     self.fuel = nil;
+    self.reading = nil;
     self.price = nil;
     self.seller = nil;
     self.problem = @"";
@@ -155,6 +164,10 @@ static NSDate *LBModelDayOf(NSDate *date) {
         NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
         fetch.predicate = [NSPredicate predicateWithFormat:@"code == %@", self.meter];
         asset.meterUnit = [[self.context executeFetchRequest:fetch error:NULL] firstObject] ?: asset.meterUnit;
+        if (self.reading) {
+            asset.purchaseMileageQuantity = self.reading;
+            asset.purchaseMileageDistanceUnit = asset.meterUnit;
+        }
     }
     if (![_windowController.store save:&error]) {
         [self.context rollback];

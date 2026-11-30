@@ -202,11 +202,14 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 - (NSString *)whyNotAdd:(NSDictionary<NSString *, id> *)values email:(NSString *)email {
     /* Another, by their email alone: to share a vehicle with them before
        they first sign in. A device sends the rest as nothing (null), and
-       ODataSync's own (its versions) with any row. */
+       ODataSync's own (its versions) with any row; and the migration's
+       review as not to do (a scalar's NO), which only the server's
+       migration sets. */
     id named = values[LBKey(email)];
     if (!named || [named isEqual:email]) return nil;
     for (NSString *key in values) {
         if ([key isEqualToString:LBKey(email)] || [key isEqualToString:LBKey(syncModified)] || [key isEqualToString:LBKey(syncVersions)]) continue;
+        if ([key isEqualToString:LBKey(isToReviewTheMigration)] && [values[key] isKindOfClass:[NSNumber class]] && ![values[key] boolValue]) continue;
         if (values[key] != [NSNull null]) return @"A user says only the email of another";
     }
     return nil;

@@ -24,7 +24,7 @@
 
 #import <AppKit/AppKit.h>
 
-@class LBNewAssetSheet, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
+@class LBNewAssetSheet, LBReviewController, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
     UDPaneSplitController, Catalog;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -84,6 +84,9 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 // The lists' screen, shown at its tab of that identifier (expenseKinds,
 // checklists, exchangeRates).
 @property (nonatomic, readonly, strong) LBListsController *lists;
+// The migration's review (the sidebar's Review the Update, under Work,
+// while the user is to review it).
+@property (nonatomic, readonly, strong) LBReviewController *review;
 // New Asset…'s sheet, while it is shown.
 @property (nonatomic, readonly, strong, nullable) LBNewAssetSheet *assetSheet;
 - (BOOL)showListsTab:(NSString *)tab;
