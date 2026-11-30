@@ -19,7 +19,7 @@
 }
 @end
 
-@implementation Vehicle (LBDisplay)
+@implementation Asset (LBDisplay)
 - (NSString *)lbTitle { return self.vehicleName ?: @""; }
 @end
 

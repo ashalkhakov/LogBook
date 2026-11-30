@@ -67,9 +67,9 @@
                 <menuItem title="File" id="fileMenuItem">
                     <menu key="submenu" title="File" id="fileMenu">
                         <items>
-                            <menuItem title="New Vehicle" keyEquivalent="n" id="newVehicleItem">
+                            <menuItem title="New Asset…" keyEquivalent="n" id="newVehicleItem">
                                 <connections>
-                                    <action selector="newVehicle:" target="-1" id="newVehicleItemAction"/>
+                                    <action selector="newAsset:" target="-1" id="newVehicleItemAction"/>
                                 </connections>
                             </menuItem>
                             <menuItem title="New Catalog" keyEquivalent="n" id="newCatalogItem">

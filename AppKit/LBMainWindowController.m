@@ -1,3 +1,6 @@
+#import "EquipmentClass+CoreDataClass.h"
+#import "VehicleKind+CoreDataClass.h"
+#import "LBAssets.h"
 #import "LBMainWindowController.h"
 #import "LBTiming.h"
 #import "LBWorkspace.h"
@@ -357,6 +360,9 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 - (void)vehicleChosen {
+    /* Its Kind pop-up's: a vehicle's kinds, or the classes of another. */
+    [self willChangeValueForKey:@"vehicleKinds"];
+    [self didChangeValueForKey:@"vehicleKinds"];
     if (LBTimingOn() && !_timingSince) _timingSince = [NSDate date];
     LBTimed(@"vehicle chosen, in all", ^{ [self vehicleChosenParts]; });
     [self timeDrawing];
@@ -775,7 +781,14 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 - (NSArray<NSString *> *)vehicleKinds {
-    return @[ @"Car", @"Motorcycle", @"Bicycle" ];
+    Asset *chosen = [self chosenVehicle];
+    if (!chosen || chosen.lb_isVehicle) return @[ @"Car", @"Motorcycle", @"Bicycle" ];
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
+    NSMutableArray *names = [NSMutableArray array];
+    for (EquipmentClass *each in [self.context executeFetchRequest:fetch error:NULL]) {
+        if (each.name && ![each isKindOfClass:[VehicleKind class]]) [names addObject:each.name];
+    }
+    return [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
 }
 
 - (NSArray<NSString *> *)criticalities {
@@ -1142,8 +1155,8 @@ static CGFloat LBUsedHeight(NSView *view) {
     [_workspace toggleInspectorPane:sender];
 }
 
-- (IBAction)newVehicle:(id)sender {
-    [_workspace newVehicle:sender];
+- (IBAction)newAsset:(id)sender {
+    [_workspace newAsset:sender];
 }
 
 - (IBAction)newCatalog:(id)sender {
@@ -1200,7 +1213,7 @@ static CGFloat LBUsedHeight(NSView *view) {
         return [self searchFieldIn:_workspace.shownScreen ? _workspace.screenHost : _workspace.logbookPage] != nil;
     }
     /* The workspace's own: as it says (Back, Forward, Show/Hide Sidebar). */
-    for (NSString *name in @[ @"goBack:", @"goForward:", @"toggleSidebarPane:", @"toggleInspectorPane:", @"newVehicle:", @"newCatalog:" ]) {
+    for (NSString *name in @[ @"goBack:", @"goForward:", @"toggleSidebarPane:", @"toggleInspectorPane:", @"newAsset:", @"newCatalog:" ]) {
         if (LBSameSelector(action, NSSelectorFromString(name))) return [_workspace validateMenuItem:item];
     }
     return [self respondsToSelector:action];

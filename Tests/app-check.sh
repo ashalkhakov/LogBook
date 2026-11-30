@@ -50,8 +50,10 @@ while kill -0 $app_pid 2>/dev/null; do
     status=1
     break
   fi
-  if [ $waited -ge 900 ]; then
-    echo "FAIL the self-test did not finish in 15 minutes"
+  # 25 minutes: under docker on an arm Mac, GNUstep's took 14 min 50 s
+  # by 2026-11-29, and the self-test goes on growing.
+  if [ $waited -ge 1500 ]; then
+    echo "FAIL the self-test did not finish in 25 minutes"
     kill $app_pid 2>/dev/null || true
     status=1
     break

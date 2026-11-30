@@ -1088,7 +1088,7 @@ static void LBSettleTripReadings(NSManagedObjectContext *context) {
     [objects unionSet:context.updatedObjects];
     for (NSManagedObject *object in objects) {
         if ([object isKindOfClass:[Event class]] && ((Event *)object).vehicle) [vehicles addObject:((Event *)object).vehicle];
-        if ([object isKindOfClass:[Vehicle class]]) [vehicles addObject:(Vehicle *)object];
+        if ([object isKindOfClass:[Asset class]]) [vehicles addObject:(Vehicle *)object];
     }
     for (Vehicle *vehicle in vehicles) {
         if (!vehicle.hasNoMeter || vehicle.isDeleted) continue;
@@ -1454,7 +1454,7 @@ static BOOL LBFollowChangedPlans(NSManagedObjectContext *context, NSError **erro
         /* Moved from another vehicle: that one's too, and those of the
            reminders it closed. */
         id before = event.isInserted ? nil : [event committedValuesForKeys:@[ vehicleKey ]][vehicleKey];
-        if ([before isKindOfClass:[Vehicle class]]) [vehicles addObject:before];
+        if ([before isKindOfClass:[Asset class]]) [vehicles addObject:before];
         for (Reminder *reminder in event.reminders) {
             if (reminder.vehicle) [vehicles addObject:reminder.vehicle];
         }

@@ -44,7 +44,7 @@
             </connections>
         </customObject>
         <customObject id="-3" userLabel="Application" customClass="NSObject"/>
-        <arrayController mode="entity" entityName="Vehicle" automaticallyPreparesContent="YES" customClass="LBVehicleController" userLabel="Vehicles" id="vehicles">
+        <arrayController mode="entity" entityName="Asset" automaticallyPreparesContent="YES" customClass="LBVehicleController" userLabel="Vehicles" id="vehicles">
             <connections>
                 <binding destination="-2" name="managedObjectContext" keyPath="context" id="vehiclesContext"/>
                 <outlet property="windowController" destination="-2" id="vehiclesWindowController"/>
@@ -341,7 +341,7 @@
                                             <autoresizingMask key="autoresizingMask"/>
                                         </scroller>
                                     </scrollView>
-                                    <popUpButton toolTip="Add a vehicle or a catalog" verticalHuggingPriority="750" identifier="sidebarAdd" id="sidebarAdd">
+                                    <popUpButton toolTip="Add an asset or a catalog" verticalHuggingPriority="750" identifier="sidebarAdd" id="sidebarAdd">
                                         <rect key="frame" x="4" y="2" width="36" height="24"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                         <popUpButtonCell key="cell" type="smallSquare" bezelStyle="smallSquare" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" pullsDown="YES" arrowPosition="arrowAtBottom" id="sidebarAddCell">
@@ -350,9 +350,9 @@
                                             <menu key="menu" id="sidebarAddMenu">
                                                 <items>
                                                     <menuItem image="NSAddTemplate" hidden="YES" id="sidebarAddTitle"/>
-                                                    <menuItem title="New Vehicle" id="sidebarNewVehicle">
+                                                    <menuItem title="New Asset…" id="sidebarNewVehicle">
                                                         <connections>
-                                                            <action selector="newVehicle:" target="workspace" id="sidebarNewVehicleAction"/>
+                                                            <action selector="newAsset:" target="workspace" id="sidebarNewVehicleAction"/>
                                                         </connections>
                                                     </menuItem>
                                                     <menuItem title="New Catalog" id="sidebarNewCatalog">
@@ -364,7 +364,7 @@
                                             </menu>
                                         </popUpButtonCell>
                                     </popUpButton>
-                                    <button toolTip="Remove the vehicle chosen" verticalHuggingPriority="750" identifier="removeVehicle" id="removeVehicle">
+                                    <button toolTip="Remove the asset chosen" verticalHuggingPriority="750" identifier="removeVehicle" id="removeVehicle">
                                         <rect key="frame" x="39" y="2" width="24" height="24"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                         <buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="removeVehicleCell">
@@ -481,6 +481,9 @@
                                                 <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                             </textFieldCell>
+                                            <connections>
+                                                <binding destination="vehicles" name="hidden" keyPath="selection.lb_isVehicle" id="manufactureYearLabelHidden"><dictionary key="options"><string key="NSValueTransformerName">NSNegateBoolean</string></dictionary></binding>
+                                            </connections>
                                         </textField>
                                         <textField verticalHuggingPriority="750" identifier="manufactureYear" id="manufactureYear">
                                             <rect key="frame" x="132" y="438" width="260" height="22"/>
@@ -492,7 +495,8 @@
                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                             </textFieldCell>
                                             <connections>
-                                                <binding destination="vehicles" name="value" keyPath="selection.manufactureYear" id="manufactureYearValue">
+                                                <binding destination="vehicles" name="hidden" keyPath="selection.lb_isVehicle" id="manufactureYearHidden"><dictionary key="options"><string key="NSValueTransformerName">NSNegateBoolean</string></dictionary></binding>
+                                                <binding destination="vehicles" name="value" keyPath="selection.lb_manufactureYear" id="manufactureYearValue">
                                                     <dictionary key="options">
                                                         <bool key="NSValidatesImmediately" value="YES"/>
                                                     </dictionary>
@@ -559,6 +563,9 @@
                                                 <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                             </textFieldCell>
+                                            <connections>
+                                                <binding destination="vehicles" name="hidden" keyPath="selection.lb_isVehicle" id="registrationNumberLabelHidden"><dictionary key="options"><string key="NSValueTransformerName">NSNegateBoolean</string></dictionary></binding>
+                                            </connections>
                                         </textField>
                                         <textField verticalHuggingPriority="750" identifier="registrationNumber" id="registrationNumber">
                                             <rect key="frame" x="512" y="470" width="200" height="22"/>
@@ -570,7 +577,8 @@
                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                             </textFieldCell>
                                             <connections>
-                                                <binding destination="vehicles" name="value" keyPath="selection.registrationNumber" id="registrationNumberValue">
+                                                <binding destination="vehicles" name="hidden" keyPath="selection.lb_isVehicle" id="registrationNumberHidden"><dictionary key="options"><string key="NSValueTransformerName">NSNegateBoolean</string></dictionary></binding>
+                                                <binding destination="vehicles" name="value" keyPath="selection.lb_registrationNumber" id="registrationNumberValue">
                                                     <dictionary key="options">
                                                         <bool key="NSValidatesImmediately" value="YES"/>
                                                     </dictionary>

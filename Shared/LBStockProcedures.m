@@ -1296,6 +1296,62 @@ static DistanceUnit *LBDistanceUnitOf(User *owner) {
     return [[names sortedArrayUsingSelector:@selector(localizedStandardCompare:)] componentsJoinedByString:@", "];
 }
 
+
++ (NSSet *)keyPathsForValuesAffectingLb_kind {
+    return [NSSet setWithObjects:@"kind", @"equipmentClass", nil];
+}
+
+- (BOOL)lb_isVehicle {
+    return [self isKindOfClass:[Vehicle class]];
+}
+
+- (NSString *)lb_kind {
+    return self.lb_isVehicle ? ((Vehicle *)self).kind.name : self.equipmentClass.name;
+}
+
+- (void)setLb_kind:(NSString *)name {
+    if ([self.lb_kind isEqualToString:name]) return;
+    EquipmentClass *found = nil;
+    if (name.length && self.managedObjectContext) {
+        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
+        fetch.predicate = [NSPredicate predicateWithFormat:@"name == %@", name];
+        for (EquipmentClass *each in [self.managedObjectContext executeFetchRequest:fetch error:NULL]) {
+            if ([each isKindOfClass:[VehicleKind class]] == self.lb_isVehicle) found = each;
+        }
+    }
+    if (self.lb_isVehicle) ((Vehicle *)self).kind = (VehicleKind *)found;
+    else self.equipmentClass = found;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_registrationNumber {
+    return [NSSet setWithObject:@"registrationNumber"];
+}
+
+- (NSString *)lb_registrationNumber {
+    return self.lb_isVehicle ? ((Vehicle *)self).registrationNumber : nil;
+}
+
+- (void)setLb_registrationNumber:(NSString *)number {
+    if (self.lb_isVehicle) ((Vehicle *)self).registrationNumber = number;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_manufactureYear {
+    return [NSSet setWithObject:@"manufactureYear"];
+}
+
+- (NSNumber *)lb_manufactureYear {
+    return self.lb_isVehicle ? [self primitiveValueForKey:@"manufactureYear"] : nil;
+}
+
+- (void)setLb_manufactureYear:(NSNumber *)year {
+    if (!self.lb_isVehicle) return;
+    /* None: no year stored, not a year 0. */
+    NSString *key = @"manufactureYear";
+    [self willChangeValueForKey:key];
+    [self setPrimitiveValue:year forKey:key];
+    [self didChangeValueForKey:key];
+}
+
 @end
 
 /* The catalog an owner's assets are products of: their first, by name;
@@ -1659,25 +1715,4 @@ BOOL LBMigrateStoreBeforeAssets(NSString *type, NSURL *url, NSManagedObjectModel
 
 @end
 
-@implementation Vehicle (LBStock)
 
-+ (NSSet *)keyPathsForValuesAffectingLb_kind {
-    return [NSSet setWithObject:@"kind"];
-}
-
-- (NSString *)lb_kind {
-    return self.kind.name;
-}
-
-- (void)setLb_kind:(NSString *)name {
-    if ([self.kind.name isEqualToString:name]) return;
-    VehicleKind *kind = nil;
-    if (name.length && self.managedObjectContext) {
-        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([VehicleKind class])];
-        fetch.predicate = [NSPredicate predicateWithFormat:@"name == %@", name];
-        kind = [[self.managedObjectContext executeFetchRequest:fetch error:NULL] firstObject];
-    }
-    self.kind = kind;
-}
-
-@end

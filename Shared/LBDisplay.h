@@ -27,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)lbTitle;
 @end
 
-@interface Vehicle (LBDisplay) <LBTitled>
+@interface Asset (LBDisplay) <LBTitled>
 @end
 
 // A type of maintenance by its name (EN 13306's).

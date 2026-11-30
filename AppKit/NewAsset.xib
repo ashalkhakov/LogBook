@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="24127" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" customObjectInstantitationMethod="direct">
+  <dependencies>
+    <deployment identifier="macosx"/>
+    <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="24127"/>
+  </dependencies>
+  <objects>
+    <customObject id="-2" userLabel="File's Owner" customClass="LBNewAssetSheet">
+      <connections>
+        <outlet property="panel" destination="newAssetPanel" id="newAssetPanelOutlet"/>
+      </connections>
+    </customObject>
+    <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
+    <customObject id="-3" userLabel="Application" customClass="NSObject"/>
+    <window title="New Asset" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="newAssetPanel" customClass="NSPanel">
+      <windowStyleMask key="styleMask" titled="YES"/>
+      <rect key="contentRect" x="200" y="200" width="440" height="446"/>
+      <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+      <view key="contentView" id="newAssetPanelContent">
+        <rect key="frame" x="0" y="0" width="440" height="446"/>
+        <autoresizingMask key="autoresizingMask"/>
+        <subviews>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetNameLabel">
+            <rect key="frame" x="4" y="408.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Name:" id="newAssetNameLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetName" id="newAssetName">
+            <rect key="frame" x="126" y="406" width="290" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" placeholderString="Family Golf, Generator" drawsBackground="YES" id="newAssetNameCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="name" id="newAssetNameValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetKind" id="newAssetNameNext"/>
+            </connections>
+          </textField>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetKindLabel">
+            <rect key="frame" x="4" y="376.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Kind:" id="newAssetKindLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <comboBox verticalHuggingPriority="750" identifier="newAssetKind" id="newAssetKind">
+            <rect key="frame" x="126" y="372" width="293" height="25"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <comboBoxCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" placeholderString="Car, or a class: Generator" drawsBackground="YES" completes="NO" numberOfVisibleItems="8" id="newAssetKindCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </comboBoxCell>
+            <connections>
+              <binding destination="-2" name="content" keyPath="kinds" id="newAssetKindContent"/>
+              <binding destination="-2" name="value" keyPath="kind" id="newAssetKindValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetMake" id="newAssetKindNext"/>
+            </connections>
+          </comboBox>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetMakeLabel">
+            <rect key="frame" x="4" y="344.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Make:" id="newAssetMakeLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetMake" id="newAssetMake">
+            <rect key="frame" x="126" y="342" width="290" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="newAssetMakeCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="make" id="newAssetMakeValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetModel" id="newAssetMakeNext"/>
+            </connections>
+          </textField>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetModelLabel">
+            <rect key="frame" x="4" y="312.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Model:" id="newAssetModelLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetModel" id="newAssetModel">
+            <rect key="frame" x="126" y="310" width="290" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="newAssetModelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="model" id="newAssetModelValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetYear" id="newAssetModelNext"/>
+            </connections>
+          </textField>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetYearLabel">
+            <rect key="frame" x="4" y="280.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Year:" id="newAssetYearLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="hidden" keyPath="isVehicle" id="newAssetYearLabelHidden">
+                <dictionary key="options">
+                  <string key="NSValueTransformerName">NSNegateBoolean</string>
+                </dictionary>
+              </binding>
+            </connections>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetYear" id="newAssetYear">
+            <rect key="frame" x="126" y="278" width="80" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="newAssetYearCell">
+              <numberFormatter key="formatter" formatterBehavior="custom10_4" usesGroupingSeparator="NO" groupingSize="0" minimumIntegerDigits="1" maximumIntegerDigits="42" maximumFractionDigits="0" id="newAssetYearFormatter"/>
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="hidden" keyPath="isVehicle" id="newAssetYearHidden">
+                <dictionary key="options">
+                  <string key="NSValueTransformerName">NSNegateBoolean</string>
+                </dictionary>
+              </binding>
+              <binding destination="-2" name="value" keyPath="year" id="newAssetYearValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetFuel" id="newAssetYearNext"/>
+            </connections>
+          </textField>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetFuelLabel">
+            <rect key="frame" x="4" y="248.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Fuel:" id="newAssetFuelLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <comboBox verticalHuggingPriority="750" identifier="newAssetFuel" id="newAssetFuel">
+            <rect key="frame" x="126" y="244" width="293" height="25"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <comboBoxCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" placeholderString="Petrol, Diesel; none for a bicycle" drawsBackground="YES" completes="NO" numberOfVisibleItems="8" id="newAssetFuelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </comboBoxCell>
+            <connections>
+              <binding destination="-2" name="content" keyPath="fuels" id="newAssetFuelContent"/>
+              <binding destination="-2" name="value" keyPath="fuel" id="newAssetFuelValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetSerial" id="newAssetFuelNext"/>
+            </connections>
+          </comboBox>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetSerialLabel">
+            <rect key="frame" x="4" y="216.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Serial number:" id="newAssetSerialLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetSerial" id="newAssetSerial">
+            <rect key="frame" x="126" y="214" width="290" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" placeholderString="A vehicle's VIN" drawsBackground="YES" id="newAssetSerialCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="serial" id="newAssetSerialValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetAcquired" id="newAssetSerialNext"/>
+            </connections>
+          </textField>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetAcquiredLabel">
+            <rect key="frame" x="4" y="184.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Acquired on:" id="newAssetAcquiredLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetAcquired" id="newAssetAcquired">
+            <rect key="frame" x="126" y="182" width="140" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="newAssetAcquiredCell">
+              <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="newAssetAcquiredFormatter"/>
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="acquiredOn" id="newAssetAcquiredValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetPrice" id="newAssetAcquiredNext"/>
+            </connections>
+          </textField>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetPriceLabel">
+            <rect key="frame" x="4" y="152.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Price:" id="newAssetPriceLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetPrice" id="newAssetPrice">
+            <rect key="frame" x="126" y="150" width="140" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" placeholderString="Not known" drawsBackground="YES" id="newAssetPriceCell">
+              <numberFormatter key="formatter" formatterBehavior="custom10_4" numberStyle="decimal" generatesDecimalNumbers="YES" minimumIntegerDigits="1" maximumIntegerDigits="42" maximumFractionDigits="2" id="newAssetPriceFormatter"/>
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="price" id="newAssetPriceValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetCurrency" id="newAssetPriceNext"/>
+            </connections>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetCurrency" id="newAssetCurrency">
+            <rect key="frame" x="272" y="150" width="64" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="newAssetCurrencyCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="currency" id="newAssetCurrencyValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetSeller" id="newAssetCurrencyNext"/>
+            </connections>
+          </textField>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetSellerLabel">
+            <rect key="frame" x="4" y="120.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Bought from:" id="newAssetSellerLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <textField verticalHuggingPriority="750" identifier="newAssetSeller" id="newAssetSeller">
+            <rect key="frame" x="126" y="118" width="290" height="22"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" placeholderString="Previous owner" drawsBackground="YES" id="newAssetSellerCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="seller" id="newAssetSellerValue">
+                <dictionary key="options">
+                  <bool key="NSValidatesImmediately" value="YES"/>
+                </dictionary>
+              </binding>
+              <outlet property="nextKeyView" destination="newAssetName" id="newAssetSellerNext"/>
+            </connections>
+          </textField>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="newAssetMeterLabel">
+            <rect key="frame" x="4" y="88.5" width="116" height="17"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Meter counts in:" id="newAssetMeterLabelCell">
+              <font key="font" metaFont="system"/>
+              <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+          </textField>
+          <popUpButton verticalHuggingPriority="750" identifier="newAssetMeter" id="newAssetMeter">
+            <rect key="frame" x="124" y="82" width="294" height="26"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="newAssetMeterCell">
+              <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+              <font key="font" metaFont="system"/>
+              <menu key="menu" id="newAssetMeterMenu"/>
+            </popUpButtonCell>
+            <connections>
+              <binding destination="-2" name="content" keyPath="meters" id="newAssetMeterContent"/>
+              <binding destination="-2" name="selectedValue" keyPath="meter" previousBinding="newAssetMeterContent" id="newAssetMeterChosen"/>
+            </connections>
+          </popUpButton>
+          <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="newAssetProblem" id="newAssetProblem">
+            <rect key="frame" x="124" y="60" width="294" height="17"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+            <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" id="newAssetProblemCell">
+              <font key="font" metaFont="smallSystem"/>
+              <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
+              <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+            </textFieldCell>
+            <connections>
+              <binding destination="-2" name="value" keyPath="problem" id="newAssetProblemValue"/>
+            </connections>
+          </textField>
+          <button verticalHuggingPriority="750" identifier="dismissNewAsset" id="dismissNewAsset">
+            <rect key="frame" x="246" y="12" width="90" height="32"/>
+            <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+            <buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="dismissNewAssetCell">
+              <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+              <font key="font" metaFont="system"/>
+              <string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+            </buttonCell>
+            <connections>
+              <action selector="dismissNewAsset:" target="-2" id="dismissNewAssetAction"/>
+            </connections>
+          </button>
+          <button verticalHuggingPriority="750" identifier="addNewAsset" id="addNewAsset">
+            <rect key="frame" x="336" y="12" width="95" height="32"/>
+            <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+            <buttonCell key="cell" type="push" title="Add" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="addNewAssetCell">
+              <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+              <font key="font" metaFont="system"/>
+            </buttonCell>
+            <connections>
+              <action selector="addAsset:" target="-2" id="addNewAssetAction"/>
+            </connections>
+          </button>
+        </subviews>
+      </view>
+      <connections>
+        <outlet property="initialFirstResponder" destination="newAssetName" id="newAssetPanelFirst"/>
+      </connections>
+    </window>
+  </objects>
+</document>

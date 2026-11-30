@@ -154,6 +154,10 @@
 			isa = PBXBuildFile;
 			fileRef = FA961075CB2A673BD7F848CD /* LBProcedures.m */;
 		};
+		362A7798753187085354BAD6 /* NewAsset.xib */ = {
+			isa = PBXBuildFile;
+			fileRef = D37FE9DFA26ADB6BB0C21185 /* NewAsset.xib */;
+		};
 		394FDC8FB4E47550A3AD4D63 /* LBRuleIssues.m */ = {
 			isa = PBXBuildFile;
 			fileRef = 994C8ED64CF3C392D62FB301 /* LBRuleIssues.m */;
@@ -766,6 +770,10 @@
 			isa = PBXBuildFile;
 			fileRef = B29454D488C4F49E273C15A0 /* Foundation.framework */;
 		};
+		FC59964804BED4F90707DF7D /* LBNewAssetSheet.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 324A2FA8EFF0CE80E93C6336 /* LBNewAssetSheet.m */;
+		};
 		FE433AA3AAE8A451111E0982 /* main.m */ = {
 			isa = PBXBuildFile;
 			fileRef = C869049B854785B7B1E6DA73 /* main.m */;
@@ -918,6 +926,12 @@
 			path = LBSelfTest.h;
 			sourceTree = "<group>";
 		};
+		13716716538B137452112D5D /* LBNewAssetSheet.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBNewAssetSheet.h;
+			sourceTree = "<group>";
+		};
 		1858D9209D5FE7B48B58866F /* LBAnswersController.h */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
@@ -1065,6 +1079,12 @@
 			name = Security.framework;
 			path = System/Library/Frameworks/Security.framework;
 			sourceTree = SDKROOT;
+		};
+		324A2FA8EFF0CE80E93C6336 /* LBNewAssetSheet.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBNewAssetSheet.m;
+			sourceTree = "<group>";
 		};
 		324BB6A3D9A9BE9DE4F32543 /* LBCurrencies.h */ = {
 			isa = PBXFileReference;
@@ -1789,6 +1809,12 @@
 			path = LBDisplay.h;
 			sourceTree = "<group>";
 		};
+		D37FE9DFA26ADB6BB0C21185 /* NewAsset.xib */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = file.xib;
+			path = NewAsset.xib;
+			sourceTree = "<group>";
+		};
 		D4CB4B3F1F0F5A16FBA91A9A /* LBWorkOrderWindowController.h */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
@@ -2240,6 +2266,8 @@
 				8A5F3F17FFB494ABBD32CCDE /* LBListsController.m */,
 				E162B1147B7C390BF620F05A /* LBMainWindowController.h */,
 				BD71F723187129CDB667A72D /* LBMainWindowController.m */,
+				13716716538B137452112D5D /* LBNewAssetSheet.h */,
+				324A2FA8EFF0CE80E93C6336 /* LBNewAssetSheet.m */,
 				88DDA08F567B30BF9DD19595 /* LBPartsPanelController.h */,
 				A060906032CE4D13C16DEA86 /* LBPartsPanelController.m */,
 				685ECA4661144E07ACCA3794 /* LBPreferencesController.h */,
@@ -2278,6 +2306,7 @@
 				C7FB66AC7ED503D0CE991724 /* Logbook.png */,
 				4FE96229781E69B34DF214C9 /* MainMenu.xib */,
 				F8295B3B2D8B6C8074CED1C2 /* MainWindow.xib */,
+				D37FE9DFA26ADB6BB0C21185 /* NewAsset.xib */,
 				7B58A3F22B5132525D3F4330 /* Parts.xib */,
 				4E83A3CB72FBFB07198EF507 /* Preferences.xib */,
 				1B50BA5E1C91FF419EF82E8F /* StockCount.xib */,
@@ -2515,6 +2544,7 @@
 				70729DFCD31B9162AEE7E120 /* TasksWindow.xib */,
 				1C4A264FCFA2C77B33A648D2 /* ImportSummary.xib */,
 				0386ABE84B86E8AA7EC592F7 /* InvenTreeConnect.xib */,
+				362A7798753187085354BAD6 /* NewAsset.xib */,
 				B71574A70BF424AC03F6ED06 /* Logbook.png */,
 				259654FD508E5BF614256C60 /* CostsByMonth.rdl */,
 				00FBA85C05869297B715A3D3 /* Fuel.rdl */,
@@ -2737,6 +2767,7 @@
 				2C2C66E4B2EA58564AE99733 /* LBFormValues.m */,
 				D66D87A70D3592981C2035CD /* LBListsController.m */,
 				54D6EE49D6E938F7DDAE8527 /* LBMainWindowController.m */,
+				FC59964804BED4F90707DF7D /* LBNewAssetSheet.m */,
 				C71545DED797070E07AAE675 /* LBPartsPanelController.m */,
 				8ECBB7BC40A4F45ACBFC0E2F /* LBPreferencesController.m */,
 				A2A340CC7CD54ABA2AE1056F /* LBRemindersController.m */,

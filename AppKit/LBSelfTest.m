@@ -40,6 +40,8 @@
 #import "Expense+CoreDataClass.h"
 #import "LBAppController.h"
 #import "LBReportData.h"
+#import "LBNewAssetSheet.h"
+#import "EquipmentClass+CoreDataClass.h"
 #import "LBReportsController.h"
 #import "LBRemindersController.h"
 #import "LBListsController.h"
@@ -251,7 +253,7 @@ static Vehicle *LBVehicleNamed(NSString *name) {
     if (!LBServerContext()) return nil;
     LBServerContext();
     LBStore *other = LBServerSide;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Vehicle class])];
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Asset class])];
     fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(vehicleName)), name];
     return [[other.context executeFetchRequest:fetch error:NULL] firstObject];
 }
@@ -534,14 +536,38 @@ static NSWindow *LBListsWindow(void) {
     return lists.isShown ? lists.window : nil;
 }
 
-/* The sidebar's + chosen, New Vehicle, as a user does. */
-static void LBAddVehicle(NSWindow *window) {
+/* The sidebar's + chosen, New Asset…, as a user does: its sheet. */
+static NSWindow *LBOpenNewAsset(NSWindow *window) {
     NSPopUpButton *add = (NSPopUpButton *)LBControl(window.contentView, @"sidebarAdd");
-    NSInteger index = [add indexOfItemWithTitle:@"New Vehicle"];
-    LBCheck(@"the sidebar's + offers New Vehicle", add && index > 0, add.itemTitles);
+    NSInteger index = [add indexOfItemWithTitle:@"New Asset…"];
+    LBCheck(@"the sidebar's + offers New Asset…", add && index > 0, add.itemTitles);
     if (index > 0) [add.menu performActionForItemAtIndex:index];
     LBSpin();
+    NSWindow *sheet = [LBWorkspace current].assetSheet.panel;
+    LBCheck(@"New Asset…'s sheet over the window (NewAsset.xib loaded, connected)", sheet && window.attachedSheet == sheet
+                && LBControl(sheet.contentView, @"newAssetName") && LBControl(sheet.contentView, @"addNewAsset"),
+            window.attachedSheet);
+    return sheet;
 }
+
+/* Its fields typed (by identifier), its Meter chosen; Add. */
+static void LBAddAsset(NSWindow *window, NSDictionary<NSString *, NSString *> *typed) {
+    NSWindow *sheet = LBOpenNewAsset(window);
+    if (!sheet) return;
+    for (NSString *identifier in typed) {
+        if ([identifier isEqualToString:@"newAssetMeter"]) LBChoose(sheet, identifier, typed[identifier]);
+        else LBType(sheet, identifier, typed[identifier]);
+    }
+    /* LB_SCREENSHOT=file.png: the sheet, filled in, beside it (macOS). */
+    if (getenv("LB_SCREENSHOT") && [typed[@"newAssetKind"] isEqualToString:@"Generator"]) {
+        NSString *path = [[@(getenv("LB_SCREENSHOT")) stringByDeletingPathExtension] stringByAppendingString:@"-new-asset.png"];
+        system([NSString stringWithFormat:@"screencapture -x -o -l %ld '%@'", (long)window.windowNumber, path].UTF8String);
+    }
+    LBClick(sheet, @"addNewAsset");
+    LBSpin();
+    LBCheck(@"added: the sheet gone", !window.attachedSheet, [LBWorkspace current].assetSheet.problem);
+}
+
 
 /* The screen shown, as the user goes to it; its window. */
 static NSWindow *LBShown(LBScreen *screen) {
@@ -2157,13 +2183,8 @@ static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowContro
     if (![controller.vehicles.arrangedObjects count]) {
         [tabs selectTabViewItemWithIdentifier:@"vehicle"];
         LBSpin();
-        LBAddVehicle(window);
-        LBType(window, @"vehicleName", @"Workshop van");
-        LBType(window, @"make", @"Ford");
-        LBType(window, @"carModel", @"Transit");
-        LBType(window, @"manufactureYear", @"2019");
-        LBType(window, @"fuel", @"Diesel");
-        LBMenuCommand(window, @selector(save:));
+        LBAddAsset(window, @{ @"newAssetName": @"Workshop van", @"newAssetMake": @"Ford", @"newAssetModel": @"Transit",
+                              @"newAssetYear": @"2019", @"newAssetFuel": @"Diesel" });
     }
     [tabs selectTabViewItemWithIdentifier:@"records"];
     LBSpin();
@@ -2970,26 +2991,90 @@ static BOOL LBRuns(NSString *part) {
     return !only.length || [[only componentsSeparatedByString:@","] containsObject:part];
 }
 
+/* An asset that is no vehicle, added in one go (New Asset…): a generator
+   of a class typed, bought for a price from a shop, metered in hours; in
+   the sidebar among the vehicles, its page without a vehicle's fields; the
+   server has it, a unit of its product, bought. */
+static void LBGeneratorSteps(LBMainWindowController *controller) {
+    NSWindow *window = controller.window;
+    LBAddAsset(window, @{ @"newAssetName": @"Self-test Generator", @"newAssetKind": @"Generator", @"newAssetMake": @"Honda",
+                          @"newAssetModel": @"EU22i", @"newAssetSerial": @"EAJJ-1234567", @"newAssetPrice": @"1099",
+                          @"newAssetCurrency": @"EUR", @"newAssetSeller": @"Power Shop", @"newAssetMeter": @"h" });
+    Asset *generator = controller.vehicles.selectedObjects.firstObject;
+    LBCheck(@"a generator added, chosen: an asset, no vehicle; of the class Generator, made; in hours",
+            [generator.vehicleName isEqualToString:@"Self-test Generator"] && !generator.lb_isVehicle
+                && [generator.lb_kind isEqualToString:@"Generator"] && [generator.meterUnit.code isEqualToString:@"h"]
+                && [generator.lb_serial isEqualToString:@"EAJJ-1234567"],
+            [NSString stringWithFormat:@"%@ %@ %@", generator.vehicleName, generator.lb_kind, generator.meterUnit.code]);
+    NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    NSPopUpButton *kind = (NSPopUpButton *)LBControl(window.contentView, @"vehicleKind");
+    LBCheck(@"its page: no Year, no Registration; its Kind its class, offering classes, not cars",
+            LBControl(window.contentView, @"manufactureYear").isHidden && LBControl(window.contentView, @"registrationNumber").isHidden
+                && [kind.titleOfSelectedItem isEqualToString:@"Generator"] && [kind indexOfItemWithTitle:@"Car"] < 0,
+            kind.itemTitles);
+    Asset *kept = (Asset *)LBVehicleNamed(@"Self-test Generator");
+    LBCheck(@"the server has it: an asset of Honda's EU22i, bought from Power Shop for 1099 EUR",
+            kept && ![kept isKindOfClass:[Vehicle class]] && [kept.lb_make isEqualToString:@"Honda"] && [kept.lb_model isEqualToString:@"EU22i"]
+                && [kept.equipmentClass.name isEqualToString:@"Generator"] && [kept.purchasePriceAmount compare:[NSDecimalNumber decimalNumberWithString:@"1099"]] == NSOrderedSame,
+            [NSString stringWithFormat:@"%@ %@ %@", kept, kept.equipmentClass.name, kept.purchasePriceAmount]);
+    /* Cancelled: nothing made. */
+    NSUInteger listed = [controller.vehicles.arrangedObjects count];
+    NSWindow *sheet = LBOpenNewAsset(window);
+    LBType(sheet, @"newAssetName", @"Never made");
+    LBClick(sheet, @"dismissNewAsset");
+    LBSpin();
+    LBCheck(@"New Asset… cancelled: the sheet gone, nothing made", !window.attachedSheet && [controller.vehicles.arrangedObjects count] == listed
+                && !controller.context.hasChanges,
+            nil);
+}
+
 /* The logbook's steps: a vehicle added, and everything done with it. */
 static void LBLogbookSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     NSUInteger before = [controller.vehicles.arrangedObjects count];
     NSArrayController *vehicles = controller.vehicles;
-    LBCheck(@"the vehicles' controller is in entity mode, over the context", [vehicles.entityName isEqualToString:@"Vehicle"]
+    LBCheck(@"the assets' controller is in entity mode, over the context", [vehicles.entityName isEqualToString:@"Asset"]
                                                                                  && vehicles.managedObjectContext == controller.context,
             [NSString stringWithFormat:@"%@ %@ canAdd %d", vehicles.entityName, vehicles.managedObjectContext, vehicles.canAdd]);
 
-    LBAddVehicle(window);
+    /* New Asset…: a car, its make and model said, no year: refused, the
+       sheet kept, saying why; its year and fuel said: added. */
+    NSWindow *sheet = LBOpenNewAsset(window);
+    LBNewAssetSheet *asked = [LBWorkspace current].assetSheet;
+    LBCheck(@"its Kind a car until said otherwise, its meter in the user's unit, acquired today",
+            [asked.kind isEqualToString:@"Car"] && asked.meter.length && asked.acquiredOn
+                && [asked.kinds containsObject:@"Bicycle"] && [asked.meters containsObject:@"h"] && [asked.meters containsObject:@"None"],
+            asked.kinds);
+    LBType(sheet, @"newAssetName", @"Family Golf");
+    LBType(sheet, @"newAssetMake", @"Volkswagen");
+    LBType(sheet, @"newAssetModel", @"Golf VII");
+    LBClick(sheet, @"addNewAsset");
+    LBSpin();
+    LBCheck(@"a car of no year nor fuel: refused, the sheet still there, saying why", window.attachedSheet == sheet
+                && asked.problem.length && [controller.vehicles.arrangedObjects count] == before && !controller.context.hasChanges,
+            asked.problem);
+    LBType(sheet, @"newAssetYear", @"2016");
+    LBType(sheet, @"newAssetFuel", @"Petrol");
+    LBClick(sheet, @"addNewAsset");
+    LBSpin();
+    LBCheck(@"given its year and fuel: added, saved", !window.attachedSheet && !controller.context.hasChanges, asked.problem);
     LBCheck(@"a new vehicle, chosen", [controller.vehicles.arrangedObjects count] == before + 1
                                           && controller.vehicles.selectedObjects.count == 1,
             [NSString stringWithFormat:@"%lu listed (%lu before), %lu chosen", (unsigned long)[controller.vehicles.arrangedObjects count],
                                        (unsigned long)before, (unsigned long)controller.vehicles.selectedObjects.count]);
-    LBType(window, @"vehicleName", @"Family Golf");
-    LBType(window, @"make", @"Volkswagen");
-    LBType(window, @"carModel", @"Golf VII");
-    /* A car of no year or fuel: the rules it breaks at those fields, as
+    Vehicle *added = controller.vehicles.selectedObjects.firstObject;
+    LBCheck(@"as said in the sheet: a car, its name, make, model, year and fuel", [added.vehicleName isEqualToString:@"Family Golf"]
+                && [added.lb_make isEqualToString:@"Volkswagen"] && [added.lb_model isEqualToString:@"Golf VII"]
+                && added.manufactureYear == 2016 && [added.fuel isEqualToString:@"Petrol"] && [added.lb_kind isEqualToString:@"Car"],
+            added.vehicleName);
+    /* Its year and fuel cleared: the rules it breaks at those fields, as
        XFormsKit shows a constraint (LBFieldIssues). */
     [(NSTabView *)LBControl(window.contentView, @"tabs") selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBType(window, @"manufactureYear", @"");
+    LBType(window, @"fuel", @"");
     [controller.fieldIssues refresh];
     NSView *year = LBControl(window.contentView, @"manufactureYear");
     NSTextField *yearLabel = [controller.fieldIssues labelOf:year];
@@ -3029,6 +3114,7 @@ static void LBLogbookSteps(LBMainWindowController *controller) {
     LBCalendarSteps(controller);
     LBImportSteps(controller);
     LBBicycleSteps(controller);
+    LBGeneratorSteps(controller);
     LBWorkOrderSteps(controller, kept);
     LBMainTrackSteps(controller);
     LBInvenTreeSteps(controller);
@@ -3189,17 +3275,12 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
     LBSpin();
-    LBAddVehicle(window);
+    LBAddAsset(window, @{ @"newAssetName": @"Self-test Bicycle", @"newAssetKind": @"Bicycle", @"newAssetMake": @"Surly",
+                          @"newAssetModel": @"Long Haul Trucker" });
     Vehicle *bike = controller.vehicles.selectedObjects.firstObject;
-    LBCheck(@"a new vehicle, a car until said otherwise", [bike.lb_kind isEqualToString:@"Car"], bike.lb_kind);
-    LBType(window, @"vehicleName", @"Self-test Bicycle");
-    LBType(window, @"make", @"Surly");
-    LBType(window, @"carModel", @"Long Haul Trucker");
-    LBChoose(window, @"vehicleKind", @"Bicycle");
-    LBCheck(@"its Kind chosen: a bicycle", [bike.lb_kind isEqualToString:@"Bicycle"], bike.lb_kind);
-    LBMenuCommand(window, @selector(save:));
-    LBCheck(@"a bicycle saved with no fuel and no year", !controller.store.context.hasChanges && !controller.lastError,
-            controller.lastError.localizedRecoverySuggestion ?: controller.lastError);
+    LBCheck(@"its Kind said: a bicycle", [bike.lb_kind isEqualToString:@"Bicycle"], bike.lb_kind);
+    LBCheck(@"a bicycle saved with no fuel and no year", !controller.store.context.hasChanges && !bike.fuel && !bike.manufactureYear,
+            [LBWorkspace current].assetSheet.problem);
     Vehicle *kept = LBVehicleNamed(@"Self-test Bicycle");
     LBCheck(@"the server has it, a bicycle", [kept.lb_kind isEqualToString:@"Bicycle"] && !kept.fuel, kept.lb_kind);
 
@@ -3554,7 +3635,7 @@ static void LBMenuSteps(LBMainWindowController *controller) {
     }
     LBCheck(@"the menus: File, Edit, View, Go, Window, Help, in that order", at == expected.count, titles);
     NSDictionary<NSString *, NSArray<NSString *> *> *items = @{
-        @"File": @[ @"newVehicle:", @"newCatalog:", @"performClose:", @"save:", @"revertChanges:" ],
+        @"File": @[ @"newAsset:", @"newCatalog:", @"performClose:", @"save:", @"revertChanges:" ],
         @"Edit": @[ @"undo:", @"redo:", @"cut:", @"copy:", @"paste:", @"delete:", @"selectAll:", @"findInScreen:" ],
         @"View": @[ @"toggleToolbarShown:", @"runToolbarCustomizationPalette:", @"toggleSidebarPane:", @"toggleInspectorPane:",
                     @"toggleFullScreen:" ],

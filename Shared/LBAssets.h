@@ -30,6 +30,16 @@ NS_ASSUME_NONNULL_BEGIN
 // service' while a downtime of it lasts (started, not ended); else 'In
 // stock' while its unit is at a location (on a shelf); else 'In service'.
 @property (nonatomic, readonly) NSString *lb_state;
+// Its kind by name: a vehicle's VehicleKind ('Car', 'Motorcycle',
+// 'Bicycle'); another asset's equipment class ('Generator'), none of them
+// a vehicle kind (docs/CSDP.md, Subtypes). Set, the kind or the class of
+// the name is found; none for a name that is no kind's (or class's).
+@property (nonatomic, copy, nullable) NSString *lb_kind;
+// Whether it is a vehicle; a vehicle's registration and the year it was
+// made: none of another asset, which keeps none set.
+@property (nonatomic, readonly) BOOL lb_isVehicle;
+@property (nonatomic, copy, nullable) NSString *lb_registrationNumber;
+@property (nonatomic, copy, nullable) NSNumber *lb_manufactureYear;
 @end
 
 // A new asset, as Stock makes one (docs/CSDP.md, A unit that is an
@@ -71,12 +81,5 @@ FOUNDATION_EXPORT BOOL LBIsStoreBeforeAssets(NSString *type, NSURL *url, NSDicti
 // Any other store: nothing done, YES.
 FOUNDATION_EXPORT BOOL LBMigrateStoreBeforeAssets(NSString *type, NSURL *url, NSManagedObjectModel *model,
                                                   NSDictionary *_Nullable options, NSError **error);
-
-@interface Vehicle (LBStock)
-// Its kind by name ('Car', 'Motorcycle', 'Bicycle'): its VehicleKind, an
-// equipment class (docs/CSDP.md, Subtypes). Set, the kind of the name is
-// found (the reference data); none for a name that is no kind's.
-@property (nonatomic, copy, nullable) NSString *lb_kind;
-@end
 
 NS_ASSUME_NONNULL_END

@@ -116,7 +116,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The vehicle chosen, when one is.
 - (nullable Vehicle *)chosenVehicle;
-// What a vehicle may be (the model's VehicleKind): its Kind pop-up's.
+// What the chosen asset may be, its Kind pop-up's: a vehicle's kinds (the
+// model's VehicleKind); another asset's, the equipment classes there.
 @property (nonatomic, readonly, copy) NSArray<NSString *> *vehicleKinds;
 // How much depends on an asset (the model's Criticality): its pop-up's.
 @property (nonatomic, readonly, copy) NSArray<NSString *> *criticalities;
@@ -201,7 +202,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)goForward:(nullable id)sender;
 - (IBAction)toggleSidebarPane:(nullable id)sender;
 - (IBAction)toggleInspectorPane:(nullable id)sender;
-- (IBAction)newVehicle:(nullable id)sender;
+- (IBAction)newAsset:(nullable id)sender;
 - (IBAction)newCatalog:(nullable id)sender;
 // File's Save and Revert to Saved, Edit's Delete and Find, and the
 // workspace's commands enabled as they apply now.

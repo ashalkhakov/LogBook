@@ -24,7 +24,7 @@
 
 #import <AppKit/AppKit.h>
 
-@class LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
+@class LBNewAssetSheet, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
     UDPaneSplitController, Catalog;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -84,6 +84,8 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 // The lists' screen, shown at its tab of that identifier (expenseKinds,
 // checklists, exchangeRates).
 @property (nonatomic, readonly, strong) LBListsController *lists;
+// New Asset…'s sheet, while it is shown.
+@property (nonatomic, readonly, strong, nullable) LBNewAssetSheet *assetSheet;
 - (BOOL)showListsTab:(NSString *)tab;
 
 // The screen's place changed within it (the stock's tab or catalog, chosen
@@ -97,8 +99,9 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 - (IBAction)goForward:(nullable id)sender;
 - (IBAction)toggleSidebarPane:(nullable id)sender;
 - (IBAction)toggleInspectorPane:(nullable id)sender;
-// The sidebar's + and -.
-- (IBAction)newVehicle:(nullable id)sender;
+// The sidebar's + and -. New Asset…: its sheet (LBNewAssetSheet.h), the
+// asset added then chosen, its page shown.
+- (IBAction)newAsset:(nullable id)sender;
 - (IBAction)newCatalog:(nullable id)sender;
 - (IBAction)removeVehicle:(nullable id)sender;
 // Its commands' menu items, as the toolbar's: Back and Forward while there

@@ -13,6 +13,8 @@
 #import "LBTiming.h"
 #import "UDPaneSplitController.h"
 #import "LBSelectors.h"
+#import "LBNewAssetSheet.h"
+#import "LBAssets.h"
 
 /* The least the logbook's page is given: its forms' fields keep their
    widths (as MainWindow.xib draws them). */
@@ -61,6 +63,7 @@ static void *LBScreenTitled = &LBScreenTitled;
        with the sidebar's place it was shown for (NSNull: none). */
     NSMutableArray<NSArray *> *_history;
     NSInteger _at;
+    LBNewAssetSheet *_newAsset;
     /* The sidebar's rows by key, kept across reloads; the top ones. */
     NSMutableDictionary<NSString *, LBSidebarItem *> *_items;
     NSArray<LBSidebarItem *> *_groups;
@@ -235,7 +238,7 @@ static void *LBScreenTitled = &LBScreenTitled;
         item.tab = list[0];
         [lists addObject:item];
     }
-    _groups = @[ [self group:@"vehicles" title:@"Vehicles" children:vehicles], [self group:@"stock" title:@"Stock" children:catalogs],
+    _groups = @[ [self group:@"vehicles" title:@"Assets" children:vehicles], [self group:@"stock" title:@"Stock" children:catalogs],
                  [self group:@"work" title:@"Work" children:@[ tasks ]], [self group:@"lists" title:@"Lists" children:lists] ];
     _choosing = YES;
     [_sidebar reloadData];
@@ -620,13 +623,27 @@ static void *LBScreenTitled = &LBScreenTitled;
 
 #pragma mark The sidebar's + and -
 
-- (IBAction)newVehicle:(id)sender {
-    if (![self mayLeaveFor:nil]) return;
-    NSArrayController *vehicles = _windowController.vehicles;
-    /* Added now (not at the end of the event, as -add: does): chosen, its
-       page shown at its details. */
-    [vehicles addObject:[vehicles newObject]];
-    [self showNewVehicle];
+- (IBAction)newAsset:(id)sender {
+    if (![self mayLeaveFor:nil] || _newAsset) return;
+    _newAsset = [[LBNewAssetSheet alloc] initWithWindowController:_windowController];
+    __weak LBWorkspace *weakSelf = self;
+    [_newAsset beginWithCompletion:^(Asset *asset) {
+        LBWorkspace *workspace = weakSelf;
+        if (!workspace) return;
+        workspace->_newAsset = nil;
+        if (!asset) return;
+        /* Saved: listed, chosen, its page shown at its details. */
+        NSArrayController *vehicles = workspace->_windowController.vehicles;
+        if (![vehicles.arrangedObjects containsObject:asset]) [vehicles fetchWithRequest:nil merge:NO error:NULL];
+        if (![vehicles.arrangedObjects containsObject:asset]) [vehicles addObject:asset];
+        vehicles.selectedObjects = @[ asset ];
+        [workspace showNewVehicle];
+    }];
+}
+
+/* The sheet of New Asset… while it is shown. */
+- (LBNewAssetSheet *)assetSheet {
+    return _newAsset;
 }
 
 - (void)showNewVehicle {
