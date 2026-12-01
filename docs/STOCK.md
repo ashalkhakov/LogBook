@@ -299,13 +299,22 @@ is at Location`, derived), nowhere once moved out. Two units of an item
 never share a serial. An item may say who makes it and their number of it
 (`StockItem is made by Manufacturer`, `has PartNumber (as MPN)`).
 
-A unit fitted to a vehicle is a **component** (docs/CSDP.md, A
-component): a component change of the vehicle fits it (into another unit
+A unit fitted to an asset is a **component** (docs/CSDP.md, A
+component): a component change of the asset fits it (into another unit
 fitted to it, where it goes into one: a tyre into a wheel set), and may
 remove one and put it away at a location. Fitted from stock, it moves out
 (a move made for the change, `Fitted`); put away, it moves back in there
 (`Removed`). So a spare part on a shelf and the part on the bicycle are
 one thing, wherever it is.
+
+**Every asset is a unit** too (docs/CSDP.md, A unit that is an asset):
+File > New Asset… makes its product (unless the catalog has it), buys one
+on a purchase received at once, or takes it in as opening stock where the
+price is not known, and puts it in service, a move out of stock (`Put in
+service`). Its make, model and serial are its item's and its own; a
+product's **Plan** tab is its maker's maintenance plan, which every asset
+of it follows ([MAINTENANCE.md](MAINTENANCE.md#the-makers-plans)). A unit
+fitted to an asset may be an asset itself, with its own history.
 
 **Imported from InvenTree** ([SERVER.md](SERVER.md#importing-another-apps-data),
 or the desktop's File > Import from InvenTree…): its parts are items (a
@@ -441,7 +450,7 @@ changelog shows them.
 
 ## Parts used by services and tyre changes
 
-A service or a tyre change that uses parts sells them to the vehicle's
+A service or a tyre change that uses parts sells them to the asset's
 owner. Stock leaves a warehouse one way only: as a sale shipped.
 
 - **The sale:** the record has a sale order of its own, named by it, in the

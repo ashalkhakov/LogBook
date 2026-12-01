@@ -1,6 +1,7 @@
 # The iOS app
 
-`iOS/`: a driver's logbook in the pocket, for the drivers and the owner;
+`iOS/`: a logbook in the pocket, for whoever an asset is shared with and
+its owner;
 managing and reporting stay with the desktop app. It keeps the logbook in a
 store of its own (`Shared/LBLocalStore.h`: Core Data's SQLite, the model
 generated from `Model/Logbook.orm`) and syncs it with the server through
@@ -10,7 +11,7 @@ and every minute; with sync off (a switch), what is saved waits.
 - **Sign in:** the server's address; signed in as the server asks (OpenID
   Connect's device flow, a code entered in any browser; its tokens in the
   Keychain), or, for a server with no sign-in, as the email you give.
-- **Timeline:** the chosen vehicle's records, newest first, by month: kind,
+- **Timeline:** the chosen asset's records, newest first, by month: kind,
   when, cost; tap one to edit it.
 - **Reminders:** open and overdue first (the model's queries), then done
   (by what) and cancelled; move one to another day, or, the owner, cancel
@@ -25,7 +26,8 @@ and every minute; with sync off (a switch), what is saved waits.
 - **+**, over the tabs: a fill-up first (now, odometer, volume, cost, full
   tank, station, in the user's units and currency), a service and its
   items, an expense, a trip, a meter reading, an inspection (its
-  checklist's questions); each with photos of receipts.
+  checklist's questions), a failure, a downtime; each with photos of
+  receipts.
 
 Saving does what the server does: the reminders the events close are
 closed (automatic completion), what is derived is worked out, and every
@@ -33,6 +35,11 @@ rule is checked; a deontic rule (the meter going down) is said before
 saving, and the user may go ahead; a rule broken refuses, in the model's
 words. Whatever the procedures make is named by what it is made of, so the
 phone and the server make the same reminders, which the sync meets as one.
+
+A phone that kept a logbook from before assets (0.7) sets that store
+aside as it opens (`Logbook-before-assets.sqlite`, beside the new one) and
+syncs the logbook down anew from the server, which migrated its own
+([MAINTENANCE.md](MAINTENANCE.md#updating-from-07)).
 
 A record changed on the phone and elsewhere before they meet is a
 conflict: the server's version stands, the sync goes on, and what the
@@ -44,7 +51,7 @@ A receipt's photo is an Attachment of its record, the image its content: a
 JPEG no larger than 2000 pixels on its longest side, which syncs with the
 record (`Edm.Binary` in the sync's JSON; kept in a file beside the store,
 as Core Data keeps a large value), to the server and every other device
-of the vehicle's. The desktop app lists a record's attachments beside it,
+of the asset's. The desktop app lists a record's attachments beside it,
 opens one as the system opens a file of its kind, attaches a file (Add…)
 and removes one.
 

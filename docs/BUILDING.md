@@ -38,8 +38,11 @@ model's form, refused under its driver's pop-up when it has none.
 ## The README's pictures
 
 `Tests/sample-logbook.py` fills a server with a logbook to look at (two
-cars, their last four months, dated back from today); the self-tests'
-pictures steps show it, tab by tab, and save each:
+cars, their last four months, dated back from today; a generator with a
+failure and its repair; a work order waiting to be planned); the
+self-tests' pictures steps show it, tab by tab, and save each, named by
+what they show (the README's are those names, `macos-`, `linux-` or
+`ios-` before them):
 
 ```sh
 Tests/pictures.sh build/logbook-server build/Logbook.app/Contents/MacOS/Logbook docs/images -NSRequiresAquaSystemAppearance YES

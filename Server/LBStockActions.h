@@ -24,9 +24,17 @@
 //        {Location?, Found: [{Item, Location, Quantity}], Day}  the count
 //   POST Warehouses(<id>)/Default.Reorder {Day}            the drafts made
 //   POST Users('<email>')/Default.MakeAsset
-//        {Name, Make, Model, Kind?, Year?, Fuel?, Serial?, Day?, Price?, Currency?, Seller?}
-//                                                          the asset (LBMakeAsset:
-//                                                          a vehicle of a vehicle kind)
+//        {Name, Make, Model, Kind?, Year?, Fuel?, Serial?, Day?, Price?, Currency?, Seller?,
+//         Meter?, Reading?}                                the asset (LBMakeAsset:
+//                                                          a vehicle of a vehicle kind,
+//                                                          else of the class Kind names,
+//                                                          made where there is none;
+//                                                          Meter a unit's code, or
+//                                                          "none": a vehicle's is the
+//                                                          owner's distance unit where
+//                                                          none is said, others must say;
+//                                                          Reading the meter's when it
+//                                                          was acquired)
 //
 // A location is a reference ({"@odata.id": "Locations(<id>)"}); in Lines
 // and Found, ids are as the entity's key, quantities numbers (or decimal
@@ -108,6 +116,8 @@ NS_ASSUME_NONNULL_BEGIN
                                 price:(nullable NSDecimalNumber *)price
                              currency:(nullable NSString *)currency
                                seller:(nullable NSString *)seller
+                                meter:(nullable NSString *)meter
+                              reading:(nullable NSDecimalNumber *)reading
                                 reply:(ODataReply *)reply;
 @end
 

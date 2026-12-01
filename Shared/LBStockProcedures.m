@@ -1323,6 +1323,10 @@ static DistanceUnit *LBDistanceUnitOf(User *owner) {
     return [self isKindOfClass:[Vehicle class]];
 }
 
+- (NSString *)lb_serialTitle {
+    return self.lb_isVehicle ? @"VIN:" : @"Serial:";
+}
+
 - (NSString *)lb_kind {
     return self.lb_isVehicle ? ((Vehicle *)self).kind.name : self.equipmentClass.name;
 }

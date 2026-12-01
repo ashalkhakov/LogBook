@@ -66,6 +66,9 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 - (BOOL)showScreen:(LBScreen *)screen;
 // The logbook's page shown, at the vehicle chosen.
 - (BOOL)showLogbook;
+// The asset chosen in the list (a new one, or one chosen in code): its row
+// in the sidebar chosen, its page shown.
+- (void)showNewVehicle;
 // The screen no longer kept; the one before it shown where it was shown.
 - (void)closeScreen:(LBScreen *)screen;
 // Each screen kept closed, each asked first when asking (NO: one may not

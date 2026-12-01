@@ -3022,7 +3022,9 @@ static void LBConnectSteps(void) {
 
 /* LB_STEPS=pictures, over a server Tests/sample-logbook.py filled (as
    Tests/pictures.sh runs it): the main window's tabs, the Family Golf
-   chosen, each written where LB_SNAPSHOTS says. Nothing is changed. */
+   chosen; the garage generator's page and its failure, the maintenance
+   indicators; Go > Tasks, the Golf's work order to plan. Each written
+   where LB_SNAPSHOTS says. Nothing is changed. */
 static void LBPictureSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
@@ -3033,6 +3035,7 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     LBCheck(@"the sample logbook's Family Golf", golf != nil, [controller.vehicles.arrangedObjects valueForKey:@"vehicleName"]);
     if (!golf) return;
     [controller.vehicles setSelectedObjects:@[ golf ]];
+    [[LBWorkspace current] showNewVehicle];
     LBSpin();
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
     LBSpin();
@@ -3040,7 +3043,8 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     [tabs selectTabViewItemWithIdentifier:@"records"];
     LBSpin();
     for (Record *record in controller.records.arrangedObjects) {
-        if ([record isKindOfClass:[Service class]]) [controller.records setSelectedObjects:@[ record ]];
+        if ([record isKindOfClass:[Service class]] && [((Service *)record).workState isEqualToString:LBWorkDone])
+            [controller.records setSelectedObjects:@[ record ]];
     }
     LBSpin();
     LBSnapshot(window, @"records");
@@ -3074,6 +3078,43 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     LBSnapshot(window, @"report-costs");
     LBShowReport(controller, @"Fuel");
     LBSnapshot(window, @"report-fuel");
+    /* An asset that is no vehicle: its page, its failure chosen in its
+       records; then every asset's indicators. */
+    Asset *generator = nil;
+    for (Asset *asset in controller.vehicles.arrangedObjects) {
+        if ([asset.vehicleName isEqualToString:@"Garage generator"]) generator = asset;
+    }
+    LBCheck(@"the sample logbook's generator", generator != nil, [controller.vehicles.arrangedObjects valueForKey:@"vehicleName"]);
+    if (!generator) return;
+    [controller.vehicles setSelectedObjects:@[ generator ]];
+    [[LBWorkspace current] showNewVehicle];
+    LBSpin();
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBSnapshot(window, @"asset");
+    [tabs selectTabViewItemWithIdentifier:@"records"];
+    LBSpin();
+    for (Record *record in controller.records.arrangedObjects) {
+        if ([record isKindOfClass:[Failure class]]) [controller.records setSelectedObjects:@[ record ]];
+    }
+    LBSpin();
+    LBSnapshot(window, @"asset-records");
+    [tabs selectTabViewItemWithIdentifier:@"reports"];
+    LBSpin();
+    LBShowReport(controller, @"Maintenance");
+    LBSnapshot(window, @"report-maintenance");
+    /* Go > Tasks: the Golf's brakes, a work order to plan. */
+    LBTasksWindowController *tasks = LBTasksWindow();
+    NSWindow *shownIn = LBShown(tasks);
+    for (int i = 0; i < 25 && !tasks.openTasks.count; i++) {
+        LBClick(shownIn, @"refresh");
+        LBSpin();
+    }
+    LBCheck(@"Tasks: the work order's Plan the work", [[tasks.openTasks valueForKey:@"name"] containsObject:@"Plan the work"],
+            [tasks.openTasks valueForKey:@"name"]);
+    if (tasks.openTasks.count) [tasks.table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    LBSpin();
+    LBSnapshot(shownIn, @"tasks");
 }
 
 /* Whether the steps of the part run: every part, unless LB_STEPS names
@@ -3104,10 +3145,11 @@ static void LBGeneratorSteps(LBMainWindowController *controller) {
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
     LBSpin();
     NSPopUpButton *kind = (NSPopUpButton *)LBControl(window.contentView, @"vehicleKind");
-    LBCheck(@"its page: no Year, no Registration; its Kind its class, offering classes, not cars",
+    LBCheck(@"its page: no Year, no Registration; its Kind its class, offering classes, not cars; its serial no VIN",
             LBControl(window.contentView, @"manufactureYear").isHidden && LBControl(window.contentView, @"registrationNumber").isHidden
-                && [kind.titleOfSelectedItem isEqualToString:@"Generator"] && [kind indexOfItemWithTitle:@"Car"] < 0,
-            kind.itemTitles);
+                && [kind.titleOfSelectedItem isEqualToString:@"Generator"] && [kind indexOfItemWithTitle:@"Car"] < 0
+                && [((NSTextField *)LBControl(window.contentView, @"vinLabel")).stringValue isEqualToString:@"Serial:"],
+            [NSString stringWithFormat:@"%@ %@", kind.itemTitles, ((NSTextField *)LBControl(window.contentView, @"vinLabel")).stringValue]);
     Asset *kept = (Asset *)LBVehicleNamed(@"Self-test Generator");
     LBCheck(@"the server has it: an asset of Honda's EU22i, bought from Power Shop for 1099 EUR",
             kept && ![kept isKindOfClass:[Vehicle class]] && [kept.lb_make isEqualToString:@"Honda"] && [kept.lb_model isEqualToString:@"EU22i"]

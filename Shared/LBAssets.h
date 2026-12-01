@@ -38,6 +38,9 @@ NS_ASSUME_NONNULL_BEGIN
 // Whether it is a vehicle; a vehicle's registration and the year it was
 // made: none of another asset, which keeps none set.
 @property (nonatomic, readonly) BOOL lb_isVehicle;
+// What its serial is called, as a form labels it: a vehicle's 'VIN:',
+// another's 'Serial:'.
+@property (nonatomic, readonly) NSString *lb_serialTitle;
 @property (nonatomic, copy, nullable) NSString *lb_registrationNumber;
 @property (nonatomic, copy, nullable) NSNumber *lb_manufactureYear;
 @end

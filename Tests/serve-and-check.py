@@ -219,6 +219,26 @@ def the_rules():
     check("a user", request("POST", "Users", {"Email": anna})[0] == 201)
     status, body, vehicle = make_vehicle(anna)
     check("a vehicle", status == 201, body)
+    status, meter = request("GET", "Assets(%s)/MeterUnit" % vehicle)
+    check("metered in the owner's unit of distance where none is said", status == 200 and meter.get("Code") == "km",
+          (status, meter))
+
+    # An asset that is no vehicle: its class made, its meter as said.
+    status, body = request("POST", "Users('%s')/Default.MakeAsset" % anna,
+                           {"Name": "Generator", "Make": "Honda", "Model": "EU22i", "Kind": "Generator", "Meter": "h",
+                            "Reading": 12, "Day": "2024-04-10T00:00:00Z"})
+    check("a generator made, metered in hours", status == 200, body)
+    if status == 200:
+        generator = body["Id"].lower()
+        status, made = request("GET", "Assets(%s)?$expand=EquipmentClass,MeterUnit" % generator)
+        check("of the class Generator (made), in h from 12", status == 200 and (made.get("EquipmentClass") or {}).get("Name") == "Generator"
+              and (made.get("MeterUnit") or {}).get("Code") == "h" and made.get("PurchaseMileageQuantity") == 12, made)
+    status, body = request("POST", "Users('%s')/Default.MakeAsset" % anna,
+                           {"Name": "Saw", "Make": "Bosch", "Model": "PKS 55", "Kind": "Tool"})
+    check("no vehicle, no meter said: refused, said so", status == 400 and "metered" in json.dumps(body), (status, body))
+    status, body = request("POST", "Users('%s')/Default.MakeAsset" % anna,
+                           {"Name": "Saw", "Make": "Bosch", "Model": "PKS 55", "Kind": "Tool", "Meter": "none"})
+    check("no meter: made so", status == 200 and body.get("HasNoMeter") is True, (status, body))
 
     summer, winter = tyre_set(vehicle, "Summer set", "Summer", anna), tyre_set(vehicle, "Winter set", "Winter", anna)
     april, november = tyre_change(vehicle, summer, "04-01", 10000, anna), tyre_change(vehicle, winter, "11-01", 15000, anna)

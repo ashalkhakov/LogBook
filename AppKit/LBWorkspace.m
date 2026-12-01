@@ -208,7 +208,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     NSMutableArray<LBSidebarItem *> *vehicles = [NSMutableArray array];
     for (Vehicle *vehicle in _windowController.vehicles.arrangedObjects) {
         if (vehicle.isDeleted) continue;
-        LBSidebarItem *item = [self item:[self keyOfVehicle:vehicle] title:vehicle.lbTitle.length ? vehicle.lbTitle : @"New Vehicle"];
+        LBSidebarItem *item = [self item:[self keyOfVehicle:vehicle] title:vehicle.lbTitle.length ? vehicle.lbTitle : @"New Asset"];
         item.object = vehicle;
         [vehicles addObject:item];
     }

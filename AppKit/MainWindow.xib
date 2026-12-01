@@ -390,7 +390,7 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <font key="font" metaFont="system"/>
                         <tabViewItems>
-                            <tabViewItem label="Vehicle" identifier="vehicle" id="vehicleItem">
+                            <tabViewItem label="Asset" identifier="vehicle" id="vehicleItem">
                                 <view key="view" id="vehicleItemView">
                                     <rect key="frame" x="10" y="33" width="732" height="574"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -529,7 +529,7 @@
                                                 </binding>
                                             </connections>
                                         </textField>
-                                        <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="vinLabel">
+                                        <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="vinLabel" id="vinLabel">
                                             <rect key="frame" x="404" y="505" width="100" height="17"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="VIN:" id="vinLabelCell">
@@ -537,6 +537,9 @@
                                                 <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                             </textFieldCell>
+                                            <connections>
+                                                <binding destination="vehicles" name="value" keyPath="selection.lb_serialTitle" id="vinLabelValue"/>
+                                            </connections>
                                         </textField>
                                         <textField verticalHuggingPriority="750" identifier="vin" id="vin">
                                             <rect key="frame" x="512" y="502" width="200" height="22"/>
@@ -1387,7 +1390,7 @@
                                         <button identifier="calendarAllVehicles" id="calendarAllVehicles">
                                             <rect key="frame" x="590" y="540" width="130" height="18"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMinY="YES" flexibleMinX="YES"/>
-                                            <buttonCell key="cell" type="check" title="All vehicles" bezelStyle="regularSquare" imagePosition="left" state="on" inset="2" id="calendarAllVehiclesCell">
+                                            <buttonCell key="cell" type="check" title="All assets" bezelStyle="regularSquare" imagePosition="left" state="on" inset="2" id="calendarAllVehiclesCell">
                                                 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                 <font key="font" metaFont="system"/>
                                             </buttonCell>
@@ -1432,7 +1435,7 @@
                                             </connections>
                                         </tableColumn>
                                         <tableColumn identifier="vehicleTitle" width="90" minWidth="40" maxWidth="1000" id="calendarEntriesVehicleTitleColumn">
-                                            <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Vehicle">
+                                            <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Asset">
                                                 <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                 <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
                                             </tableHeaderCell>
@@ -6663,7 +6666,7 @@
                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="row-calendarEntries-1Label">
                                                             <rect key="frame" x="4" y="624" width="96" height="17"/>
                                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Vehicle:" id="row-calendarEntries-1LabelCell">
+                                                            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Asset:" id="row-calendarEntries-1LabelCell">
                                                                 <font key="font" metaFont="system"/>
                                                                 <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
                                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
