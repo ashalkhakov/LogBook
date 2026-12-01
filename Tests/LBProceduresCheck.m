@@ -1116,6 +1116,64 @@ static void LBFuelAndHierarchy(void) {
     change(36, station, @"2026-07-05 10:00", fan.stockUnit).removedStockUnit = tray.stockUnit;
     LBCheck(@"the tray removed, the battery goes with it", LBSave(world.context, @"the tray off") && !battery.parent && !tray.parent,
             battery.parent.vehicleName);
+
+    /* What a record concerns (docs/CSDP.md, step 3, 11): its asset, and
+       what that was fitted in at its moment, however deep. A cell fitted
+       in the battery while the battery was in the station. */
+    Asset *cell = LBMakeNewAsset([Asset class], world.anna, @"Cell", day, NULL);
+    cell.meterUnit = station.meterUnit;
+    cell.vehicleName = @"Cell";
+    change(37, battery, @"2026-07-01 11:00", cell.stockUnit);
+    Failure * (^failed)(unsigned, Asset *, NSString *) = ^Failure *(unsigned n, Asset *of, NSString *moment) {
+        Failure *made = LBInsert([Failure class], world.context);
+        LBEvent(world, made, (Vehicle *)of, n, moment);
+        made.failureMode = @"Low output";
+        made.failureImpact = @"Degraded";
+        made.mileageQuantity = LBNumber(@"0");
+        made.mileageDistanceUnit = of.meterUnit;
+        return made;
+    };
+    Failure *beforeFit = failed(40, battery, @"2026-06-30 10:00");
+    Failure *whileFitted = failed(41, battery, @"2026-07-02 10:00");
+    Failure *ofTheCell = failed(42, cell, @"2026-07-02 11:00");
+    Failure *whileOff = failed(43, battery, @"2026-07-03 12:00");
+    Failure *inTheTray = failed(44, battery, @"2026-07-04 12:00");
+    Failure *afterTheTray = failed(45, battery, @"2026-07-05 12:00");
+    LBCheck(@"the battery's failures and the cell's saved", LBSave(world.context, @"failures"), LBRefusal(world.context));
+    NSArray * (^names)(Record *) = ^NSArray *(Record *record) { return [record.lb_concerns valueForKey:@"vehicleName"]; };
+    LBCheck(@"before it was fitted: the battery's alone", [names(beforeFit) isEqualToArray:@[ @"River battery" ]], names(beforeFit));
+    LBCheck(@"while fitted: the station's too", [names(whileFitted) isEqualToArray:@[ @"River battery", @"River power" ]], names(whileFitted));
+    LBCheck(@"the cell's, in the battery in the station: all three", [names(ofTheCell) isEqualToArray:@[ @"Cell", @"River battery", @"River power" ]],
+            names(ofTheCell));
+    LBCheck(@"once removed: the battery's alone", [names(whileOff) isEqualToArray:@[ @"River battery" ]], names(whileOff));
+    LBCheck(@"in the tray on the station: the station's (the change's asset), not the tray's",
+            [names(inTheTray) isEqualToArray:@[ @"River battery", @"River power" ]], names(inTheTray));
+    LBCheck(@"gone with the tray: the battery's alone", [names(afterTheTray) isEqualToArray:@[ @"River battery" ]], names(afterTheTray));
+    NSMutableSet *stationFailures = [NSMutableSet set];
+    for (Record *record in station.lb_concerningRecords) {
+        if ([record isKindOfClass:[Failure class]]) [stationFailures addObject:record];
+    }
+    LBCheck(@"the station's records: the failures while fitted, the cell's among them, none other",
+            [stationFailures isEqualToSet:[NSSet setWithObjects:whileFitted, ofTheCell, inTheTray, nil]],
+            [[stationFailures valueForKey:@"id"] description]);
+    NSSet *batteryRecords = [NSSet setWithArray:battery.lb_concerningRecords];
+    LBCheck(@"the battery's: all its own, and the cell's",
+            [[NSSet setWithObjects:beforeFit, whileFitted, ofTheCell, whileOff, inTheTray, afterTheTray, nil] isSubsetOfSet:batteryRecords]
+                && [batteryRecords isEqualToSet:[battery.records setByAddingObject:ofTheCell]],
+            @(batteryRecords.count));
+
+    /* A service of the station repairs a failure while the battery was in
+       it, the battery off it now; not one while it was off. */
+    Service *repair = LBService(world, (Vehicle *)station, 46, @"2026-07-06 10:00", @"0", @[]);
+    repair.mileageDistanceUnit = station.meterUnit;
+    repair.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveImmediate);
+    [repair addFailuresObject:whileFitted];
+    [repair addFailuresObject:ofTheCell];
+    LBCheck(@"a repair of failures while fitted, the battery off it now: saved", LBSave(world.context, @"the station's repair"),
+            LBRefusal(world.context));
+    [repair addFailuresObject:whileOff];
+    why = LBRefusal(world.context);
+    LBCheck(@"a repair of one while it was off: refused", [why containsString:@"repairs only its failures"], why);
 }
 
 /* Maintenance plans (docs/CSDP.md, A maintenance plan). */
@@ -1430,7 +1488,7 @@ static void LBFailuresAndDowntime(void) {
     LBSave(world.context, @"the Golf's failure");
     [repair addFailuresObject:golfs];
     why = LBRefusal(world.context);
-    LBCheck(@"a repair of another asset's failure: refused", [why containsString:@"repaired some Failure"], why);
+    LBCheck(@"a repair of another asset's failure: refused", [why containsString:@"repairs only its failures"], why);
     Failure *later = LBInsert([Failure class], world.context);
     LBEvent(world, later, (Vehicle *)generator, 71, @"2026-11-25 08:00");
     later.failureMode = @"Fails to start on demand";

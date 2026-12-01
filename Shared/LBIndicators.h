@@ -8,12 +8,13 @@
 // - Downtime: the hours its downtimes overlap the period (one not ended
 //   runs until now); after failures, those for a failure.
 // - Uptime: the hours it was kept in the period, less its downtime.
-// - Failures: those in the period, of it and of the assets fitted in it
-//   now (Asset.components).
+// - Failures: those in the period that concern it (Record concerns
+//   Asset): of it, and of the assets fitted in it at the failure.
 // - MTBF: uptime / failures; MTTR: downtime after failures / failures.
 // - Availability: uptime / (uptime + downtime).
-// - Preventive share: of the services done in the period (of it and of
-//   what is fitted in it now), the preventive ones' cost over all their cost
+// - Preventive share: of the services done in the period that concern
+//   it (of it, and of what was fitted in it then), the preventive ones'
+//   cost over all their cost
 //   (in one currency only: none where they are in several), and their
 //   labour hours over all labour hours.
 // - Maintenance cost per usage: the services' cost / the usage, the

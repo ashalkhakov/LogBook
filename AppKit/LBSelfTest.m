@@ -3573,6 +3573,26 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     LBCheck(@"the lamp fitted in the bicycle, here and on the server", lamp.parent == bike
                 && [LBVehicleNamed(@"Self-test Bicycle").lb_components isEqualToString:@"Self-test lamp"],
             [NSString stringWithFormat:@"%@; there %@", lamp.parent.vehicleName, LBVehicleNamed(@"Self-test Bicycle").lb_components]);
+    /* A failure of the lamp while it is on: the bicycle's too (Record
+       concerns Asset), in its logbook, said whose; gone again after. */
+    Failure *flicker = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Failure class]) inManagedObjectContext:context];
+    flicker.id = [NSUUID UUID];
+    flicker.vehicle = lamp;
+    flicker.timestamp = [NSDate dateWithTimeIntervalSinceNow:-6900];
+    flicker.enteredBy = controller.store.user;
+    flicker.driver = controller.store.user;
+    flicker.failureMode = @"Flickers";
+    flicker.failureImpact = @"Incipient";
+    BOOL flickered = [controller saveChanges];
+    NSDictionary *lampRow = nil;
+    for (NSDictionary *row in [[[LBReportData alloc] initWithContext:controller.context] recordsOfVehicle:bike from:nil to:nil]) {
+        if ([row[@"Kind"] isEqual:@"Failure"] && [row[@"Note"] isEqual:@"Self-test lamp"]) lampRow = row;
+    }
+    LBCheck(@"the lamp's failure, in the bicycle's logbook, said whose", flickered && lampRow
+                && [flicker.lb_concerns isEqualToArray:@[ lamp, bike ]],
+            controller.lastError ?: [flicker.lb_concerns valueForKey:@"vehicleName"]);
+    [context deleteObject:flicker];
+    LBCheck(@"and gone again", [controller saveChanges], controller.lastError);
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
     LBSpin();
     NSTextField *components = (NSTextField *)LBControl(window.contentView, @"components");

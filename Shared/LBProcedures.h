@@ -37,6 +37,7 @@
 #import "ExpenseKind+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
+#import "Asset+CoreDataClass.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -221,6 +222,10 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // The asset it is fitted to now (directly, or in a unit fitted to it);
 // nil: not fitted (in stock, or gone).
 - (nullable Asset *)lb_fittedTo;
+// The asset it was fitted to at the moment (fitted then, and that fit not
+// over yet: removed, fitted elsewhere, or the unit it was fitted into
+// removed after it); nil: not fitted then.
+- (nullable Asset *)lb_fittedToAt:(NSDate *)moment;
 @end
 
 @interface Record (LBProcedures)
@@ -234,6 +239,21 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // only by an event, and keeping the next would leave the one the record
 // closed done by nothing. Then the record is deleted.
 - (BOOL)lb_discardKeepingNextReminders:(nullable NSNumber *)keep error:(NSError **)error;
+// What it concerns (docs/CSDP.md, step 3, 11, Record concerns Asset): its
+// asset, then the asset that one was fitted in at the record's moment (an
+// event's, a document's or a tyre set's date; now, for one with none, a
+// work order not planned yet), then what that was fitted in then, up to
+// the equipment unit. Worked out from the component changes, never
+// stored: ORMKit derives no recursion. Empty: of no asset.
+@property (nonatomic, readonly) NSArray<Asset *> *lb_concerns;
+@end
+
+@interface Asset (LBProcedures)
+// The records that concern it (Record concerns Asset): its own, and those
+// of each asset fitted in it at their moments, however deep: a battery's
+// failure while it was in the power station is the station's too, not one
+// from before it was fitted or after it was removed. None deleted.
+@property (nonatomic, readonly) NSArray<Record *> *lb_concerningRecords;
 @end
 
 @class Vehicle;
@@ -264,6 +284,10 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // component change moves, a labour's cost in its service's currency, an
 // inspection's answers' work requests (condition-based work), and the
 // maker's plans the changes reach (docs/CSDP.md, derivations 16 and 17).
+// A service changed is refused (LBProceduresErrorRefused) where a failure
+// it repaired does not concern its asset (-lb_concerns): one of another
+// asset than it and what was fitted in it at the failure (docs/CSDP.md,
+// Service repaired Failure).
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error;
 @end
 

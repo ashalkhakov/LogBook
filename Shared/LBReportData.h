@@ -28,7 +28,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSArray<NSDictionary<NSString *, id> *> *)fillUpsOfVehicle:(Vehicle *)vehicle error:(NSError **)error;
 
 // A vehicle's records on the days from..to (either nil: open), oldest
-// first: Kind, When, Cost, Currency, Driver, Note.
+// first: Kind, When, Cost, Currency, Driver, Note. Those that concern it
+// (Record concerns Asset): of an asset fitted in it then too, its Note
+// saying whose ("River battery: ...").
 - (NSArray<NSDictionary<NSString *, id> *> *)recordsOfVehicle:(Vehicle *)vehicle
                                                           from:(nullable NSDate *)from
                                                             to:(nullable NSDate *)to;

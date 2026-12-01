@@ -4,6 +4,7 @@
 #import "LogbookValidation.h"
 #import "FillUp+CoreDataClass.h"
 #import "LBIndicators.h"
+#import "LBProcedures.h"
 #import "Asset+CoreDataClass.h"
 #import "EquipmentClass+CoreDataClass.h"
 
@@ -84,9 +85,9 @@ static NSString *LBDateText(NSDate *date) {
     NSDate *start = from ? [calendar startOfDayForDate:from] : nil;
     NSDate *end = to ? [calendar dateByAddingUnit:NSCalendarUnitDay value:1 toDate:[calendar startOfDayForDate:to] options:0] : nil;
     NSMutableArray<Record *> *records = [NSMutableArray array];
-    for (Record *record in vehicle.records) {
+    for (Record *record in vehicle.lb_concerningRecords) {
         NSDate *when = record.lbDate;
-        if (record.isDeleted || (start && (!when || [when compare:start] == NSOrderedAscending))
+        if ((start && (!when || [when compare:start] == NSOrderedAscending))
             || (end && (!when || [when compare:end] != NSOrderedAscending))) continue;
         [records addObject:record];
     }
@@ -98,6 +99,10 @@ static NSString *LBDateText(NSDate *date) {
         row[@"Cost"] = record.totalAmount;
         row[@"Currency"] = record.totalCurrency;
         row[@"Note"] = record.note;
+        if (record.vehicle != vehicle) {
+            NSString *whose = record.vehicle.vehicleName ?: @"";
+            row[@"Note"] = record.note.length ? [NSString stringWithFormat:@"%@: %@", whose, record.note] : whose;
+        }
         if ([record isKindOfClass:[Event class]]) row[@"Driver"] = ((Event *)record).driver.lbTitle;
         [rows addObject:row];
     }

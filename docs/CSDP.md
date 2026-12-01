@@ -1666,7 +1666,11 @@ Each in the user's preferred units and currency, unless it says otherwise.
     in, in turn, is read a step at a time: ORMKit derives no recursion
     (step 7, For ORMKit).
 11. *What a record concerns* (`Record concerns Asset`): the asset it is
-    of, and every asset that one was fitted in at the record's moment.
+    of, and every asset that one was fitted in at the record's moment
+    (now, for a work order with none yet). Read up a step at a time from
+    the component changes, so worked out in code where it is read
+    (`-[Record lb_concerns]`, `-[Asset lb_concerningRecords]`), never
+    stored: the indicators, the logbook report, the rule on repairs.
 12. *An asset's make, model, serial and acquisition:* its unit's item's
     manufacturer, its item, its unit's serial number (a vehicle's VIN);
     the date of the receipt that brought its unit in and its purchase
@@ -2265,10 +2269,14 @@ derivation 7) is read from it.
   Service*, *TyreChange fitted TyreSet* and *TyreChange removed TyreSet*
   (join subsets, through each one's asset);
 - *Service repaired Failure* only where the failure concerns the
-  service's asset: of it, or of an asset fitted in it then (a join subset
-  through *Record concerns Asset*). Until that is derived, the rule
-  (`RepairedFailureOfItsAsset`) asks of the asset fitted in it now, one
-  level down; and a failure is repaired after it happened
+  service's asset: of it, or of an asset fitted in it at the failure,
+  however deep (a join subset through *Record concerns Asset*). That fact
+  is worked out in code (derivation 11), so the service layer keeps the
+  rule as it saves a service or a failure (`LBCheckRepairs`): a battery
+  taken off since still had its failure repaired by the station's
+  service. A component change saved later that moves a fit back in time
+  is not checked against the repairs already saved. And a failure is
+  repaired after it happened
   (`FailureBeforeItsRepair`);
 - *Event was by User* and *Record was entered by User* only for a user
   who uses the record's asset; *Service is assigned to User* the same (a

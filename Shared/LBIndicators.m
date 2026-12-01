@@ -116,10 +116,10 @@ static NSDecimalNumber *LBReadingAt(Asset *asset, NSDate *moment, BOOL orAfter) 
     if (preventive) _preventiveCost = [_preventiveCost decimalNumberByAdding:amount];
 }
 
-/* The services and failures of one asset (it, or one fitted in it). */
+/* The services and failures that concern the asset (of it, or of one
+   fitted in it then). */
 - (void)addWorkOf:(Asset *)asset start:(NSDate *)start end:(NSDate *)end {
-    for (Record *record in asset.records) {
-        if (record.isDeleted) continue;
+    for (Record *record in asset.lb_concerningRecords) {
         if ([record isKindOfClass:[Failure class]]) {
             if (LBWithin(((Failure *)record).timestamp, start, end)) _failures++;
         } else if ([record isKindOfClass:[Service class]]) {
@@ -171,9 +171,6 @@ static NSDecimalNumber *LBReadingAt(Asset *asset, NSDate *moment, BOOL orAfter) 
         }
     }
     [indicators addWorkOf:asset start:start end:end];
-    for (Asset *component in asset.components) {
-        if (!component.isDeleted) [indicators addWorkOf:component start:start end:end];
-    }
     if (!asset.hasNoMeter) {
         NSDecimalNumber *first = start ? LBReadingAt(asset, start, YES) : (asset.purchaseMileageQuantity ?: LBReadingAt(asset, [NSDate distantPast], YES));
         NSDecimalNumber *last = LBReadingAt(asset, end, NO);

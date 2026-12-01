@@ -21,6 +21,9 @@
 #import "Asset+CoreDataClass.h"
 #import "DistanceUnit+CoreDataClass.h"
 #import "Attachment+CoreDataClass.h"
+#import "Failure+CoreDataClass.h"
+#import "Document+CoreDataClass.h"
+#import "TyreSet+CoreDataClass.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -1079,6 +1082,17 @@ static NSDecimalNumber *LBReachedBy(Vehicle *vehicle, NSDate *moment) {
     return last.vehicle;
 }
 
+- (Asset *)lb_fittedToAt:(NSDate *)moment {
+    ComponentChange *on = nil;
+    for (ComponentChange *fitting in LBFittings(self)) {
+        if ([fitting.timestamp compare:moment] == NSOrderedDescending) break;
+        on = fitting;
+    }
+    if (!on) return nil;
+    ComponentChange *end = LBFittingEnd(self, on);
+    return end && [end.timestamp compare:moment] != NSOrderedDescending ? nil : on.vehicle;
+}
+
 @end
 
 #pragma mark Components and readings, settled as a save is
@@ -1189,7 +1203,78 @@ static void LBMoveFittedUnits(NSManagedObjectContext *context) {
     return YES;
 }
 
+/* Its moment: an event's, a document's or a tyre set's date. */
+static NSDate *LBMomentOf(Record *record) {
+    if ([record isKindOfClass:[Event class]]) return ((Event *)record).timestamp;
+    if ([record isKindOfClass:[Document class]]) return ((Document *)record).date;
+    if ([record isKindOfClass:[TyreSet class]]) return ((TyreSet *)record).date;
+    return nil;
+}
+
+- (NSArray<Asset *> *)lb_concerns {
+    NSMutableArray<Asset *> *concerns = [NSMutableArray array];
+    NSDate *moment = LBMomentOf(self) ?: [NSDate date];
+    /* Up a step at a time; the model keeps the hierarchy acyclic, and a
+       cycle (being changed) ends where it comes back. */
+    for (Asset *asset = self.vehicle; asset && !asset.isDeleted && ![concerns containsObject:asset];
+         asset = [asset.stockUnit lb_fittedToAt:moment]) {
+        [concerns addObject:asset];
+    }
+    return concerns;
+}
+
 @end
+
+@implementation Asset (LBProcedures)
+
+- (NSArray<Record *> *)lb_concerningRecords {
+    /* It, and every asset ever fitted in it (a step at a time down its
+       component changes); of theirs, the records that concern it. */
+    NSMutableOrderedSet<Asset *> *assets = [NSMutableOrderedSet orderedSetWithObject:self];
+    for (NSUInteger i = 0; i < assets.count; i++) {
+        for (Record *record in assets[i].records) {
+            if (record.isDeleted || ![record isKindOfClass:[ComponentChange class]]) continue;
+            Asset *fitted = ((ComponentChange *)record).stockUnit.asset;
+            if (fitted && !fitted.isDeleted) [assets addObject:fitted];
+        }
+    }
+    NSMutableArray<Record *> *records = [NSMutableArray array];
+    for (Asset *asset in assets) {
+        for (Record *record in asset.records) {
+            if (record.isDeleted) continue;
+            if (asset == self || [record.lb_concerns containsObject:self]) [records addObject:record];
+        }
+    }
+    return records;
+}
+
+@end
+
+static NSArray *LBInIDOrder(id<NSFastEnumeration> objects);
+
+/* Repairs only of failures that concern the service's asset (docs/CSDP.md,
+   Service repaired Failure): the services changed, and those of the
+   failures changed. */
+static BOOL LBCheckRepairs(NSManagedObjectContext *context, NSError **error) {
+    NSMutableSet<Service *> *services = [NSMutableSet set];
+    NSMutableSet *objects = [NSMutableSet setWithSet:context.insertedObjects];
+    [objects unionSet:context.updatedObjects];
+    for (NSManagedObject *object in objects) {
+        if ([object isKindOfClass:[Service class]]) [services addObject:(Service *)object];
+        if ([object isKindOfClass:[Failure class]]) [services unionSet:((Failure *)object).services];
+    }
+    for (Service *service in LBInIDOrder(services)) {
+        if (service.isDeleted || !service.vehicle) continue;
+        for (Failure *failure in LBInIDOrder(service.failures)) {
+            if (failure.isDeleted || [failure.lb_concerns containsObject:service.vehicle]) continue;
+            return LBFail(error, [NSString stringWithFormat:@"A service of %@ repairs only its failures and those of what was fitted in it "
+                                                            @"then: not a failure of %@",
+                                                            service.vehicle.vehicleName ?: @"an asset",
+                                                            failure.vehicle.vehicleName ?: @"another asset"]);
+        }
+    }
+    return YES;
+}
 
 #pragma mark Automatic completion
 
@@ -1465,7 +1550,7 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
     LBMoveFittedUnits(self);
     LBPriceLabourInItsServicesCurrency(self);
     LBRaiseRequestsOfAnswers(self);
-    if (!LBFollowChangedPlans(self, error)) return NO;
+    if (!LBCheckRepairs(self, error) || !LBFollowChangedPlans(self, error)) return NO;
     NSMutableSet<Vehicle *> *vehicles = [NSMutableSet set];
     NSString *vehicleKey = NSStringFromSelector(@selector(vehicle));
     NSMutableSet *objects = [NSMutableSet setWithSet:self.insertedObjects];
