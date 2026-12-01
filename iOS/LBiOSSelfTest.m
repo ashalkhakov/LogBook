@@ -373,7 +373,9 @@ static UIImage *LBReceiptPhoto(void) {
     [failure cancel:nil];
     LBSpin(0.5);
     app.phone.vehicle = golf;
-    LBSpin(0.5);
+    /* The generator's save syncs: let that end, so that sync turned off
+       next has nothing under way. */
+    LBSettle(store);
 
     /* A fill-up, offline: first and fastest. */
     LBSay([[LBMainViewController loggedKinds].firstObject isEqualToString:@"FillUp"], @"the + offers a fill-up first");
