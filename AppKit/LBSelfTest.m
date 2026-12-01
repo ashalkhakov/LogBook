@@ -3150,6 +3150,11 @@ static void LBGeneratorSteps(LBMainWindowController *controller) {
                 && [kind.titleOfSelectedItem isEqualToString:@"Generator"] && [kind indexOfItemWithTitle:@"Car"] < 0
                 && [((NSTextField *)LBControl(window.contentView, @"vinLabel")).stringValue isEqualToString:@"Serial:"],
             [NSString stringWithFormat:@"%@ %@", kind.itemTitles, ((NSTextField *)LBControl(window.contentView, @"vinLabel")).stringValue]);
+    /* Its meter, on its page: hours, among units of any dimension. */
+    NSPopUpButton *meter = (NSPopUpButton *)LBControl(window.contentView, @"meterUnit");
+    LBCheck(@"its page's Meter: h, offering cycles too", !meter.isHidden && [meter.titleOfSelectedItem isEqualToString:@"h"]
+                && [meter indexOfItemWithTitle:@"cycles"] >= 0,
+            meter.itemTitles);
     Asset *kept = (Asset *)LBVehicleNamed(@"Self-test Generator");
     LBCheck(@"the server has it: an asset of Honda's EU22i, bought from Power Shop for 1099 EUR",
             kept && ![kept isKindOfClass:[Vehicle class]] && [kept.lb_make isEqualToString:@"Honda"] && [kept.lb_model isEqualToString:@"EU22i"]
@@ -3540,9 +3545,13 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     LBSpin();
     NSButton *noMeter = (NSButton *)LBControl(window.contentView, @"vehicleHasNoMeter");
     LBCheck(@"its No meter box", noMeter != nil, nil);
+    NSPopUpButton *meter = (NSPopUpButton *)LBControl(window.contentView, @"meterUnit");
+    LBCheck(@"a vehicle's Meter offers distances alone", !meter.isHidden && [meter indexOfItemWithTitle:@"km"] >= 0
+                && [meter indexOfItemWithTitle:@"h"] < 0,
+            meter.itemTitles);
     [noMeter performClick:nil];
     LBSpin();
-    LBCheck(@"ticked: the bicycle has no meter", bike.hasNoMeter, nil);
+    LBCheck(@"ticked: the bicycle has no meter; its Meter gone", bike.hasNoMeter && meter.isHidden, nil);
     [tabs selectTabViewItemWithIdentifier:@"records"];
     LBSpin();
     Trip *ride = (Trip *)LBAddRecord(controller, [Trip class]);

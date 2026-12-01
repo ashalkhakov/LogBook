@@ -16,9 +16,11 @@ and every minute; with sync off (a switch), what is saved waits.
 - **Reminders:** open and overdue first (the model's queries), then done
   (by what) and cancelled; move one to another day, or, the owner, cancel
   it.
-- **Vehicle:** choose one; its details; consumption at full tanks, what
-  this month cost, what is due next; the owner adds a vehicle and shares it
-  by email (a driver is offered no sharing); sync, what waits and what the
+- **Asset:** choose one; its details (a vehicle's year and registration,
+  any asset's kind or class, serial and meter); consumption at full tanks,
+  what this month cost, what is due next; Add an Asset… adds a vehicle, or
+  another asset (its class, serial and meter: a generator in hours); the
+  owner shares it by email (a driver is offered no sharing); sync, what waits and what the
   server refused; pending conflicts; the account. Signing out deletes the
   phone's logbook: with changes waiting (or conflicts not settled), it
   says how many would be lost first: Sync Now (then signs out, if that
@@ -27,7 +29,8 @@ and every minute; with sync off (a switch), what is saved waits.
   tank, station, in the user's units and currency), a service and its
   items, an expense, a trip, a meter reading, an inspection (its
   checklist's questions), a failure, a downtime; each with photos of
-  receipts.
+  receipts. An event's reading is in its asset's meter: a vehicle's
+  odometer, another's reading in hours or cycles.
 
 Saving does what the server does: the reminders the events close are
 closed (automatic completion), what is derived is worked out, and every
@@ -43,7 +46,7 @@ syncs the logbook down anew from the server, which migrated its own
 
 A record changed on the phone and elsewhere before they meet is a
 conflict: the server's version stands, the sync goes on, and what the
-phone changed waits as a pending conflict (a badge on the Vehicle tab):
+phone changed waits as a pending conflict (a badge on the Asset tab):
 keep theirs, keep mine (written back as a new change), or edit by hand
 ([PROCESSES.md](PROCESSES.md#offline-the-phone)).
 

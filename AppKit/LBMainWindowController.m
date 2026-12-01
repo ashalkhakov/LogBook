@@ -1,3 +1,4 @@
+#import "DistanceUnit+CoreDataClass.h"
 #import "EquipmentClass+CoreDataClass.h"
 #import "VehicleKind+CoreDataClass.h"
 #import "LBAssets.h"
@@ -368,6 +369,8 @@ static CGFloat LBUsedHeight(NSView *view) {
     /* Its Kind pop-up's: a vehicle's kinds, or the classes of another. */
     [self willChangeValueForKey:@"vehicleKinds"];
     [self didChangeValueForKey:@"vehicleKinds"];
+    [self willChangeValueForKey:@"meterUnitCodes"];
+    [self didChangeValueForKey:@"meterUnitCodes"];
     if (LBTimingOn() && !_timingSince) _timingSince = [NSDate date];
     LBTimed(@"vehicle chosen, in all", ^{ [self vehicleChosenParts]; });
     [self timeDrawing];
@@ -794,6 +797,15 @@ static CGFloat LBUsedHeight(NSView *view) {
         if (each.name && ![each isKindOfClass:[VehicleKind class]]) [names addObject:each.name];
     }
     return [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+}
+
+- (NSArray<NSString *> *)meterUnitCodes {
+    Asset *chosen = [self chosenVehicle];
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
+    if (!chosen || chosen.lb_isVehicle) fetch.predicate = [NSPredicate predicateWithFormat:@"dimension == %@", @"distance"];
+    fetch.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:@"code" ascending:YES] ];
+    NSArray *codes = [[self.context executeFetchRequest:fetch error:NULL] valueForKey:@"code"];
+    return codes ?: @[];
 }
 
 - (NSArray<NSString *> *)criticalities {

@@ -1,3 +1,5 @@
+#import "LBAssets.h"
+#import "Event+CoreDataClass.h"
 #import "LBiOSSelfTest.h"
 #import "LBDisplay.h"
 #import "LBProcedures.h"
@@ -339,6 +341,39 @@ static UIImage *LBReceiptPhoto(void) {
     LBSay([golf.vehicleName isEqualToString:@"Golf"] && golf.owner == store.user && !vehicleTab.presentedViewController,
           @"saved, chosen, the user's");
     LBSay([vehicleTab showsSharing] && [[vehicleTab shownSections] containsObject:@"Sharing"], @"its owner is offered sharing");
+    NSArray *golfRows = [vehicleTab shownAssetRows];
+    LBSay([golfRows containsObject:@"Year: 2016"]
+              && ([golfRows containsObject:@"Meter: km"] || [golfRows containsObject:@"Meter: mi"])
+              && [golfRows.lastObject isEqualToString:@"Add an Asset…"],
+          [NSString stringWithFormat:@"its page: its year, its meter a distance; Add an Asset… (%@)", [golfRows componentsJoinedByString:@" | "]]);
+
+    /* An asset that is no vehicle: a generator, metered in hours. */
+    [vehicleTab addOtherAsset:nil];
+    form = [self presentedFormOver:vehicleTab];
+    LBSay([[form fieldTitles] isEqualToArray:@[ @"Name", @"Make", @"Model", @"Class", @"Serial", @"Meter", @"Fuel" ]],
+          [NSString stringWithFormat:@"Other Asset shows its form: class, serial, meter; no year (%@)", [[form fieldTitles] componentsJoinedByString:@", "]]);
+    [form enter:@"Generator" intoField:@"Name"];
+    [form enter:@"Honda" intoField:@"Make"];
+    [form enter:@"EU22i" intoField:@"Model"];
+    [form enter:@"EAJJ-1234567" intoField:@"Serial"];
+    [form enter:@"Petrol" intoField:@"Fuel"];
+    [form save:nil];
+    LBSpin(1);
+    Asset *generator = app.phone.vehicle;
+    NSArray *generatorRows = [vehicleTab shownAssetRows];
+    LBSay([generator.vehicleName isEqualToString:@"Generator"] && !generator.lb_isVehicle && [generatorRows containsObject:@"Meter: h"]
+              && [generatorRows containsObject:@"Serial: EAJJ-1234567"] && ![[generatorRows componentsJoinedByString:@"|"] containsString:@"Year"],
+          [NSString stringWithFormat:@"saved, chosen; its page: Serial, Meter h, no Year (%@)", [generatorRows componentsJoinedByString:@" | "]]);
+    LBRecordFormViewController *failure = (LBRecordFormViewController *)[main logKind:@"Failure"];
+    LBSpin(0.8);
+    [failure enter:@"61" intoField:@"Reading"];
+    LBSay([[failure fieldTitles] containsObject:@"Reading"] && ![[failure fieldTitles] containsObject:@"Odometer"]
+              && [((Event *)failure.object).mileageDistanceUnit.code isEqualToString:@"h"],
+          [NSString stringWithFormat:@"its failure's Reading, in h (%@)", [[failure fieldTitles] componentsJoinedByString:@", "]]);
+    [failure cancel:nil];
+    LBSpin(0.5);
+    app.phone.vehicle = golf;
+    LBSpin(0.5);
 
     /* A fill-up, offline: first and fastest. */
     LBSay([[LBMainViewController loggedKinds].firstObject isEqualToString:@"FillUp"], @"the + offers a fill-up first");
@@ -684,6 +719,10 @@ static BOOL const LBSyncSendsCycles = NO;
     phone.serviceRoot = LBSelfTestRoot;
     LBSync(phone, @"her other phone syncs");
     LBPhone *hers = [[LBPhone alloc] initWithStore:phone];
+    /* The Golf: not the generator, which comes first by name. */
+    for (Vehicle *each in [hers vehicles]) {
+        if ([each.vehicleName isEqualToString:@"Golf"]) hers.vehicle = each;
+    }
     StockItem *bolts = LBFetchID(phone, [StockItem class], _boltID);
     Location *shelfA = LBFetchID(phone, [Location class], _shelfID);
 

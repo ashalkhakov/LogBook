@@ -719,6 +719,32 @@
                                                                     <binding destination="vehicles" name="value" keyPath="selection.lb_hasNoMeter" id="vehicleHasNoMeterValue"/>
                                                                 </connections>
                                                             </button>
+                                        <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="meterLabel" id="meterLabel">
+                                            <rect key="frame" x="12" y="347" width="112" height="17"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Meter:" id="meterLabelCell">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                            <connections>
+                                                <binding destination="vehicles" name="hidden" keyPath="selection.lb_hasNoMeter" id="meterLabelHidden"/>
+                                            </connections>
+                                        </textField>
+                                        <popUpButton verticalHuggingPriority="750" identifier="meterUnit" id="meterUnit">
+                                            <rect key="frame" x="129" y="340" width="120" height="26"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="meterUnitCell">
+                                                <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                                                <font key="font" metaFont="system"/>
+                                                <menu key="menu" id="meterUnitMenu"/>
+                                            </popUpButtonCell>
+                                            <connections>
+                                                <binding destination="-2" name="content" keyPath="meterUnitCodes" id="meterUnitContent"/>
+                                                <binding destination="vehicles" name="selectedValue" keyPath="selection.lb_meterCode" previousBinding="meterUnitContent" id="meterUnitChosen"/>
+                                                <binding destination="vehicles" name="hidden" keyPath="selection.lb_hasNoMeter" id="meterUnitHidden"/>
+                                            </connections>
+                                        </popUpButton>
                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="driversLabel">
                                             <rect key="frame" x="12" y="317" width="112" height="17"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>

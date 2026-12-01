@@ -22,6 +22,9 @@ NS_ASSUME_NONNULL_BEGIN
 // Whether it has no meter (a bicycle): set, its meter unit cleared;
 // cleared, its meter counts in its owner's unit of distance (km, else).
 @property (nonatomic) BOOL lb_hasNoMeter;
+// Its meter's unit by its code ('km', 'h', 'cycles'): set, the unit of the
+// code; nil while it has none.
+@property (nonatomic, copy, nullable) NSString *lb_meterCode;
 // The assets fitted in it now (docs/CSDP.md, A unit that is an asset), by
 // name, as a list says them: "River battery, Tray"; nil: none.
 @property (nonatomic, readonly, nullable) NSString *lb_components;

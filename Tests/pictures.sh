@@ -8,10 +8,21 @@
 #   Tests/pictures.sh build/logbook-server build/Logbook.app/Contents/MacOS/Logbook out [app arguments]
 #   xvfb-run -a Tests/pictures.sh obj/logbook-server Logbook.app/Logbook out     (GNUstep)
 #
-# A light Mac's look on any Mac: -NSRequiresAquaSystemAppearance YES.
+# A light Mac's look on any Mac: -NSRequiresAquaSystemAppearance YES. On
+# GNUstep the app looks as the AppImage's launcher has it (gnustep-release-
+# actions' appimage/AppRun: the Eau theme, the Liberation fonts), unless
+# the arguments say a theme: the stack's default theme is not what users
+# see. The fonts must be installed (fonts-liberation, fontconfig).
 set -e
 server=$1; app=$2; out=$3
 shift 3
+if [ "$(uname)" != Darwin ]; then
+  case " $* " in
+    *" -GSTheme "*) ;;
+    *) set -- -GSTheme Eau -NSFont LiberationSans -NSBoldFont LiberationSans-Bold -NSUserFont LiberationSans \
+         -NSUserFixedPitchFont LiberationMono "$@" ;;
+  esac
+fi
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')

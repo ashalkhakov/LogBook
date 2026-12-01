@@ -121,6 +121,9 @@ NS_ASSUME_NONNULL_BEGIN
 // What the chosen asset may be, its Kind pop-up's: a vehicle's kinds (the
 // model's VehicleKind); another asset's, the equipment classes there.
 @property (nonatomic, readonly, copy) NSArray<NSString *> *vehicleKinds;
+// What the chosen asset's meter may count in, its Meter pop-up's: a
+// vehicle's a distance (km, mi); another's any unit (h, cycles, kWh too).
+@property (nonatomic, readonly, copy) NSArray<NSString *> *meterUnitCodes;
 // How much depends on an asset (the model's Criticality): its pop-up's.
 @property (nonatomic, readonly, copy) NSArray<NSString *> *criticalities;
 // The chosen component's wear, said: "1200 km since it was fitted".

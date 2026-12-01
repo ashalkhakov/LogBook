@@ -1,4 +1,5 @@
 #import "LBStockProcedures.h"
+#import "DistanceUnit+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
 #import "Downtime+CoreDataClass.h"
@@ -1273,6 +1274,22 @@ static DistanceUnit *LBDistanceUnitOf(User *owner) {
 - (void)setLb_hasNoMeter:(BOOL)none {
     self.hasNoMeter = none;
     self.meterUnit = none ? nil : self.meterUnit ?: LBDistanceUnitOf(self.owner);
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_meterCode {
+    return [NSSet setWithObjects:@"meterUnit", @"hasNoMeter", nil];
+}
+
+- (NSString *)lb_meterCode {
+    return self.hasNoMeter ? nil : self.meterUnit.code;
+}
+
+- (void)setLb_meterCode:(NSString *)code {
+    if (!code.length || [code isEqualToString:self.meterUnit.code]) return;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"code == %@", code];
+    DistanceUnit *unit = [[self.managedObjectContext executeFetchRequest:fetch error:NULL] firstObject];
+    if (unit) self.meterUnit = unit;
 }
 
 - (void)setLb_serial:(NSString *)serial {

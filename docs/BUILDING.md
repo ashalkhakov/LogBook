@@ -46,7 +46,7 @@ what they show (the README's are those names, `macos-`, `linux-` or
 
 ```sh
 Tests/pictures.sh build/logbook-server build/Logbook.app/Contents/MacOS/Logbook docs/images -NSRequiresAquaSystemAppearance YES
-xvfb-run -a Tests/pictures.sh obj/logbook-server Logbook.app/Logbook out        # GNUstep: TIFFs
+xvfb-run -a Tests/pictures.sh obj/logbook-server Logbook.app/Logbook out        # GNUstep: TIFFs, in the AppImage's Eau theme and Liberation fonts
 Tests/ios-pictures.sh build/logbook-server build/ios/iphonesimulator/Logbook.app docs/images
 ```
 

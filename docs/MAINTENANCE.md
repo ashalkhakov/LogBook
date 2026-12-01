@@ -32,7 +32,9 @@ of once sold or scrapped.
 ## Meters
 
 Each asset has a meter in one unit: km or mi, hours, charge cycles, kWh;
-or none (a bicycle, whose distance is its trips'). Every event at a
+or none (a bicycle, whose distance is its trips'). The Asset tab's
+**Meter** chooses it (a vehicle's a distance), and **No meter** takes it
+away. Every event at a
 reading (a fill-up, a service, a failure, a meter reading) reads it.
 Schedules by usage, fuel consumption (L/h for an asset metered in hours)
 and the cost per unit of usage go by it.
