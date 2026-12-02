@@ -1496,7 +1496,7 @@ Gw
                                   <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                 </textFieldCell>
                                 <connections>
-                                  <binding destination="stockUnitList" name="value" keyPath="arrangedObjects.location.lbTitle" id="stockUnitsTableLocationValue"/>
+                                  <binding destination="stockUnitList" name="value" keyPath="arrangedObjects.lbWhereTitle" id="stockUnitsTableLocationValue"/>
                                 </connections>
                               </tableColumn>
                               <tableColumn identifier="note" width="230" minWidth="30" maxWidth="1000" id="stockUnitsTableNoteColumn">
@@ -2465,7 +2465,7 @@ Gw
                                         <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                     </textFieldCell>
                                     <connections>
-                                        <binding destination="stockUnitList" name="value" keyPath="selection.location.lbTitle" id="row-stockUnitsTable-1Value"/>
+                                        <binding destination="stockUnitList" name="value" keyPath="selection.lbWhereTitle" id="row-stockUnitsTable-1Value"/>
                                     </connections>
                                 </textField>
                                 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="row-stockUnitsTable-2Label">

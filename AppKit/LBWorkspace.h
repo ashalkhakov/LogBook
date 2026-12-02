@@ -24,7 +24,7 @@
 
 #import <AppKit/AppKit.h>
 
-@class LBNewAssetSheet, LBReviewController, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
+@class Asset, LBNewAssetSheet, LBReviewController, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
     UDPaneSplitController, Catalog;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -69,6 +69,10 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 // The asset chosen in the list (a new one, or one chosen in code): its row
 // in the sidebar chosen, its page shown.
 - (void)showNewVehicle;
+// That asset's page shown, its row in the sidebar chosen, the screen shown
+// left (asked first); NO: it is not in the sidebar (not the user's), or the
+// screen may not be left.
+- (BOOL)showAsset:(Asset *)asset;
 // The screen no longer kept; the one before it shown where it was shown.
 - (void)closeScreen:(LBScreen *)screen;
 // Each screen kept closed, each asked first when asking (NO: one may not

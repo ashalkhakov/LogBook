@@ -1,4 +1,5 @@
 #import "LBStockDisplay.h"
+#import "LBProcedures.h"
 
 @implementation Catalog (LBStockDisplay)
 - (NSString *)lbTitle { return self.catalogName ?: @""; }
@@ -62,6 +63,33 @@ static NSString *LBToldTitle(NSManagedObject *object, NSString *title, Catalog *
     for (Location *at = self; at; at = at.container) [names insertObject:at.locationName ?: @"" atIndex:0];
     if (self.warehouse) [names insertObject:self.warehouse.lbTitle atIndex:0];
     return [names componentsJoinedByString:@" / "];
+}
+@end
+
+@implementation StockUnit (LBStockDisplay)
+- (NSString *)lbWhereTitle {
+    if (self.location) return self.location.lbTitle;
+    Asset *host = [self lb_fittedTo];
+    if (host) return [NSString stringWithFormat:@"Fitted to %@", host.lbTitle.length ? host.lbTitle : @"New Asset"];
+    Asset *asset = self.asset;
+    if (asset && !asset.isDeleted) {
+        NSString *name = asset.lbTitle.length ? asset.lbTitle : @"New Asset";
+        return [NSString stringWithFormat:asset.disposalDate ? @"Disposed: %@" : @"In service: %@", name];
+    }
+    Move *last = nil;
+    for (Move *move in self.moves) {
+        if (move.isDeleted || !move.moment) continue;
+        if (!last || [move.moment compare:last.moment] == NSOrderedDescending) last = move;
+    }
+    return last ? [NSString stringWithFormat:@"Out: %@", last.lbWhat] : @"Not in stock";
+}
++ (NSSet<NSString *> *)keyPathsForValuesAffectingLbWhereTitle {
+    return [NSSet setWithObjects:@"location", @"location.lbTitle", @"asset", @"asset.vehicleName", @"asset.disposalDate", @"componentChanges", @"wasRemovedByComponentChanges", @"moves", nil];
+}
+- (Asset *)lbShownAsset {
+    if (self.location) return nil;
+    Asset *asset = [self lb_fittedTo] ?: self.asset;
+    return asset.isDeleted ? nil : asset;
 }
 @end
 

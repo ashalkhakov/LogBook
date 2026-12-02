@@ -316,6 +316,13 @@ product's **Plan** tab is its maker's maintenance plan, which every asset
 of it follows ([MAINTENANCE.md](MAINTENANCE.md#the-makers-plans)). A unit
 fitted to an asset may be an asset itself, with its own history.
 
+An item's **Units** tab lists its units and where each is: a location
+while it is in stock; out of it, the asset it is fitted to ("Fitted to
+Damas '21"), or the asset it is ("In service: Damas '21", "Disposed: …"),
+or else what took it out last ("Out: Shipment SO-GAR-0002/1"). So an
+asset's product counts none on hand and lists its one unit, the asset;
+double-clicking that unit shows the asset's page.
+
 **Imported from InvenTree** ([SERVER.md](SERVER.md#importing-another-apps-data),
 or the desktop's File > Import from InvenTree…): its parts are items (a
 manufacturer part's maker and MPN on its item), its supplier parts

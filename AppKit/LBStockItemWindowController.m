@@ -4,6 +4,7 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "LBStore.h"
 #import "LBStockDisplay.h"
+#import "LBWorkspace.h"
 #import "LBStockProcedures.h"
 #import "StockUnit+CoreDataClass.h"
 #import "LBTasks.h"
@@ -115,6 +116,8 @@
     self.titleKeyPath = @"item.itemName";
     _movesTable.target = self;
     _movesTable.doubleAction = @selector(openMove:);
+    _stockUnitsTable.target = self;
+    _stockUnitsTable.doubleAction = @selector(openUnitsAsset:);
     /* The inspector's page, the item's tab's at first. */
     [self.inspectorPages selectTabViewItemWithIdentifier:self.cardTabs.selectedTabViewItem.identifier ?: @"stock"];
 }
@@ -429,6 +432,15 @@ static NSPredicate *LBOf(NSString *key, id object) {
     Move *move = row >= 0 && row < (NSInteger)[_moveList.arrangedObjects count] ? _moveList.arrangedObjects[(NSUInteger)row]
                                                                               : _moveList.selectedObjects.firstObject;
     if (move) [self openSourceOfMove:move];
+}
+
+/* A unit double-clicked: the asset it is fitted to, or is, shown. */
+- (IBAction)openUnitsAsset:(id)sender {
+    NSInteger row = sender == _stockUnitsTable ? _stockUnitsTable.clickedRow : -1;
+    StockUnit *unit = row >= 0 && row < (NSInteger)[_stockUnitList.arrangedObjects count] ? _stockUnitList.arrangedObjects[(NSUInteger)row]
+                                                                                        : _stockUnitList.selectedObjects.firstObject;
+    Asset *asset = unit.lbShownAsset;
+    if (asset && ![[LBWorkspace current] showAsset:asset]) NSBeep();
 }
 
 

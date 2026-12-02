@@ -19,7 +19,10 @@ product (its make and model) unless the catalog has it already, a
 purchase of one from the seller, received, and the unit put in service.
 So its make, model and serial are the product's and the unit's, and its
 acquisition is the purchase's: none of them is typed twice. Bought for a
-price not known (a gift), the unit comes in as opening stock instead.
+price not known (a gift), the unit comes in as opening stock instead. In
+Stock, the product has none on hand, and its **Units** tab lists the
+asset as its unit, "In service: Damas '21"; double-clicking it shows the
+asset's page.
 
 The sidebar's **Assets** lists every asset the user owns or shares; the
 **Asset** tab is the chosen one's page. Its **class** (Generator, Power

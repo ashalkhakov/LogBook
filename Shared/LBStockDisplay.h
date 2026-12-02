@@ -38,6 +38,16 @@ NS_ASSUME_NONNULL_BEGIN
 // where a location of another catalog has the same.
 @property (nonatomic, readonly) NSString *lbToldTitle;
 @end
+// Where a unit is, as its item's Units list shows it: its location's
+// title in stock; out of stock, the asset it is fitted to ("Fitted to
+// Damas '21"), else the asset it is ("In service: Damas '21", "Disposed:
+// …"), else what took it out last ("Out: Shipment SO-GAR-0002/1").
+@interface StockUnit (LBStockDisplay)
+@property (nonatomic, readonly, copy) NSString *lbWhereTitle;
+// The asset a double-click opens: the one it is fitted to, else the one it
+// is; nil, neither.
+@property (nonatomic, readonly, nullable) Asset *lbShownAsset;
+@end
 @interface Holding (LBStockDisplay)
 @property (nonatomic, readonly, copy) NSString *lbLocationTitle;
 @end

@@ -250,6 +250,26 @@ static BOOL LBServerSaved(NSError **error) {
     return YES;
 }
 
+/* What a cell-based table's column shows in that row, by its value
+   binding (arrangedObjects.<key path> of its array controller). */
+static NSString *LBColumnText(NSTableView *table, NSString *identifier, NSInteger row) {
+    NSTableColumn *column = [table tableColumnWithIdentifier:identifier];
+    NSDictionary *bound = [column infoForBinding:NSValueBinding];
+    NSArray *values = [bound[NSObservedObjectKey] valueForKeyPath:bound[NSObservedKeyPathKey]];
+    if (row < 0 || row >= table.numberOfRows || ![values isKindOfClass:[NSArray class]] || (NSUInteger)row >= values.count) return nil;
+    id value = values[(NSUInteger)row];
+    return value == [NSNull null] ? nil : [value description];
+}
+
+/* What a context has changed, inserted and deleted, said. */
+static NSString *LBChangesOf(NSManagedObjectContext *context) {
+    NSMutableArray *said = [NSMutableArray array];
+    for (NSManagedObject *object in context.insertedObjects) [said addObject:[NSString stringWithFormat:@"+%@ %@", object.entity.name, object.changedValues]];
+    for (NSManagedObject *object in context.updatedObjects) [said addObject:[NSString stringWithFormat:@"~%@ %@", object.entity.name, object.changedValues]];
+    for (NSManagedObject *object in context.deletedObjects) [said addObject:[NSString stringWithFormat:@"-%@", object.entity.name]];
+    return [said componentsJoinedByString:@"; "];
+}
+
 static Vehicle *LBVehicleNamed(NSString *name) {
     if (!LBServerContext()) return nil;
     LBServerContext();
@@ -3169,6 +3189,38 @@ static void LBGeneratorSteps(LBMainWindowController *controller) {
     LBCheck(@"New Asset… cancelled: the sheet gone, nothing made", !window.attachedSheet && [controller.vehicles.arrangedObjects count] == listed
                 && !controller.context.hasChanges,
             nil);
+
+    /* Its unit, in its product's window: out of stock, in service, the
+       Units tab says as what; double-clicked, its page shown. */
+    StockItem *product = generator.stockUnit.stockItem;
+    LBStockItemWindowController *card = [[LBStockItemWindowController alloc] initWithStore:LBAppStore item:product catalog:product.catalog];
+    card.quiet = YES;
+    [card showWindow:nil];
+    LBSpin();
+    [card.cardTabs selectTabViewItemWithIdentifier:@"units"];
+    LBSpin();
+    NSTableView *units = card.stockUnitsTable;
+    NSString *where = units.numberOfRows == 1 ? LBColumnText(units, @"location", 0) : nil;
+    LBCheck(@"its product's Units tab: its unit, Where: In service: Self-test Generator", [where isEqualToString:@"In service: Self-test Generator"],
+            [NSString stringWithFormat:@"%ld rows, %@", (long)units.numberOfRows, where]);
+    Asset *other = nil;
+    for (Asset *asset in controller.vehicles.arrangedObjects) if (![asset.vehicleName isEqualToString:@"Self-test Generator"]) other = asset;
+    if (other) controller.vehicles.selectedObjects = @[ other ];
+    [[LBWorkspace current] showNewVehicle];
+    LBSpin();
+    LBCheck(@"another asset chosen, its page shown: nothing of either changed", !controller.context.hasChanges,
+            LBChangesOf(controller.context));
+    if (units.numberOfRows == 1) [units selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    [units sendAction:units.doubleAction to:units.target];
+    LBSpin();
+    Asset *shown = controller.vehicles.selectedObjects.firstObject;
+    LBCheck(@"its unit double-clicked: the generator chosen, its page shown", other && [shown.vehicleName isEqualToString:@"Self-test Generator"]
+                && ![LBWorkspace current].shownScreen,
+            [NSString stringWithFormat:@"%@ %@", shown.vehicleName, [LBWorkspace current].shownScreen]);
+    LBCheck(@"double-clicked: nothing changed", !controller.context.hasChanges, LBChangesOf(controller.context));
+    [card close];
+    LBSpin();
+    LBCheck(@"the product's window closed: nothing changed", !controller.context.hasChanges, LBChangesOf(controller.context));
 }
 
 /* Every object of the context read again (FreeCoreData has no
@@ -3859,6 +3911,10 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     LBCheck(@"the Units tab: the Mini PC's unit, N100-0001", [[card.stockUnits valueForKey:@"serialNumber"] isEqualToArray:@[ @"N100-0001" ]]
                 && card.stockUnitsTable.numberOfRows == 1,
             [card.stockUnits valueForKey:@"serialNumber"]);
+    NSString *unitWhere = card.stockUnitsTable.numberOfRows == 1 ? LBColumnText(card.stockUnitsTable, @"location", 0) : nil;
+    StockUnit *miniUnit = card.stockUnits.firstObject;
+    LBCheck(@"its Where: its location, in stock", miniUnit.location && [unitWhere isEqualToString:miniUnit.location.lbTitle],
+            [NSString stringWithFormat:@"%@ / %@", unitWhere, miniUnit.location.lbTitle]);
     NSString *from = [card.holdings.firstObject lbLocationTitle];
     NSPopUpButton *to = (NSPopUpButton *)LBControl(card.window.contentView, @"stockTo");
     NSString *elsewhere = nil;

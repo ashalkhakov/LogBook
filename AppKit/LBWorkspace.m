@@ -667,6 +667,12 @@ static void *LBScreenTitled = &LBScreenTitled;
     [_windowController showVehicleTab];
 }
 
+- (BOOL)showAsset:(Asset *)asset {
+    [self reloadSidebar];
+    LBSidebarItem *item = asset ? [self itemOfKey:[self keyOfVehicle:(Vehicle *)asset]] : nil;
+    return item ? [self go:item recording:YES] : NO;
+}
+
 - (IBAction)newCatalog:(id)sender {
     LBStockWindowController *stock = self.stock;
     if (![self mayLeaveFor:stock]) return;
