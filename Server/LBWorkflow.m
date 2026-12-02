@@ -1,4 +1,7 @@
 #import "LBWorkflow.h"
+#import "LBProcedures.h"
+#import "Service+CoreDataClass.h"
+#import "Asset+CoreDataClass.h"
 #import <WorkflowKitOData/WFODataService.h>
 #import "LogbookValidation.h"
 #import "LBStockProcedures.h"
@@ -16,6 +19,9 @@ static NSError *LBWorkflowError(NSString *message) {
 @interface LBOrderTask : NSObject <WFActivityDelegate>
 @property (nonatomic, strong) NSPersistentStoreCoordinator *coordinator;
 @property (nonatomic) Class orderClass;
+// The process's variable naming it; nil: an order's (saleOrder,
+// purchaseOrder).
+@property (nonatomic, copy) NSString *variable;
 @property (nonatomic, copy) BOOL (^work)(id order, WFDelegateExecution *execution, NSError **error);
 @end
 
@@ -23,9 +29,10 @@ static NSError *LBWorkflowError(NSString *message) {
 
 - (BOOL)executeWithExecution:(WFDelegateExecution *)execution error:(NSError **)error {
     BOOL sale = _orderClass == [SaleOrder class];
-    NSUUID *orderId = [[NSUUID alloc] initWithUUIDString:[[execution variableNamed:sale ? @"saleOrder" : @"purchaseOrder"] description] ?: @""];
+    NSString *variable = _variable ?: (sale ? @"saleOrder" : @"purchaseOrder");
+    NSUUID *orderId = [[NSUUID alloc] initWithUUIDString:[[execution variableNamed:variable] description] ?: @""];
     if (!orderId) {
-        if (error) *error = LBWorkflowError(sale ? @"The process names no sale order." : @"The process names no purchase order.");
+        if (error) *error = LBWorkflowError([NSString stringWithFormat:@"The process names no %@.", variable]);
         return NO;
     }
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
@@ -37,7 +44,7 @@ static NSError *LBWorkflowError(NSString *message) {
         fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", orderId];
         NSManagedObject *order = [[context executeFetchRequest:fetch error:&failure] firstObject];
         if (!order) {
-            failure = failure ?: LBWorkflowError([NSString stringWithFormat:@"There is no %@ order %@.", sale ? @"sale" : @"purchase", orderId.UUIDString]);
+            failure = failure ?: LBWorkflowError([NSString stringWithFormat:@"There is no %@ %@.", variable, orderId.UUIDString]);
             return;
         }
         done = self.work(order, execution, &failure)
@@ -68,7 +75,9 @@ static NSError *LBWorkflowError(NSString *message) {
    and those they keep (a manager, or a Keeper of one of its warehouses),
    their claims manager and keeper, which the processes' candidate groups
    name (manager:<catalog>); and the warehouses they keep (its Keeper or
-   Manager, or its catalog's owner), keeperAt (keeperAt:<warehouse>). The task list is the logbook's to give:
+   Manager, or its catalog's owner), keeperAt (keeperAt:<warehouse>); the
+   assets they own, owner (owner:<asset>), and the work orders assigned to
+   them, assignee (assignee:<service>). The task list is the logbook's to give:
    whoever is signed in may work theirs (Tasks.Work); which tasks are
    theirs, the claims say. */
 @interface LBRolesAuthenticator : NSObject <HSAuthenticator>
@@ -117,6 +126,7 @@ static NSError *LBWorkflowError(NSString *message) {
     NSString *who = [email isKindOfClass:[NSString class]] && [email length] ? email : principal.subject;
     NSMutableOrderedSet *managed = [NSMutableOrderedSet orderedSet], *kept = [NSMutableOrderedSet orderedSet];
     NSMutableOrderedSet *keptAt = [NSMutableOrderedSet orderedSet];
+    NSMutableOrderedSet *assetsOwned = [NSMutableOrderedSet orderedSet], *assigned = [NSMutableOrderedSet orderedSet];
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
     context.persistentStoreCoordinator = _coordinator;
     [context performBlockAndWait:^{
@@ -127,6 +137,18 @@ static NSError *LBWorkflowError(NSString *message) {
             for (Warehouse *warehouse in catalog.warehouses) {
                 if (warehouse.id) [keptAt addObject:warehouse.id.UUIDString];
             }
+        }
+        /* The assets they own (owner:<asset>), the work orders assigned to
+           them (assignee:<service>): a maintenance order's tasks. */
+        NSFetchRequest *assets = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Asset class])];
+        assets.predicate = [NSPredicate predicateWithFormat:@"owner.email == %@", who];
+        for (Asset *asset in [context executeFetchRequest:assets error:NULL]) {
+            if (asset.id) [assetsOwned addObject:asset.id.UUIDString];
+        }
+        NSFetchRequest *orders = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Service class])];
+        orders.predicate = [NSPredicate predicateWithFormat:@"assignee.email == %@", who];
+        for (Service *order in [context executeFetchRequest:orders error:NULL]) {
+            if (order.id) [assigned addObject:order.id.UUIDString];
         }
         NSFetchRequest *staff = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([WarehouseStaff class])];
         staff.predicate = [NSPredicate predicateWithFormat:@"user.email == %@", who];
@@ -143,6 +165,8 @@ static NSError *LBWorkflowError(NSString *message) {
     claims[@"manager"] = managed.array;
     claims[@"keeper"] = kept.array;
     claims[@"keeperAt"] = keptAt.array;
+    claims[@"owner"] = assetsOwned.array;
+    claims[@"assignee"] = assigned.array;
     NSMutableSet *scopes = [principal.scopes mutableCopy];
     [scopes addObject:WFODataScopeWork];
     [claims removeObjectForKey:@"scp"];
@@ -291,6 +315,16 @@ static WFStore *LBWorkflowStore(HSConfiguration *c, NSPersistentStore *logbook, 
             }
             continue;
         }
+        /* A work order not done yet (a draft, planned): planned by the
+           asset's owner, done by them or whoever it is assigned to. One
+           entered done (after the fact) has no process. */
+        if ([object isKindOfClass:[Service class]]) {
+            Service *order = (Service *)object;
+            if (order.id && ([order.workState isEqualToString:LBWorkDraft] || [order.workState isEqualToString:LBWorkPlanned])) {
+                [drafted addObject:@[ @"maintenanceOrder", @"service", order.id.UUIDString, order.vehicle.id.UUIDString ?: @"", @"asset" ]];
+            }
+            continue;
+        }
         BOOL sale = [object isKindOfClass:[SaleOrder class]];
         if (!sale && ![object isKindOfClass:[PurchaseOrder class]]) continue;
         if (sale && (((SaleOrder *)object).serviceAsPartsSale || ((SaleOrder *)object).tyreChangeAsPartsSale)) continue;
@@ -349,6 +383,15 @@ static WFStore *LBWorkflowStore(HSConfiguration *c, NSPersistentStore *logbook, 
         return [order lb_close:error];
     };
     [_engine registerDelegate:closeSale forName:@"closeSaleOrder"];
+    LBOrderTask *closeWork = [[LBOrderTask alloc] init];
+    closeWork.coordinator = _coordinator;
+    closeWork.orderClass = [Service class];
+    closeWork.variable = @"service";
+    closeWork.work = ^BOOL(Service *order, WFDelegateExecution *execution, NSError **error) {
+        order.workState = LBWorkClosed;
+        return YES;
+    };
+    [_engine registerDelegate:closeWork forName:@"closeWorkOrder"];
 }
 
 - (ODataService *)serviceAtRoot:(NSURL *)root signedIn:(BOOL)signedIn {

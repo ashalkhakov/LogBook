@@ -1,9 +1,6 @@
 // Another app's export imported (Shared/LBImport.h) into a vehicle of a
 // store of the model's own, through the model's forms as the app enters
-// them. Each check a line, "ok" or "FAIL"; 1 when one failed.
-//
-//   lb-import-check build/Logbook.momd build/Logbook.ormplans build/Model/Forms Tests/drivvo-export.csv Tests/maintrack-store.sql \
-//     Tests/inventree 29
+// them. An XCTest suite (Tests/LBTestCase.h).
 //
 // - Drivvo's CSV read: its sections, the vehicle it is of, how many of
 //   each; a quoted field with commas and quotes in it;
@@ -32,6 +29,7 @@
 #import <CoreData/CoreData.h>
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMTables.h>
+#import "LBTestCase.h"
 #import "LogbookValidation.h"
 #import "LBImport.h"
 #import "Vehicle+CoreDataClass.h"
@@ -60,16 +58,8 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "VolumeUnit+CoreDataClass.h"
 
-static NSUInteger LBFailures;
-static NSManagedObjectModel *LBModel;
 static NSString *LBForms;
 
-static void LBCheck(NSString *what, BOOL ok, id detail) {
-    printf("%s %s%s\n", ok ? "ok  " : "FAIL", what.UTF8String,
-           ok || !detail ? "" : [[NSString stringWithFormat:@": %@", detail] UTF8String]);
-    fflush(stdout);
-    if (!ok) LBFailures++;
-}
 
 static id LBInsert(Class cls, NSManagedObjectContext *context) {
     return [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass(cls) inManagedObjectContext:context];
@@ -78,18 +68,16 @@ static id LBInsert(Class cls, NSManagedObjectContext *context) {
 static NSManagedObjectContext *LBNewStore(void) {
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
                                                  [NSString stringWithFormat:@"lb-import-%@.sqlite", [NSProcessInfo processInfo].globallyUniqueString]];
-    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:LBModel];
+    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:[LBTestCase model]];
     NSError *error = nil;
     if (![coordinator addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:[NSURL fileURLWithPath:path] options:nil
                                            error:&error]) {
-        printf("FAIL the store at %s: %s\n", path.UTF8String, error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"no store at %@: %@", path, error.localizedDescription];
     }
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
     context.persistentStoreCoordinator = coordinator;
     if (![LogbookReferenceData seedContext:context error:&error] || ![context save:&error]) {
-        printf("FAIL seeded: %s\n", error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"not seeded: %@", error.localizedDescription];
     }
     return context;
 }
@@ -137,16 +125,13 @@ static void LBDrivvoMatchSteps(NSString *export) {
     NSManagedObjectContext *context = LBNewStore();
     User *anna = LBUser(@"anna@example.org", @"Anna Driver", context);
     Vehicle *(^car)(NSString *, NSString *, NSString *) = ^Vehicle *(NSString *name, NSString *model, NSString *plate) {
-        Vehicle *vehicle = LBInsert([Vehicle class], context);
+        Vehicle *vehicle = LBMakeAsset([Vehicle class], anna, @"Volkswagen", model, nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
         vehicle.id = [NSUUID UUID];
-        vehicle.vehicleKind = @"Car";
+        vehicle.lb_kind = @"Car";
         vehicle.vehicleName = name;
-        vehicle.make = @"Volkswagen";
-        vehicle.carModel = model;
         vehicle.manufactureYear = 2016;
         vehicle.fuel = @"Petrol";
         vehicle.registrationNumber = plate;
-        vehicle.owner = anna;
         return vehicle;
     };
     Vehicle *golf = car(@"Golf '16", @"Golf", nil);
@@ -186,10 +171,10 @@ static void LBDrivvoMatchSteps(NSString *export) {
     done = [import importIntoVehicle:nil by:dan context:context saving:saving made:&made skipped:&skipped error:&error];
     Vehicle *made_ = dan.ownedVehicles.anyObject;
     LBCheck(@"given them: the Golf made (a car, Volkswagen, 2016, its Gasoline), its 4 records in it: 5 made",
-            done && made == 5 && dan.ownedVehicles.count == 1 && [made_.vehicleName isEqualToString:@"Golf"] && [made_.make isEqualToString:@"Volkswagen"]
-                && made_.manufactureYear == 2016 && [made_.fuel isEqualToString:@"Gasoline"] && [made_.vehicleKind isEqualToString:@"Car"]
+            done && made == 5 && dan.ownedVehicles.count == 1 && [made_.vehicleName isEqualToString:@"Golf"] && [made_.lb_make isEqualToString:@"Volkswagen"]
+                && made_.manufactureYear == 2016 && [made_.fuel isEqualToString:@"Gasoline"] && [made_.lb_kind isEqualToString:@"Car"]
                 && made_.records.count == 4,
-            error ?: [NSString stringWithFormat:@"%lu made; %@ %@ %d %@ %lu records", (unsigned long)made, made_.vehicleName, made_.make,
+            error ?: [NSString stringWithFormat:@"%lu made; %@ %@ %d %@ %lu records", (unsigned long)made, made_.vehicleName, made_.lb_make,
                                                 made_.manufactureYear, made_.fuel, (unsigned long)made_.records.count]);
     import = LBRead(anyone, &error);
     done = [import importIntoVehicle:nil by:dan context:context saving:saving made:&made skipped:&skipped error:&error];
@@ -202,14 +187,11 @@ static void LBDrivvoSteps(NSString *export) {
     NSManagedObjectContext *context = LBNewStore();
     User *anna = LBUser(@"anna@example.org", @"Anna Driver", context);
     User *ben = LBUser(@"ben@example.org", @"Ben Driver", context);
-    Vehicle *golf = LBInsert([Vehicle class], context);
+    Vehicle *golf = LBMakeAsset([Vehicle class], anna, @"Volkswagen", @"Golf", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
     golf.id = [NSUUID UUID];
     golf.vehicleName = @"Golf";
-    golf.make = @"Volkswagen";
-    golf.carModel = @"Golf";
     golf.manufactureYear = 2016;
     golf.fuel = @"Petrol";
-    golf.owner = anna;
     VehicleDriver *sharing = LBInsert([VehicleDriver class], context);
     sharing.id = [NSUUID UUID];
     sharing.vehicle = golf;
@@ -372,13 +354,13 @@ static void LBMainTrackSteps(NSString *sqlPath) {
         if ([each.vehicleName isEqualToString:@"Old Frame"]) old = each;
     }
     LBCheck(@"Commuter a bicycle, a Surly Long Haul Trucker of 2019, bought for 1200 EUR; Old Frame its name as its make and model",
-            [commuter.vehicleKind isEqualToString:@"Bicycle"] && [commuter.make isEqualToString:@"Surly"]
-                && [commuter.carModel isEqualToString:@"Long Haul Trucker"] && commuter.manufactureYear == 2019
+            [commuter.lb_kind isEqualToString:@"Bicycle"] && [commuter.lb_make isEqualToString:@"Surly"]
+                && [commuter.lb_model isEqualToString:@"Long Haul Trucker"] && commuter.manufactureYear == 2019
                 && LBIs(commuter.purchasePriceAmount, @"1200") && [commuter.purchasePriceCurrency isEqualToString:@"EUR"] && commuter.purchaseDate
-                && [old.make isEqualToString:@"Old Frame"] && [old.carModel isEqualToString:@"Old Frame"] && !old.fuel
+                && [old.lb_make isEqualToString:@"Old Frame"] && [old.lb_model isEqualToString:@"Old Frame"] && !old.fuel
                 && commuter.hasNoMeter && old.hasNoMeter,
-            [NSString stringWithFormat:@"%@ %@ %@ %d; %@ %@", commuter.vehicleKind, commuter.make, commuter.carModel, commuter.manufactureYear,
-                                       old.make, old.carModel]);
+            [NSString stringWithFormat:@"%@ %@ %@ %d; %@ %@", commuter.lb_kind, commuter.lb_make, commuter.lb_model, commuter.manufactureYear,
+                                       old.lb_make, old.lb_model]);
     NSArray<Trip *> *trips = LBRecords([Trip class], commuter);
     LBCheck(@"its rides trips, the readings added up: 0-10, 10-30, 30-45 km, the Zwift one virtual",
             trips.count == 3 && LBIs(trips[0].mileageQuantity, @"0") && LBIs(trips[0].distanceQuantity, @"10")
@@ -576,30 +558,39 @@ static void LBInvenTreeSteps(NSString *folder, NSUInteger expected) {
                                                 (unsigned long)first]);
 }
 
-int main(int argc, const char *argv[]) {
-    @autoreleasepool {
-        if (argc < 5) {
-            fprintf(stderr, "usage: lb-import-check Logbook.momd Logbook.ormplans Forms/ drivvo-export.csv\n");
-            return 2;
-        }
-        LBModel = [[NSManagedObjectModel alloc] initWithContentsOfURL:[NSURL fileURLWithPath:@(argv[1])]];
-        NSError *error = nil;
-        NSData *plans = [NSData dataWithContentsOfFile:@(argv[2])];
-        id list = plans ? [NSPropertyListSerialization propertyListWithData:plans options:0 format:NULL error:&error] : nil;
-        ORMTables *tables = list ? [ORMTables tablesWithPropertyList:list error:&error] : nil;
-        LBForms = @(argv[3]);
-        NSString *export = [NSString stringWithContentsOfFile:@(argv[4]) encoding:NSUTF8StringEncoding error:&error];
-        if (!LBModel.entities.count || !tables || !export) {
-            fprintf(stderr, "no model at %s, tables at %s, or export at %s: %s\n", argv[1], argv[2], argv[4],
-                    error.localizedDescription.UTF8String ?: "");
-            return 2;
-        }
-        [ORMTables registerTables:tables named:@"Logbook"];
-        LBDrivvoSteps(export);
-        LBDrivvoMatchSteps(export);
-        if (argc > 5) LBMainTrackSteps(@(argv[5]));
-        if (argc > 6) LBInvenTreeSteps(@(argv[6]), argc > 7 ? (NSUInteger)atol(argv[7]) : 0);
-        printf("import: %lu failed\n", (unsigned long)LBFailures);
-    }
-    return LBFailures ? 1 : 0;
+/* Drivvo's export, the fixture's. */
+static NSString *LBDrivvoExport(void) {
+    NSError *error = nil;
+    NSString *export = [NSString stringWithContentsOfFile:[LBTestCase fixture:@"drivvo-export.csv"] encoding:NSUTF8StringEncoding error:&error];
+    if (!export) [NSException raise:NSInternalInconsistencyException format:@"no Drivvo export: %@", error.localizedDescription];
+    return export;
 }
+
+@interface LBImportTests : LBTestCase
+@end
+
+@implementation LBImportTests
+
+- (void)setUp {
+    [super setUp];
+    LBForms = [LBTestCase formsDirectory];
+}
+
+- (void)testDrivvo {
+    LBDrivvoSteps(LBDrivvoExport());
+}
+
+- (void)testDrivvoMatch {
+    LBDrivvoMatchSteps(LBDrivvoExport());
+}
+
+- (void)testMainTrack {
+    LBMainTrackSteps([LBTestCase fixture:@"maintrack-store.sql"]);
+}
+
+/* InvenTree's API answered from a folder of made-up JSON: 29 objects. */
+- (void)testInvenTree {
+    LBInvenTreeSteps([LBTestCase fixture:@"inventree"], 29);
+}
+
+@end

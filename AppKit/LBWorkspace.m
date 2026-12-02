@@ -13,6 +13,9 @@
 #import "LBTiming.h"
 #import "UDPaneSplitController.h"
 #import "LBSelectors.h"
+#import "LBNewAssetSheet.h"
+#import "LBReviewController.h"
+#import "LBAssets.h"
 
 /* The least the logbook's page is given: its forms' fields keep their
    widths (as MainWindow.xib draws them). */
@@ -55,12 +58,14 @@ static void *LBScreenTitled = &LBScreenTitled;
 @implementation LBWorkspace {
     LBStockWindowController *_stock;
     LBTasksWindowController *_tasks;
+    LBReviewController *_review;
     LBListsController *_lists;
     NSMutableArray<LBScreen *> *_kept;
     /* Back and Forward: each screen shown (NSNull: the logbook's page)
        with the sidebar's place it was shown for (NSNull: none). */
     NSMutableArray<NSArray *> *_history;
     NSInteger _at;
+    LBNewAssetSheet *_newAsset;
     /* The sidebar's rows by key, kept across reloads; the top ones. */
     NSMutableDictionary<NSString *, LBSidebarItem *> *_items;
     NSArray<LBSidebarItem *> *_groups;
@@ -203,7 +208,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     NSMutableArray<LBSidebarItem *> *vehicles = [NSMutableArray array];
     for (Vehicle *vehicle in _windowController.vehicles.arrangedObjects) {
         if (vehicle.isDeleted) continue;
-        LBSidebarItem *item = [self item:[self keyOfVehicle:vehicle] title:vehicle.lbTitle.length ? vehicle.lbTitle : @"New Vehicle"];
+        LBSidebarItem *item = [self item:[self keyOfVehicle:vehicle] title:vehicle.lbTitle.length ? vehicle.lbTitle : @"New Asset"];
         item.object = vehicle;
         [vehicles addObject:item];
     }
@@ -228,6 +233,9 @@ static void *LBScreenTitled = &LBScreenTitled;
         [catalogs addObject:item];
     }
     LBSidebarItem *tasks = [self item:@"tasks" title:@"Tasks"];
+    /* What the migration made, while the user is to review it. */
+    NSMutableArray<LBSidebarItem *> *work = [NSMutableArray arrayWithObject:tasks];
+    if (_windowController.store.user.isToReviewTheMigration) [work addObject:[self item:@"review" title:@"Review the Update"]];
     NSMutableArray<LBSidebarItem *> *lists = [NSMutableArray array];
     for (NSArray<NSString *> *list in @[ @[ @"expenseKinds", @"Expense Kinds" ], @[ @"checklists", @"Checklists" ],
                                          @[ @"exchangeRates", @"Exchange Rates" ] ]) {
@@ -235,8 +243,8 @@ static void *LBScreenTitled = &LBScreenTitled;
         item.tab = list[0];
         [lists addObject:item];
     }
-    _groups = @[ [self group:@"vehicles" title:@"Vehicles" children:vehicles], [self group:@"stock" title:@"Stock" children:catalogs],
-                 [self group:@"work" title:@"Work" children:@[ tasks ]], [self group:@"lists" title:@"Lists" children:lists] ];
+    _groups = @[ [self group:@"vehicles" title:@"Assets" children:vehicles], [self group:@"stock" title:@"Stock" children:catalogs],
+                 [self group:@"work" title:@"Work" children:work], [self group:@"lists" title:@"Lists" children:lists] ];
     _choosing = YES;
     [_sidebar reloadData];
     for (LBSidebarItem *group in _groups) [_sidebar expandItem:group];
@@ -348,6 +356,7 @@ static void *LBScreenTitled = &LBScreenTitled;
         return [self present:stock place:key recording:recording asking:NO];
     }
     if ([key isEqualToString:@"tasks"]) return [self present:self.tasks place:key recording:recording asking:YES];
+    if ([key isEqualToString:@"review"]) return [self present:self.review place:key recording:recording asking:YES];
     if ([key hasPrefix:@"list "]) {
         LBListsController *lists = self.lists;
         if (![self mayLeaveFor:lists]) return NO;
@@ -371,6 +380,11 @@ static void *LBScreenTitled = &LBScreenTitled;
 - (LBTasksWindowController *)tasks {
     if (!_tasks) _tasks = [[LBTasksWindowController alloc] initWithStore:_windowController.store];
     return _tasks;
+}
+
+- (LBReviewController *)review {
+    if (!_review) _review = [[LBReviewController alloc] initWithLogbook:_windowController];
+    return _review;
 }
 
 - (LBListsController *)lists {
@@ -428,6 +442,7 @@ static void *LBScreenTitled = &LBScreenTitled;
 - (NSString *)placeOfScreen:(LBScreen *)screen {
     if (screen == _stock) return [self placeOfStock];
     if (screen == _tasks) return @"tasks";
+    if (screen == _review) return @"review";
     if (screen == _lists) return [@"list " stringByAppendingString:_lists.tabs.selectedTabViewItem.identifier ?: @""];
     if ([screen isKindOfClass:[LBCatalogSettingsWindowController class]]) {
         LBCatalogSettingsWindowController *settings = (LBCatalogSettingsWindowController *)screen;
@@ -551,6 +566,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     [_kept removeObject:screen];
     if (screen == _stock) _stock = nil;
     if (screen == _tasks) _tasks = nil;
+    if (screen == _review) _review = nil;
     if (screen == _lists) _lists = nil;
     if (shown) {
         NSArray *entry = _history[(NSUInteger)_at];
@@ -620,13 +636,27 @@ static void *LBScreenTitled = &LBScreenTitled;
 
 #pragma mark The sidebar's + and -
 
-- (IBAction)newVehicle:(id)sender {
-    if (![self mayLeaveFor:nil]) return;
-    NSArrayController *vehicles = _windowController.vehicles;
-    /* Added now (not at the end of the event, as -add: does): chosen, its
-       page shown at its details. */
-    [vehicles addObject:[vehicles newObject]];
-    [self showNewVehicle];
+- (IBAction)newAsset:(id)sender {
+    if (![self mayLeaveFor:nil] || _newAsset) return;
+    _newAsset = [[LBNewAssetSheet alloc] initWithWindowController:_windowController];
+    __weak LBWorkspace *weakSelf = self;
+    [_newAsset beginWithCompletion:^(Asset *asset) {
+        LBWorkspace *workspace = weakSelf;
+        if (!workspace) return;
+        workspace->_newAsset = nil;
+        if (!asset) return;
+        /* Saved: listed, chosen, its page shown at its details. */
+        NSArrayController *vehicles = workspace->_windowController.vehicles;
+        if (![vehicles.arrangedObjects containsObject:asset]) [vehicles fetchWithRequest:nil merge:NO error:NULL];
+        if (![vehicles.arrangedObjects containsObject:asset]) [vehicles addObject:asset];
+        vehicles.selectedObjects = @[ asset ];
+        [workspace showNewVehicle];
+    }];
+}
+
+/* The sheet of New Asset… while it is shown. */
+- (LBNewAssetSheet *)assetSheet {
+    return _newAsset;
 }
 
 - (void)showNewVehicle {
@@ -635,6 +665,12 @@ static void *LBScreenTitled = &LBScreenTitled;
     LBSidebarItem *item = vehicle ? [self itemOfKey:[self keyOfVehicle:vehicle]] : nil;
     if (item) [self present:nil place:item.key recording:YES asking:NO];
     [_windowController showVehicleTab];
+}
+
+- (BOOL)showAsset:(Asset *)asset {
+    [self reloadSidebar];
+    LBSidebarItem *item = asset ? [self itemOfKey:[self keyOfVehicle:(Vehicle *)asset]] : nil;
+    return item ? [self go:item recording:YES] : NO;
 }
 
 - (IBAction)newCatalog:(id)sender {

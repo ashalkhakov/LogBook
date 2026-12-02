@@ -1,5 +1,5 @@
 #!/bin/bash
-# The desktop app driven from within (LBSelfTest.h) against a server that
+# The desktop app's suites (Tests/LBAppTests.m) against servers that
 # asks for a sign-in, as a user's does: Keycloak (in Docker) with a realm
 # whose client is Logbook's (logbook, public, its Audience mapper: the
 # tokens name it), a user self-test@example.org; the server checking the
@@ -9,10 +9,10 @@
 # device flow's code typed at a page). Its containers are its own, removed
 # at the end.
 #
-#   Tests/signed-in-check.sh build/logbook-server build/Logbook.app/Contents/MacOS/Logbook
+#   Tests/signed-in-check.sh build/logbook-server xcrun xctest -XCTest LBLogbookAppTests build/LogbookAppTests.xctest
 set -euo pipefail
 server=$1
-app=$2
+shift
 here=$(cd "$(dirname "$0")" && pwd)
 name=logbook-signed-in-check-$$
 kc_port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
@@ -42,4 +42,4 @@ export LB_SIGN_IN_TOKENS
 LB_SERVER_ARGS="-JWTIssuer $issuer -JWTAudience logbook -AllowAnonymous NO"
 export LB_SERVER_ARGS
 echo "signed-in-check: Keycloak at $issuer, the app signed in as self-test@example.org"
-"$here/app-check.sh" "$server" "$app"
+"$here/app-check.sh" "$server" "$@"

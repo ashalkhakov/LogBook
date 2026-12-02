@@ -1,3 +1,7 @@
+#import "DistanceUnit+CoreDataClass.h"
+#import "EquipmentClass+CoreDataClass.h"
+#import "VehicleKind+CoreDataClass.h"
+#import "LBAssets.h"
 #import "LBMainWindowController.h"
 #import "LBTiming.h"
 #import "LBWorkspace.h"
@@ -19,6 +23,7 @@
 #import "LBFieldIssues.h"
 #import <ODataSync/ODataSignIn.h>
 #import "ComponentChange+CoreDataClass.h"
+#import "Labour+CoreDataClass.h"
 #import "VehicleDriver+CoreDataClass.h"
 #import "FillUp+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
@@ -327,6 +332,11 @@ static CGFloat LBUsedHeight(NSView *view) {
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
 }
 
+- (void)showRemindersTab {
+    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    [tabs selectTabViewItemWithIdentifier:@"reminders"];
+}
+
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
     if (context == LBVehicleChosen) [self vehicleChosen];
     else if (context == LBRecordChosen) LBTimed(@"record chosen", ^{ [self recordChosen]; });
@@ -356,6 +366,11 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 - (void)vehicleChosen {
+    /* Its Kind pop-up's: a vehicle's kinds, or the classes of another. */
+    [self willChangeValueForKey:@"vehicleKinds"];
+    [self didChangeValueForKey:@"vehicleKinds"];
+    [self willChangeValueForKey:@"meterUnitCodes"];
+    [self didChangeValueForKey:@"meterUnitCodes"];
     if (LBTimingOn() && !_timingSince) _timingSince = [NSDate date];
     LBTimed(@"vehicle chosen, in all", ^{ [self vehicleChosenParts]; });
     [self timeDrawing];
@@ -774,7 +789,27 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 - (NSArray<NSString *> *)vehicleKinds {
-    return @[ @"Car", @"Motorcycle", @"Bicycle" ];
+    Asset *chosen = [self chosenVehicle];
+    if (!chosen || chosen.lb_isVehicle) return @[ @"Car", @"Motorcycle", @"Bicycle" ];
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
+    NSMutableArray *names = [NSMutableArray array];
+    for (EquipmentClass *each in [self.context executeFetchRequest:fetch error:NULL]) {
+        if (each.name && ![each isKindOfClass:[VehicleKind class]]) [names addObject:each.name];
+    }
+    return [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+}
+
+- (NSArray<NSString *> *)meterUnitCodes {
+    Asset *chosen = [self chosenVehicle];
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
+    if (!chosen || chosen.lb_isVehicle) fetch.predicate = [NSPredicate predicateWithFormat:@"dimension == %@", @"distance"];
+    fetch.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:@"code" ascending:YES] ];
+    NSArray *codes = [[self.context executeFetchRequest:fetch error:NULL] valueForKey:@"code"];
+    return codes ?: @[];
+}
+
+- (NSArray<NSString *> *)criticalities {
+    return @[ @"High", @"Medium", @"Low" ];
 }
 
 - (NSString *)componentWear {
@@ -859,7 +894,7 @@ static CGFloat LBUsedHeight(NSView *view) {
     [alert addButtonWithTitle:@"Cancel"];
     if (import.leftOut.count || import.makesStock || import.makesItsVehicle || import.takesACurrency) {
         NSArray *objects = nil;
-        NSNib *nib = [[NSNib alloc] initWithNibNamed:@"ImportSummary" bundle:nil];
+        NSNib *nib = [[NSNib alloc] initWithNibNamed:@"ImportSummary" bundle:[NSBundle bundleForClass:[LBMainWindowController class]]];
         if ([nib instantiateWithOwner:self topLevelObjects:&objects] && _importSummaryView) {
             [_importSummaryText setString:import.leftOut.count ? [@"• " stringByAppendingString:[import.leftOut componentsJoinedByString:@"\n• "]] : @""];
             alert.accessoryView = _importSummaryView;
@@ -955,7 +990,7 @@ static CGFloat LBUsedHeight(NSView *view) {
 - (IBAction)importFromInvenTree:(id)sender {
     if (![self commitEdits]) return;
     NSArray *objects = nil;
-    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"InvenTreeConnect" bundle:nil];
+    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"InvenTreeConnect" bundle:[NSBundle bundleForClass:[LBMainWindowController class]]];
     if (![nib instantiateWithOwner:self topLevelObjects:&objects] || !_inventreeConnectView) return;
     ODataSecretStore *secrets = [[ODataSecretStore alloc] initWithServiceName:@"Logbook InvenTree"];
     NSString *address = [[NSUserDefaults standardUserDefaults] stringForKey:@"LBInvenTreeAddress"];
@@ -1041,7 +1076,13 @@ static CGFloat LBUsedHeight(NSView *view) {
         fillUp.totalCurrency = currency;
     }
     if ([record isKindOfClass:[Expense class]]) record.totalCurrency = currency;
-    if ([record isKindOfClass:[Service class]]) ((Service *)record).currency = currency;
+    if ([record isKindOfClass:[Service class]]) {
+        /* Entered after the fact: done, preventive unless it says not. */
+        Service *service = (Service *)record;
+        service.currency = currency;
+        service.workState = LBWorkDone;
+        service.maintenanceType = LBMaintenanceType(self.context, LBPreventivePredetermined);
+    }
     if ([record isKindOfClass:[Income class]]) ((Income *)record).earnedCurrency = currency;
     if ([record isKindOfClass:[Trip class]]) {
         Trip *trip = (Trip *)record;
@@ -1131,8 +1172,8 @@ static CGFloat LBUsedHeight(NSView *view) {
     [_workspace toggleInspectorPane:sender];
 }
 
-- (IBAction)newVehicle:(id)sender {
-    [_workspace newVehicle:sender];
+- (IBAction)newAsset:(id)sender {
+    [_workspace newAsset:sender];
 }
 
 - (IBAction)newCatalog:(id)sender {
@@ -1189,7 +1230,7 @@ static CGFloat LBUsedHeight(NSView *view) {
         return [self searchFieldIn:_workspace.shownScreen ? _workspace.screenHost : _workspace.logbookPage] != nil;
     }
     /* The workspace's own: as it says (Back, Forward, Show/Hide Sidebar). */
-    for (NSString *name in @[ @"goBack:", @"goForward:", @"toggleSidebarPane:", @"toggleInspectorPane:", @"newVehicle:", @"newCatalog:" ]) {
+    for (NSString *name in @[ @"goBack:", @"goForward:", @"toggleSidebarPane:", @"toggleInspectorPane:", @"newAsset:", @"newCatalog:" ]) {
         if (LBSameSelector(action, NSSelectorFromString(name))) return [_workspace validateMenuItem:item];
     }
     return [self respondsToSelector:action];
@@ -1262,13 +1303,26 @@ static CGFloat LBUsedHeight(NSView *view) {
 
 @end
 
+@implementation LBLabourController
+
+- (id)newObject {
+    /* Its cost's currency is its service's, filled in as it is saved,
+       once it has a cost (LBProcedures.h). */
+    return [super newObject];
+}
+
+@end
+
 @implementation LBVehicleController
 
 - (id)newObject {
-    Vehicle *vehicle = [super newObject];
-    vehicle.owner = _windowController.store.user;
+    /* A unit of a product of its own, as Stock makes an asset: its make
+       and model typed next are its product's. */
+    User *user = _windowController.store.user;
+    Vehicle *vehicle = LBMakeNewAsset([Vehicle class], user, @"New vehicle", [NSDate date], NULL);
+    if (!vehicle) return [super newObject];
     /* A car, most likely: the user says otherwise. */
-    vehicle.vehicleKind = @"Car";
+    vehicle.lb_kind = @"Car";
     return vehicle;
 }
 

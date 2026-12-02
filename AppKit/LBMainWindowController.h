@@ -29,6 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 // The logbook's page shown at the chosen vehicle's Vehicle tab (a new
 // vehicle's details to fill in).
 - (void)showVehicleTab;
+// The same at its Reminders tab.
+- (void)showRemindersTab;
 // The record (of any context) shown: its vehicle chosen, the logbook's
 // page at Records, the record chosen. NO where it is no vehicle's here.
 - (BOOL)showRecord:(Record *)record;
@@ -116,8 +118,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The vehicle chosen, when one is.
 - (nullable Vehicle *)chosenVehicle;
-// What a vehicle may be (the model's VehicleKind): its Kind pop-up's.
+// What the chosen asset may be, its Kind pop-up's: a vehicle's kinds (the
+// model's VehicleKind); another asset's, the equipment classes there.
 @property (nonatomic, readonly, copy) NSArray<NSString *> *vehicleKinds;
+// What the chosen asset's meter may count in, its Meter pop-up's: a
+// vehicle's a distance (km, mi); another's any unit (h, cycles, kWh too).
+@property (nonatomic, readonly, copy) NSArray<NSString *> *meterUnitCodes;
+// How much depends on an asset (the model's Criticality): its pop-up's.
+@property (nonatomic, readonly, copy) NSArray<NSString *> *criticalities;
 // The chosen component's wear, said: "1200 km since it was fitted".
 @property (nonatomic, readonly, copy) NSString *componentWear;
 
@@ -127,7 +135,7 @@ NS_ASSUME_NONNULL_BEGIN
 // Logbook has no place for is shown first (ImportSummary.xib), and nothing
 // is made unless the user says Import.
 - (IBAction)importRecords:(nullable id)sender;
-// The same of a file, with nothing asked when quiet (the self-test): the
+// The same of a file, with nothing asked when quiet (a test): the
 // left out taken. Made and passed over said; NO and why where refused.
 - (BOOL)importFile:(NSURL *)file intoVehicle:(nullable Vehicle *)vehicle made:(NSUInteger *_Nullable)made skipped:(NSUInteger *_Nullable)skipped
              error:(NSError **)error;
@@ -187,7 +195,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Why the last save was refused (nil: it was not).
 @property (nonatomic, readonly, strong, nullable) NSError *lastError;
-// Said in no alert, kept in lastError: a self-test has no one to answer one.
+// Said in no alert, kept in lastError: a test has no one to answer one.
 @property (nonatomic) BOOL quiet;
 // The chosen service's or tyre change's parts, in a panel of their own
 // (LBPartsPanelController); its window while it is open.
@@ -199,7 +207,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)goForward:(nullable id)sender;
 - (IBAction)toggleSidebarPane:(nullable id)sender;
 - (IBAction)toggleInspectorPane:(nullable id)sender;
-- (IBAction)newVehicle:(nullable id)sender;
+- (IBAction)newAsset:(nullable id)sender;
 - (IBAction)newCatalog:(nullable id)sender;
 // File's Save and Revert to Saved, Edit's Delete and Find, and the
 // workspace's commands enabled as they apply now.
@@ -225,6 +233,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The service items' controller: a new one in the service's currency.
 @interface LBServiceItemController : NSArrayController
+@property (nonatomic, weak) IBOutlet LBMainWindowController *windowController;
+@end
+
+// A service's labour: its cost in the service's currency (said as it is
+// saved).
+@interface LBLabourController : NSArrayController
 @property (nonatomic, weak) IBOutlet LBMainWindowController *windowController;
 @end
 

@@ -9,6 +9,7 @@
 #import "User+CoreDataClass.h"
 #import "VehicleDriver+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
+#import "LBAssets.h"
 
 NSString * const LBServerDefaultsKey = @"LBServer";
 NSString * const LBEmailDefaultsKey = @"LBEmail";
@@ -293,7 +294,7 @@ static char LBSyncedStoreKey;
 @implementation LBMainViewController
 
 + (NSArray<NSString *> *)loggedKinds {
-    return @[ @"FillUp", @"Service", @"Expense", @"Trip", @"MeterReading", @"Inspection" ];
+    return @[ @"FillUp", @"Service", @"Expense", @"Trip", @"MeterReading", @"Inspection", @"Failure", @"Downtime" ];
 }
 
 - (instancetype)initWithPhone:(LBPhone *)phone {
@@ -304,7 +305,7 @@ static char LBSyncedStoreKey;
         UINavigationController *reminders = [[UINavigationController alloc] initWithRootViewController:[[LBRemindersViewController alloc] initWithPhone:phone]];
         reminders.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Reminders" image:[UIImage systemImageNamed:@"bell"] tag:1];
         UINavigationController *vehicle = [[UINavigationController alloc] initWithRootViewController:[[LBVehicleViewController alloc] initWithPhone:phone]];
-        vehicle.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Vehicle" image:[UIImage systemImageNamed:@"car"] tag:2];
+        vehicle.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Asset" image:[UIImage systemImageNamed:@"wrench.and.screwdriver"] tag:2];
         self.viewControllers = @[ timeline, reminders, vehicle ];
         /* Log a record: the navigation bar's +, as iOS has Add (HIG), on
            each tab. */
@@ -337,7 +338,7 @@ static char LBSyncedStoreKey;
 - (UIViewController *)logKind:(NSString *)entityName {
     NSManagedObject *record = [LBRecordFormViewController newRecordOfKind:entityName phone:_phone];
     if (!record) {
-        LBTell(self, @"No Vehicle", @[ @"Add a vehicle first, or have one shared with you: the Vehicle tab." ]);
+        LBTell(self, @"No Asset", @[ @"Add an asset first, or have one shared with you: the Asset tab." ]);
         return nil;
     }
     LBRecordFormViewController *form = [[LBRecordFormViewController alloc] initWithObject:record phone:_phone];
@@ -433,7 +434,7 @@ static char LBSyncedStoreKey;
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (_months.count) return nil;
     return _phone.vehicle ? @"Nothing logged yet: the + logs a fill-up, a service, an expense…"
-                          : @"No vehicle yet: add one, or have one shared with you, in the Vehicle tab.";
+                          : @"No asset yet: add one, or have one shared with you, in the Asset tab.";
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -681,7 +682,7 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
 - (instancetype)initWithPhone:(LBPhone *)phone {
     if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
         _phone = phone;
-        self.title = @"Vehicle";
+        self.title = @"Asset";
         for (NSNotificationName name in @[ LBLocalStoreDidChangeNotification, LBPhoneVehicleDidChangeNotification ]) {
             [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:name object:nil];
         }
@@ -718,7 +719,7 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
 
 - (NSString *)titleOf:(LBVehicleSection)section {
     switch (section) {
-        case LBVehicleSectionVehicle: return @"Vehicle";
+        case LBVehicleSectionVehicle: return @"Asset";
         case LBVehicleSectionNumbers: return @"At a Glance";
         case LBVehicleSectionSharing: return @"Sharing";
         case LBVehicleSectionSync: return @"Sync";
@@ -752,15 +753,27 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
     switch (section) {
         case LBVehicleSectionVehicle: {
             NSMutableArray *rows = [NSMutableArray array];
-            [rows addObject:@[ vehicle ? vehicle.lbTitle : @"No vehicle", [_phone vehicles].count > 1 ? @"Change" : @"" ]];
+            [rows addObject:@[ vehicle ? vehicle.lbTitle : @"No asset", [_phone vehicles].count > 1 ? @"Change" : @"" ]];
             if (vehicle) {
-                [rows addObject:@[ @"Make and model", [NSString stringWithFormat:@"%@ %@", vehicle.make ?: @"", vehicle.carModel ?: @""] ]];
-                [rows addObject:@[ @"Year", [NSString stringWithFormat:@"%d", vehicle.manufactureYear] ]];
-                [rows addObject:@[ @"Fuel", vehicle.fuel ?: @"" ]];
-                if (vehicle.registrationNumber.length) [rows addObject:@[ @"Registration", vehicle.registrationNumber ]];
+                /* Any asset's; a vehicle's year and registration only its
+                   (another asset has none: -lb_manufactureYear). */
+                [rows addObject:@[ @"Make and model", [NSString stringWithFormat:@"%@ %@", vehicle.lb_make ?: @"", vehicle.lb_model ?: @""] ]];
+                if (vehicle.lb_kind.length) [rows addObject:@[ @"Kind", vehicle.lb_kind ]];
+                if (vehicle.lb_serial.length)
+                    [rows addObject:@[ [vehicle.lb_serialTitle stringByTrimmingCharactersInSet:[NSCharacterSet punctuationCharacterSet]], vehicle.lb_serial ]];
+                if (vehicle.lb_manufactureYear) [rows addObject:@[ @"Year", vehicle.lb_manufactureYear.stringValue ]];
+                if (vehicle.fuel.length) [rows addObject:@[ @"Fuel", vehicle.fuel ]];
+                [rows addObject:@[ @"Meter", vehicle.hasNoMeter ? @"None" : vehicle.meterUnit.code ?: @"" ]];
+                if (vehicle.lb_registrationNumber.length) [rows addObject:@[ @"Registration", vehicle.lb_registrationNumber ]];
                 [rows addObject:@[ @"Owner", vehicle.owner.lbTitle ?: @"" ]];
+                /* Where it is in the equipment hierarchy (docs/CSDP.md, A unit
+                   that is an asset). */
+                if (vehicle.parent) [rows addObject:@[ @"Fitted in", vehicle.parent.vehicleName ?: @"" ]];
+                if (vehicle.lb_components) [rows addObject:@[ @"Components", vehicle.lb_components ]];
+                [rows addObject:@[ @"State", vehicle.lb_state ]];
+                if (vehicle.criticality) [rows addObject:@[ @"Criticality", vehicle.criticality ]];
             }
-            [rows addObject:@[ @"Add a Vehicle…", @"" ]];
+            [rows addObject:@[ @"Add an Asset…", @"" ]];
             return rows;
         }
         case LBVehicleSectionNumbers:
@@ -843,7 +856,7 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
     NSUInteger count = [self rowsOf:section].count;
     BOOL last = (NSUInteger)indexPath.row == count - 1;
     if (section == LBVehicleSectionVehicle && indexPath.row == 0) [self chooseVehicle:[tableView cellForRowAtIndexPath:indexPath]];
-    else if (section == LBVehicleSectionVehicle && last) [self addVehicle:nil];
+    else if (section == LBVehicleSectionVehicle && last) [self addAsset:[tableView cellForRowAtIndexPath:indexPath]];
     else if (section == LBVehicleSectionSharing && last) [self askEmail];
     else if (section == LBVehicleSectionSync && indexPath.row == 3) [self showIssues];
     else if (section == LBVehicleSectionSync && indexPath.row == 4)
@@ -871,7 +884,7 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
 - (void)chooseVehicle:(UITableViewCell *)cell {
     NSArray<Vehicle *> *vehicles = [_phone vehicles];
     if (vehicles.count < 2) return;
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Vehicle" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Asset" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     LBPhone *phone = _phone;
     for (Vehicle *vehicle in vehicles) {
         [sheet addAction:[UIAlertAction actionWithTitle:vehicle.lbTitle style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
@@ -885,12 +898,44 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
 }
 
 - (void)recordFormDidSave:(LBRecordFormViewController *)form {
-    if ([form.object isKindOfClass:[Vehicle class]]) _phone.vehicle = (Vehicle *)form.object;
+    if ([form.object isKindOfClass:[Asset class]]) _phone.vehicle = (Vehicle *)form.object;
+}
+
+- (NSArray<NSString *> *)shownAssetRows {
+    NSMutableArray *shown = [NSMutableArray array];
+    for (NSArray<NSString *> *row in [self rowsOf:LBVehicleSectionVehicle]) {
+        [shown addObject:row[1].length ? [NSString stringWithFormat:@"%@: %@", row[0], row[1]] : row[0]];
+    }
+    return shown;
+}
+
+- (void)addAsset:(UITableViewCell *)cell {
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Add an Asset" message:nil
+                                                            preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak LBVehicleViewController *weakSelf = self;
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Vehicle" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [weakSelf addVehicle:nil];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Other Asset" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [weakSelf addOtherAsset:nil];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    sheet.popoverPresentationController.sourceView = cell ?: self.view;
+    sheet.popoverPresentationController.sourceRect = cell ? cell.bounds : self.view.bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
 }
 
 - (IBAction)addVehicle:(id)sender {
     LBRecordFormViewController *form = [[LBRecordFormViewController alloc] initWithObject:[LBRecordFormViewController newVehicleForPhone:_phone]
                                                                                     phone:_phone];
+    form.delegate = self;
+    LBPresentForm(self, form);
+}
+
+- (IBAction)addOtherAsset:(id)sender {
+    NSManagedObject *asset = [LBRecordFormViewController newAssetForPhone:_phone];
+    if (!asset) return;
+    LBRecordFormViewController *form = [[LBRecordFormViewController alloc] initWithObject:asset phone:_phone];
     form.delegate = self;
     LBPresentForm(self, form);
 }

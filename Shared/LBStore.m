@@ -23,7 +23,7 @@
 + (NSManagedObjectModel *)model {
     static NSManagedObjectModel *model;
     if (!model) {
-        NSURL *url = [[NSBundle mainBundle] URLForResource:@"Logbook" withExtension:@"momd"];
+        NSURL *url = [[NSBundle bundleForClass:[LBStore class]] URLForResource:@"Logbook" withExtension:@"momd"];
         model = url ? [[NSManagedObjectModel alloc] initWithContentsOfURL:url] : nil;
     }
     return model;

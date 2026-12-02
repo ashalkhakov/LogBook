@@ -141,6 +141,9 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
         id object = chosen.count == 1 ? chosen.firstObject : nil;
         if ([object isKindOfClass:[LBFormValues class]]) object = [(LBFormValues *)object object];
         if (![object isKindOfClass:[NSManagedObject class]] || [(NSManagedObject *)object isDeleted]) continue;
+        /* An accessor standing for a property (lb_manufactureYear): that
+           property's issues. */
+        if ([key hasPrefix:@"lb_"] && ![[(NSManagedObject *)object entity] propertiesByName][key]) key = [key substringFromIndex:3];
         if (![[(NSManagedObject *)object entity] propertiesByName][key]) continue;
         LBIssueField *field = [[LBIssueField alloc] init];
         field.view = view;

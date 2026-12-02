@@ -42,11 +42,15 @@ count() {
 }
 
 up 18090 logbook-sqlite
-golf=$(python3 -c 'import uuid; print(uuid.uuid4())')
 post 18090 Users '{"Email":"anna@example.org","PersonName":"Anna Driver","Currency":"EUR","TimeZone":"Europe/Berlin"}' logbook-sqlite
 post 18090 Users '{"Email":"ben@example.org","PersonName":"Ben Driver"}' logbook-sqlite
-post 18090 Vehicles "{\"Id\":\"$golf\",\"VehicleName\":\"Golf\",\"Make\":\"Volkswagen\",\"CarModel\":\"Golf\",\"ManufactureYear\":2016,\"Fuel\":\"Petrol\",\"Owner@odata.bind\":\"Users('anna@example.org')\"}" logbook-sqlite
-post 18090 VehicleDrivers "{\"Id\":\"$(python3 -c 'import uuid; print(uuid.uuid4())')\",\"Vehicle@odata.bind\":\"Vehicles($golf)\",\"User@odata.bind\":\"Users('ben@example.org')\"}" logbook-sqlite
+# Anna's Golf, made as Stock makes an asset (her MakeAsset action), as
+# Tests/import-check.sh makes it.
+golf=$(curl -s -X POST -H 'Content-Type: application/json' "http://127.0.0.1:18090/odata/Users('anna@example.org')/Default.MakeAsset" \
+  -d '{"Name":"Golf","Make":"Volkswagen","Model":"Golf","Kind":"Car","Year":2016,"Fuel":"Petrol","Day":"2000-01-01T00:00:00Z"}' \
+  | python3 -c 'import json, sys; print(json.load(sys.stdin)["Id"].lower())') \
+  || { echo "the Golf not made"; docker logs logbook-sqlite; exit 1; }
+post 18090 VehicleDrivers "{\"Id\":\"$(python3 -c 'import uuid; print(uuid.uuid4())')\",\"Vehicle@odata.bind\":\"Assets($golf)\",\"User@odata.bind\":\"Users('ben@example.org')\"}" logbook-sqlite
 docker run --rm --network logbook-test -v "$PWD/Tests":/in:ro --entrypoint /app/logbook-import "$image" \
   -Server http://logbook-sqlite:8080/ -Email anna@example.org -Vehicle Golf -LeaveOut YES /in/drivvo-export.csv
 items=$(count 18090 ServiceItems)
@@ -98,6 +102,6 @@ b64() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
 header=$(printf '{"alg":"RS256","typ":"JWT","kid":"none"}' | b64)
 claims=$(printf '{"iss":"https://accounts.google.com","sub":"x","exp":9999999999}' | b64)
 answer=$(mktemp)
-status=$(curl -s -o "$answer" -w '%{http_code}' -H "Authorization: Bearer $header.$claims.c2ln" http://127.0.0.1:18092/odata/Vehicles)
+status=$(curl -s -o "$answer" -w '%{http_code}' -H "Authorization: Bearer $header.$claims.c2ln" http://127.0.0.1:18092/odata/Assets)
 echo "signed in, a token it cannot check: $status $(cat "$answer")"
 [ "$status" = 401 ] || { docker logs logbook-oidc; exit 1; }

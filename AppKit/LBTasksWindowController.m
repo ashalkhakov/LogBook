@@ -1,4 +1,8 @@
 #import "LBTasksWindowController.h"
+#import "LBWorkOrderWindowController.h"
+#import "Service+CoreDataClass.h"
+#import "Asset+CoreDataClass.h"
+#import "MaintenanceType+CoreDataClass.h"
 #import "LBTasks.h"
 #import "LBStore.h"
 #import "LBStockOrderWindowController.h"
@@ -18,7 +22,7 @@
 }
 
 - (instancetype)initWithStore:(LBStore *)store {
-    if ((self = [super initWithNibName:@"TasksWindow" bundle:nil])) {
+    if ((self = [super initWithNibName:@"TasksWindow" bundle:[NSBundle bundleForClass:[LBTasksWindowController class]]])) {
         _store = store;
         _tasks = [[LBTasks alloc] initWithServiceRoot:store.serviceRoot signIn:store.signIn];
         _openTasks = @[];
@@ -158,7 +162,7 @@
     NSUUID *orderId = businessKey ? [[NSUUID alloc] initWithUUIDString:businessKey] : nil;
     if (!orderId) return nil;
     for (Class kind in @[ [PurchaseOrder class], [SaleOrder class], [StockCount class], [StockTransfer class], [CustomerReturn class],
-                         [SupplierReturn class] ]) {
+                         [SupplierReturn class], [Service class] ]) {
         NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(kind)];
         fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", orderId];
         NSManagedObject *order = [[_store.context executeFetchRequest:fetch error:NULL] firstObject];
@@ -192,6 +196,11 @@
         StockTransfer *transfer = (StockTransfer *)order;
         return [NSString stringWithFormat:@"%@: %@ from %@ to %@", transfer.stockItem.itemName ?: @"", transfer.transferQuantity.stringValue ?: @"",
                                           transfer.transferFrom.lbTitle ?: @"", transfer.transferTo.lbTitle ?: @""];
+    }
+    /* A work order: its asset, and what it is. */
+    if ([order isKindOfClass:[Service class]]) {
+        Service *work = (Service *)order;
+        return [NSString stringWithFormat:@"%@: %@", work.vehicle.vehicleName ?: @"", work.title ?: work.maintenanceType.name ?: @""];
     }
     if ([order isKindOfClass:[StockCount class]]) {
         StockCount *count = (StockCount *)order;
@@ -230,8 +239,10 @@
         self.messageLabel.stringValue = [NSString stringWithFormat:@"%@: what it is about is not in the logbook.", name];
         return;
     }
-    /* An order's window, or a count's. */
-    LBStockEditor *window = [order isKindOfClass:[StockCount class]]
+    /* An order's window, a count's, a work order's. */
+    LBStockEditor *window = [order isKindOfClass:[Service class]]
+        ? [[LBWorkOrderWindowController alloc] initWithStore:_store service:(Service *)order]
+        : [order isKindOfClass:[StockCount class]]
         ? [[LBStockCountWindowController alloc] initWithStore:_store count:(StockCount *)order]
         : [order isKindOfClass:[StockTransfer class]]
         ? [[LBStockItemWindowController alloc] initWithStore:_store transfer:(StockTransfer *)order]

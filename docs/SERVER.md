@@ -25,6 +25,17 @@ logbook's tables. Elsewhere, name it:
 | `-WorkflowStoreType` | a URL's by its scheme (`postgresql:`, `mysql:`), a file's `SQLite`, the logbook's when `-Workflow` is not given | `SQLite`, `PostgreSQL` or `MySQL` |
 | `-WorkflowSchema` | `workflow` | the schema the processes are kept in on a database server |
 
+## Updating a store from 0.7
+
+A store saved by 0.7 or before, its vehicles not yet assets, is migrated
+once, as the server first opens it (`LBMigrateStoreBeforeAssets`, SQLite,
+PostgreSQL and MySQL alike): each vehicle is made a unit of its product,
+bought as it was acquired and put in service, its schedules made its
+product's plan; then its owner is asked to review it in the desktop app
+(Work > Review the Update). The store is changed in place: copy it (or
+dump the database) first. Phones set their old store aside and sync
+again ([MAINTENANCE.md](MAINTENANCE.md#updating-from-07)).
+
 ## In Docker
 
 The server's image holds the server, `logbook-import`, what they read
@@ -182,20 +193,28 @@ relations in the manner of Google's Zanzibar, which the service checks on
 every read, write and action. The build checks the file against the model
 (`odatakit-permissions check`), and the server does not start with one
 that does not fit. What it says:
-- a user sees the vehicles they drive (own, or are a driver of) and what is
-  recorded of them, themselves, and the people they share a vehicle with;
-- a vehicle is its maker's; only its owner changes it, shares it, values
-  it, and changes or removes what is recorded of it;
-- whoever drives a vehicle adds records to it, entered by them, with
+- a user sees the assets they own or are shared with (a vehicle's
+  drivers) and what is recorded of them, themselves, and the people they
+  share an asset with;
+- an asset is its maker's (MakeAsset, the user themselves); only its
+  owner changes it, shares it, values it, and changes or removes what is
+  recorded of it, a service's labour among it;
+- whoever shares an asset adds records to it, entered by them, with
   their items, photos and answers;
-- a user is named by their email: a vehicle is shared with someone by it,
+- a user is named by their email: an asset is shared with someone by it,
   before they first sign in too; what else is said of a user is theirs;
+- a product and its maintenance plan are its catalog's owner's, and seen
+  by whoever an asset of it is shared with; the equipment classes and
+  failure modes are everyone's, added to by anyone signed in, removed by
+  no one;
 - units and kinds of cost are the app's (the model's reference data,
   every store's from the start: 'Maintenance' and 'Repair', a service's,
   'Fuel', 'Tyres', 'Documents'); a user adds kinds of expense of their
   own, which no one removes; an exchange rate is added, never changed;
-- whoever drives a vehicle closes and moves its reminders; its owner
-  starts its schedules, cancels its reminders and discards its records.
+- whoever shares an asset closes and moves its reminders; its owner
+  starts its schedules, cancels its reminders and discards its records;
+- a work order's Plan the work is the asset's owner's task, its Do the
+  work the owner's or its assignee's (`Model/MaintenanceOrder.bpmn`).
 
 A request that names no one holds nothing the file limits (with
 `-AllowAnonymous NO`, it is refused outright). Without a sign-in (no

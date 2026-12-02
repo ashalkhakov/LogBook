@@ -173,7 +173,7 @@ orders](#fulfilment-orders) give it):
 | Quantity | Is | In the model |
 |---|---|---|
 | on hand | what the holdings keep | `StockItem totals Quantity` (there) |
-| committed | what confirmed sale orders still want of it: their lines' outstanding | to add |
+| committed | what confirmed sale orders still want of it: their lines' outstanding (a planned work order's parts among them, [below](#parts-reserved-by-work-orders)) | to add |
 | available | on hand less committed | to add |
 | incoming | what confirmed purchase orders still bring: their lines' outstanding | to add |
 | can make | a kit's, from its components on hand | `StockItem can make Quantity` (there) |
@@ -299,13 +299,29 @@ is at Location`, derived), nowhere once moved out. Two units of an item
 never share a serial. An item may say who makes it and their number of it
 (`StockItem is made by Manufacturer`, `has PartNumber (as MPN)`).
 
-A unit fitted to a vehicle is a **component** (docs/CSDP.md, A
-component): a component change of the vehicle fits it (into another unit
+A unit fitted to an asset is a **component** (docs/CSDP.md, A
+component): a component change of the asset fits it (into another unit
 fitted to it, where it goes into one: a tyre into a wheel set), and may
 remove one and put it away at a location. Fitted from stock, it moves out
 (a move made for the change, `Fitted`); put away, it moves back in there
 (`Removed`). So a spare part on a shelf and the part on the bicycle are
 one thing, wherever it is.
+
+**Every asset is a unit** too (docs/CSDP.md, A unit that is an asset):
+File > New Asset… makes its product (unless the catalog has it), buys one
+on a purchase received at once, or takes it in as opening stock where the
+price is not known, and puts it in service, a move out of stock (`Put in
+service`). Its make, model and serial are its item's and its own; a
+product's **Plan** tab is its maker's maintenance plan, which every asset
+of it follows ([MAINTENANCE.md](MAINTENANCE.md#the-makers-plans)). A unit
+fitted to an asset may be an asset itself, with its own history.
+
+An item's **Units** tab lists its units and where each is: a location
+while it is in stock; out of it, the asset it is fitted to ("Fitted to
+Damas '21"), or the asset it is ("In service: Damas '21", "Disposed: …"),
+or else what took it out last ("Out: Shipment SO-GAR-0002/1"). So an
+asset's product counts none on hand and lists its one unit, the asset;
+double-clicking that unit shows the asset's page.
 
 **Imported from InvenTree** ([SERVER.md](SERVER.md#importing-another-apps-data),
 or the desktop's File > Import from InvenTree…): its parts are items (a
@@ -441,7 +457,7 @@ changelog shows them.
 
 ## Parts used by services and tyre changes
 
-A service or a tyre change that uses parts sells them to the vehicle's
+A service or a tyre change that uses parts sells them to the asset's
 owner. Stock leaves a warehouse one way only: as a sale shipped.
 
 - **The sale:** the record has a sale order of its own, named by it, in the
@@ -473,6 +489,25 @@ owner. Stock leaves a warehouse one way only: as a sale shipped.
 - **Who may:** the staff of the warehouse the parts ship from, keepers
   among them, make and change such a sale and its lines. The catalog's
   warehouse staff make the owner's contact and customer.
+
+### Parts reserved by work orders
+
+A work order (a service not done yet, docs/CSDP.md's A service) takes its
+parts the same way, as a sale of them, but its state says what becomes of
+them, as SAP's reservations become goods issues:
+
+| The order | Its parts' sale | In stock |
+|---|---|---|
+| a draft | a draft | nothing yet |
+| planned (released, in progress) | confirmed, nothing shipped | reserved: committed, not available to others; short where more than is held (reorder then sees them) |
+| done, closed | shipped, as the order is saved, on its day and at its moment | out |
+| cancelled | cancelled | given back: no longer committed |
+
+More than is held may be reserved: what is short is to be bought. Done,
+the shipment is refused where the location holds too few, as any is.
+More or fewer wanted while it is planned: the line changed, nothing
+shipped. On the desktop, the work order's Plan sheet has Parts… (the
+record's Parts panel, titled Parts reserved for it).
 
 Offline on the phone, the service and its sale refer to each other, and
 ODataSync cannot send two such new objects yet (ODataKit#61). Until it
@@ -564,7 +599,7 @@ devices make it.
 
 ## Changes to the model
 
-Made (`lb-stock-check` checks each), as the design above needs them:
+Made (`LBStockTests` checks each), as the design above needs them:
 1. **A holding's quantity derived from the moves,** stored: its moves to
    its location less those from it, of its item. (Of its lot too, once
    there are [lots](#lots-serials-and-expiry): the holding should be
@@ -597,9 +632,9 @@ Made (`lb-stock-check` checks each), as the design above needs them:
 
 ## Steps
 
-1. Done: the model's changes above, and `lb-stock-check` for each.
+1. Done: the model's changes above, and `LBStockTests` for each.
 2. Done: the procedures, in `Shared/LBStockProcedures.h`, checked by
-   `lb-stock-check`: holdings made by moves, transfer and adjust, assemble
+   `LBStockTests`: holdings made by moves, transfer and adjust, assemble
    and take apart, orders numbered, confirmed (expanded), closed,
    cancelled and reopened, receive and ship, count, reorder.
 3. Done: the server's actions and permissions (`Server/LBStockActions.h`,

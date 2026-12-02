@@ -15,6 +15,8 @@
 #import "Trip+CoreDataClass.h"
 #import "MeterReading+CoreDataClass.h"
 #import "Inspection+CoreDataClass.h"
+#import "Failure+CoreDataClass.h"
+#import "Downtime+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
 #import "Question+CoreDataClass.h"
 #import "Answer+CoreDataClass.h"
@@ -23,7 +25,10 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "VolumeUnit+CoreDataClass.h"
 #import "User+CoreDataClass.h"
-#import "LBStockProcedures.h"
+#import "LBAssets.h"
+#import "Asset+CoreDataClass.h"
+#import "EquipmentClass+CoreDataClass.h"
+#import "VehicleKind+CoreDataClass.h"
 #import "LBStockDisplay.h"
 
 /* Defaults: where parts were last taken from (a location's id). */
@@ -93,7 +98,11 @@ static NSArray *LBAll(NSManagedObjectContext *context, Class cls, NSPredicate *p
 
 static NSString *LBTitleOf(id object) {
     if (!object) return @"None";
-    return [object respondsToSelector:@selector(lbTitle)] ? [(id<LBTitled>)object lbTitle] : [object description];
+    if ([object respondsToSelector:@selector(lbTitle)]) return [(id<LBTitled>)object lbTitle];
+    /* An equipment class: by its name. */
+    if ([object isKindOfClass:[NSManagedObject class]] && [((NSManagedObject *)object).entity.attributesByName objectForKey:@"name"])
+        return [object valueForKey:@"name"] ?: @"";
+    return [object description];
 }
 
 /* A number as typed, in the user's locale or with a point. */
@@ -173,7 +182,8 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     if ([record isKindOfClass:[Service class]]) {
         Service *service = (Service *)record;
         service.currency = LBCurrencyOf(phone);
-        service.serviceKind = [CostKind lbServiceKindsInContext:store.context].firstObject;
+        service.workState = LBWorkDone;
+        service.maintenanceType = LBMaintenanceType(store.context, LBPreventivePredetermined);
     }
     if ([record isKindOfClass:[Expense class]]) record.totalCurrency = LBCurrencyOf(phone);
     if ([record isKindOfClass:[Trip class]]) {
@@ -185,12 +195,23 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 }
 
 + (NSManagedObject *)newVehicleForPhone:(LBPhone *)phone {
-    Vehicle *vehicle = (Vehicle *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Vehicle class])
-                                                                inManagedObjectContext:phone.store.context];
-    vehicle.owner = phone.store.user;
+    /* A unit of a product of its own, as Stock makes an asset: its make
+       and model typed next are its product's. */
+    Vehicle *vehicle = LBMakeNewAsset([Vehicle class], phone.store.user, @"New vehicle", [NSDate date], NULL);
+    if (!vehicle) return nil;
     vehicle.fuel = @"Petrol";
     vehicle.manufactureYear = (int32_t)[[NSCalendar currentCalendar] component:NSCalendarUnitYear fromDate:[NSDate date]];
     return vehicle;
+}
+
++ (NSManagedObject *)newAssetForPhone:(LBPhone *)phone {
+    /* As a vehicle is made, of a product of its own; metered in hours
+       until another meter is chosen (a generator's, a tool's). */
+    Asset *asset = LBMakeNewAsset([Asset class], phone.store.user, @"New asset", [NSDate date], NULL);
+    if (!asset) return nil;
+    asset.meterUnit = LBFetchFirst(phone.store.context, [DistanceUnit class],
+                                   [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(code)), @"h"]);
+    return asset;
 }
 
 - (instancetype)initWithObject:(NSManagedObject *)object phone:(LBPhone *)phone {
@@ -204,7 +225,8 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         _issues = [LBRuleIssues issuesOf:object];
         _rows = [self rowsFor:_issues];
         self.title = [object isKindOfClass:[Record class]] ? ((Record *)object).lbKind
-                   : [object isKindOfClass:[Vehicle class]] ? (_isNew ? @"New Vehicle" : @"Vehicle") : object.entity.name;
+                   : [object isKindOfClass:[Vehicle class]] ? (_isNew ? @"New Vehicle" : @"Vehicle")
+                   : [object isKindOfClass:[Asset class]] ? (_isNew ? @"New Asset" : @"Asset") : object.entity.name;
     }
     return self;
 }
@@ -214,11 +236,35 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     NSManagedObjectContext *context = object.managedObjectContext;
     if ([object isKindOfClass:[Vehicle class]]) {
         [fields addObject:LBMakeField(@"Name", @selector(vehicleName), LBFieldText)];
-        [fields addObject:LBMakeField(@"Make", @selector(make), LBFieldText)];
-        [fields addObject:LBMakeField(@"Model", @selector(carModel), LBFieldText)];
+        [fields addObject:LBMakeField(@"Make", @selector(lb_make), LBFieldText)];
+        [fields addObject:LBMakeField(@"Model", @selector(lb_model), LBFieldText)];
         [fields addObject:LBMakeField(@"Year", @selector(manufactureYear), LBFieldInteger)];
         [fields addObject:LBMakeField(@"Fuel", @selector(fuel), LBFieldText)];
         [fields addObject:LBMakeField(@"Registration", @selector(registrationNumber), LBFieldText)];
+        /* Its meter: a unit of distance. */
+        LBField *meter = LBMakeField(@"Meter", @selector(meterUnit), LBFieldChoice);
+        meter.choices = LBAll(context, [DistanceUnit class], [NSPredicate predicateWithFormat:@"dimension == %@", @"distance"], @selector(code));
+        [fields addObject:meter];
+        return fields;
+    }
+    if ([object isKindOfClass:[Asset class]]) {
+        /* An asset that is no vehicle: its class (none a vehicle kind),
+           its serial, its meter in any unit. */
+        [fields addObject:LBMakeField(@"Name", @selector(vehicleName), LBFieldText)];
+        [fields addObject:LBMakeField(@"Make", @selector(lb_make), LBFieldText)];
+        [fields addObject:LBMakeField(@"Model", @selector(lb_model), LBFieldText)];
+        LBField *kind = LBMakeField(@"Class", @selector(equipmentClass), LBFieldChoice);
+        NSMutableArray *classes = [NSMutableArray array];
+        for (EquipmentClass *each in LBAll(context, [EquipmentClass class], nil, @selector(name))) {
+            if (![each isKindOfClass:[VehicleKind class]]) [classes addObject:each];
+        }
+        kind.choices = classes;
+        [fields addObject:kind];
+        [fields addObject:LBMakeField(@"Serial", @selector(lb_serial), LBFieldText)];
+        LBField *meter = LBMakeField(@"Meter", @selector(meterUnit), LBFieldChoice);
+        meter.choices = LBAll(context, [DistanceUnit class], nil, @selector(code));
+        [fields addObject:meter];
+        [fields addObject:LBMakeField(@"Fuel", @selector(fuel), LBFieldText)];
         return fields;
     }
     if ([object isKindOfClass:[Trip class]]) {
@@ -232,9 +278,12 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         [fields addObject:LBMakeField(@"When", @selector(timestamp), LBFieldDate)];
     }
     if ([object isKindOfClass:[Event class]]) {
-        LBField *odometer = LBMakeField(@"Odometer", @selector(mileageQuantity), LBFieldNumber);
+        /* Its asset's meter: a vehicle's odometer, another's reading, in
+           the meter's unit (hours, cycles). */
+        Asset *asset = ((Event *)object).vehicle;
+        LBField *odometer = LBMakeField(asset && !asset.lb_isVehicle ? @"Reading" : @"Odometer", @selector(mileageQuantity), LBFieldNumber);
         odometer.unitKey = NSStringFromSelector(@selector(mileageDistanceUnit));
-        odometer.unit = LBDistanceUnitOf(_phone);
+        odometer.unit = asset.meterUnit ?: LBDistanceUnitOf(_phone);
         [fields addObject:odometer];
     }
     if ([object isKindOfClass:[FillUp class]]) {
@@ -251,9 +300,9 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     }
     if ([object isKindOfClass:[Service class]]) {
         [fields addObject:LBMakeField(@"Garage", @selector(garage), LBFieldText)];
-        LBField *kind = LBMakeField(@"Kind", @selector(serviceKind), LBFieldChoice);
-        kind.choices = [CostKind lbServiceKindsInContext:context];
-        [fields addObject:kind];
+        LBField *type = LBMakeField(@"Type", @selector(maintenanceType), LBFieldChoice);
+        type.choices = LBAll(context, [MaintenanceType class], nil, @selector(name));
+        [fields addObject:type];
         [fields addObject:LBMakeField(@"Title", @selector(title), LBFieldText)];
     }
     if ([object isKindOfClass:[Expense class]]) {
@@ -273,6 +322,25 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         LBField *checklist = LBMakeField(@"Checklist", @selector(checklist), LBFieldChoice);
         checklist.choices = LBAll(context, [Checklist class], nil, @selector(checklistName));
         [fields addObject:checklist];
+    }
+    if ([object isKindOfClass:[Failure class]]) {
+        [fields addObject:LBMakeField(@"Mode", @selector(failureMode), LBFieldText)];
+        [fields addObject:LBMakeField(@"Mechanism", @selector(failureMechanism), LBFieldText)];
+        LBField *cause = LBMakeField(@"Cause", @selector(failureCause), LBFieldChoice);
+        cause.choices = @[ @"Design", @"Fabrication", @"Installation", @"Operation", @"Maintenance", @"Unknown" ];
+        [fields addObject:cause];
+        [fields addObject:LBMakeField(@"Found by", @selector(detectionMethod), LBFieldText)];
+        LBField *impact = LBMakeField(@"Impact", @selector(failureImpact), LBFieldChoice);
+        impact.choices = @[ @"Critical", @"Degraded", @"Incipient" ];
+        [fields addObject:impact];
+    }
+    if ([object isKindOfClass:[Downtime class]]) {
+        [fields addObject:LBMakeField(@"Until", @selector(endedAt), LBFieldDate)];
+        LBField *after = LBMakeField(@"After", @selector(failure), LBFieldChoice);
+        Asset *asset = ((Record *)object).vehicle;
+        after.choices = asset ? LBAll(context, [Failure class], [NSPredicate predicateWithFormat:@"vehicle == %@", asset], @selector(timestamp)) : @[];
+        [fields addObject:after];
+        [fields addObject:LBMakeField(@"Planned", @selector(wasPlanned), LBFieldSwitch)];
     }
     if ([object isKindOfClass:[Record class]]) [fields addObject:LBMakeField(@"Note", @selector(note), LBFieldText)];
     return fields;
@@ -457,9 +525,10 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     if ([self isViewLoaded]) [self.tableView reloadData];
 }
 
-- (void)answer:(BOOL)yes toQuestionAt:(NSUInteger)index {
+/* The question's answer in this inspection, made where it has none. */
+- (Answer *)answerMadeTo:(NSUInteger)index {
     NSArray *questions = [self questions];
-    if (index >= questions.count) return;
+    if (index >= questions.count) return nil;
     Question *question = questions[index];
     Answer *answer = [self answerTo:question];
     if (!answer) {
@@ -468,7 +537,21 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         answer.inspection = self.inspection;
         answer.question = question;
     }
-    answer.yesNo = yes ? @"Yes" : @"No";
+    return answer;
+}
+
+- (void)answer:(BOOL)yes toQuestionAt:(NSUInteger)index {
+    [self answerMadeTo:index].yesNo = yes ? @"Yes" : @"No";
+}
+
+/* A measurement typed: its reading (none, for nothing typed). */
+- (void)measure:(NSString *)typed toQuestionAt:(NSUInteger)index {
+    NSDecimalNumber *reading = typed.length ? [NSDecimalNumber decimalNumberWithString:typed locale:[NSLocale currentLocale]] : nil;
+    [self answerMadeTo:index].reading = reading && ![reading isEqualToNumber:[NSDecimalNumber notANumber]] ? reading : nil;
+}
+
+- (void)measurementChanged:(UITextField *)field {
+    [self measure:field.text toQuestionAt:(NSUInteger)field.tag];
 }
 
 - (NSArray<Attachment *> *)attachments {
@@ -867,6 +950,19 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         Question *question = [self questions][(NSUInteger)row];
         cell.textLabel.text = question.questionText;
         cell.textLabel.numberOfLines = 0;
+        /* A measurement: a number, in its unit. */
+        if ([question.answerKind isEqualToString:@"Measurement"]) {
+            UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, 90, 30)];
+            field.keyboardType = UIKeyboardTypeDecimalPad;
+            field.textAlignment = NSTextAlignmentRight;
+            field.placeholder = question.measureUnit ?: @"";
+            field.text = [self answerTo:question].reading ? LBTextOfNumber([self answerTo:question].reading) : nil;
+            field.tag = row;
+            field.accessibilityIdentifier = [NSString stringWithFormat:@"measure-%ld", (long)row];
+            [field addTarget:self action:@selector(measurementChanged:) forControlEvents:UIControlEventEditingChanged];
+            cell.accessoryView = field;
+            return cell;
+        }
         UISwitch *toggle = [[UISwitch alloc] init];
         toggle.on = [[self answerTo:question].yesNo isEqualToString:@"Yes"];
         toggle.tag = row;

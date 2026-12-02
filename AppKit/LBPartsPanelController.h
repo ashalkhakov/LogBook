@@ -38,7 +38,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)removePart:(nullable id)sender;
 - (IBAction)done:(nullable id)sender;
 @property (nonatomic, readonly, strong, nullable) NSError *lastError;
-// Said in no alert, kept in lastError: a self-test has no one to answer one.
+// Said in no alert, kept in lastError: a test has no one to answer one.
 @property (nonatomic) BOOL quiet;
 
 @end

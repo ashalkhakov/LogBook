@@ -116,16 +116,17 @@ and its unit are entered the same way.
 
 ## 1. Set up a schedule
 
-The owner plans recurring work for a vehicle: a task (an oil change), a
+The owner plans recurring work for an asset: a task (an oil change), a
 kind of expense (the parking permit) or a checklist (the monthly
-inspection), every so far, every so many months, or both, whichever comes
-first.
+inspection), every so much usage (km, hours, cycles: its meter's), every
+so many months, or both, whichever comes first. Schedules that follow the
+maker's plan are made for it (13); these are the owner's own, beside them.
 
 The service layer records the schedule:
-- Schedule is of Vehicle; Schedule was entered by User;
+- Schedule is of Asset; Schedule was entered by User;
 - Schedule is for Task, or for ExpenseKind, or for Checklist (exactly
   one);
-- Schedule recurs after Distance, and/or recurs after Duration (at least
+- Schedule recurs after Usage, and/or recurs after Duration (at least
   one);
 - maybe Schedule has Note.
 
@@ -439,6 +440,28 @@ of every vehicle the user owns or drives together, each entry said with
 its vehicle, for whoever keeps several. Working out what is planned is
 procedure, shared by both apps (`Shared/LBPlanned.h`), and so is what a
 calendar shows (`Shared/LBCalendar.h`); nothing of it is saved.
+
+## 13. The maker's plan
+
+A product's plan ([MAINTENANCE.md](MAINTENANCE.md#the-makers-plans)) is
+followed by every asset of it, and by the asset a unit of it is fitted to
+while it is fitted. As a save changes what reaches a plan (an asset made
+or migrated, a unit fitted or taken off, a plan task added, changed or
+removed), the service layer makes the schedules that follow it
+(`LBFollowChangedPlans`, run with automatic completion, 4):
+- Schedule follows PlanTask; its work and intervals are the plan task's,
+  always as the plan says now; its first reminder is made (2), counted
+  from when the asset's unit came in and the reading it was acquired at,
+  from the change that fitted a unit, or, for a plan task added later,
+  from then;
+- a schedule whose plan task is removed, or whose unit is taken off, ends
+  (Schedule ended on Date): its open reminder is cancelled, its past kept.
+
+Its reminders are done, moved and cancelled as any are (4, 6, 8); moving
+or cancelling one departs from the maker's plan, so it is recorded (a
+rescheduling, a cancellation) and warned of, not refused. The owner
+cannot change or remove such a schedule; Take Off the Plan (in the
+review of an update from 0.7) makes one the asset's own.
 
 ## Offline: the phone
 

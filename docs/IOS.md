@@ -1,6 +1,7 @@
 # The iOS app
 
-`iOS/`: a driver's logbook in the pocket, for the drivers and the owner;
+`iOS/`: a logbook in the pocket, for whoever an asset is shared with and
+its owner;
 managing and reporting stay with the desktop app. It keeps the logbook in a
 store of its own (`Shared/LBLocalStore.h`: Core Data's SQLite, the model
 generated from `Model/Logbook.orm`) and syncs it with the server through
@@ -10,14 +11,16 @@ and every minute; with sync off (a switch), what is saved waits.
 - **Sign in:** the server's address; signed in as the server asks (OpenID
   Connect's device flow, a code entered in any browser; its tokens in the
   Keychain), or, for a server with no sign-in, as the email you give.
-- **Timeline:** the chosen vehicle's records, newest first, by month: kind,
+- **Timeline:** the chosen asset's records, newest first, by month: kind,
   when, cost; tap one to edit it.
 - **Reminders:** open and overdue first (the model's queries), then done
   (by what) and cancelled; move one to another day, or, the owner, cancel
   it.
-- **Vehicle:** choose one; its details; consumption at full tanks, what
-  this month cost, what is due next; the owner adds a vehicle and shares it
-  by email (a driver is offered no sharing); sync, what waits and what the
+- **Asset:** choose one; its details (a vehicle's year and registration,
+  any asset's kind or class, serial and meter); consumption at full tanks,
+  what this month cost, what is due next; Add an Asset… adds a vehicle, or
+  another asset (its class, serial and meter: a generator in hours); the
+  owner shares it by email (a driver is offered no sharing); sync, what waits and what the
   server refused; pending conflicts; the account. Signing out deletes the
   phone's logbook: with changes waiting (or conflicts not settled), it
   says how many would be lost first: Sync Now (then signs out, if that
@@ -25,7 +28,9 @@ and every minute; with sync off (a switch), what is saved waits.
 - **+**, over the tabs: a fill-up first (now, odometer, volume, cost, full
   tank, station, in the user's units and currency), a service and its
   items, an expense, a trip, a meter reading, an inspection (its
-  checklist's questions); each with photos of receipts.
+  checklist's questions), a failure, a downtime; each with photos of
+  receipts. An event's reading is in its asset's meter: a vehicle's
+  odometer, another's reading in hours or cycles.
 
 Saving does what the server does: the reminders the events close are
 closed (automatic completion), what is derived is worked out, and every
@@ -34,9 +39,14 @@ saving, and the user may go ahead; a rule broken refuses, in the model's
 words. Whatever the procedures make is named by what it is made of, so the
 phone and the server make the same reminders, which the sync meets as one.
 
+A phone that kept a logbook from before assets (0.7) sets that store
+aside as it opens (`Logbook-before-assets.sqlite`, beside the new one) and
+syncs the logbook down anew from the server, which migrated its own
+([MAINTENANCE.md](MAINTENANCE.md#updating-from-07)).
+
 A record changed on the phone and elsewhere before they meet is a
 conflict: the server's version stands, the sync goes on, and what the
-phone changed waits as a pending conflict (a badge on the Vehicle tab):
+phone changed waits as a pending conflict (a badge on the Asset tab):
 keep theirs, keep mine (written back as a new change), or edit by hand
 ([PROCESSES.md](PROCESSES.md#offline-the-phone)).
 
@@ -44,7 +54,7 @@ A receipt's photo is an Attachment of its record, the image its content: a
 JPEG no larger than 2000 pixels on its longest side, which syncs with the
 record (`Edm.Binary` in the sync's JSON; kept in a file beside the store,
 as Core Data keeps a large value), to the server and every other device
-of the vehicle's. The desktop app lists a record's attachments beside it,
+of the asset's. The desktop app lists a record's attachments beside it,
 opens one as the system opens a file of its kind, attaches a file (Add…)
 and removes one.
 
@@ -65,14 +75,18 @@ the address the sign-in offers first). For a device, sign the app in
 `build/ios/iphoneos` with your team (`DEVELOPMENT_TEAM` in
 `iOS/Local.xcconfig`, which git ignores). The icon is a placeholder.
 `make -f Makefile.apple check` runs `ios-check` too where Xcode has an
-iPhone simulator. The self-test (`iOS/LBiOSSelfTest.h`) signs in by
-email, adds a vehicle, logs a fill-up with sync off and sends it, closes a
-schedule's reminder with a service (the server agreeing, by id), settles a
-conflict each way, shares the vehicle, checks a driver is offered no
-sharing, attaches a receipt's photo (one bundled in the simulator's app,
-taken as the camera's would be: kept smaller, synced to the server and the
-driver's phone), meets a deontic rule and a refusal, and signs out: warned
-with changes waiting, each button as it says, and at once with none.
+iPhone simulator: the app's suites (`Tests/LBiOSTests.m`, XCTest's), a
+bundle hosted in the simulator's app (`Tests/ios-check.sh`: xcodebuild
+test-without-building), each test signed in afresh to a server of its own
+(`Tests/server-pool.py` starts them on this Mac). They sign in by email,
+add a vehicle and a generator, log a fill-up with sync off and send it,
+close a schedule's reminder with a service (the server agreeing, by id),
+settle a conflict each way, share the vehicle, check a driver is offered
+no sharing, attach a receipt's photo (a fixture of the bundle's, taken as
+the camera's would be: kept smaller, synced to the server and the driver's
+phone), meet a deontic rule and a refusal, keep stock and use its parts,
+and sign out: warned with changes waiting, each button as it says, and at
+once with none.
 
 `ODATAKIT_DEPS=<dir>` builds against other XCFrameworks of ODataKit than
 `.deps`, to try one not released yet.

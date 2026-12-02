@@ -1,4 +1,12 @@
 #import "LBStockProcedures.h"
+#import "DistanceUnit+CoreDataClass.h"
+#import "PlanTask+CoreDataClass.h"
+#import "Service+CoreDataClass.h"
+#import "Downtime+CoreDataClass.h"
+#import "VehicleKind+CoreDataClass.h"
+#import "LogbookValidation.h"
+#import "Income+CoreDataClass.h"
+#import "Record+CoreDataClass.h"
 
 NSString * const LBOrderDraft = @"Draft";
 NSString * const LBOrderConfirmed = @"Confirmed";
@@ -886,7 +894,10 @@ static BOOL LBWithin(Location *location, Location *counted) {
         NSUUID *uuid = LBNamedUUID([NSString stringWithFormat:@"parts of %@", LBText(self.id)]);
         sale = LBNamed([SaleOrder class], context, uuid);
         if (!sale) {
-            sale = [catalog lb_newSaleOrderTo:[catalog lb_customerFor:self.vehicle.owner] on:LBEventDay(self)];
+            /* Ordered on the event's day; a work order not done yet has
+               none: the day its parts are reserved, the owner's today. */
+            NSDate *day = self.timestamp ? LBEventDay(self) : LBOwnerDay(self.vehicle, [NSDate date]);
+            sale = [catalog lb_newSaleOrderTo:[catalog lb_customerFor:self.vehicle.owner] on:day];
             sale.id = uuid;
         }
         sale.shipsFrom = location;
@@ -902,6 +913,8 @@ static BOOL LBWithin(Location *location, Location *counted) {
 }
 
 /* How many of the line have been shipped: its moves'. */
+static BOOL LBLive(NSSet<NSManagedObject *> *objects);
+
 static NSDecimalNumber *LBShippedOf(SaleLine *line) {
     return LBMovedBy(line.moves);
 }
@@ -934,6 +947,15 @@ static NSDecimalNumber *LBShippedOf(SaleLine *line) {
 - (BOOL)lb_shipParts:(NSError **)error {
     SaleOrder *sale = self.lb_partsSale;
     if (!sale || [sale.orderState isEqualToString:LBOrderCancelled]) return YES;
+    /* A work order's parts follow its state: a draft's are only noted; a
+       planned one's reserved, its sale confirmed (what it wants committed,
+       not available to others) and not shipped; a cancelled one's sale
+       cancelled; a done (or closed) one's shipped. A tyre change, and a
+       service entered after the fact, are done. */
+    NSString *state = [self isKindOfClass:[Service class]] ? ((Service *)self).workState : nil;
+    if ([state isEqualToString:LBWorkCancelled]) return [sale lb_cancel:error];
+    if ([state isEqualToString:LBWorkDraft]) return YES;
+    BOOL done = !state || [state isEqualToString:LBWorkDone] || [state isEqualToString:LBWorkClosed];
     for (SaleLine *line in sale.saleLines) {
         if (line.isDeleted) continue;
         NSDecimalNumber *shipped = LBShippedOf(line);
@@ -942,7 +964,11 @@ static NSDecimalNumber *LBShippedOf(SaleLine *line) {
                                                               LBQuantityText(shipped), line.stockItem.itemName]);
         }
     }
-    if ([sale.orderState isEqualToString:LBOrderDraft] && ![sale lb_confirm:error]) return NO;
+    if ([sale.orderState isEqualToString:LBOrderDraft]) {
+        if (!LBLive(sale.saleLines)) return YES;
+        if (![sale lb_confirm:error]) return NO;
+    }
+    if (!done) return YES;
     NSMutableDictionary *left = [NSMutableDictionary dictionary];
     for (SaleLine *line in sale.saleLines) {
         if (line.isDeleted || line.stockItem.isAPhantomKit) continue;
@@ -1194,3 +1220,540 @@ static BOOL LBLive(NSSet<NSManagedObject *> *objects) {
 }
 
 @end
+
+/* The owner's unit of distance: theirs, else km. */
+static DistanceUnit *LBDistanceUnitOf(User *owner) {
+    if (owner.distanceUnit || !owner.managedObjectContext) return owner.distanceUnit;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"code == %@", @"km"];
+    return [[owner.managedObjectContext executeFetchRequest:fetch error:NULL] firstObject];
+}
+
+@implementation Asset (LBStock)
+
++ (NSSet *)keyPathsForValuesAffectingLb_make {
+    return [NSSet setWithObject:@"stockUnit.stockItem.manufacturer"];
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_model {
+    return [NSSet setWithObject:@"stockUnit.stockItem.itemName"];
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_serial {
+    return [NSSet setWithObject:@"stockUnit.serialNumber"];
+}
+
+- (NSString *)lb_make {
+    return self.stockUnit.stockItem.manufacturer;
+}
+
+- (void)setLb_make:(NSString *)make {
+    self.stockUnit.stockItem.manufacturer = make.length ? make : nil;
+}
+
+- (NSString *)lb_model {
+    return self.stockUnit.stockItem.itemName;
+}
+
+- (void)setLb_model:(NSString *)model {
+    if (model.length) self.stockUnit.stockItem.itemName = model;
+}
+
+- (NSString *)lb_serial {
+    return self.stockUnit.serialNumber;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_hasNoMeter {
+    return [NSSet setWithObject:@"hasNoMeter"];
+}
+
+- (BOOL)lb_hasNoMeter {
+    return self.hasNoMeter;
+}
+
+- (void)setLb_hasNoMeter:(BOOL)none {
+    self.hasNoMeter = none;
+    self.meterUnit = none ? nil : self.meterUnit ?: LBDistanceUnitOf(self.owner);
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_meterCode {
+    return [NSSet setWithObjects:@"meterUnit", @"hasNoMeter", nil];
+}
+
+- (NSString *)lb_meterCode {
+    return self.hasNoMeter ? nil : self.meterUnit.code;
+}
+
+- (void)setLb_meterCode:(NSString *)code {
+    if (!code.length || [code isEqualToString:self.meterUnit.code]) return;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"code == %@", code];
+    DistanceUnit *unit = [[self.managedObjectContext executeFetchRequest:fetch error:NULL] firstObject];
+    if (unit) self.meterUnit = unit;
+}
+
+- (void)setLb_serial:(NSString *)serial {
+    self.stockUnit.serialNumber = serial.length ? serial : nil;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_state {
+    return [NSSet setWithObjects:@"disposalDate", @"records", @"stockUnit.location", nil];
+}
+
+- (NSString *)lb_state {
+    if (self.disposalDate) return @"Disposed";
+    for (Record *record in self.records) {
+        if ([record isKindOfClass:[Income class]] && !record.isDeleted && [((Income *)record).incomeKind isEqualToString:@"Sale"]) return @"Disposed";
+    }
+    /* Down now: a downtime of it started, not ended. */
+    NSDate *now = [NSDate date];
+    for (Record *record in self.records) {
+        if (![record isKindOfClass:[Downtime class]] || record.isDeleted) continue;
+        Downtime *down = (Downtime *)record;
+        if (down.timestamp && [down.timestamp compare:now] != NSOrderedDescending && (!down.endedAt || [down.endedAt compare:now] == NSOrderedDescending)) {
+            return @"Out of service";
+        }
+    }
+    if (self.stockUnit.location) return @"In stock";
+    return @"In service";
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_components {
+    return [NSSet setWithObject:@"components"];
+}
+
+- (NSString *)lb_components {
+    NSMutableArray *names = [NSMutableArray array];
+    for (Asset *component in self.components) {
+        if (!component.isDeleted && component.vehicleName.length) [names addObject:component.vehicleName];
+    }
+    if (!names.count) return nil;
+    return [[names sortedArrayUsingSelector:@selector(localizedStandardCompare:)] componentsJoinedByString:@", "];
+}
+
+
++ (NSSet *)keyPathsForValuesAffectingLb_kind {
+    return [NSSet setWithObjects:@"kind", @"equipmentClass", nil];
+}
+
+- (BOOL)lb_isVehicle {
+    return [self isKindOfClass:[Vehicle class]];
+}
+
+- (NSString *)lb_serialTitle {
+    return self.lb_isVehicle ? @"VIN:" : @"Serial:";
+}
+
+- (NSString *)lb_kind {
+    return self.lb_isVehicle ? ((Vehicle *)self).kind.name : self.equipmentClass.name;
+}
+
+- (void)setLb_kind:(NSString *)name {
+    if ([self.lb_kind isEqualToString:name]) return;
+    EquipmentClass *found = nil;
+    if (name.length && self.managedObjectContext) {
+        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
+        fetch.predicate = [NSPredicate predicateWithFormat:@"name == %@", name];
+        for (EquipmentClass *each in [self.managedObjectContext executeFetchRequest:fetch error:NULL]) {
+            if ([each isKindOfClass:[VehicleKind class]] == self.lb_isVehicle) found = each;
+        }
+    }
+    if (self.lb_isVehicle) ((Vehicle *)self).kind = (VehicleKind *)found;
+    else self.equipmentClass = found;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_registrationNumber {
+    return [NSSet setWithObject:@"registrationNumber"];
+}
+
+- (NSString *)lb_registrationNumber {
+    return self.lb_isVehicle ? ((Vehicle *)self).registrationNumber : nil;
+}
+
+- (void)setLb_registrationNumber:(NSString *)number {
+    if (self.lb_isVehicle) ((Vehicle *)self).registrationNumber = number;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_manufactureYear {
+    return [NSSet setWithObject:@"manufactureYear"];
+}
+
+- (NSNumber *)lb_manufactureYear {
+    return self.lb_isVehicle ? [self primitiveValueForKey:@"manufactureYear"] : nil;
+}
+
+- (void)setLb_manufactureYear:(NSNumber *)year {
+    if (!self.lb_isVehicle) return;
+    /* None: no year stored, not a year 0. */
+    NSString *key = @"manufactureYear";
+    [self willChangeValueForKey:key];
+    [self setPrimitiveValue:year forKey:key];
+    [self didChangeValueForKey:key];
+}
+
+@end
+
+/* The catalog an owner's assets are products of: their first, by name;
+   "My assets" made where they have none. */
+static Catalog *LBAssetsCatalog(User *owner) {
+    NSArray *catalogs = [[owner.ownedCatalogs.allObjects filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"isDeleted == NO"]]
+        sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"catalogName" ascending:YES] ]];
+    return catalogs.firstObject ?: [Catalog lb_newCatalogNamed:@"My assets" owner:owner inContext:owner.managedObjectContext];
+}
+
+/* Its first location, by warehouse and then location name. */
+static Location *LBFirstLocation(Catalog *catalog) {
+    NSArray *byName = @[ [NSSortDescriptor sortDescriptorWithKey:@"warehouse.warehouseName" ascending:YES],
+                         [NSSortDescriptor sortDescriptorWithKey:@"locationName" ascending:YES] ];
+    NSMutableArray *locations = [NSMutableArray array];
+    for (Warehouse *warehouse in catalog.warehouses) {
+        for (Location *location in warehouse.locations) if (!location.isDeleted) [locations addObject:location];
+    }
+    return [locations sortedArrayUsingDescriptors:byName].firstObject;
+}
+
+static StockItem *LBNewProduct(Catalog *catalog, NSString *make, NSString *model) {
+    StockItem *item = LBNew([StockItem class], catalog.managedObjectContext, nil);
+    item.catalog = catalog;
+    item.itemName = model;
+    item.manufacturer = make.length ? make : nil;
+    item.created = [NSDate date];
+    item.sku = [catalog lb_nextSKU];
+    return item;
+}
+
+static Asset *LBMakeAssetOf(Class cls, Asset *existing, User *owner, Catalog *catalog, StockItem *item, NSString *serial, NSDate *day,
+                            NSDecimalNumber *price, NSString *currency, NSString *seller, NSError **error);
+
+Asset *LBMakeAsset(Class cls, User *owner, NSString *make, NSString *model, NSString *serial, NSDate *day,
+                   NSDecimalNumber *price, NSString *currency, NSString *seller, NSError **error) {
+    Catalog *catalog = LBAssetsCatalog(owner);
+    StockItem *item = nil;
+    for (StockItem *each in catalog.stockItems) {
+        if (!each.isDeleted && [each.itemName isEqualToString:model] && (each.manufacturer == make || [each.manufacturer isEqualToString:make])) item = each;
+    }
+    return LBMakeAssetOf(cls, nil, owner, catalog, item ?: LBNewProduct(catalog, make, model), serial, day, price, currency, seller, error);
+}
+
+Asset *LBMakeNewAsset(Class cls, User *owner, NSString *name, NSDate *day, NSError **error) {
+    Catalog *catalog = LBAssetsCatalog(owner);
+    return LBMakeAssetOf(cls, nil, owner, catalog, LBNewProduct(catalog, nil, name), nil, day, nil, nil, nil, error);
+}
+
+static Asset *LBMakeAssetOf(Class cls, Asset *existing, User *owner, Catalog *catalog, StockItem *item, NSString *serial, NSDate *day,
+                            NSDecimalNumber *price, NSString *currency, NSString *seller, NSError **error) {
+    NSManagedObjectContext *context = owner.managedObjectContext;
+    Location *location = LBFirstLocation(catalog);
+    if (!location) {
+        return LBRefuse(error, [NSString stringWithFormat:@"%@ has no location to bring the asset in at.", catalog.catalogName]), nil;
+    }
+    StockUnit *unit = LBNew([StockUnit class], context, nil);
+    unit.stockItem = item;
+    unit.serialNumber = serial.length ? serial : nil;
+    /* Midday of the day: its day wherever the owner lives. */
+    NSDate *moment = [LBDay(day) dateByAddingTimeInterval:12 * 3600];
+    Move *in = nil;
+    if (price) {
+        NSString *name = seller.length ? seller : @"Previous owner";
+        Supplier *supplier = nil;
+        for (Supplier *each in catalog.suppliers) {
+            if (!each.isDeleted && [each.contact.contactName isEqualToString:name]) supplier = each;
+        }
+        if (!supplier) {
+            Contact *contact = LBNew([Contact class], context, nil);
+            contact.catalog = catalog;
+            contact.contactName = name;
+            contact.lb_isSupplier = YES;
+            supplier = contact.supplier;
+        }
+        PurchaseOrder *order = [catalog lb_newPurchaseOrderFrom:supplier on:day];
+        PurchaseLine *line = LBNew([PurchaseLine class], context, nil);
+        line.purchaseOrder = order;
+        line.stockItem = item;
+        line.quantity = [NSDecimalNumber one];
+        line.lineUnitCostAmount = price;
+        line.lineUnitCostCurrency = currency ?: catalog.currency;
+        if (![order lb_confirm:error]) return nil;
+        Receipt *receipt = [order lb_receiveLines:@{ line.id: [NSDecimalNumber one] } at:location on:day by:owner at:moment error:error];
+        if (!receipt) return nil;
+        in = receipt.moves.anyObject;
+    } else {
+        in = [item lb_adjust:[NSDecimalNumber one] at:location reason:@"Opening" note:nil by:owner at:moment error:error];
+        if (!in) return nil;
+    }
+    in.stockUnit = unit;
+    Asset *asset = existing ?: LBNew(cls, context, nil);
+    asset.owner = owner;
+    asset.stockUnit = unit;
+    /* A vehicle's meter counts in its owner's unit of distance (km, else);
+       another asset's is the caller's to say. */
+    if (!existing && [asset isKindOfClass:[Vehicle class]]) asset.meterUnit = LBDistanceUnitOf(owner);
+    Move *out = [item lb_adjust:[NSDecimalNumber decimalNumberWithString:@"-1"] at:location reason:@"Put in service" note:nil
+                             by:owner at:[moment dateByAddingTimeInterval:60] error:error];
+    if (!out) return nil;
+    out.stockUnit = unit;
+    out.asset = asset;
+    return asset;
+}
+
+#pragma mark A store from before assets
+
+/* The model a store from before assets is first migrated to: this one,
+   nothing in it a must, and a vehicle's make, model, VIN and kind (a name,
+   before kinds were classes) kept where they were, for the migration to
+   read. */
+static NSManagedObjectModel *LBMigratingModel(NSManagedObjectModel *model) {
+    NSManagedObjectModel *migrating = [model copy];
+    for (NSEntityDescription *entity in migrating.entities) {
+        for (NSPropertyDescription *property in entity.properties) property.optional = YES;
+    }
+    NSEntityDescription *vehicle = migrating.entitiesByName[@"Vehicle"];
+    NSMutableArray *properties = [vehicle.properties mutableCopy];
+    for (NSString *name in @[ @"make", @"carModel", @"vin", @"vehicleKind" ]) {
+        NSAttributeDescription *attribute = [[NSAttributeDescription alloc] init];
+        attribute.name = name;
+        attribute.attributeType = NSStringAttributeType;
+        attribute.optional = YES;
+        [properties addObject:attribute];
+    }
+    vehicle.properties = properties;
+    return migrating;
+}
+
+BOOL LBIsStoreBeforeAssets(NSString *type, NSURL *url, NSDictionary *options) {
+    NSDictionary *metadata = [NSPersistentStoreCoordinator metadataForPersistentStoreOfType:type URL:url options:options error:NULL];
+    NSDictionary *hashes = metadata[NSStoreModelVersionHashesKey];
+    return hashes[@"Vehicle"] != nil && hashes[@"Asset"] == nil;
+}
+
+/* Each migrated asset's schedules made its product's plan (docs/CSDP.md, A
+   unit that is an asset): a plan task for each work and intervals of the
+   product's assets' schedules (a task or a checklist; one gone on in
+   another is history, and an expense's stays the owner's own), once for
+   the same; each schedule then follows its plan task. The same work at
+   other intervals is a conflict: a plan task each, each asset following
+   its own, the plan task's note saying so, for the owner's review. */
+static NSString *LBIntervalsText(Schedule *schedule) {
+    NSMutableArray *parts = [NSMutableArray array];
+    if (schedule.intervalQuantity && schedule.intervalDistanceUnit) {
+        [parts addObject:[NSString stringWithFormat:@"%@ %@", schedule.intervalQuantity, schedule.intervalDistanceUnit.code ?: @""]];
+    }
+    if (schedule.duration > 0) [parts addObject:[NSString stringWithFormat:@"%d months", schedule.duration]];
+    return [parts componentsJoinedByString:@" or "];
+}
+
+static BOOL LBPlansOfMigrated(NSManagedObjectContext *context, NSError **error) {
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Schedule class])];
+    NSArray *schedules = [[context executeFetchRequest:fetch error:error] ?: @[]
+        sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"id.UUIDString" ascending:YES] ]];
+    NSMutableDictionary<NSString *, PlanTask *> *plans = [NSMutableDictionary dictionary];   /* item, work, intervals */
+    NSMutableDictionary<NSString *, NSMutableArray<PlanTask *> *> *works = [NSMutableDictionary dictionary];   /* item, work */
+    for (Schedule *schedule in schedules) {
+        if (schedule.planTask || (schedule.continuation && !schedule.continuation.isDeleted)) continue;
+        if (!schedule.task.length && !schedule.checklist) continue;
+        StockItem *item = schedule.vehicle.stockUnit.stockItem;
+        if (!item) continue;
+        NSString *work = [NSString stringWithFormat:@"%@|%@|%@", item.id.UUIDString, schedule.task ?: @"",
+                                                    schedule.checklist.id.UUIDString ?: @""];
+        NSString *key = [work stringByAppendingFormat:@"|%@", LBIntervalsText(schedule)];
+        PlanTask *plan = plans[key];
+        if (!plan) {
+            plan = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([PlanTask class]) inManagedObjectContext:context];
+            plan.id = LBNamedUUID([@"plan of " stringByAppendingString:schedule.id.UUIDString.lowercaseString]);
+            plan.stockItem = item;
+            plan.task = schedule.task.length ? schedule.task : nil;
+            plan.checklist = plan.task ? nil : schedule.checklist;
+            plan.intervalQuantity = schedule.intervalDistanceUnit ? schedule.intervalQuantity : nil;
+            plan.intervalDistanceUnit = schedule.intervalQuantity ? schedule.intervalDistanceUnit : nil;
+            if (schedule.duration > 0) plan.duration = schedule.duration;
+            plans[key] = plan;
+            if (!works[work]) works[work] = [NSMutableArray array];
+            [works[work] addObject:plan];
+        }
+        schedule.planTask = plan;
+    }
+    /* Conflicts said: the same work of a product at other intervals. */
+    for (NSString *work in [works.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+        NSArray<PlanTask *> *same = works[work];
+        if (same.count < 2) continue;
+        for (PlanTask *plan in same) {
+            NSMutableArray *others = [NSMutableArray array];
+            for (PlanTask *other in same) {
+                if (other == plan) continue;
+                for (Schedule *schedule in other.schedules) {
+                    [others addObject:[NSString stringWithFormat:@"%@ every %@", schedule.vehicle.vehicleName ?: @"another", LBIntervalsText(schedule)]];
+                }
+            }
+            plan.note = [NSString stringWithFormat:@"From the logbook before plans: at other intervals for %@. Review the plan.",
+                                                   [[others sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@", "]];
+        }
+    }
+    return YES;
+}
+
+/* What the migrating model holds made what this one asks: each vehicle a
+   unit of its product, bought as it was (or come in by an opening move),
+   put in service; metered in its readings' unit; of its kind, the class
+   of its name; the units' dimensions, the vehicle kinds and the types of
+   maintenance (the reference data); its services done, of their kind's
+   type; its schedules its product's plan; the sale's kind 'Sale'. */
+static BOOL LBFillMigrated(NSManagedObjectContext *context, NSError **error) {
+    NSError * __autoreleasing ignored = nil;
+    if (!error) error = &ignored;
+    if (![LogbookReferenceData seedContext:context error:error]) return NO;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Vehicle class])];
+    /* In the order of their ids (as text: an NSUUID compares on no platform
+       but Apple's). */
+    NSArray *vehicles = [[context executeFetchRequest:fetch error:error] ?: @[]
+        sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"id.UUIDString" ascending:YES] ]];
+    for (Vehicle *vehicle in vehicles) {
+        if (vehicle.stockUnit) continue;
+        NSString *make = [vehicle valueForKey:@"make"], *model = [vehicle valueForKey:@"carModel"], *vin = [vehicle valueForKey:@"vin"];
+        if (!model.length) model = vehicle.vehicleName.length ? vehicle.vehicleName : @"Vehicle";
+        /* Kept since it was acquired, else since its first record. */
+        NSDate *day = vehicle.purchaseDate;
+        NSDate *first = nil;
+        for (Record *record in vehicle.records) {
+            NSDate *moment = [record isKindOfClass:[Event class]] ? ((Event *)record).timestamp : nil;
+            if (moment && (!first || [moment compare:first] == NSOrderedAscending)) first = moment;
+        }
+        if (!day) day = LBDayIn(first ?: [NSDate date], vehicle.owner.timeZone);
+        Catalog *catalog = LBAssetsCatalog(vehicle.owner);
+        StockItem *item = nil;
+        for (StockItem *each in catalog.stockItems) {
+            if (!each.isDeleted && [each.itemName isEqualToString:model] && (each.manufacturer == make || [each.manufacturer isEqualToString:make])) item = each;
+        }
+        if (!LBMakeAssetOf([Vehicle class], vehicle, vehicle.owner, catalog, item ?: LBNewProduct(catalog, make, model), vin, day,
+                           vehicle.purchasePriceAmount, vehicle.purchasePriceCurrency, nil, error))
+            return NO;
+        /* Its meter: the unit its readings were in, else its owner's. */
+        if (!vehicle.hasNoMeter && !vehicle.meterUnit) {
+            DistanceUnit *unit = vehicle.purchaseMileageDistanceUnit;
+            NSDate *latest = nil;
+            for (Record *record in vehicle.records) {
+                if (![record isKindOfClass:[Event class]]) continue;
+                Event *event = (Event *)record;
+                if (event.mileageDistanceUnit && (!latest || [event.timestamp compare:latest] == NSOrderedDescending)) {
+                    latest = event.timestamp;
+                    unit = event.mileageDistanceUnit;
+                }
+            }
+            vehicle.meterUnit = unit ?: LBDistanceUnitOf(vehicle.owner);
+        }
+        /* Its kind, the class of the name it had (seeded above). */
+        NSString *kind = [vehicle valueForKey:@"vehicleKind"];
+        if (kind.length) {
+            vehicle.lb_kind = kind;
+            if (!vehicle.kind) return LBRefuse(error, [NSString stringWithFormat:@"%@ is of a kind there is no class of: %@",
+                                                                               vehicle.vehicleName ?: @"A vehicle", kind]);
+        }
+        /* Its owner to review what was made of it. */
+        vehicle.owner.isToReviewTheMigration = YES;
+        [vehicle setValue:nil forKey:@"make"];
+        [vehicle setValue:nil forKey:@"carModel"];
+        [vehicle setValue:nil forKey:@"vin"];
+        [vehicle setValue:nil forKey:@"vehicleKind"];
+    }
+    /* Its services, entered after the fact: done, of the type their
+       kind was (a repair corrective, deferred; maintenance preventive,
+       predetermined), which their kind is derived from now. */
+    NSFetchRequest *services = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Service class])];
+    for (Service *service in [context executeFetchRequest:services error:NULL] ?: @[]) {
+        if (!service.workState) service.workState = LBWorkDone;
+        if (!service.maintenanceType) {
+            NSString *type = [service.serviceKind.name isEqualToString:@"Repair"] ? LBCorrectiveDeferred : LBPreventivePredetermined;
+            service.maintenanceType = LBMaintenanceType(context, type);
+            if (!service.maintenanceType) return LBRefuse(error, [NSString stringWithFormat:@"No maintenance type %@ to give the services", type]);
+        }
+    }
+    if (!LBPlansOfMigrated(context, error)) return NO;
+    /* An asset's sale: of kind 'Sale', not 'Car sale'. */
+    NSFetchRequest *sales = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Income class])];
+    sales.predicate = [NSPredicate predicateWithFormat:@"incomeKind == %@", @"Car sale"];
+    for (Income *income in [context executeFetchRequest:sales error:NULL] ?: @[]) income.incomeKind = @"Sale";
+    return [context orm_prepareForSave:error] && [context save:error];
+}
+
+BOOL LBMigrateStoreBeforeAssets(NSString *type, NSURL *url, NSManagedObjectModel *model, NSDictionary *options, NSError **error) {
+    if (!LBIsStoreBeforeAssets(type, url, options)) return YES;
+    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:LBMigratingModel(model)];
+    NSMutableDictionary *migrating = [options mutableCopy] ?: [NSMutableDictionary dictionary];
+    migrating[NSMigratePersistentStoresAutomaticallyOption] = @YES;
+    migrating[NSInferMappingModelAutomaticallyOption] = @YES;
+    NSPersistentStore *store = [coordinator addPersistentStoreWithType:type configuration:nil URL:url options:migrating error:error];
+    if (!store) return NO;
+    NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+    context.persistentStoreCoordinator = coordinator;
+    __block BOOL done = NO;
+    __block NSError *failure = nil;
+    [context performBlockAndWait:^{
+        NSError *e = nil;
+        done = LBFillMigrated(context, &e);
+        failure = e;
+    }];
+    [coordinator removePersistentStore:store error:NULL];
+    if (!done && error) {
+        /* Each rule it broke said, not "several". */
+        NSMutableArray *said = [NSMutableArray array];
+        for (NSError *each in failure.userInfo[NSDetailedErrorsKey] ?: @[]) {
+            [said addObject:each.localizedRecoverySuggestion ?: each.localizedDescription];
+        }
+        *error = said.count ? [NSError errorWithDomain:failure.domain code:failure.code
+                                              userInfo:@{ NSLocalizedDescriptionKey: [said componentsJoinedByString:@"; "] }]
+                            : failure;
+    }
+    return done;
+}
+
+@implementation PlanTask (LBStock)
+
++ (NSSet *)keyPathsForValuesAffectingLb_work {
+    return [NSSet setWithObjects:@"task", @"checklist", @"checklist.checklistName", nil];
+}
+
+- (NSString *)lb_work {
+    return self.task ?: self.checklist.checklistName;
+}
+
+- (void)setLb_work:(NSString *)work {
+    NSString *named = [work stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (!named.length) return;
+    if (self.checklist && [named isEqualToString:self.checklist.checklistName]) return;
+    self.task = named;
+    self.checklist = nil;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_checklist {
+    return [NSSet setWithObject:@"checklist"];
+}
+
+- (Checklist *)lb_checklist {
+    return self.checklist;
+}
+
+- (void)setLb_checklist:(Checklist *)checklist {
+    if (!checklist) {
+        if (!self.task.length) self.task = self.checklist.checklistName ?: @"New Task";
+        self.checklist = nil;
+        return;
+    }
+    self.checklist = checklist;
+    self.task = nil;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLb_months {
+    return [NSSet setWithObject:@"duration"];
+}
+
+- (NSNumber *)lb_months {
+    return self.duration > 0 ? @(self.duration) : nil;
+}
+
+- (void)setLb_months:(NSNumber *)months {
+    if (months.intValue > 0) self.duration = months.intValue;
+    else [self setValue:nil forKey:NSStringFromSelector(@selector(duration))];
+}
+
+@end
+
+

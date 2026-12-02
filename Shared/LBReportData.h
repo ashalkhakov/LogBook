@@ -23,14 +23,25 @@ NS_ASSUME_NONNULL_BEGIN
 // A vehicle's fill-ups, oldest first: When, Odometer, DistanceUnit,
 // Volume, VolumeUnit, Cost, Currency, Station, Full (YES or NO), Price
 // (PricePerVolume: a unit's, in its currency) and Consumption (at a full
-// tank after another, per 100 of its distance unit: FullTankConsumption).
+// tank after another, per 100 km or mi, or per hour: what its meter's unit
+// counts consumption per, FullTankConsumption).
 - (nullable NSArray<NSDictionary<NSString *, id> *> *)fillUpsOfVehicle:(Vehicle *)vehicle error:(NSError **)error;
 
 // A vehicle's records on the days from..to (either nil: open), oldest
-// first: Kind, When, Cost, Currency, Driver, Note.
+// first: Kind, When, Cost, Currency, Driver, Note. Those that concern it
+// (Record concerns Asset): of an asset fitted in it then too, its Note
+// saying whose ("River battery: ...").
 - (NSArray<NSDictionary<NSString *, id> *> *)recordsOfVehicle:(Vehicle *)vehicle
                                                           from:(nullable NSDate *)from
                                                             to:(nullable NSDate *)to;
+
+// The maintenance indicators (LBIndicators.h) of every asset from..to
+// (days; either nil: open), the critical first: Asset, Class,
+// Criticality and an indicators' row; of each class of them, summed:
+// Class and its row; their failures by mode and item.
+- (NSArray<NSDictionary<NSString *, id> *> *)indicatorsOfAssetsFrom:(nullable NSDate *)from to:(nullable NSDate *)to;
+- (NSArray<NSDictionary<NSString *, id> *> *)indicatorsOfClassesFrom:(nullable NSDate *)from to:(nullable NSDate *)to;
+- (NSArray<NSDictionary<NSString *, id> *> *)failuresFrom:(nullable NSDate *)from to:(nullable NSDate *)to;
 
 // Rows as the JSON a dataset binds.
 + (NSString *)JSONOfRows:(NSArray<NSDictionary<NSString *, id> *> *)rows;

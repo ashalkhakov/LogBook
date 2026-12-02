@@ -18,6 +18,7 @@
 #import "Schedule+CoreDataClass.h"
 #import "Reminder+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
+#import "MaintenanceType+CoreDataClass.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -26,7 +27,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)lbTitle;
 @end
 
-@interface Vehicle (LBDisplay) <LBTitled>
+@interface Asset (LBDisplay) <LBTitled>
+@end
+
+// A type of maintenance by its name (EN 13306's).
+@interface MaintenanceType (LBDisplay) <LBTitled>
 @end
 @interface User (LBDisplay) <LBTitled>
 // What the user's costs are in: the currency they prefer, else this
@@ -102,6 +107,9 @@ FOUNDATION_EXPORT NSString *_Nullable LBDistanceText(NSDecimalNumber *_Nullable 
 @property (nonatomic, readonly) NSString *lbEvery;
 // When its open reminder is due; nil when it has none open.
 @property (nonatomic, readonly, nullable) NSString *lbNextDue;
+// Whose plan it follows: "River 2 Pro's plan" (the maker's: changed in
+// Stock), "Ended" once no longer followed; nil for the owner's own.
+@property (nonatomic, readonly, nullable) NSString *lbPlan;
 @end
 
 @interface Reminder (LBDisplay)

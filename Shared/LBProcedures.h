@@ -37,6 +37,7 @@
 #import "ExpenseKind+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
+#import "Asset+CoreDataClass.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -70,9 +71,26 @@ FOUNDATION_EXPORT NSDate *LBDayIn(NSDate *moment, NSString *_Nullable zone);
 FOUNDATION_EXPORT NSDate *LBEventDay(Event *event);
 // A moment's day where the vehicle's owner lives: today there; the day a
 // reminder was set.
-FOUNDATION_EXPORT NSDate *LBOwnerDay(Vehicle *_Nullable vehicle, NSDate *moment);
+FOUNDATION_EXPORT NSDate *LBOwnerDay(Asset *_Nullable vehicle, NSDate *moment);
 // A day so many months on, as addMonths() has it.
 FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
+
+@class MaintenanceType;
+
+// A work order's states (the model's WorkState) and its types of
+// maintenance (MaintenanceType, EN 13306; reference data): a service
+// entered after the fact is done, preventive and predetermined unless it
+// says otherwise; a repair is corrective.
+FOUNDATION_EXPORT NSString * const LBWorkDraft;
+FOUNDATION_EXPORT NSString * const LBWorkPlanned;
+FOUNDATION_EXPORT NSString * const LBWorkDone;
+FOUNDATION_EXPORT NSString * const LBWorkClosed;
+FOUNDATION_EXPORT NSString * const LBWorkCancelled;
+FOUNDATION_EXPORT NSString * const LBPreventivePredetermined;
+FOUNDATION_EXPORT NSString * const LBCorrectiveDeferred;
+FOUNDATION_EXPORT NSString * const LBCorrectiveImmediate;
+// The maintenance type of the name, in the context; nil where it has none.
+FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectContext *context, NSString *name);
 
 @interface Event (LBProcedures)
 // Whether the event does the reminder's work (its schedule's, or its own):
@@ -97,7 +115,8 @@ FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
 // due its intervals after where it is counted from, which is the moment and
 // distance given; else the latest event of the vehicle that did its work,
 // its moment and its distance (the vehicle's latest at its moment where it
-// has none); else now and the vehicle's latest distance. A distance where
+// has none); else now and the vehicle's latest distance (what it was
+// acquired at, where no event says one). A distance where
 // none is known is left out (due on a date only); refused when it would be
 // due at nothing, or the schedule has an open reminder already.
 - (nullable Reminder *)lb_startFrom:(nullable NSDate *)lastDone
@@ -116,7 +135,8 @@ FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
 // from; with none open, the new one is started (as -lb_startFrom: with
 // nothing given). *cancelled is the reminder cancelled so, else nil.
 // Refused for a schedule changed already (change the one it goes on in),
-// for no work or more than one, and for no interval.
+// for no work or more than one, and for no interval; and for one that
+// follows a plan task (the maker's plan: changed in Stock).
 - (nullable Schedule *)lb_continueWithTask:(nullable NSString *)task
                                expenseKind:(nullable ExpenseKind *)expenseKind
                                  checklist:(nullable Checklist *)checklist
@@ -128,6 +148,16 @@ FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
                                         at:(NSDate *)now
                                  cancelled:(Reminder *_Nullable *_Nullable)cancelled
                                      error:(NSError **)error;
+@end
+
+@interface Schedule (LBPlans)
+// Taken off its product's plan, as the migration's review does (docs/CSDP.md,
+// A unit that is an asset): the asset's own from now, as it is, its
+// reminders kept. Its plan task, followed by no other schedule then, is
+// deleted (no asset made later follows it); the work's other plan task of
+// the product, then the only one, loses the note that said they conflicted.
+// Nothing for a schedule that follows no plan task.
+- (void)lb_takeOffPlan;
 @end
 
 @interface Reminder (LBProcedures)
@@ -189,9 +219,13 @@ FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
 // or else until the vehicle's latest reading; less the virtual trips then
 // where the change skips them. nil: never fitted, or at no reading.
 - (nullable NSDecimalNumber *)lb_wornIn:(DistanceUnit *)unit;
-// The vehicle it is fitted to now (directly, or in a unit fitted to it);
+// The asset it is fitted to now (directly, or in a unit fitted to it);
 // nil: not fitted (in stock, or gone).
-- (nullable Vehicle *)lb_fittedTo;
+- (nullable Asset *)lb_fittedTo;
+// The asset it was fitted to at the moment (fitted then, and that fit not
+// over yet: removed, fitted elsewhere, or the unit it was fitted into
+// removed after it); nil: not fitted then.
+- (nullable Asset *)lb_fittedToAt:(NSDate *)moment;
 @end
 
 @interface Record (LBProcedures)
@@ -205,6 +239,21 @@ FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
 // only by an event, and keeping the next would leave the one the record
 // closed done by nothing. Then the record is deleted.
 - (BOOL)lb_discardKeepingNextReminders:(nullable NSNumber *)keep error:(NSError **)error;
+// What it concerns (docs/CSDP.md, step 3, 11, Record concerns Asset): its
+// asset, then the asset that one was fitted in at the record's moment (an
+// event's, a document's or a tyre set's date; now, for one with none, a
+// work order not planned yet), then what that was fitted in then, up to
+// the equipment unit. Worked out from the component changes, never
+// stored: ORMKit derives no recursion. Empty: of no asset.
+@property (nonatomic, readonly) NSArray<Asset *> *lb_concerns;
+@end
+
+@interface Asset (LBProcedures)
+// The records that concern it (Record concerns Asset): its own, and those
+// of each asset fitted in it at their moments, however deep: a battery's
+// failure while it was in the power station is the station's too, not one
+// from before it was fitted or after it was removed. None deleted.
+@property (nonatomic, readonly) NSArray<Record *> *lb_concerningRecords;
 @end
 
 @class Vehicle;
@@ -231,6 +280,14 @@ FOUNDATION_EXPORT NSDate *LBAddMonths(NSDate *day, NSInteger months);
 // save, added or changed in what makes them do a reminder's work (moment,
 // vehicle, distance, kind, checklist, items), settled; a vehicle an event
 // moved from too.
+// First, what they read: a vehicle's readings from its trips, the stock a
+// component change moves, a labour's cost in its service's currency, an
+// inspection's answers' work requests (condition-based work), and the
+// maker's plans the changes reach (docs/CSDP.md, derivations 16 and 17).
+// A service changed is refused (LBProceduresErrorRefused) where a failure
+// it repaired does not concern its asset (-lb_concerns): one of another
+// asset than it and what was fitted in it at the failure (docs/CSDP.md,
+// Service repaired Failure).
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error;
 @end
 

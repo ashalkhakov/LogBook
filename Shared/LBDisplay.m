@@ -1,4 +1,5 @@
 #import "LBDisplay.h"
+#import "PlanTask+CoreDataClass.h"
 #import "StockItem+CoreDataClass.h"
 #import "Event+CoreDataClass.h"
 #import "Document+CoreDataClass.h"
@@ -18,8 +19,12 @@
 }
 @end
 
-@implementation Vehicle (LBDisplay)
+@implementation Asset (LBDisplay)
 - (NSString *)lbTitle { return self.vehicleName ?: @""; }
+@end
+
+@implementation MaintenanceType (LBDisplay)
+- (NSString *)lbTitle { return self.name ?: @""; }
 @end
 
 @implementation User (LBDisplay)
@@ -127,7 +132,7 @@ NSString * const LBAnyOf = @"Any of";
 
 + (NSArray<NSString *> *)lbKinds {
     return @[ @"FillUp", @"Service", @"Expense", @"Trip", @"Income", @"TyreChange", @"TyreSet", @"ComponentChange",
-              @"Document", @"MeterReading", @"Inspection" ];
+              @"Document", @"MeterReading", @"Inspection", @"Failure", @"Downtime" ];
 }
 
 + (NSString *)lbKindOfEntityNamed:(NSString *)name {
@@ -250,6 +255,16 @@ static NSString *LBWorkText(NSString *task, ExpenseKind *kind, Checklist *checkl
 
 + (NSSet<NSString *> *)keyPathsForValuesAffectingLbNextDue {
     return [NSSet setWithObject:NSStringFromSelector(@selector(reminders))];
+}
+
+- (NSString *)lbPlan {
+    if (self.endedOn) return @"Ended";
+    if (!self.planTask) return nil;
+    return [NSString stringWithFormat:@"%@'s plan", self.planTask.stockItem.itemName ?: @"The maker"];
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingLbPlan {
+    return [NSSet setWithObjects:@"endedOn", @"planTask", nil];
 }
 
 @end

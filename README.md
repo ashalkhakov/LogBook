@@ -2,22 +2,26 @@
 
 [![Build](https://github.com/ashalkhakov/LogBook/actions/workflows/build.yml/badge.svg)](https://github.com/ashalkhakov/LogBook/actions/workflows/build.yml)
 
-**A car logbook for the people who share a car: what each vehicle needs
-and when, what was done to it, and what it cost, kept on a server of your
-own and in your pocket.**
+**A logbook for what you keep and maintain: cars, and the generator, the
+power station, the boiler and the tools beside them. What each needs and
+when, what was done to it, what failed and what it cost, kept on a server
+of your own and in your pocket.**
 
 Log a fill-up at the pump from your phone, offline if need be; the
 service, the parking and the insurance from your desk. Logbook works out
-the consumption, what the car costs each month and when the next oil
-change is due, by date or by distance, whichever comes first, and closes
-that reminder when the garage's bill says the oil was changed. Share a
-car with the family by email: everyone logs, the owner decides.
+the consumption, what each asset costs each month and when the next oil
+change is due, by date or by usage, whichever comes first, and closes
+that reminder when the garage's bill says the oil was changed. It follows
+the maker's maintenance plan, takes work orders from planned to done, and
+counts failures, downtime and availability. Share a car with the family
+by email: everyone logs, the owner decides.
 
 | macOS | Linux (GNUstep) | iOS |
 |:---:|:---:|:---:|
 | ![The records of a car on macOS: a service and its items](docs/images/macos-records.png) | ![The records of a car on Linux](docs/images/linux-records.png) | ![The timeline on iOS](docs/images/ios-timeline.png) |
-| ![Costs by month, a report, on macOS](docs/images/macos-report-costs.png) | ![The reminders on Linux](docs/images/linux-reminders.png) | ![The reminders on iOS](docs/images/ios-reminders.png) |
-| ![The calendar, both cars, on macOS](docs/images/macos-calendar.png) | ![The fuel report on Linux](docs/images/linux-report-fuel.png) | ![A car at a glance on iOS](docs/images/ios-vehicle.png) |
+| ![A generator's failure and its repair, on macOS](docs/images/macos-asset-records.png) | ![The reminders on Linux](docs/images/linux-reminders.png) | ![The reminders on iOS](docs/images/ios-reminders.png) |
+| ![The maintenance indicators, a report, on macOS](docs/images/macos-report-maintenance.png) | ![A work order to plan, in Tasks, on Linux](docs/images/linux-tasks.png) | ![A car at a glance on iOS](docs/images/ios-vehicle.png) |
+| ![The calendar, every asset, on macOS](docs/images/macos-calendar.png) | ![The fuel report on Linux](docs/images/linux-report-fuel.png) | |
 
 ## Get it
 
@@ -46,22 +50,41 @@ Details: [docs/BUILDING.md](docs/BUILDING.md).
 
 ## What it does
 
-- **Every kind of record** a car has: fill-ups (volume, cost, station, a
-  full tank or not), services and their items, expenses of kinds of your
-  own, trips and the income they made, tyre sets and changes, inspections
-  against a checklist, documents with their expiry, meter readings; photos
-  of receipts on any of them.
+- **Any asset**: a vehicle, or a generator, a power station, a boiler, a
+  tool, each of a class, with a meter of its own (km, mi, hours, cycles,
+  kWh) or none. Every asset is a unit of a product in Stock, so its make,
+  model, serial and purchase are said once; File > New Asset… adds one in
+  a single sheet. An asset fitted in another (a power station's battery)
+  keeps its own history, and counts in its parent's while fitted.
+  ([docs/MAINTENANCE.md](docs/MAINTENANCE.md))
+- **Every kind of record** an asset has: fill-ups (volume, cost, station, a
+  full tank or not), services and their items and labour, failures and
+  downtime, expenses of kinds of your own, trips and the income they
+  made, tyre sets and changes, components fitted and removed, inspections
+  against a checklist, documents with their expiry (warranties too, by
+  date or usage), meter readings; photos of receipts on any of them.
+- **The maker's plans**: a product's maintenance plan is followed by
+  every asset of it; the owner adds schedules of their own beside it, and
+  moving one of the plan's reminders is recorded and warned of.
+- **Work orders**: a service saved as a draft is planned (when, by whom,
+  the parts it reserves from stock), done (at what reading, the tasks, the
+  labour, the failures it repaired) and closed, each step a task in
+  Go > Tasks. An inspection's answer out of its limits raises a work
+  request.
 - **Schedules and reminders**: every 15,000 km or 12 months, from the last
   time it was done. The service that does the work closes the reminder and
   makes the next, whichever device logs it; a reminder can be moved,
   cancelled and replaced, or done by hand.
   ([docs/PROCESSES.md](docs/PROCESSES.md))
-- **A calendar** of a car's day, week or month, or of all of them: what
+- **A calendar** of an asset's day, week or month, or of all of them: what
   was done, what is due, what the schedules plan.
-- **Reports**: costs by month across the cars, fuel and consumption at each
-  full tank, the logbook itself; to PDF, HTML or the printer.
-- **Sharing**: a car is its owner's; the drivers it is shared with log
-  their fill-ups and services, and see only the cars they drive.
+- **Reports**: costs by month across the assets, fuel and consumption at
+  each full tank, the logbook itself, and the maintenance indicators of
+  EN 15341 (MTBF, MTTR, availability, preventive share, cost per usage,
+  backlog, schedule compliance), per asset and per class; to PDF, HTML or
+  the printer.
+- **Sharing**: an asset is its owner's; the people it is shared with log
+  their fill-ups and services, and see only the assets shared with them.
 - **Offline on the phone**: the iOS app keeps its own copy and syncs it
   when it can; a record changed on both sides comes back as a conflict to
   settle, keep theirs, keep mine, or edit.
@@ -101,8 +124,8 @@ flowchart LR
     idp -.->|"sign-in tokens"| service
 ```
 
-- **The model** is `Model/Logbook.orm`: the facts about cars and what is
-  done to them, stated as sentences, with their rules, designed by
+- **The model** is `Model/Logbook.orm`: the facts about assets and what
+  is done to them, stated as sentences, with their rules, designed by
   Halpin's conceptual schema design procedure ([docs/CSDP.md](docs/CSDP.md)).
   [ORMKit](https://github.com/ashalkhakov/ORMKit)'s `ormtool` generates
   the Core Data model and the code that keeps its rules, so nothing of it
@@ -148,6 +171,8 @@ LB_TIMING=1 ./Logbook-*.AppImage 2> timing.txt
 - [docs/SERVER.md](docs/SERVER.md): running the server, signing in,
   permissions.
 - [docs/IOS.md](docs/IOS.md): the iOS app.
+- [docs/MAINTENANCE.md](docs/MAINTENANCE.md): assets, meters, the maker's
+  plans, work orders, failures, the indicators, and updating from 0.7.
 - [docs/PROCESSES.md](docs/PROCESSES.md): what happens to reminders, and
   offline.
 - [docs/STOCK.md](docs/STOCK.md): stock control.

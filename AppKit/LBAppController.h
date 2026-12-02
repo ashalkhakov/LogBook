@@ -3,9 +3,8 @@
 // server's (LBStore.h), connected to and signed in as it asks
 // (LBConnectPanel.h).
 //
-// The server: the LBServer default, else asked for. With --self-test
-// <server root> the app drives itself against a running server
-// (LBSelfTest.h) and quits.
+// The server: the LBServer default, else asked for. With --connect
+// <server root>, that one at once, keeping nothing (LBRun.h).
 
 #import <AppKit/AppKit.h>
 #import "LBConnectPanel.h"
@@ -40,6 +39,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)showHelp:(nullable id)sender;
 // Updates, now (LBUpdater.h).
 - (IBAction)checkForUpdates:(nullable id)sender;
+// The logbook closed: its window, its screens and its preferences; its
+// store let go.
+- (void)closeLogbook;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -8,8 +8,11 @@ back from today, so it is never stale.
 The Golf: a fill-up every twelve days or so, an oil change and its
 schedule (and the brake fluid's, and the yearly inspection's, which come
 due soon), a one-off reminder of the winter tyres, parking, a car wash,
-its insurance, a trip, and Sam driving it too; the Octavia: a few fill-ups of diesel. A server
-with no sign-in takes the email as the user's.
+its insurance, a trip, and Sam driving it too, and a work order for its
+brakes waiting to be planned; the Octavia: a few fill-ups of diesel; the
+garage's generator, metered in hours: serviced by its maker's plan,
+then failed to start, down until its repair. A server with no sign-in
+takes the email as the user's.
 """
 import datetime
 import json
@@ -43,7 +46,7 @@ def day(days_ago):
 
 def record(vehicle, kind, **fields):
     body = {"@odata.type": "#Default." + kind, "Id": str(uuid.uuid4()),
-            "EnteredBy@odata.bind": "Users('%s')" % email, "Vehicle@odata.bind": "Vehicles(%s)" % vehicle}
+            "EnteredBy@odata.bind": "Users('%s')" % email, "Vehicle@odata.bind": "Assets(%s)" % vehicle}
     body.update(fields)
     request("POST", "Records", body)
     return body["Id"]
@@ -57,10 +60,13 @@ def event(vehicle, kind, days_ago, km, **fields):
 
 
 def vehicle(name, make, model, year, fuel, plate):
-    body = {"Id": str(uuid.uuid4()), "VehicleName": name, "Make": make, "CarModel": model, "ManufactureYear": year,
-            "Fuel": fuel, "RegistrationNumber": plate, "Owner@odata.bind": "Users('%s')" % email}
-    request("POST", "Vehicles", body)
-    return body["Id"]
+    """Made as Stock makes an asset (the user's MakeAsset: its product, a
+    unit of it, bought, put in service), then what only a vehicle has."""
+    made = request("POST", "Users('%s')/Default.MakeAsset" % email,
+                   {"Name": name, "Make": make, "Model": model, "Kind": "Car", "Year": year, "Fuel": fuel,
+                    "Day": moment(4000)})["Id"].lower()
+    request("PATCH", "Assets(%s)" % made, {"@odata.type": "#Default.Vehicle", "RegistrationNumber": plate})
+    return made
 
 
 request("POST", "Users", {"Email": email, "PersonName": "Alex Morgan", "Currency": "EUR"})
@@ -70,7 +76,7 @@ for name in ("Parking", "Car wash"):
 golf = vehicle("Family Golf", "Volkswagen", "Golf VII", 2016, "Petrol", "B-AM 2016")
 # Driven by Sam too, whom the owner shares it with.
 request("POST", "Users", {"Email": "sam@example.org", "PersonName": "Sam Morgan"})
-request("POST", "VehicleDrivers", {"Vehicle@odata.bind": "Vehicles(%s)" % golf, "User@odata.bind": "Users('sam@example.org')"})
+request("POST", "VehicleDrivers", {"Vehicle@odata.bind": "Assets(%s)" % golf, "User@odata.bind": "Users('sam@example.org')"})
 octavia = vehicle("Work Octavia", "Skoda", "Octavia Combi", 2019, "Diesel", "B-AM 4719")
 
 # The Golf's fill-ups: 41 to 47 litres, every twelve days, about 560 km apart.
@@ -89,9 +95,9 @@ for i, days_ago in enumerate(range(118, 0, -12)):
 service_km = 63520
 service = {"@odata.type": "#Default.Service", "Id": str(uuid.uuid4()), "Timestamp": moment(100, 10),
            "MileageQuantity": service_km, "MileageDistanceUnit@odata.bind": "DistanceUnits('km')",
-           "Garage": "Garage Müller", "Title": "Yearly service", "ServiceKind@odata.bind": "CostKinds('Maintenance')",
+           "Garage": "Garage Müller", "Title": "Yearly service", "MaintenanceType@odata.bind": "MaintenanceTypes('Preventive, predetermined')", "WorkState": "Done",
            "Currency": "EUR", "Driver@odata.bind": "Users('%s')" % email, "EnteredBy@odata.bind": "Users('%s')" % email,
-           "Vehicle@odata.bind": "Vehicles(%s)" % golf}
+           "Vehicle@odata.bind": "Assets(%s)" % golf}
 items = [("Oil change", 89), ("Oil filter", 18.5), ("Air filter", 32), ("Wiper blades", 27)]
 batch = {"requests": [dict(id="0", atomicityGroup="service", method="POST", url="Records", body=service)] + [
     dict(id=str(i + 1), atomicityGroup="service", method="POST", url="ServiceItems",
@@ -135,4 +141,41 @@ for i, days_ago in enumerate(range(110, 0, -15)):
           FilledTheTank=True, VolumeQuantity=litres, **{"VolumeVolumeUnit@odata.bind": "VolumeUnits('L')"},
           TotalAmount=round(litres * 1.69, 2), TotalCurrency="EUR")
 
-print("a sample logbook: Family Golf and Work Octavia, for %s" % email)
+# A work order for the Golf's brakes, a draft: its process waits for it to
+# be planned (Go > Tasks, Plan the work).
+record(golf, "Service", Title="Brake pads squeal", WorkState="Draft", Currency="EUR",
+       **{"MaintenanceType@odata.bind": "MaintenanceTypes('Corrective, deferred')"})
+
+# The generator: bought for a price from a shop, of the class Generator,
+# metered in hours from 0, critical (the house has no other power).
+generator = request("POST", "Users('%s')/Default.MakeAsset" % email,
+                    {"Name": "Garage generator", "Make": "Honda", "Model": "EU22i", "Kind": "Generator", "Fuel": "Petrol",
+                     "Serial": "EAJJ-1234567", "Day": moment(400), "Price": 1099, "Currency": "EUR",
+                     "Seller": "Power Shop", "Meter": "h", "Reading": 0})["Id"].lower()
+request("PATCH", "Assets(%s)" % generator, {"Criticality": "High"})
+
+
+def hours(n):
+    return {"MileageQuantity": n, "MileageDistanceUnit@odata.bind": "DistanceUnits('h')"}
+
+
+# Its yearly oil change, done as planned, at 48 h.
+oil = event(generator, "Service", 120, None, hour=10, Title="Oil change", WorkState="Done", Currency="EUR",
+            **dict(hours(48), **{"MaintenanceType@odata.bind": "MaintenanceTypes('Preventive, predetermined')"}))
+request("POST", "ServiceItems", {"Id": str(uuid.uuid4()), "Task": "Oil change", "CostAmount": 14.5, "CostCurrency": "EUR",
+                                 "Service@odata.bind": "Records(%s)" % oil})
+# It failed to start at 61 h, and was down until the spark plug was
+# replaced two days later, in 45 minutes.
+failure = event(generator, "Failure", 9, None, hour=18, FailureMode="Fails to start on demand",
+                FailureMechanism="Contamination", FailureCause="Operation", DetectionMethod="On demand",
+                FailureImpact="Critical", **hours(61))
+event(generator, "Downtime", 9, None, hour=18, EndedAt=moment(7, 11), **{"Failure@odata.bind": "Records(%s)" % failure})
+repair = event(generator, "Service", 7, None, hour=10, Title="Won't start", WorkState="Done", Currency="EUR",
+               **dict(hours(61), **{"MaintenanceType@odata.bind": "MaintenanceTypes('Corrective, immediate')",
+                                    "Failures@odata.bind": ["Records(%s)" % failure]}))
+request("POST", "ServiceItems", {"Id": str(uuid.uuid4()), "Task": "Spark plug replacement", "CostAmount": 6.9,
+                                 "CostCurrency": "EUR", "Service@odata.bind": "Records(%s)" % repair})
+request("POST", "Labours", {"Id": str(uuid.uuid4()), "WorkTime": 0.75, "Worker@odata.bind": "Users('%s')" % email,
+                            "Service@odata.bind": "Records(%s)" % repair})
+
+print("a sample logbook: Family Golf, Work Octavia and Garage generator, for %s" % email)

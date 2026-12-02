@@ -13,7 +13,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface LBUpdater : NSObject
 
-// Started at once unless told not to: a self-test reaches no network.
+// Started at once unless told not to: a run that keeps nothing (a test's)
+// reaches no network.
 - (instancetype)initStarting:(BOOL)start;
 // Whether this system has an updater at all (Check for Updates… shown).
 @property (nonatomic, readonly) BOOL available;

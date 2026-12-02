@@ -1,10 +1,13 @@
 // Logbook on iOS: the app's delegate (LBiOSApp.h).
 
 #import "LBiOSApp.h"
-#import "LBiOSSelfTest.h"
 #import "LBSignIn.h"
 
 NSString * const LBModeDefaultsKey = @"LBMode";
+
+/* Opened keeping nothing (--keep-nothing: its tests host it so): a store
+   of its own, signed out, no timed sync. */
+static BOOL LBKeepsNothing;
 
 @implementation LBiOSAppDelegate {
     NSURL *_directory;
@@ -14,12 +17,10 @@ NSString * const LBModeDefaultsKey = @"LBMode";
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
     NSArray *args = [NSProcessInfo processInfo].arguments;
-    NSUInteger i = [args indexOfObject:@"--self-test"];
-    if (i != NSNotFound && i + 1 < args.count) LBSelfTestRoot = [NSURL URLWithString:args[i + 1]];
-    /* A self-test runs on a store of its own, and starts signed out. */
-    if (LBSelfTestRoot) {
+    LBKeepsNothing = [args containsObject:@"--keep-nothing"];
+    if (LBKeepsNothing) {
         _directory = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:
-                                                 [NSString stringWithFormat:@"lb-selftest-%@", [NSProcessInfo processInfo].globallyUniqueString]]
+                                                 [NSString stringWithFormat:@"lb-kept-nothing-%@", [NSProcessInfo processInfo].globallyUniqueString]]
                                 isDirectory:YES];
         for (NSString *key in @[ LBServerDefaultsKey, LBEmailDefaultsKey, LBVehicleDefaultsKey, LBModeDefaultsKey, LBCatalogDefaultsKey ])
             [[NSUserDefaults standardUserDefaults] removeObjectForKey:key];
@@ -37,7 +38,6 @@ NSString * const LBModeDefaultsKey = @"LBMode";
         [self showSignIn];
     }
     [_window makeKeyAndVisible];
-    if (LBSelfTestRoot) LBStartSelfTest(self);
     return YES;
 }
 
@@ -63,7 +63,7 @@ NSString * const LBModeDefaultsKey = @"LBMode";
     _store.signIn = signIn;
     _store.email = email;
     _store.serviceRoot = signIn.serviceRoot;
-    _store.syncInterval = LBSelfTestRoot ? 0 : 60;
+    _store.syncInterval = LBKeepsNothing ? 0 : 60;
     _signInController = nil;
     _mainController = [[LBMainViewController alloc] initWithPhone:_phone];
     _mainController.signOutTarget = self;
@@ -109,7 +109,7 @@ NSString * const LBModeDefaultsKey = @"LBMode";
 
 /* Opened, or back: the server's changes met, what waits sent. */
 - (void)applicationDidBecomeActive:(UIApplication *)application {
-    if (_store.serviceRoot && !_store.syncing && !LBSelfTestRoot) [_store sync];
+    if (_store.serviceRoot && !_store.syncing && !LBKeepsNothing) [_store sync];
 }
 
 @end

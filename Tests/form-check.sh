@@ -1,12 +1,12 @@
 #!/bin/sh
-# The model's fill-up form (Tests/LBFormCheck.m) against a store of its own,
-# then against a server of its own: a temporary store, on a free port on
-# loopback.
+# The model's fill-up form against a server of its own (Tests/LBFormTests.m's
+# LBFormServiceTests): a temporary store, on a free port on loopback; the
+# test command given run with LB_SERVICE_ROOT its root.
 #
-#   Tests/form-check.sh build/logbook-server build/lb-form-check build/Logbook.momd build/Logbook.ormplans build/Model/Forms
+#   Tests/form-check.sh build/logbook-server xcrun xctest -XCTest LBFormServiceTests build/LogbookTests.xctest
 set -e
 server=$1
-check=$2
+shift
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 log=$(mktemp)
 "$server" -StoreURL Temporary -Port "$port" -Localhost YES -AccessLog NO >"$log" 2>&1 &
@@ -21,6 +21,6 @@ for i in $(seq 1 600); do
 done
 [ $up = yes ] || { echo "form-check: the server did not answer in 60 s; its log:"; cat "$log"; exit 1; }
 status=0
-"$check" "$3" "$4" "$5" "$root" || status=$?
+LB_SERVICE_ROOT="$root" "$@" || status=$?
 [ $status -eq 0 ] || { echo "the server's log:"; cat "$log"; }
 exit $status

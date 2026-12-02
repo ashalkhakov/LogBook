@@ -64,7 +64,7 @@ extern NSString *const LBStockCatalogKey;
 // One of the server's actions called on the object, its changes saved
 // first; stock said to have changed. Its result; nil when refused, said.
 - (nullable id)performAction:(NSString *)name on:(NSManagedObject *)object parameters:(nullable NSDictionary<NSString *, id> *)parameters;
-// Said in an alert, kept in lastError; in no alert when quiet (a self-test
+// Said in an alert, kept in lastError; in no alert when quiet (a test
 // has no one to answer one).
 - (void)reportError:(nullable NSError *)error;
 - (void)refuse:(NSString *)why;

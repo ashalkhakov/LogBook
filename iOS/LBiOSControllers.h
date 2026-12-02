@@ -60,7 +60,7 @@ FOUNDATION_EXPORT NSNotificationName const LBPhoneVehicleDidChangeNotification;
 
 @interface LBSignInViewController : UITableViewController <ODataSignInDelegate, UITextFieldDelegate>
 @property (nonatomic, weak, nullable) id<LBSignInViewControllerDelegate> delegate;
-// What is typed (the self-test types there too).
+// What is typed (the tests type there too).
 @property (nonatomic, copy) NSString *serverText;
 @property (nonatomic, copy) NSString *emailText;
 // The status line: "Asking …", a code to enter, why it failed.
@@ -125,14 +125,20 @@ typedef NS_ENUM(NSInteger, LBSignOutChoice) {
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
 // Its sections' titles, as shown: "Sharing" only for the owner.
 - (NSArray<NSString *> *)shownSections;
+// The Asset section's rows, as shown: "Meter: h".
+- (NSArray<NSString *> *)shownAssetRows;
 - (BOOL)showsSharing;
 // The vehicle shared with the person of the email (a user of the logbook,
 // made when there is none), saved; NO and why.
 - (BOOL)shareWithEmail:(NSString *)email problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 // Sync's switch.
 - (void)setSyncOn:(BOOL)on;
+// Add an Asset…: a vehicle or another asset, asked first.
+- (void)addAsset:(nullable UITableViewCell *)cell;
 // A new vehicle's form.
 - (IBAction)addVehicle:(nullable id)sender;
+// A new asset's that is no vehicle (a generator): its class and meter.
+- (IBAction)addOtherAsset:(nullable id)sender;
 // Sign Out: at once with nothing waiting; else the warning shown first.
 - (IBAction)signOut:(nullable id)sender;
 // The warning, when signing out would lose something (the changes not
@@ -170,6 +176,9 @@ FOUNDATION_EXPORT CGFloat const LBPhotoLongestSide;
 + (nullable NSManagedObject *)newRecordOfKind:(NSString *)entityName phone:(LBPhone *)phone;
 // A new vehicle, the user's.
 + (NSManagedObject *)newVehicleForPhone:(LBPhone *)phone;
+// A new asset that is no vehicle, metered in hours until its meter is
+// chosen.
++ (NSManagedObject *)newAssetForPhone:(LBPhone *)phone;
 @property (nonatomic, readonly) NSManagedObject *object;
 @property (nonatomic, weak, nullable) id<LBRecordFormDelegate> delegate;
 // The fields, by their titles as shown ("Odometer", "Volume"...).

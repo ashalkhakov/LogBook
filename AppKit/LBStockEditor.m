@@ -35,7 +35,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 @synthesize task = _task, tasks = _tasks, waiting = _waiting;
 
 - (instancetype)initWithStore:(LBStore *)store nibName:(NSString *)name {
-    if ((self = [super initWithNibName:name bundle:nil])) {
+    if ((self = [super initWithNibName:name bundle:[NSBundle bundleForClass:[LBStockEditor class]]])) {
         _store = store;
         _context = [store newContext];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(stockDidChange:) name:LBStockDidChangeNotification
@@ -305,7 +305,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 - (BOOL)shouldClose {
     if (![self commitEdits]) return NO;
     if (!_context.lb_hasUnsavedChanges) return YES;
-    /* Quiet (a self-test): no alert, which nobody would answer; refused,
+    /* Quiet (a test): no alert, which nobody would answer; refused,
        what is unsaved said. */
     if (self.quiet) {
         NSArray *said = [_context lb_unsavedChanges];

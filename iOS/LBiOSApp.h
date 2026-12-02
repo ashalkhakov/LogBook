@@ -4,7 +4,8 @@
 // the device's own (LBLocalStore), synced as the app opens, comes back, saves
 // and every minute.
 //
-//   Logbook --self-test <service root>    LBiOSSelfTest.h
+//   Logbook --keep-nothing    a store of its own, signed out, no timed sync
+//                             (its tests, Tests/LBiOSTests.m, host so)
 
 #pragma once
 #import <UIKit/UIKit.h>

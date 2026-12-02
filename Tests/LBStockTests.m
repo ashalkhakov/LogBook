@@ -1,9 +1,6 @@
 // The stock model's derivations and rules checked over a store of the
 // model's own, each change saved as the server saves one (the generated
-// orm_prepareForSave:, then save:). Each check a line, "ok" or "FAIL"; 1
-// when one failed.
-//
-//   lb-stock-check build/Logbook.momd build/Logbook.ormplans
+// orm_prepareForSave:, then save:). An XCTest suite (Tests/LBTestCase.h).
 //
 // - holdings: what the moves leave; a move out of more than is there, or
 //   where its item has no holding, refused;
@@ -23,13 +20,17 @@
 // - parts used by a service or a tyre change: a sale of them to the
 //   vehicle owner's customer (the contact that stands for them, made),
 //   shipped as the event is saved, on its day; the service's cost with
-//   them; more than is held, and a used part reduced, refused.
+//   them; more than is held, and a used part reduced, refused;
+// - a work order's parts reserved: a draft's nothing, a planned one's
+//   committed and not shipped (more than is held too: short), a cancelled
+//   one's given back, a done one's shipped.
 
 #import <Foundation/Foundation.h>
 #import "StockUnit+CoreDataClass.h"
 #import "LBProcedures.h"
 #import "ComponentChange+CoreDataClass.h"
 #import <CoreData/CoreData.h>
+#import "LBTestCase.h"
 #import "LogbookValidation.h"
 #import "LBStockProcedures.h"
 #import "LBStockDisplay.h"
@@ -60,15 +61,7 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "CostKind+CoreDataClass.h"
 
-static NSUInteger LBFailures;
-static NSManagedObjectModel *LBModel;
 
-static void LBCheck(NSString *what, BOOL ok, id detail) {
-    printf("%s %s%s\n", ok ? "ok  " : "FAIL", what.UTF8String,
-           ok || !detail ? "" : [[NSString stringWithFormat:@": %@", detail] UTF8String]);
-    fflush(stdout);
-    if (!ok) LBFailures++;
-}
 
 #pragma mark A store
 
@@ -76,18 +69,16 @@ static void LBCheck(NSString *what, BOOL ok, id detail) {
 static NSManagedObjectContext *LBNewStore(void) {
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
                                                  [NSString stringWithFormat:@"lb-stock-%@.sqlite", [NSProcessInfo processInfo].globallyUniqueString]];
-    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:LBModel];
+    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:[LBTestCase model]];
     NSError *error = nil;
     if (![coordinator addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:[NSURL fileURLWithPath:path] options:nil
                                            error:&error]) {
-        printf("FAIL the store at %s: %s\n", path.UTF8String, error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"no store at %@: %@", path, error.localizedDescription];
     }
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
     context.persistentStoreCoordinator = coordinator;
     if (![LogbookReferenceData seedContext:context error:&error] || ![context save:&error]) {
-        printf("FAIL seeded: %s\n", error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"not seeded: %@", error.localizedDescription];
     }
     return context;
 }
@@ -931,20 +922,17 @@ static void LBPartsUsed(void) {
     tyre.unitCostCurrency = @"EUR";
     LBKeep(&stock, pads, @"5");
     LBKeep(&stock, tyre, @"4");
-    Vehicle *golf = LBInsert([Vehicle class], context);
+    Vehicle *golf = LBMakeAsset([Vehicle class], anna, @"Volkswagen", @"Golf VII", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
     golf.vehicleName = @"Golf";
-    golf.make = @"Volkswagen";
-    golf.carModel = @"Golf VII";
     golf.manufactureYear = 2016;
     golf.fuel = @"Petrol";
-    golf.owner = anna;
     LBCheck(@"parts: a workshop with 5 brake pads and 4 tyres, and Anna's Golf", LBSave(context, &why), why);
     DistanceUnit *km = LBFetchKey([DistanceUnit class], @"code", @"km", context);
-    CostKind *repair = LBFetchKey([CostKind class], @"name", @"Repair", context);
 
     Service *brakes = LBInsert([Service class], context);
     LBJob(brakes, golf, anna, @"2026-10-12T09:00:00Z", km);
-    brakes.serviceKind = repair;
+    brakes.maintenanceType = LBMaintenanceType(brakes.managedObjectContext, LBCorrectiveDeferred);
+    brakes.workState = LBWorkDone;
     brakes.currency = @"EUR";
     brakes.garage = @"Anna's workshop";
     ServiceItem *labour = LBInsert([ServiceItem class], context);
@@ -1040,6 +1028,104 @@ static void LBPartsUsed(void) {
     LBCheck(@"its sale, SO-GAR-0002, the next", [tyres.lb_partsSale.lb_number isEqualToString:@"SO-GAR-0002"], tyres.lb_partsSale.lb_number);
     Expense *wash = LBInsert([Expense class], context);
     LBCheck(@"an expense uses no parts", ![wash lb_usePart:tyre quantity:LBN(@"1") from:shelf error:&error] && !wash.lb_usesParts, nil);
+    [context rollback];
+}
+
+/* A work order's parts reserved while it is planned (docs/STOCK.md, Parts
+   reserved by work orders): committed, not shipped; shipped once done; a
+   cancelled one's given back. */
+static void LBPartsReserved(void) {
+    NSManagedObjectContext *context = LBNewStore();
+    LBStock stock = { context, nil, nil, nil, nil };
+    NSString *why = nil;
+    NSError *error = nil;
+    User *anna = LBInsert([User class], context);
+    anna.email = @"anna@example.org";
+    anna.personName = @"Anna";
+    stock.anna = anna;
+    Catalog *catalog = LBInsert([Catalog class], context);
+    catalog.catalogName = @"Workshop";
+    catalog.catalogOwner = anna;
+    catalog.documentPrefix = @"GAR";
+    catalog.currency = @"EUR";
+    stock.catalog = catalog;
+    Warehouse *garage = LBInsert([Warehouse class], context);
+    garage.warehouseName = @"Garage";
+    garage.catalog = catalog;
+    stock.warehouse = garage;
+    Location *shelf = LBInsert([Location class], context);
+    shelf.locationName = @"Shelf A";
+    shelf.warehouse = garage;
+    stock.shelf = shelf;
+    StockItem *plugs = LBItem(&stock, @"Spark plug");
+    plugs.unitCostAmount = LBN(@"8");
+    plugs.unitCostCurrency = @"EUR";
+    LBKeep(&stock, plugs, @"5");
+    Vehicle *golf = LBMakeAsset([Vehicle class], anna, @"Volkswagen", @"Golf VII", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
+    golf.vehicleName = @"Golf";
+    golf.manufactureYear = 2016;
+    golf.fuel = @"Petrol";
+    LBCheck(@"reserved: a workshop with 5 spark plugs, and Anna's Golf", LBSave(context, &why), why);
+    DistanceUnit *km = LBFetchKey([DistanceUnit class], @"code", @"km", context);
+
+    Service *repair = LBInsert([Service class], context);
+    LBJob(repair, golf, anna, @"2026-11-22T10:00:00Z", km);
+    repair.maintenanceType = LBMaintenanceType(context, LBCorrectiveImmediate);
+    repair.workState = LBWorkDraft;
+    repair.title = @"Won't start";
+    /* Not done yet: no moment, no reading. */
+    NSDate *moment = repair.timestamp;
+    repair.timestamp = nil;
+    [repair setValue:nil forKey:@"mileageQuantity"];
+    [repair setValue:nil forKey:@"mileageDistanceUnit"];
+    repair.currency = @"EUR";
+    SaleLine *line = [repair lb_usePart:plugs quantity:LBN(@"2") from:shelf error:&error];
+    SaleOrder *sale = repair.lb_partsSale;
+    LBCheck(@"a draft work order's 2 plugs: its sale a draft, nothing committed or shipped",
+            line && LBSaveShipping(context, &why) && [sale.orderState isEqualToString:LBOrderDraft] && sale.shipments.count == 0
+                && plugs.committed == nil && LBSame(plugs.available, @"5"),
+            why ?: error ?: @[ sale.orderState ?: @"none", plugs.committed ?: @"none" ]);
+    LBCheck(@"its sale ordered today, the day they were reserved: the order has no moment yet",
+            [sale.saleOrdered isEqual:LBDay(LBOwnerDay(golf, [NSDate date]))], sale.saleOrdered);
+
+    repair.workState = LBWorkPlanned;
+    NSISO8601DateFormatter *iso = [[NSISO8601DateFormatter alloc] init];
+    repair.plannedDate = [iso dateFromString:@"2026-11-22T00:00:00Z"];
+    LBCheck(@"planned: reserved, its sale confirmed, nothing shipped; 2 committed, 3 available, 5 held",
+            LBSaveShipping(context, &why) && [sale.orderState isEqualToString:LBOrderConfirmed] && sale.shipments.count == 0
+                && LBSame(plugs.committed, @"2") && LBSame(plugs.available, @"3") && LBSame(LBHeld(&stock, plugs), @"5"),
+            why ?: @[ sale.orderState ?: @"none", plugs.committed ?: @"none", plugs.available ?: @"none", LBHeld(&stock, plugs) ]);
+    LBCheck(@"3 wanted after all, still planned: 3 committed, nothing shipped",
+            [repair lb_setUsed:LBN(@"3") ofPart:line by:anna at:[NSDate date] error:&error] && LBSaveShipping(context, &why)
+                && LBSame(plugs.committed, @"3") && sale.shipments.count == 0,
+            why ?: error ?: plugs.committed);
+
+    Service *other = LBInsert([Service class], context);
+    LBJob(other, golf, anna, @"2026-11-29T10:00:00Z", km);
+    other.maintenanceType = LBMaintenanceType(context, LBPreventivePredetermined);
+    other.workState = LBWorkPlanned;
+    other.currency = @"EUR";
+    [other lb_usePart:plugs quantity:LBN(@"4") from:shelf error:&error];
+    LBCheck(@"another planned for 4, more than is left: reserved all the same; 7 committed, 2 short, none available",
+            LBSaveShipping(context, &why) && LBSame(plugs.committed, @"7") && LBSame(plugs.shortage, @"2") && plugs.available == nil,
+            why ?: @[ plugs.committed ?: @"none", plugs.shortage ?: @"none" ]);
+    other.workState = LBWorkCancelled;
+    LBCheck(@"that one cancelled: its sale cancelled, its 4 given back; 3 committed",
+            LBSaveShipping(context, &why) && [other.lb_partsSale.orderState isEqualToString:LBOrderCancelled]
+                && LBSame(plugs.committed, @"3") && plugs.shortage == nil,
+            why ?: @[ other.lb_partsSale.orderState ?: @"none", plugs.committed ?: @"none" ]);
+
+    repair.workState = LBWorkDone;
+    repair.timestamp = moment;
+    [repair setValue:LBN(@"150000") forKey:@"mileageQuantity"];
+    [repair setValue:km forKey:@"mileageDistanceUnit"];
+    LBCheck(@"the repair done: its 3 shipped, at its moment; none committed, 2 held",
+            LBSaveShipping(context, &why) && sale.shipments.count == 1 && plugs.committed == nil
+                && LBSame(LBHeld(&stock, plugs), @"2")
+                && [[sale.shipments.anyObject valueForKeyPath:@"moves.@max.moment"] isEqual:[iso dateFromString:@"2026-11-22T10:00:00Z"]],
+            why ?: @[ plugs.committed ?: @"none", LBHeld(&stock, plugs) ]);
+    repair.workState = LBWorkCancelled;
+    LBCheck(@"done, then cancelled: refused, its parts shipped", !LBSaveShipping(context, &why) && [why containsString:@"shipped"], why);
     [context rollback];
 }
 
@@ -1229,14 +1315,12 @@ static void LBUnits(void) {
     Move *found = LBAdjust(&stock, kmc, @"1", @"Found");
     found.stockUnit = chain;
     found.moment = [NSDate dateWithTimeIntervalSinceNow:-7200];
-    Vehicle *bike = LBInsert([Vehicle class], context);
+    Vehicle *bike = LBMakeAsset([Vehicle class], anna, @"Surly", @"Long Haul Trucker", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
     bike.id = [NSUUID UUID];
     bike.vehicleName = @"Commuter";
-    bike.vehicleKind = @"Bicycle";
-    bike.make = @"Surly";
-    bike.carModel = @"Long Haul Trucker";
-    bike.owner = anna;
+    bike.lb_kind = @"Bicycle";
     bike.hasNoMeter = YES;
+    bike.meterUnit = nil;
     LBCheck(@"a chain on the shelf, and a bicycle: saved", settled() && chain.location == basement, chain.location.locationName);
     ComponentChange *on = LBInsert([ComponentChange class], context);
     on.id = [NSUUID UUID];
@@ -1276,30 +1360,41 @@ static void LBUnits(void) {
             [NSString stringWithFormat:@"at %@, held %@, %lu moves", chain.location.locationName, kept.quantity, (unsigned long)swap.moves.count]);
 }
 
-int main(int argc, const char *argv[]) {
-    @autoreleasepool {
-        if (argc < 3) {
-            fprintf(stderr, "usage: lb-stock-check Logbook.momd Logbook.ormplans\n");
-            return 2;
-        }
-        LBModel = [[NSManagedObjectModel alloc] initWithContentsOfURL:[NSURL fileURLWithPath:@(argv[1])]];
-        NSError *error = nil;
-        NSData *plans = [NSData dataWithContentsOfFile:@(argv[2])];
-        id list = plans ? [NSPropertyListSerialization propertyListWithData:plans options:0 format:NULL error:&error] : nil;
-        ORMTables *tables = list ? [ORMTables tablesWithPropertyList:list error:&error] : nil;
-        if (!LBModel.entities.count || !tables) {
-            fprintf(stderr, "no model at %s, or no tables at %s: %s\n", argv[1], argv[2], error.localizedDescription.UTF8String ?: "");
-            return 2;
-        }
-        [ORMTables registerTables:tables named:@"Logbook"];
-        LBKits();
-        LBStockProcedures();
-        LBReturns();
-        LBPartsUsed();
-        LBCountFromAWindow();
-        LBTickedThroughABinding();
-        LBUnits();
-        printf("stock: %lu failed\n", (unsigned long)LBFailures);
-    }
-    return LBFailures ? 1 : 0;
+@interface LBStockTests : LBTestCase
+@end
+
+@implementation LBStockTests
+
+- (void)testKits {
+    LBKits();
 }
+
+- (void)testStockProcedures {
+    LBStockProcedures();
+}
+
+- (void)testReturns {
+    LBReturns();
+}
+
+- (void)testPartsUsed {
+    LBPartsUsed();
+}
+
+- (void)testPartsReserved {
+    LBPartsReserved();
+}
+
+- (void)testCountFromAWindow {
+    LBCountFromAWindow();
+}
+
+- (void)testTickedThroughABinding {
+    LBTickedThroughABinding();
+}
+
+- (void)testUnits {
+    LBUnits();
+}
+
+@end

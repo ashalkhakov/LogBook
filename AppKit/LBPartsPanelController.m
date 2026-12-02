@@ -2,6 +2,8 @@
 #import "LBStockProcedures.h"
 #import "LBStockDisplay.h"
 #import "LBDisplay.h"
+#import "LBProcedures.h"
+#import "Service+CoreDataClass.h"
 
 /* Defaults: where parts were last taken from (a location's id). */
 static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
@@ -28,7 +30,10 @@ static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
 
 - (void)windowDidLoad {
     [super windowDidLoad];
-    self.window.title = [NSString stringWithFormat:@"Parts of %@", _event.lbTitle ?: @"the record"];
+    /* A work order not done yet: its parts reserved, shipped once done. */
+    NSString *state = [_event isKindOfClass:[Service class]] ? ((Service *)_event).workState : nil;
+    BOOL reserved = state && ![state isEqualToString:LBWorkDone] && ![state isEqualToString:LBWorkClosed];
+    self.window.title = [NSString stringWithFormat:reserved ? @"Parts reserved for %@" : @"Parts of %@", _event.lbTitle ?: @"the record"];
 }
 
 - (NSArray *)all:(Class)cls in:(NSManagedObjectContext *)context sortedBy:(NSString *)key {

@@ -1,6 +1,10 @@
 #import "LBStockActions.h"
 #import "LBPermissions.h"
 #import <ODataKit/ODataError.h>
+#import "LBAssets.h"
+#import "DistanceUnit+CoreDataClass.h"
+#import "EquipmentClass+CoreDataClass.h"
+#import "VehicleKind+CoreDataClass.h"
 
 /* Who carries out the procedure: the signed-in user, when they may (who
    may call it is the permissions', call.<Name>; what a parameter names is
@@ -81,6 +85,79 @@ static id LBByID(NSManagedObjectContext *context, Class cls, id text) {
 static NSDate *LBToday(NSDate *day) {
     return day ?: [NSDate date];
 }
+
+@implementation User (LBStockActions)
+
++ (NSDictionary<NSString *, NSString *> *)ODataOperationTypes {
+    return @{ @"makeAssetWithName:make:model:kind:year:fuel:serial:day:price:currency:seller:meter:reading:reply:.year": @"Edm.Int32" };
+}
+
+- (Asset *)makeAssetWithName:(NSString *)name make:(NSString *)make model:(NSString *)model kind:(NSString *)kind
+                        year:(NSNumber *)year fuel:(NSString *)fuel serial:(NSString *)serial day:(NSDate *)day price:(NSDecimalNumber *)price currency:(NSString *)currency
+                      seller:(NSString *)seller meter:(NSString *)meter reading:(NSDecimalNumber *)reading
+                       reply:(ODataReply *)reply {
+    NSString *email = LBEmailOf(reply.request);
+    if (email && ![email.lowercaseString isEqualToString:self.email.lowercaseString]) {
+        [reply failWithError:ODataServiceError(403, @"Only the user themselves makes their assets")];
+        return nil;
+    }
+    BOOL vehicle = kind == nil || [@[ @"Car", @"Motorcycle", @"Bicycle" ] containsObject:kind];
+    /* Its meter, before anything is made: a unit by its code, or none; a
+       vehicle's the owner's unit of distance where none is said. */
+    BOOL noMeter = meter.length && [meter caseInsensitiveCompare:@"none"] == NSOrderedSame;
+    DistanceUnit *unit = nil;
+    if (meter.length && !noMeter) {
+        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
+        fetch.predicate = [NSPredicate predicateWithFormat:@"code == %@", meter];
+        unit = [[self.managedObjectContext executeFetchRequest:fetch error:NULL] firstObject];
+        if (!unit) {
+            [reply failWithError:ODataServiceError(400, [NSString stringWithFormat:@"No meter unit '%@': Meter is a unit's code "
+                                                                                    @"(km, mi, h, cycles, kWh) or none", meter])];
+            return nil;
+        }
+    } else if (!meter.length && !vehicle) {
+        [reply failWithError:ODataServiceError(400, @"Say what it is metered in: Meter is a unit's code (h, cycles, kWh, km, mi) or none")];
+        return nil;
+    }
+    NSError *error = nil;
+    Asset *asset = LBMakeAsset(vehicle ? [Vehicle class] : [Asset class], self, make, model, serial, LBToday(day),
+                               price ? LBQuantity(price) : nil, currency, seller, &error);
+    if (!asset) {
+        LBRefuse(reply, error);
+        return nil;
+    }
+    asset.vehicleName = name;
+    /* Its class: a vehicle's kind; another's class, made where there is
+       none of the name, as New Asset… makes one. */
+    if (!vehicle && kind.length) {
+        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
+        fetch.predicate = [NSPredicate predicateWithFormat:@"name == %@", kind];
+        BOOL found = NO;
+        for (EquipmentClass *each in [self.managedObjectContext executeFetchRequest:fetch error:NULL]) {
+            if (![each isKindOfClass:[VehicleKind class]]) found = YES;
+        }
+        if (!found) {
+            EquipmentClass *made = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([EquipmentClass class])
+                                                                 inManagedObjectContext:self.managedObjectContext];
+            made.name = kind;
+        }
+    }
+    if (kind) asset.lb_kind = kind;
+    if (vehicle && year) ((Vehicle *)asset).manufactureYear = year.intValue;
+    if (fuel.length) asset.fuel = fuel;
+    if (noMeter) {
+        asset.lb_hasNoMeter = YES;
+    } else {
+        if (unit) asset.meterUnit = unit;
+        if (reading) {
+            asset.purchaseMileageQuantity = reading;
+            asset.purchaseMileageDistanceUnit = asset.meterUnit;
+        }
+    }
+    return asset;
+}
+
+@end
 
 @implementation SaleOrder (LBStockActions)
 

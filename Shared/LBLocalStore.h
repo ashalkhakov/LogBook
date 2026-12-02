@@ -88,7 +88,7 @@ FOUNDATION_EXPORT NSNotificationName const LBLocalStoreSyncDidFailNotification;
 // On a thread of its own; LBLocalStoreDidChangeNotification when done.
 // Asked while one runs: once more after it.
 - (void)sync;
-// The same, waited for, on the main thread (the self-test).
+// The same, waited for, on the main thread (the tests).
 - (BOOL)syncAndWait:(NSError **)error;
 // A sync now, with sync switched off too (the user asked for it): once.
 - (void)syncNow;

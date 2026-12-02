@@ -1,0 +1,168 @@
+# Maintenance: assets, plans, work orders, failures
+
+Logbook keeps any asset a person maintains, not only cars: a generator, a
+power station, a boiler, a tool. This page says what the app does with
+them. The model behind it, and why it is so, is in
+[CSDP.md](CSDP.md); stock is in [STOCK.md](STOCK.md), reminders in
+[PROCESSES.md](PROCESSES.md).
+
+## Assets
+
+**File > New Asset…** adds one, in one sheet: its name, its kind or class,
+its make and model, its serial, when it was acquired, for how much and
+from whom, and what its meter counts in, and the reading it was acquired
+at. A vehicle (a car, a motorcycle, a bicycle) also has a year and a
+registration; an asset of another class does not show them.
+
+Every asset is a **unit of a product** in Stock. Adding one makes the
+product (its make and model) unless the catalog has it already, a
+purchase of one from the seller, received, and the unit put in service.
+So its make, model and serial are the product's and the unit's, and its
+acquisition is the purchase's: none of them is typed twice. Bought for a
+price not known (a gift), the unit comes in as opening stock instead. In
+Stock, the product has none on hand, and its **Units** tab lists the
+asset as its unit, "In service: Damas '21"; double-clicking it shows the
+asset's page.
+
+The sidebar's **Assets** lists every asset the user owns or shares; the
+**Asset** tab is the chosen one's page. Its **class** (Generator, Power
+station; a vehicle's kind is its class) groups like assets for the
+indicators. Its **criticality** (high, medium, low) says how much depends
+on it. Its **state** is worked out, never set: in service; out of service
+while a downtime lasts; in stock while its unit is on a shelf; disposed
+of once sold or scrapped.
+
+## Meters
+
+Each asset has a meter in one unit: km or mi, hours, charge cycles, kWh;
+or none (a bicycle, whose distance is its trips'). The Asset tab's
+**Meter** chooses it (a vehicle's a distance), and **No meter** takes it
+away. Every event at a
+reading (a fill-up, a service, a failure, a meter reading) reads it.
+Schedules by usage, fuel consumption (L/h for an asset metered in hours)
+and the cost per unit of usage go by it.
+
+## Assets in assets
+
+A unit fitted to an asset by a component change may be an asset itself,
+with its own meter, records and warranty: a power station's extra
+battery, an engine. Its records then **concern** what it was fitted in at
+the time, however deep: the battery's failure while it was in the station
+is the station's too, in its logbook report (marked with the battery's
+name) and its indicators. Taken off, its later records are its own
+again, and the station keeps those from while it was fitted. A service of
+the station may repair the battery's failure from then; a failure from
+before it was fitted, or after it was removed, is refused.
+
+## The maker's plans
+
+A product's **plan** (Stock > the item > **Plan**) is its maker's
+maintenance: tasks or checklists, each every so many km or hours, every
+so many months, or both. Every asset of the product follows it: each plan
+task gives the asset a schedule, whose work and intervals are always the
+plan's. A unit fitted to an asset brings its plan with it: a chain's
+replacement every 3,000 km is the bicycle's while the chain is on it.
+
+The owner cannot change or remove a plan's schedule; they add schedules
+of their own beside it. Moving or cancelling one of the plan's reminders
+is allowed, but it is recorded, and the app warns that it departs from
+the maker's plan.
+
+## Work orders
+
+A **service is the work order**, from planned to done. Its states are
+Draft, Planned, Released, In progress, Done, Closed and Cancelled, and its
+**type** says why it is done (EN 13306): preventive, predetermined (by a
+schedule) or condition-based (an inspection said so); or corrective,
+immediate or deferred (after a failure).
+
+A service recorded after the fact, as most are, is saved Done. One saved
+as a Draft starts a maintenance order (`Model/MaintenanceOrder.bpmn`):
+
+1. **Plan the work**, the asset's owner's task: when, by whom, its type,
+   and the parts it takes from stock, which are reserved for it (they are
+   committed, not available, until it is done).
+2. **Do the work**, the assignee's or the owner's: when it was done, at what reading, the
+   tasks done and their costs, the labour (hours, by a user or a garage),
+   the failures it repaired.
+3. Done, the order is closed by its process, and its parts leave the
+   shelf.
+
+**Go > Tasks** (the sidebar's **Work > Tasks**) lists the open steps; Open
+shows the work order in its own window, its step's sheet over it. An
+order can be cancelled at either step.
+
+A **work request** asks for work on an asset: what is wanted, how
+urgently. Inspections raise them (below); an order may say the request it
+was raised from.
+
+## Failures and downtime
+
+A **failure** (ISO 14224) records what went wrong with an asset, when and
+at what reading: its mode (what was seen), mechanism, cause, how it was
+found, its impact (critical: it stopped; degraded; incipient), and the
+part that failed, if known. A **downtime** is a time the asset could not
+work: after a failure, or planned, for preventive work; one not ended yet
+leaves the asset out of service. A corrective service names the failures
+it repaired, which must have happened before it.
+
+## Condition-based work
+
+A checklist question may call for a task: an option ("the low beams are
+not working": Lamp replacement), or a measurement out of its limits (a
+battery's health under 80%: Battery replacement). An inspection that
+answers so raises a work request for the task when it is saved.
+
+## Warranties
+
+A warranty is a document of its asset, ending on a date, at a usage
+(800 cycles), or whichever comes first; one for a unit that is no asset (a
+chain) covers the unit.
+
+## Indicators
+
+**Reports > Maintenance** gives, for each asset over a period, and summed
+by class, EN 15341's indicators:
+
+- **Downtime** and **uptime** (the hours it was kept, less its downtime);
+- **failures**, and **MTBF** (uptime over failures) and **MTTR** (downtime
+  after failures over failures);
+- **availability**: uptime over uptime and downtime;
+- **preventive share**: the preventive services' cost, and labour hours,
+  over all services';
+- **maintenance cost per usage**: the services' cost over the meter's
+  difference;
+- **backlog**: work orders neither done nor cancelled at the period's end;
+- **schedule compliance**: the reminders due in the period done on time;
+
+and the failures counted by mode and by maintainable item. An asset counts
+its components' records from while they were fitted.
+
+## Updating from 0.7
+
+Logbooks kept before assets were units are updated once, by the server,
+as it opens its store with the new version:
+
+- each vehicle becomes a unit of its product, found in its owner's
+  catalog by its make and model, or made there; its VIN is the unit's
+  serial; it comes in by a purchase on the day it was acquired, for what
+  it cost (from 'Previous owner'), or as opening stock where the cost is
+  not known;
+- its schedules become its product's plan, and each then follows its plan
+  task, its reminders kept. Two vehicles of one product share one plan;
+  the same task at other intervals (one Golf's oil every 15,000 km,
+  another's every 20,000 km) is kept as two plan tasks, a conflict, said.
+
+The update cannot know which schedules were the maker's and which the
+owner's own, so it ends with a review, **Work > Review the Update** in the
+sidebar:
+
+- each schedule that follows a plan now, with its product, its work and
+  intervals, and the conflict, if any; **Take Off the Plan** makes the
+  chosen one the asset's own;
+- the open reminders, the overdue first, for the services already done to
+  be entered: **Show in Reminders** goes to the chosen one;
+- **Done Reviewing** closes the review, and it leaves the sidebar.
+
+The phone sets its own store aside (`Logbook-before-assets.sqlite`) and
+syncs again from the server, so no two devices make the same product.

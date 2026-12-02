@@ -1,4 +1,17 @@
-#import "LBSelfTest.h"
+// The desktop app's suites (XCTest's, Tests/LBTestCase.h), as ORMKit's
+// designer's are: the app's sources compiled into the bundle, its nibs and
+// resources the bundle's, run in the test's process. Each test from a
+// logbook of its own: a server of its own (Tests/app-check.sh names it,
+// LB_SERVER), connected to as the app connects in a run that keeps nothing
+// (AppKit/LBRun.h); then what a user does, through the window's controls
+// (their identifiers in the XIBs), and what the server has after.
+//
+//   Tests/app-check.sh build/logbook-server xcrun xctest -XCTest LBLogbookAppTests build/LogbookAppTests.xctest
+//
+// LBPictureTests (Tests/pictures.sh) and LBTimingTests are run by name.
+
+#import "LBTestCase.h"
+#import "LBRun.h"
 #import "LBImport.h"
 #import "LBFieldIssues.h"
 #import "LBConnectPanel.h"
@@ -13,6 +26,12 @@
 #import "User+CoreDataClass.h"
 #import "FillUp+CoreDataClass.h"
 #import "LBStockProcedures.h"
+#import "LBAssets.h"
+#import "Asset+CoreDataClass.h"
+#import "PlanTask+CoreDataClass.h"
+#import "Failure+CoreDataClass.h"
+#import "Downtime+CoreDataClass.h"
+#import "Labour+CoreDataClass.h"
 #import "Move+CoreDataClass.h"
 #import "Location+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
@@ -34,6 +53,9 @@
 #import "Expense+CoreDataClass.h"
 #import "LBAppController.h"
 #import "LBReportData.h"
+#import "LBNewAssetSheet.h"
+#import "LBReviewController.h"
+#import "EquipmentClass+CoreDataClass.h"
 #import "LBReportsController.h"
 #import "LBRemindersController.h"
 #import "LBListsController.h"
@@ -52,11 +74,14 @@
 #import "Attachment+CoreDataClass.h"
 #import "ExpenseKind+CoreDataClass.h"
 #import "Option+CoreDataClass.h"
+#import "Question+CoreDataClass.h"
+#import "WorkRequest+CoreDataClass.h"
 #import "ExchangeRate+CoreDataClass.h"
 #import "LBStockWindowController.h"
 #import "LBStockItemWindowController.h"
 #import "LBStockOrderWindowController.h"
 #import "LBTasksWindowController.h"
+#import "LBWorkOrderWindowController.h"
 #import "StockTransfer+CoreDataClass.h"
 #import "LBTasks.h"
 #import "LBStockCountWindowController.h"
@@ -68,47 +93,6 @@
 #import "LBSelectors.h"
 #import <ORMRuntime/ORMFormSession.h>
 #import <ORMRuntime/ORMForm.h>
-
-NSURL *LBSelfTestRoot;
-/* The user's saved settings as the self-test began. */
-static NSDictionary *LBSavedSettings;
-
-static NSDictionary *LBSavedSettingsNow(void) {
-    NSString *domain = [NSBundle mainBundle].bundleIdentifier;
-    return domain ? [[NSUserDefaults standardUserDefaults] persistentDomainForName:domain] ?: @{} : @{};
-}
-
-void LBSelfTestBegin(NSURL *root) {
-    LBSelfTestRoot = root;
-    LBSavedSettings = LBSavedSettingsNow();
-    /* A server with no sign-in: the user the app is, whoever the Mac's user
-       said they were (in the pictures, the sample logbook's). */
-    BOOL pictures = [[NSProcessInfo processInfo].environment[@"LB_STEPS"] isEqualToString:@"pictures"];
-    LBSetDefault(@"LBUser", pictures ? @"alex@example.org" : @"self-test@example.org");
-}
-
-void LBSetDefault(NSString *key, id value) {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    if (!LBSelfTestRoot) {
-        if (value) [defaults setObject:value forKey:key];
-        else [defaults removeObjectForKey:key];
-        return;
-    }
-    NSMutableDictionary *run = [[defaults volatileDomainForName:NSArgumentDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
-    /* Removed, it is hidden: what the user's own defaults have must not
-       show through to the run. */
-    run[key] = value ?: @"";
-    [defaults removeVolatileDomainForName:NSArgumentDomain];
-    [defaults setVolatileDomain:run forName:NSArgumentDomain];
-}
-
-static NSUInteger LBFailures;
-
-static void LBCheck(NSString *what, BOOL ok, id detail) {
-    printf("%s %s%s\n", ok ? "ok  " : "FAIL", what.UTF8String, ok || !detail ? "" : [NSString stringWithFormat:@": %@", detail].UTF8String);
-    fflush(stdout);
-    if (!ok) LBFailures++;
-}
 
 /* The control of the identifier, in the view or under it. */
 static NSView *LBControl(NSView *view, NSString *identifier) {
@@ -223,7 +207,7 @@ static NSManagedObjectContext *LBServerContext(void) {
     for (ODataSyncIssue *issue in LBAppStore.local.issues) NSLog(@"self-test: set aside: %@ %@ %ld %@", issue.entityName, issue.key, (long)issue.status, issue.message);
     if (!LBServerSide) {
         /* As the app is signed in, where the server asks for a sign-in. */
-        LBServerSide = [[LBStore alloc] initWithServiceRoot:LBSelfTestRoot signIn:LBAppStore.signIn];
+        LBServerSide = [[LBStore alloc] initWithServiceRoot:LBRunRoot signIn:LBAppStore.signIn];
         if (![LBServerSide open:NULL]) LBServerSide = nil;
     }
     return LBServerSide.context;
@@ -238,11 +222,34 @@ static BOOL LBServerSaved(NSError **error) {
     return YES;
 }
 
+/* What a cell-based table's column shows in that row, by its value
+   binding (arrangedObjects.<key path> of its array controller). */
+static NSString *LBColumnText(NSTableView *table, NSString *identifier, NSInteger row) {
+    NSTableColumn *column = [table tableColumnWithIdentifier:identifier];
+    NSDictionary *bound = [column infoForBinding:NSValueBinding];
+    NSArray *values = [bound[NSObservedObjectKey] valueForKeyPath:bound[NSObservedKeyPathKey]];
+    if (row < 0 || row >= table.numberOfRows || ![values isKindOfClass:[NSArray class]] || (NSUInteger)row >= values.count) return nil;
+    id value = values[(NSUInteger)row];
+    return value == [NSNull null] ? nil : [value description];
+}
+
+/* What a context has changed, inserted and deleted, said. */
+static NSString *LBChangesOf(NSManagedObjectContext *context) {
+    NSMutableArray *said = [NSMutableArray array];
+    for (NSManagedObject *object in context.insertedObjects) [said addObject:[NSString stringWithFormat:@"+%@ %@", object.entity.name, object.changedValues]];
+    for (NSManagedObject *object in context.updatedObjects) [said addObject:[NSString stringWithFormat:@"~%@ %@", object.entity.name, object.changedValues]];
+    for (NSManagedObject *object in context.deletedObjects) [said addObject:[NSString stringWithFormat:@"-%@", object.entity.name]];
+    return [said componentsJoinedByString:@"; "];
+}
+
+
+
+
 static Vehicle *LBVehicleNamed(NSString *name) {
     if (!LBServerContext()) return nil;
     LBServerContext();
     LBStore *other = LBServerSide;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Vehicle class])];
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Asset class])];
     fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(vehicleName)), name];
     return [[other.context executeFetchRequest:fetch error:NULL] firstObject];
 }
@@ -432,8 +439,11 @@ static void LBAttachmentSteps(LBMainWindowController *controller, Vehicle *kept)
 }
 
 static NSArray *LBServerObjects(Class cls, NSPredicate *predicate);
+static void LBTypeInCell(NSWindow *window, NSString *table, NSInteger column, NSString *text);
+static BOOL LBIs(NSDecimalNumber *number, NSString *value);
 static void LBImportSteps(LBMainWindowController *controller);
 static void LBBicycleSteps(LBMainWindowController *controller);
+static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept);
 static void LBMainTrackSteps(LBMainWindowController *controller);
 static void LBInvenTreeSteps(LBMainWindowController *controller);
 
@@ -522,14 +532,38 @@ static NSWindow *LBListsWindow(void) {
     return lists.isShown ? lists.window : nil;
 }
 
-/* The sidebar's + chosen, New Vehicle, as a user does. */
-static void LBAddVehicle(NSWindow *window) {
+/* The sidebar's + chosen, New Asset…, as a user does: its sheet. */
+static NSWindow *LBOpenNewAsset(NSWindow *window) {
     NSPopUpButton *add = (NSPopUpButton *)LBControl(window.contentView, @"sidebarAdd");
-    NSInteger index = [add indexOfItemWithTitle:@"New Vehicle"];
-    LBCheck(@"the sidebar's + offers New Vehicle", add && index > 0, add.itemTitles);
+    NSInteger index = [add indexOfItemWithTitle:@"New Asset…"];
+    LBCheck(@"the sidebar's + offers New Asset…", add && index > 0, add.itemTitles);
     if (index > 0) [add.menu performActionForItemAtIndex:index];
     LBSpin();
+    NSWindow *sheet = [LBWorkspace current].assetSheet.panel;
+    LBCheck(@"New Asset…'s sheet over the window (NewAsset.xib loaded, connected)", sheet && window.attachedSheet == sheet
+                && LBControl(sheet.contentView, @"newAssetName") && LBControl(sheet.contentView, @"addNewAsset"),
+            window.attachedSheet);
+    return sheet;
 }
+
+/* Its fields typed (by identifier), its Meter chosen; Add. */
+static void LBAddAsset(NSWindow *window, NSDictionary<NSString *, NSString *> *typed) {
+    NSWindow *sheet = LBOpenNewAsset(window);
+    if (!sheet) return;
+    for (NSString *identifier in typed) {
+        if ([identifier isEqualToString:@"newAssetMeter"]) LBChoose(sheet, identifier, typed[identifier]);
+        else LBType(sheet, identifier, typed[identifier]);
+    }
+    /* LB_SCREENSHOT=file.png: the sheet, filled in, beside it (macOS). */
+    if (getenv("LB_SCREENSHOT") && [typed[@"newAssetKind"] isEqualToString:@"Generator"]) {
+        NSString *path = [[@(getenv("LB_SCREENSHOT")) stringByDeletingPathExtension] stringByAppendingString:@"-new-asset.png"];
+        system([NSString stringWithFormat:@"screencapture -x -o -l %ld '%@'", (long)window.windowNumber, path].UTF8String);
+    }
+    LBClick(sheet, @"addNewAsset");
+    LBSpin();
+    LBCheck(@"added: the sheet gone", !window.attachedSheet, [LBWorkspace current].assetSheet.problem);
+}
+
 
 /* The screen shown, as the user goes to it; its window. */
 static NSWindow *LBShown(LBScreen *screen) {
@@ -569,9 +603,17 @@ static void LBListSteps(LBMainWindowController *controller) {
     LBTypeInRow(lists, @"an option", @"Low beams");
     LBClick(lists, @"addOption");
     LBTypeInRow(lists, @"another option", @"High beams");
+    LBType(lists, @"optionTask", @"Lamp replacement");
     LBClick(lists, @"moveQuestionUp");
     NSArray *texts = [owner.questions.arrangedObjects valueForKey:NSStringFromSelector(@selector(questionText))];
     LBCheck(@"the questions in the order put", [texts isEqualToArray:(@[ @"Which lights are out?", @"Are the tyres fine?" ])], texts);
+    /* A measurement: in %, at least 80, else a battery wanted. */
+    LBClick(lists, @"addQuestion");
+    LBTypeInRow(lists, @"a measured question", @"Battery health");
+    LBChoose(lists, @"answerKind", @"Measurement");
+    LBType(lists, @"questionUnit", @"%");
+    LBType(lists, @"questionLowerLimit", @"80");
+    LBType(lists, @"questionLimitTask", @"Battery replacement");
 
     [owner.tabs selectTabViewItemWithIdentifier:@"exchangeRates"];
     LBSpin();
@@ -618,10 +660,15 @@ static void LBListSteps(LBMainWindowController *controller) {
     NSArray<Question *> *questions = [kept.questions.allObjects
         sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(@selector(position)) ascending:YES] ]];
     LBCheck(@"and the checklist, the user's, its questions in order, the first any-of of two options",
-            [kept.user.email isEqualToString:controller.store.user.email] && questions.count == 2
+            [kept.user.email isEqualToString:controller.store.user.email] && questions.count == 3
                 && [questions[0].questionText isEqualToString:@"Which lights are out?"] && [questions[0].answerKind isEqualToString:LBAnyOf]
                 && questions[0].options.count == 2 && [questions[1].answerKind isEqualToString:LBYesOrNo],
             kept);
+    LBCheck(@"High beams calling for a lamp; Battery health measured in %, at least 80, else a battery",
+            questions.count == 3 && [[questions[0].options valueForKey:@"task"] containsObject:@"Lamp replacement"]
+                && [questions[2].answerKind isEqualToString:@"Measurement"] && [questions[2].measureUnit isEqualToString:@"%"]
+                && LBIs(questions[2].lowerLimit, @"80") && [questions[2].task isEqualToString:@"Battery replacement"],
+            questions.count == 3 ? questions[2] : questions);
     ExchangeRate *keptRate = [LBServerObjects([ExchangeRate class], [NSPredicate predicateWithFormat:@"%K == %@",
                                                                       NSStringFromSelector(@selector(baseCurrency)), @"USD"]) firstObject];
     LBCheck(@"and the rate", [keptRate.quoteCurrency isEqualToString:controller.store.user.currency]
@@ -705,6 +752,21 @@ static void LBReportSteps(LBMainWindowController *controller) {
                                              encoding:NSUTF8StringEncoding];
     LBCheck(@"logbook to a day long past: the fill-up asked for again, and not there", ![before containsString:@"Fill-up"]
                 && [before containsString:@"By kind"], nil);
+    NSString *maintenance = LBShowReport(controller, @"Maintenance");
+    if (getenv("LB_SCREENSHOT")) {
+        NSString *path = [[@(getenv("LB_SCREENSHOT")) stringByDeletingPathExtension] stringByAppendingString:@"-maintenance.png"];
+        system([NSString stringWithFormat:@"screencapture -x -o -l %ld '%@'", (long)controller.window.windowNumber, path].UTF8String);
+    }
+    LBCheck(@"maintenance: each asset's reliability and upkeep, by class, failures by mode", [maintenance containsString:@"Family Golf"]
+                && [maintenance containsString:@"Reliability"] && [maintenance containsString:@"MTBF"] && [maintenance containsString:@"On time"]
+                && [maintenance containsString:@"Failures by mode"],
+            nil);
+    LBReportData *data = [[LBReportData alloc] initWithContext:controller.context];
+    NSDictionary *golf = nil;
+    for (NSDictionary *row in [data indicatorsOfAssetsFrom:nil to:nil]) {
+        if ([row[@"Asset"] isEqual:@"Family Golf"]) golf = row;
+    }
+    LBCheck(@"maintenance: the Golf's row, its availability and its costs' currency", golf[@"Availability"] && golf[@"Backlog"], golf);
 }
 
 /* A day typed into a date field as its formatter says one: the model's
@@ -798,8 +860,12 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
     for (NSMenuItem *item in kinds.itemArray) {
         if (item.representedObject) [offered addObject:item.title];
     }
-    LBCheck(@"a service's kinds are the model's two", [offered isEqualToArray:(@[ @"Maintenance", @"Repair" ])], [kinds itemTitles]);
-    LBChoose(window, @"ServiceKind", @"Maintenance");
+    LBCheck(@"a service's types are the model's four (EN 13306)", [[NSSet setWithArray:offered] isEqualToSet:[NSSet setWithArray:(@[ @"Preventive, predetermined", @"Preventive, condition-based", @"Corrective, immediate", @"Corrective, deferred" ])]], [kinds itemTitles]);
+    LBChoose(window, @"ServiceKind", @"Preventive, predetermined");
+    NSPopUpButton *serviceState = (NSPopUpButton *)LBControl(window.contentView, @"ServiceState");
+    LBCheck(@"its State: Done, entered after the fact; the model's states offered", [serviceState.titleOfSelectedItem isEqualToString:@"Done"]
+                && [serviceState indexOfItemWithTitle:@"Planned"] >= 0 && [serviceState indexOfItemWithTitle:@"Closed"] >= 0,
+            [serviceState itemTitles]);
     LBClick(window, @"addServiceItem");
     ServiceItem *item = controller.serviceItems.selectedObjects.firstObject;
     LBCheck(@"an item of it, in its currency", item && item.service == service && [item.costCurrency isEqualToString:service.currency],
@@ -807,6 +873,13 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBType(window, @"ServiceItemTask", @"Oil change");
     LBType(window, @"ServiceItemCostValue", @"50");
     LBCheck(@"its task and cost typed", [item.task isEqualToString:@"Oil change"] && item.costAmount.integerValue == 50, item.task);
+    /* Its labour: an hour and a half, the user's own. */
+    LBClick(window, @"addLabour");
+    Labour *labour = service.labours.anyObject;
+    LBCheck(@"a labour of it", labour != nil, service.labours);
+    LBTypeInCell(window, @"ServiceLaboursTable", 0, @"1.5");
+    LBTypeInCell(window, @"ServiceLaboursTable", 1, @"30");
+    LBChoose(window, @"ServiceLabourWorker", controller.store.user.lbTitle);
     LBCheck(@"with no odometer reading yet, a warning that no next reminder would be made",
             [controller reminderWarnings].count == 1 && [[controller reminderWarnings].firstObject.localizedDescription containsString:@"Oil change"],
             [controller reminderWarnings]);
@@ -815,6 +888,12 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBMenuCommand(window, @selector(save:));
     LBCheck(@"the service saved", !controller.store.context.hasChanges && !controller.lastError,
             controller.lastError.localizedRecoverySuggestion ?: controller.lastError);
+    Labour *keptLabour = [LBServerObjects([Labour class], [NSPredicate predicateWithFormat:@"service.id == %@", service.id]) firstObject];
+    LBCheck(@"its labour the server's: 1.5 h, by the user, 30 in the service's currency", LBIs(keptLabour.workTime, @"1.5")
+                && [keptLabour.worker.email isEqualToString:controller.store.user.email] && LBIs(keptLabour.labourCostAmount, @"30")
+                && [keptLabour.labourCostCurrency isEqualToString:service.currency],
+            [NSString stringWithFormat:@"%@ by %@, %@ %@", keptLabour.workTime, keptLabour.worker.email, keptLabour.labourCostAmount,
+                                       keptLabour.labourCostCurrency]);
     [tabs selectTabViewItemWithIdentifier:@"reminders"];
     LBSpin();
     NSUUID *nextID = LBNamedUUID([@"next of " stringByAppendingString:firstID.UUIDString.lowercaseString]);
@@ -1187,6 +1266,20 @@ static void LBStockCardSteps(LBStockItemWindowController *card) {
     ItemCode *keptCode = [LBServerObjects([ItemCode class], ofBolt) firstObject];
     LBCheck(@"its code, a GTIN, the server's", [keptCode.codeText isEqualToString:@"4006381333931"] && [keptCode.codeKind isEqualToString:@"GTIN"],
             keptCode);
+
+    /* Its maintenance plan: a task every 6 months, typed in its row; its
+       inspector's checklist and unit choices there. */
+    [card.cardTabs selectTabViewItemWithIdentifier:@"plan"];
+    LBSpin();
+    LBClick(window, @"addPlanTask");
+    LBTypeInRow(window, @"the plan's task", @"Grease");
+    LBTypeInCell(window, @"planTasksTable", 3, @"6");
+    LBSavedIn(card, @"its plan task saved");
+    PlanTask *keptPlan = [LBServerObjects([PlanTask class], ofBolt) firstObject];
+    LBCheck(@"its plan: Grease every 6 months, the server's; the plan page's inspector, a checklist and a unit to choose",
+            [keptPlan.task isEqualToString:@"Grease"] && keptPlan.duration == 6 && !keptPlan.checklist
+                && LBControl(card.inspectorPages, @"planTaskChecklist") && LBControl(card.inspectorPages, @"planTaskUnit"),
+            [NSString stringWithFormat:@"%@ %d", keptPlan.task, keptPlan.duration]);
 
     [card.cardTabs selectTabViewItemWithIdentifier:@"size"];
     LBSpin();
@@ -1870,6 +1963,7 @@ static void LBStockLookingBackSteps(LBStockWindowController *stock, StockItem *b
    assembled; orders, a count, the lists. Each saved, the server's, and the
    windows told of each other's changes. */
 static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowController *stock, StockItem *bolt);
+static void LBReservedPartsSteps(LBMainWindowController *controller, StockItem *bolt);
 
 static void LBStockSteps(LBMainWindowController *controller) {
     [NSApp sendAction:@selector(showStock:) to:nil from:nil];
@@ -2086,19 +2180,14 @@ static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowContro
     if (![controller.vehicles.arrangedObjects count]) {
         [tabs selectTabViewItemWithIdentifier:@"vehicle"];
         LBSpin();
-        LBAddVehicle(window);
-        LBType(window, @"vehicleName", @"Workshop van");
-        LBType(window, @"make", @"Ford");
-        LBType(window, @"carModel", @"Transit");
-        LBType(window, @"manufactureYear", @"2019");
-        LBType(window, @"fuel", @"Diesel");
-        LBMenuCommand(window, @selector(save:));
+        LBAddAsset(window, @{ @"newAssetName": @"Workshop van", @"newAssetMake": @"Ford", @"newAssetModel": @"Transit",
+                              @"newAssetYear": @"2019", @"newAssetFuel": @"Diesel" });
     }
     [tabs selectTabViewItemWithIdentifier:@"records"];
     LBSpin();
     Service *service = (Service *)LBAddRecord(controller, [Service class]);
     LBType(window, @"ServiceGarage", @"Our workshop");
-    LBChoose(window, @"ServiceKind", @"Repair");
+    LBChoose(window, @"ServiceKind", @"Corrective, deferred");
     LBType(window, @"ServiceMileageValue", @"90000");
     LBType(window, @"ServiceMileageUnit", @"km");
     NSDecimalNumber *before = [LBServerOf(bolt) totalQuantity];
@@ -2150,7 +2239,7 @@ static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowContro
 
     service = (Service *)LBAddRecord(controller, [Service class]);
     LBType(window, @"ServiceGarage", @"Our workshop");
-    LBChoose(window, @"ServiceKind", @"Repair");
+    LBChoose(window, @"ServiceKind", @"Corrective, deferred");
     LBType(window, @"ServiceMileageValue", @"90100");
     LBType(window, @"ServiceMileageUnit", @"km");
     LBClick(window, @"ServiceParts");
@@ -2169,6 +2258,96 @@ static void LBPartsSteps(LBMainWindowController *controller, LBStockWindowContro
     LBCheck(@"100 bolts used, of the few there: refused at saving, in the procedure's words",
             controller.lastError && [controller.lastError.localizedDescription containsString:@"holds"], controller.lastError);
     LBMenuCommand(window, @selector(revertChanges:));
+    LBReservedPartsSteps(controller, bolt);
+}
+
+/* A work order's parts reserved as it is planned (WorkOrder.xib's Plan,
+   its Parts…): committed on the server, not shipped; shipped once done. */
+static void LBReservedPartsSteps(LBMainWindowController *controller, StockItem *bolt) {
+    NSManagedObjectContext *context = controller.context;
+    Asset *asset = controller.vehicles.selectedObjects.firstObject;
+    LBCheck(@"reserving: an asset chosen", asset != nil, nil);
+    if (!asset) return;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.vehicle = (Vehicle *)asset;
+    order.enteredBy = controller.store.user;
+    order.currency = @"EUR";
+    order.workState = LBWorkDraft;
+    order.title = @"Loose bracket";
+    order.maintenanceType = LBMaintenanceType(context, LBCorrectiveDeferred);
+    LBCheck(@"a work order to reserve parts for, saved as a draft", [controller saveChanges], controller.lastError);
+    LBTasksWindowController *tasks = LBTasksWindow();
+    LBTasksOf(tasks, order, @[ @"Plan the work" ]);
+    LBWorkOrderWindowController * (^open)(void) = ^LBWorkOrderWindowController *(void) {
+        for (NSUInteger i = 0; i < tasks.openTasks.count; i++) {
+            if (![tasks.openTasks[i].businessKey isEqualToString:order.id.UUIDString]) continue;
+            LBShown(tasks);
+            [tasks.table selectRowIndexes:[NSIndexSet indexSetWithIndex:i] byExtendingSelection:NO];
+            LBClick(LBShown(tasks), @"open");
+            LBWorkOrderWindowController *window = (LBWorkOrderWindowController *)tasks.stepWindow;
+            window.quiet = YES;
+            return [window isKindOfClass:[LBWorkOrderWindowController class]] ? window : nil;
+        }
+        return nil;
+    };
+    LBWorkOrderWindowController *planning = open();
+    LBCheck(@"its Plan sheet", planning && planning.window.attachedSheet == planning.planPanel, planning.lastError);
+    if (!planning) return;
+    NSDecimalNumber *held = [LBServerOf(bolt) totalQuantity];
+    NSDecimalNumber *committed = [LBServerOf(bolt) committed] ?: [NSDecimalNumber zero];
+    LBClick(planning.planPanel, @"planParts");
+    LBPartsPanelController *parts = planning.partsPanel;
+    LBCheck(@"Plan's Parts…: the parts panel, of the order, its title Parts reserved for",
+            parts.window.isVisible && parts.event == planning.service && [parts.window.title hasPrefix:@"Parts reserved for"],
+            parts.window.title);
+    if (!parts) return;
+    parts.quiet = YES;
+    NSPopUpButton *from = (NSPopUpButton *)LBControl(parts.window.contentView, @"partsFrom");
+    LBChoose(parts.window, @"partsFrom", [from indexOfItemWithTitle:@"Corner Workshop: Main / Default"] >= 0 ? @"Corner Workshop: Main / Default"
+                                                                                                    : @"Main / Default");
+    LBChoose(parts.window, @"partItem", @"Bolt");
+    LBType(parts.window, @"partQuantity", @"3");
+    LBClick(parts.window, @"usePart");
+    LBCheck(@"3 bolts in the panel", parts.parts.count == 1 && LBIs(parts.parts.firstObject.quantity, @"3"), parts.lastError ?: parts.parts);
+    LBClick(parts.window, @"partsDone");
+    [planning.planForm setValue:LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], nil) forKey:@"plannedDate"];
+    LBChoose(planning.planPanel, @"planAssignee", controller.store.user.lbTitle);
+    LBChoose(planning.planPanel, @"planState", @"Planned");
+    LBClick(planning.planPanel, @"submitPlan");
+    Service *there = LBServerOf(order);
+    SaleOrder *sale = there.partsSale;
+    StockItem *bolts = LBServerOf(bolt);
+    LBCheck(@"planned: on the server its 3 bolts reserved, its sale confirmed, none shipped; 3 more committed, as many held; the panel closed",
+            [there.workState isEqualToString:@"Planned"] && [sale.orderState isEqualToString:@"Confirmed"] && sale.shipments.count == 0
+                && [bolts.committed compare:[committed decimalNumberByAdding:[NSDecimalNumber decimalNumberWithString:@"3"]]] == NSOrderedSame
+                && [bolts.totalQuantity compare:held] == NSOrderedSame && !planning.partsPanel,
+            planning.lastError ?: [NSString stringWithFormat:@"%@ %@ %lu shipments, committed %@ -> %@, held %@ -> %@", there.workState,
+                                                             sale.orderState, (unsigned long)sale.shipments.count, committed,
+                                                             bolts.committed, held, bolts.totalQuantity]);
+    [planning close];
+    LBTasksOf(tasks, order, @[ @"Do the work" ]);
+    LBWorkOrderWindowController *doing = open();
+    LBCheck(@"its Do sheet", doing && doing.window.attachedSheet == doing.doPanel, doing.lastError);
+    if (!doing) return;
+    [doing.doForm setValue:[NSDate dateWithTimeIntervalSinceNow:-60] forKey:@"timestamp"];
+    LBType(doing.doPanel, @"doMileageValue", @"90200");
+    LBType(doing.doPanel, @"doMileageUnit", @"km");
+    LBChoose(doing.doPanel, @"doDriver", controller.store.user.lbTitle);
+    LBChoose(doing.doPanel, @"doState", @"Done");
+    LBClick(doing.doPanel, @"submitDo");
+    there = LBServerOf(order);
+    /* Its sale fetched afresh: the server's context may hold the one it read
+       before the shipment. */
+    sale = [LBServerObjects([SaleOrder class], [NSPredicate predicateWithFormat:@"id == %@", order.lb_partsSale.id]) firstObject];
+    bolts = LBServerOf(bolt);
+    LBCheck(@"done: its 3 bolts shipped, as many fewer held, none of them committed",
+            sale.shipments.count == 1
+                && [bolts.totalQuantity compare:[held decimalNumberBySubtracting:[NSDecimalNumber decimalNumberWithString:@"3"]]] == NSOrderedSame
+                && [bolts.committed ?: [NSDecimalNumber zero] compare:committed] == NSOrderedSame,
+            doing.lastError ?: [NSString stringWithFormat:@"%@ %lu shipments, held %@, committed %@", there.workState,
+                                                          (unsigned long)sale.shipments.count, bolts.totalQuantity, bolts.committed]);
+    [doing close];
 }
 
 static void LBKindSteps(LBMainWindowController *controller) {
@@ -2316,7 +2495,7 @@ static void LBKindSteps(LBMainWindowController *controller) {
     LBChoose(window, @"InspectionChecklist", @"Monthly check");
     LBSpin();
     NSArray *rows = controller.answersController.answers.arrangedObjects;
-    LBCheck(@"its checklist's questions, in order, to answer: the form's rows", rows.count == 2
+    LBCheck(@"its checklist's questions, in order, to answer: the form's rows", rows.count == 3
                 && [[rows[0] valueForKeyPath:@"question.questionText"] isEqualToString:@"Which lights are out?"],
             [rows valueForKeyPath:@"question.questionText"]);
     NSTableView *answers = (NSTableView *)LBControl(window.contentView, @"answersTable");
@@ -2339,16 +2518,26 @@ static void LBKindSteps(LBMainWindowController *controller) {
             @(controller.answersController.answers.selectionIndex));
     LBChoose(window, @"answerYesNo", @"Yes");
     [rows[1] setValue:@"front left worn" forKey:@"note"];
+    /* The battery measured, 76% (below its 80): typed in its row. */
+    [answers selectRowIndexes:[NSIndexSet indexSetWithIndex:2] byExtendingSelection:NO];
+    LBSpin();
+    [answers editColumn:[answers columnWithIdentifier:@"reading"] row:2 withEvent:nil select:YES];
+    LBTypeInRow(window, @"the battery's reading", @"76");
     LBCheck(@"answered: an option chosen, and yes", [[[rows[0] valueForKey:@"options"] valueForKey:@"optionText"] isEqualToArray:@[ @"Low beams" ]]
                 && [[rows[1] valueForKey:@"yesNo"] isEqualToString:@"Yes"],
             ([NSString stringWithFormat:@"%@ %@", [[rows[0] valueForKey:@"options"] valueForKey:@"optionText"], [rows[1] valueForKey:@"yesNo"]]));
     Inspection *keptInspection = LBSaved(controller, inspection, @"the inspection saved");
     NSMutableDictionary *said = [NSMutableDictionary dictionary];
     for (Answer *answer in keptInspection.answers) {
-        said[answer.question.questionText ?: @"?"] = answer.yesNo ?: [[answer.options valueForKey:@"optionText"] anyObject] ?: @"";
+        said[answer.question.questionText ?: @"?"] = answer.yesNo ?: [[answer.options valueForKey:@"optionText"] anyObject] ?: answer.reading.stringValue ?: @"";
     }
-    LBCheck(@"the server has its answers", [said isEqualToDictionary:(@{ @"Which lights are out?": @"Low beams", @"Are the tyres fine?": @"Yes" })],
+    LBCheck(@"the server has its answers", [said isEqualToDictionary:(@{ @"Which lights are out?": @"Low beams", @"Are the tyres fine?": @"Yes",
+                                                                          @"Battery health": @"76" })],
             said);
+    WorkRequest *wanted = [LBServerObjects([WorkRequest class], [NSPredicate predicateWithFormat:@"answer.inspection == %@", keptInspection])
+        firstObject];
+    LBCheck(@"the battery below its limit: a work request raised, Battery replacement", [wanted.title isEqualToString:@"Battery replacement"],
+            wanted.title);
     LBChooseRecord(controller, inspection);
     [answers selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
     LBSpin();
@@ -2600,6 +2789,35 @@ static NSSet<NSNumber *> *LBKindsOf(NSArray<LBCalendarEntry *> *entries) {
 /* The Calendar tab, as a user: this month's done and cancelled reminders
    and records, each on its day; months on, the open one and what the
    schedule plans; a day chosen. */
+/* Another vehicle of the user's, the Polo, and a reading of it today in
+   km, both made elsewhere (at the server, as another device would); the app
+   synced after. The reading's id. */
+static NSUUID *LBPoloReadElsewhere(LBMainWindowController *controller) {
+    NSManagedObjectContext *there = LBServerContext();
+    /* What it read before, read again: the model's rules check it all. */
+    for (NSManagedObject *object in there.registeredObjects.allObjects) [there refreshObject:object mergeChanges:NO];
+    User *user = [LBServerObjects([User class], [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)),
+                                                                  controller.store.user.email]) firstObject];
+    Vehicle *polo = LBMakeAsset([Vehicle class], user, @"Volkswagen", @"Polo VI", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
+    polo.id = [NSUUID UUID];
+    polo.vehicleName = @"Self-test Polo";
+    polo.manufactureYear = 2019;
+    polo.fuel = @"Petrol";
+    MeterReading *read = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([MeterReading class])
+                                                       inManagedObjectContext:there];
+    read.id = [NSUUID UUID];
+    read.vehicle = polo;
+    read.enteredBy = user;
+    read.driver = user;
+    read.timestamp = [NSDate date];
+    read.mileageQuantity = [NSDecimalNumber decimalNumberWithString:@"80000"];
+    read.mileageDistanceUnit = [LBServerObjects([DistanceUnit class], [NSPredicate predicateWithFormat:@"%K == %@",
+                                                                                 NSStringFromSelector(@selector(code)), @"km"]) firstObject];
+    NSError *error = nil;
+    LBCheck(@"another vehicle of the user's, read today, elsewhere", LBServerSaved(&error), error);
+    return read.id;
+}
+
 static void LBCalendarSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
@@ -2718,31 +2936,7 @@ static void LBCalendarSteps(LBMainWindowController *controller) {
 
     /* Another vehicle of the user's, read today elsewhere: All Vehicles
        shows both, each entry with its vehicle. */
-    NSManagedObjectContext *there = LBServerContext();
-    /* What it read before, read again: the model's rules check it all. */
-    for (NSManagedObject *object in there.registeredObjects.allObjects) [there refreshObject:object mergeChanges:NO];
-    User *user = [LBServerObjects([User class], [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)),
-                                                                  controller.store.user.email]) firstObject];
-    Vehicle *polo = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Vehicle class]) inManagedObjectContext:there];
-    polo.id = [NSUUID UUID];
-    polo.vehicleName = @"Self-test Polo";
-    polo.make = @"Volkswagen";
-    polo.carModel = @"Polo VI";
-    polo.manufactureYear = 2019;
-    polo.fuel = @"Petrol";
-    polo.owner = user;
-    MeterReading *read = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([MeterReading class])
-                                                       inManagedObjectContext:there];
-    read.id = [NSUUID UUID];
-    read.vehicle = polo;
-    read.enteredBy = user;
-    read.driver = user;
-    read.timestamp = [NSDate date];
-    read.mileageQuantity = [NSDecimalNumber decimalNumberWithString:@"80000"];
-    read.mileageDistanceUnit = [LBServerObjects([DistanceUnit class], [NSPredicate predicateWithFormat:@"%K == %@",
-                                                                                 NSStringFromSelector(@selector(code)), @"km"]) firstObject];
-    NSError *error = nil;
-    LBCheck(@"another vehicle of the user's, read today, elsewhere", LBServerSaved(&error), error);
+    LBPoloReadElsewhere(controller);
     [controller.vehicles fetch:nil];
     LBSpin();
     [controller readAgain];
@@ -2795,7 +2989,7 @@ static void LBConnectSteps(void) {
     LBConnectPanel *panel = [[LBConnectPanel alloc] init];
     LBConnected *connected = [[LBConnected alloc] init];
     panel.delegate = connected;
-    [panel showWithServer:LBSelfTestRoot.absoluteString connecting:YES];
+    [panel showWithServer:LBRunRoot.absoluteString connecting:YES];
     for (int i = 0; i < 50 && [panel.emailField isHidden]; i++) LBSpin();
     LBCheck(@"connecting to a server that asks no one, with no user known: asked for an email",
             ![panel.emailField isHidden] && !connected.signIn, panel.statusLabel.stringValue);
@@ -2831,7 +3025,9 @@ static void LBConnectSteps(void) {
 
 /* LB_STEPS=pictures, over a server Tests/sample-logbook.py filled (as
    Tests/pictures.sh runs it): the main window's tabs, the Family Golf
-   chosen, each written where LB_SNAPSHOTS says. Nothing is changed. */
+   chosen; the garage generator's page and its failure, the maintenance
+   indicators; Go > Tasks, the Golf's work order to plan. Each written
+   where LB_SNAPSHOTS says. Nothing is changed. */
 static void LBPictureSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
@@ -2842,6 +3038,7 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     LBCheck(@"the sample logbook's Family Golf", golf != nil, [controller.vehicles.arrangedObjects valueForKey:@"vehicleName"]);
     if (!golf) return;
     [controller.vehicles setSelectedObjects:@[ golf ]];
+    [[LBWorkspace current] showNewVehicle];
     LBSpin();
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
     LBSpin();
@@ -2849,7 +3046,8 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     [tabs selectTabViewItemWithIdentifier:@"records"];
     LBSpin();
     for (Record *record in controller.records.arrangedObjects) {
-        if ([record isKindOfClass:[Service class]]) [controller.records setSelectedObjects:@[ record ]];
+        if ([record isKindOfClass:[Service class]] && [((Service *)record).workState isEqualToString:LBWorkDone])
+            [controller.records setSelectedObjects:@[ record ]];
     }
     LBSpin();
     LBSnapshot(window, @"records");
@@ -2883,35 +3081,284 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     LBSnapshot(window, @"report-costs");
     LBShowReport(controller, @"Fuel");
     LBSnapshot(window, @"report-fuel");
+    /* An asset that is no vehicle: its page, its failure chosen in its
+       records; then every asset's indicators. */
+    Asset *generator = nil;
+    for (Asset *asset in controller.vehicles.arrangedObjects) {
+        if ([asset.vehicleName isEqualToString:@"Garage generator"]) generator = asset;
+    }
+    LBCheck(@"the sample logbook's generator", generator != nil, [controller.vehicles.arrangedObjects valueForKey:@"vehicleName"]);
+    if (!generator) return;
+    [controller.vehicles setSelectedObjects:@[ generator ]];
+    [[LBWorkspace current] showNewVehicle];
+    LBSpin();
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBSnapshot(window, @"asset");
+    [tabs selectTabViewItemWithIdentifier:@"records"];
+    LBSpin();
+    for (Record *record in controller.records.arrangedObjects) {
+        if ([record isKindOfClass:[Failure class]]) [controller.records setSelectedObjects:@[ record ]];
+    }
+    LBSpin();
+    LBSnapshot(window, @"asset-records");
+    [tabs selectTabViewItemWithIdentifier:@"reports"];
+    LBSpin();
+    LBShowReport(controller, @"Maintenance");
+    LBSnapshot(window, @"report-maintenance");
+    /* Go > Tasks: the Golf's brakes, a work order to plan. */
+    LBTasksWindowController *tasks = LBTasksWindow();
+    NSWindow *shownIn = LBShown(tasks);
+    for (int i = 0; i < 25 && !tasks.openTasks.count; i++) {
+        LBClick(shownIn, @"refresh");
+        LBSpin();
+    }
+    LBCheck(@"Tasks: the work order's Plan the work", [[tasks.openTasks valueForKey:@"name"] containsObject:@"Plan the work"],
+            [tasks.openTasks valueForKey:@"name"]);
+    if (tasks.openTasks.count) [tasks.table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    LBSpin();
+    LBSnapshot(shownIn, @"tasks");
 }
 
-/* Whether the steps of the part run: every part, unless LB_STEPS names
-   some ("stock", "logbook", or both, comma-separated). */
-static BOOL LBRuns(NSString *part) {
-    NSString *only = [NSProcessInfo processInfo].environment[@"LB_STEPS"];
-    return !only.length || [[only componentsSeparatedByString:@","] containsObject:part];
+
+/* An asset that is no vehicle, added in one go (New Asset…): a generator
+   of a class typed, bought for a price from a shop, metered in hours; in
+   the sidebar among the vehicles, its page without a vehicle's fields; the
+   server has it, a unit of its product, bought. */
+static void LBGeneratorSteps(LBMainWindowController *controller) {
+    NSWindow *window = controller.window;
+    LBAddAsset(window, @{ @"newAssetName": @"Self-test Generator", @"newAssetKind": @"Generator", @"newAssetMake": @"Honda",
+                          @"newAssetModel": @"EU22i", @"newAssetSerial": @"EAJJ-1234567", @"newAssetPrice": @"1099",
+                          @"newAssetCurrency": @"EUR", @"newAssetSeller": @"Power Shop", @"newAssetMeter": @"h",
+                          @"newAssetReading": @"12" });
+    Asset *generator = controller.vehicles.selectedObjects.firstObject;
+    LBCheck(@"a generator added, chosen: an asset, no vehicle; of the class Generator, made; in hours",
+            [generator.vehicleName isEqualToString:@"Self-test Generator"] && !generator.lb_isVehicle
+                && [generator.lb_kind isEqualToString:@"Generator"] && [generator.meterUnit.code isEqualToString:@"h"]
+                && [generator.lb_serial isEqualToString:@"EAJJ-1234567"]
+                && [generator.purchaseMileageQuantity compare:[NSDecimalNumber decimalNumberWithString:@"12"]] == NSOrderedSame,
+            [NSString stringWithFormat:@"%@ %@ %@", generator.vehicleName, generator.lb_kind, generator.meterUnit.code]);
+    NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    NSPopUpButton *kind = (NSPopUpButton *)LBControl(window.contentView, @"vehicleKind");
+    LBCheck(@"its page: no Year, no Registration; its Kind its class, offering classes, not cars; its serial no VIN",
+            LBControl(window.contentView, @"manufactureYear").isHidden && LBControl(window.contentView, @"registrationNumber").isHidden
+                && [kind.titleOfSelectedItem isEqualToString:@"Generator"] && [kind indexOfItemWithTitle:@"Car"] < 0
+                && [((NSTextField *)LBControl(window.contentView, @"vinLabel")).stringValue isEqualToString:@"Serial:"],
+            [NSString stringWithFormat:@"%@ %@", kind.itemTitles, ((NSTextField *)LBControl(window.contentView, @"vinLabel")).stringValue]);
+    /* Its meter, on its page: hours, among units of any dimension. */
+    NSPopUpButton *meter = (NSPopUpButton *)LBControl(window.contentView, @"meterUnit");
+    LBCheck(@"its page's Meter: h, offering cycles too", !meter.isHidden && [meter.titleOfSelectedItem isEqualToString:@"h"]
+                && [meter indexOfItemWithTitle:@"cycles"] >= 0,
+            meter.itemTitles);
+    Asset *kept = (Asset *)LBVehicleNamed(@"Self-test Generator");
+    LBCheck(@"the server has it: an asset of Honda's EU22i, bought from Power Shop for 1099 EUR",
+            kept && ![kept isKindOfClass:[Vehicle class]] && [kept.lb_make isEqualToString:@"Honda"] && [kept.lb_model isEqualToString:@"EU22i"]
+                && [kept.equipmentClass.name isEqualToString:@"Generator"] && [kept.purchasePriceAmount compare:[NSDecimalNumber decimalNumberWithString:@"1099"]] == NSOrderedSame,
+            [NSString stringWithFormat:@"%@ %@ %@", kept, kept.equipmentClass.name, kept.purchasePriceAmount]);
+    /* Cancelled: nothing made. */
+    NSUInteger listed = [controller.vehicles.arrangedObjects count];
+    NSWindow *sheet = LBOpenNewAsset(window);
+    LBType(sheet, @"newAssetName", @"Never made");
+    LBClick(sheet, @"dismissNewAsset");
+    LBSpin();
+    LBCheck(@"New Asset… cancelled: the sheet gone, nothing made", !window.attachedSheet && [controller.vehicles.arrangedObjects count] == listed
+                && !controller.context.hasChanges,
+            nil);
+
+    /* Its unit, in its product's window: out of stock, in service, the
+       Units tab says as what; double-clicked, its page shown. */
+    StockItem *product = generator.stockUnit.stockItem;
+    LBStockItemWindowController *card = [[LBStockItemWindowController alloc] initWithStore:LBAppStore item:product catalog:product.catalog];
+    card.quiet = YES;
+    [card showWindow:nil];
+    LBSpin();
+    [card.cardTabs selectTabViewItemWithIdentifier:@"units"];
+    LBSpin();
+    NSTableView *units = card.stockUnitsTable;
+    NSString *where = units.numberOfRows == 1 ? LBColumnText(units, @"location", 0) : nil;
+    LBCheck(@"its product's Units tab: its unit, Where: In service: Self-test Generator", [where isEqualToString:@"In service: Self-test Generator"],
+            [NSString stringWithFormat:@"%ld rows, %@", (long)units.numberOfRows, where]);
+    Asset *other = nil;
+    for (Asset *asset in controller.vehicles.arrangedObjects) if (![asset.vehicleName isEqualToString:@"Self-test Generator"]) other = asset;
+    if (other) controller.vehicles.selectedObjects = @[ other ];
+    [[LBWorkspace current] showNewVehicle];
+    LBSpin();
+    LBCheck(@"another asset chosen, its page shown: nothing of either changed", !controller.context.hasChanges,
+            LBChangesOf(controller.context));
+    if (units.numberOfRows == 1) [units selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    [units sendAction:units.doubleAction to:units.target];
+    LBSpin();
+    Asset *shown = controller.vehicles.selectedObjects.firstObject;
+    LBCheck(@"its unit double-clicked: the generator chosen, its page shown", [shown.vehicleName isEqualToString:@"Self-test Generator"]
+                && ![LBWorkspace current].shownScreen,
+            [NSString stringWithFormat:@"%@ %@", shown.vehicleName, [LBWorkspace current].shownScreen]);
+    LBCheck(@"double-clicked: nothing changed", !controller.context.hasChanges, LBChangesOf(controller.context));
+    [card close];
+    LBSpin();
+    LBCheck(@"the product's window closed: nothing changed", !controller.context.hasChanges, LBChangesOf(controller.context));
+}
+
+/* Every object of the context read again (FreeCoreData has no
+   -refreshAllObjects). */
+static void LBRefreshAll(NSManagedObjectContext *context) {
+    for (NSManagedObject *object in [context.registeredObjects allObjects]) [context refreshObject:object mergeChanges:NO];
+}
+
+/* The sidebar's row of that title, its index; -1 for none. */
+static NSInteger LBSidebarRow(NSString *title) {
+    NSOutlineView *sidebar = [LBWorkspace current].sidebar;
+    for (NSInteger r = 0; r < sidebar.numberOfRows; r++) {
+        if ([[[sidebar itemAtRow:r] valueForKey:@"title"] isEqual:title]) return r;
+    }
+    return -1;
+}
+
+/* The migration's review (Review.xib), as a store migrated from before
+   assets leaves it: the user to review it, the generator's product with
+   two plan tasks of its oil, said to conflict. Under Work in the sidebar;
+   the generator's two schedules listed with the conflict; one taken off
+   the plan, its plan task gone at the server and the other's conflict no
+   longer said; an open reminder shown in Reminders; Done Reviewing: gone
+   from the sidebar, the user no longer to review it at the server. */
+static void LBReviewSteps(LBMainWindowController *controller) {
+    NSWindow *window = controller.window;
+    LBWorkspace *workspace = [LBWorkspace current];
+    NSManagedObjectContext *server = LBServerContext();
+    /* What the server has now, not what this context read before the
+       generator was made (its location's holdings). */
+    LBRefreshAll(server);
+    User *there = [LBServerObjects([User class], [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)),
+                                                                              controller.store.user.email]) firstObject];
+    Asset *generator = (Asset *)LBVehicleNamed(@"Self-test Generator");
+    StockItem *product = generator.stockUnit.stockItem;
+    PlanTask *often = nil, *seldom = nil;
+    for (NSString *hours in @[ @"50", @"100" ]) {
+        PlanTask *plan = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([PlanTask class]) inManagedObjectContext:server];
+        plan.id = [NSUUID UUID];
+        plan.stockItem = product;
+        plan.task = @"Oil change";
+        plan.intervalQuantity = [NSDecimalNumber decimalNumberWithString:hours];
+        plan.intervalDistanceUnit = generator.meterUnit;
+        plan.note = @"From the logbook before plans: at other intervals. Review the plan.";
+        if ([hours isEqual:@"50"]) often = plan;
+        else seldom = plan;
+    }
+    there.isToReviewTheMigration = YES;
+    NSError *error = nil;
+    LBCheck(@"as a migration leaves it: the generator's product's oil every 50 h and every 100 h, said to conflict; to review",
+            there && product && LBServerSaved(&error)
+                && [LBServerObjects([Schedule class], [NSPredicate predicateWithFormat:@"planTask == %@", often]) count] == 1
+                && [LBServerObjects([Schedule class], [NSPredicate predicateWithFormat:@"planTask == %@", seldom]) count] == 1,
+            error);
+    [controller readAgain];
+    [workspace reloadSidebar];
+    LBSpin();
+    NSInteger row = LBSidebarRow(@"Review the Update");
+    LBCheck(@"the sidebar's Review the Update, under Work", row >= 0 && controller.store.user.isToReviewTheMigration, nil);
+    if (row < 0) return;
+    [workspace.sidebar selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+    LBSpin();
+    LBReviewController *review = workspace.review;
+    NSPredicate *ofGenerator = [NSPredicate predicateWithFormat:@"vehicle.vehicleName == 'Self-test Generator'"];
+    NSArray *listed = [review.plannedSchedules filteredArrayUsingPredicate:ofGenerator];
+    LBCheck(@"shown (Review.xib loaded, connected): the generator's two schedules, its product, the conflict said",
+            workspace.shownScreen == review && review.schedulesTable && review.remindersTable && listed.count == 2
+                && [[listed.firstObject valueForKeyPath:@"planTask.note"] hasPrefix:@"From the logbook"]
+                && [[listed.firstObject valueForKeyPath:@"planTask.stockItem.lbTitle"] containsString:@"EU22i"],
+            [listed valueForKey:@"lbEvery"]);
+    /* LB_SCREENSHOT=file.png: the review, beside it (macOS). */
+    if (getenv("LB_SCREENSHOT")) {
+        NSString *path = [[@(getenv("LB_SCREENSHOT")) stringByDeletingPathExtension] stringByAppendingString:@"-review.png"];
+        system([NSString stringWithFormat:@"screencapture -x -o -l %ld '%@'", (long)window.windowNumber, path].UTF8String);
+    }
+    Schedule *own = nil;
+    for (Schedule *schedule in listed) {
+        if ([schedule.intervalQuantity compare:[NSDecimalNumber decimalNumberWithString:@"50"]] == NSOrderedSame) own = schedule;
+    }
+    review.schedules.selectedObjects = own ? @[ own ] : @[];
+    LBSpin();
+    LBCheck(@"one chosen: Take Off the Plan enabled", ((NSButton *)LBControl(window.contentView, @"takeOffPlan")).isEnabled, nil);
+    LBClick(window, @"takeOffPlan");
+    LBRefreshAll(LBServerContext());
+    NSArray *left = [LBServerObjects([PlanTask class], [NSPredicate predicateWithFormat:@"stockItem == %@", product]) copy];
+    Schedule *keptOwn = [LBServerObjects([Schedule class], [NSPredicate predicateWithFormat:@"id == %@", own.id]) firstObject];
+    LBCheck(@"taken off: the generator's own at the server, its plan task gone, the other no longer said to conflict; one row left",
+            keptOwn && !keptOwn.planTask && left.count == 1 && ![left.firstObject note] && !keptOwn.endedOn
+                && [review.plannedSchedules filteredArrayUsingPredicate:ofGenerator].count == 1,
+            [NSString stringWithFormat:@"%@ %lu %@", keptOwn.planTask, (unsigned long)left.count, [left.firstObject note]]);
+
+    Reminder *open = [review.openReminders filteredArrayUsingPredicate:ofGenerator].firstObject;
+    LBCheck(@"the generator's open reminders listed", open != nil, review.openReminders);
+    review.reminders.selectedObjects = open ? @[ open ] : @[];
+    LBSpin();
+    LBClick(window, @"showReminder");
+    NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
+    LBCheck(@"Show in Reminders: the generator's Reminders tab, the reminder chosen", workspace.shownScreen == nil
+                && [tabs.selectedTabViewItem.identifier isEqual:@"reminders"]
+                && [controller.remindersController.reminders.selectedObjects containsObject:open],
+            tabs.selectedTabViewItem.identifier);
+
+    row = LBSidebarRow(@"Review the Update");
+    if (row >= 0) [workspace.sidebar selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+    LBSpin();
+    LBClick(window, @"doneReviewing");
+    /* Asked of the server again (the app's changes synced first). */
+    there = [LBServerObjects([User class], [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)),
+                                                                     controller.store.user.email]) firstObject];
+    LBCheck(@"Done Reviewing: gone from the sidebar, the user no longer to review it, at the server", LBSidebarRow(@"Review the Update") < 0
+                && !controller.store.user.isToReviewTheMigration && !there.isToReviewTheMigration && workspace.shownScreen != review,
+            ([NSString stringWithFormat:@"row %ld, here %d, there %d, shown %@, error %@", (long)LBSidebarRow(@"Review the Update"),
+                                        controller.store.user.isToReviewTheMigration, there.isToReviewTheMigration, workspace.shownScreen,
+                                        controller.lastError]));
 }
 
 /* The logbook's steps: a vehicle added, and everything done with it. */
-static void LBLogbookSteps(LBMainWindowController *controller) {
+static Vehicle *LBAddingSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     NSUInteger before = [controller.vehicles.arrangedObjects count];
     NSArrayController *vehicles = controller.vehicles;
-    LBCheck(@"the vehicles' controller is in entity mode, over the context", [vehicles.entityName isEqualToString:@"Vehicle"]
+    LBCheck(@"the assets' controller is in entity mode, over the context", [vehicles.entityName isEqualToString:@"Asset"]
                                                                                  && vehicles.managedObjectContext == controller.context,
             [NSString stringWithFormat:@"%@ %@ canAdd %d", vehicles.entityName, vehicles.managedObjectContext, vehicles.canAdd]);
 
-    LBAddVehicle(window);
+    /* New Asset…: a car, its make and model said, no year: refused, the
+       sheet kept, saying why; its year and fuel said: added. */
+    NSWindow *sheet = LBOpenNewAsset(window);
+    LBNewAssetSheet *asked = [LBWorkspace current].assetSheet;
+    LBCheck(@"its Kind a car until said otherwise, its meter in the user's unit, acquired today",
+            [asked.kind isEqualToString:@"Car"] && asked.meter.length && asked.acquiredOn
+                && [asked.kinds containsObject:@"Bicycle"] && [asked.meters containsObject:@"h"] && [asked.meters containsObject:@"None"],
+            asked.kinds);
+    LBType(sheet, @"newAssetName", @"Family Golf");
+    LBType(sheet, @"newAssetMake", @"Volkswagen");
+    LBType(sheet, @"newAssetModel", @"Golf VII");
+    LBClick(sheet, @"addNewAsset");
+    LBSpin();
+    LBCheck(@"a car of no year nor fuel: refused, the sheet still there, saying why", window.attachedSheet == sheet
+                && asked.problem.length && [controller.vehicles.arrangedObjects count] == before && !controller.context.hasChanges,
+            asked.problem);
+    LBType(sheet, @"newAssetYear", @"2016");
+    LBType(sheet, @"newAssetFuel", @"Petrol");
+    LBClick(sheet, @"addNewAsset");
+    LBSpin();
+    LBCheck(@"given its year and fuel: added, saved", !window.attachedSheet && !controller.context.hasChanges, asked.problem);
     LBCheck(@"a new vehicle, chosen", [controller.vehicles.arrangedObjects count] == before + 1
                                           && controller.vehicles.selectedObjects.count == 1,
             [NSString stringWithFormat:@"%lu listed (%lu before), %lu chosen", (unsigned long)[controller.vehicles.arrangedObjects count],
                                        (unsigned long)before, (unsigned long)controller.vehicles.selectedObjects.count]);
-    LBType(window, @"vehicleName", @"Family Golf");
-    LBType(window, @"make", @"Volkswagen");
-    LBType(window, @"carModel", @"Golf VII");
-    /* A car of no year or fuel: the rules it breaks at those fields, as
+    Vehicle *added = controller.vehicles.selectedObjects.firstObject;
+    LBCheck(@"as said in the sheet: a car, its name, make, model, year and fuel", [added.vehicleName isEqualToString:@"Family Golf"]
+                && [added.lb_make isEqualToString:@"Volkswagen"] && [added.lb_model isEqualToString:@"Golf VII"]
+                && added.manufactureYear == 2016 && [added.fuel isEqualToString:@"Petrol"] && [added.lb_kind isEqualToString:@"Car"],
+            added.vehicleName);
+    /* Its year and fuel cleared: the rules it breaks at those fields, as
        XFormsKit shows a constraint (LBFieldIssues). */
     [(NSTabView *)LBControl(window.contentView, @"tabs") selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBType(window, @"manufactureYear", @"");
+    LBType(window, @"fuel", @"");
     [controller.fieldIssues refresh];
     NSView *year = LBControl(window.contentView, @"manufactureYear");
     NSTextField *yearLabel = [controller.fieldIssues labelOf:year];
@@ -2936,25 +3383,89 @@ static void LBLogbookSteps(LBMainWindowController *controller) {
             [NSString stringWithFormat:@"%@ / %@ / %@", controller.lastError, controller.store.context.updatedObjects,
                                        controller.store.context.insertedObjects]);
     Vehicle *kept = LBVehicleNamed(@"Family Golf");
-    LBCheck(@"the server has it", [kept.make isEqualToString:@"Volkswagen"] && [kept.carModel isEqualToString:@"Golf VII"], kept);
+    LBCheck(@"the server has it", [kept.lb_make isEqualToString:@"Volkswagen"] && [kept.lb_model isEqualToString:@"Golf VII"], kept);
     LBCheck(@"its owner the user", [kept.owner.email isEqualToString:controller.store.user.email], kept.owner.email);
-    LBSharingSteps(controller, kept);
-    LBRecordSteps(controller, kept);
-    LBAttachmentSteps(controller, kept);
-    LBPreferenceSteps(controller);
-    LBListSteps(controller);
-    LBReportDataSteps(controller, @"Family Golf");
-    LBReportSteps(controller);
-    LBReminderSteps(controller, kept);
-    LBKindSteps(controller);
-    LBCalendarViewAlone();
-    LBCalendarSteps(controller);
-    LBImportSteps(controller);
-    LBBicycleSteps(controller);
-    LBMainTrackSteps(controller);
-    LBInvenTreeSteps(controller);
-    LBQuantityFieldAlone();
-    LBConnectSteps();
+    return kept;
+}
+
+/* A work order (Model/MaintenanceOrder.bpmn) on the vehicle: saved as a
+   draft, its Plan the work task opened from Go > Tasks in the work order's
+   window, planned in its sheet as a user does and submitted; then Do the
+   work, done at a reading, submitted; closed by its process. */
+static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept) {
+    NSManagedObjectContext *context = controller.context;
+    /* The window's own vehicle: kept is the server's. */
+    NSFetchRequest *mine = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Vehicle class])];
+    mine.predicate = [NSPredicate predicateWithFormat:@"id == %@", kept.id];
+    Vehicle *vehicle = [[context executeFetchRequest:mine error:NULL] firstObject];
+    LBCheck(@"the vehicle, in the window's context", vehicle != nil, kept.id);
+    if (!vehicle) return;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.vehicle = vehicle;
+    order.enteredBy = controller.store.user;
+    order.currency = @"EUR";
+    order.workState = LBWorkDraft;
+    order.title = @"Brakes squeal";
+    order.maintenanceType = LBMaintenanceType(context, LBCorrectiveDeferred);
+    LBCheck(@"a work order saved as a draft", [controller saveChanges], controller.lastError);
+    LBTasksWindowController *tasks = LBTasksWindow();
+    NSArray *names = LBTasksOf(tasks, order, @[ @"Plan the work" ]);
+    LBCheck(@"its maintenance order started: Plan the work, the owner's", [names isEqualToArray:@[ @"Plan the work" ]],
+            tasks.messageLabel.stringValue ?: names);
+    LBWorkOrderWindowController * (^open)(void) = ^LBWorkOrderWindowController *(void) {
+        for (NSUInteger i = 0; i < tasks.openTasks.count; i++) {
+            if (![tasks.openTasks[i].businessKey isEqualToString:order.id.UUIDString]) continue;
+            LBShown(tasks);
+            [tasks.table selectRowIndexes:[NSIndexSet indexSetWithIndex:i] byExtendingSelection:NO];
+            LBClick(LBShown(tasks), @"open");
+            LBWorkOrderWindowController *window = (LBWorkOrderWindowController *)tasks.stepWindow;
+            window.quiet = YES;
+            return [window isKindOfClass:[LBWorkOrderWindowController class]] ? window : nil;
+        }
+        return nil;
+    };
+    LBWorkOrderWindowController *planning = open();
+    LBCheck(@"opened in the work order's window, Plan's sheet at once: PlanWorkOrder", planning
+                && planning.window.attachedSheet == planning.planPanel && [planning.planForm.session.form.name isEqualToString:@"PlanWorkOrder"],
+            planning.lastError ?: planning.planForm);
+    if (!planning) return;
+    [planning.planForm setValue:LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], nil) forKey:@"plannedDate"];
+    LBChoose(planning.planPanel, @"planAssignee", controller.store.user.lbTitle);
+    LBChoose(planning.planPanel, @"planState", @"Planned");
+    LBClick(planning.planPanel, @"submitPlan");
+    Service *there = LBServerOf(order);
+    LBCheck(@"planned: the server's, assigned to the user; the sheet gone", [there.workState isEqualToString:@"Planned"] && there.plannedDate
+                && [there.assignee.email isEqualToString:controller.store.user.email] && !planning.window.attachedSheet,
+            planning.lastError ?: there.workState);
+    [planning close];
+    names = LBTasksOf(tasks, order, @[ @"Do the work" ]);
+    LBCheck(@"then Do the work", [names isEqualToArray:@[ @"Do the work" ]], names);
+    LBWorkOrderWindowController *doing = open();
+    LBCheck(@"Do's sheet at once: DoWorkOrder", doing && doing.window.attachedSheet == doing.doPanel
+                && [doing.doForm.session.form.name isEqualToString:@"DoWorkOrder"],
+            doing.lastError ?: doing.doForm);
+    if (!doing) return;
+    [doing.doForm setValue:[NSDate dateWithTimeIntervalSinceNow:-60] forKey:@"timestamp"];
+    LBType(doing.doPanel, @"doMileageValue", @"30000");
+    LBType(doing.doPanel, @"doMileageUnit", @"km");
+    LBChoose(doing.doPanel, @"doDriver", controller.store.user.lbTitle);
+    LBChoose(doing.doPanel, @"doState", @"Done");
+    LBClick(doing.doPanel, @"addWorkItem");
+    LBTypeInCell(doing.doPanel, @"workItemsTable", 0, @"Brake pads");
+    LBClick(doing.doPanel, @"submitDo");
+    names = LBTasksOf(tasks, order, @[]);
+    there = LBServerOf(order);
+    for (int i = 0; i < 50 && ![there.workState isEqualToString:@"Closed"]; i++) {
+        LBSpin();
+        there = LBServerOf(order);
+    }
+    LBCheck(@"done at 30000 km, its task Brake pads: no task left, the order closed by its process", names.count == 0
+                && [there.workState isEqualToString:@"Closed"] && LBIs(there.mileageQuantity, @"30000")
+                && [[there.serviceItems valueForKey:@"task"] containsObject:@"Brake pads"],
+            doing.lastError ?: [NSString stringWithFormat:@"%@ %@ %@ %@", names, there.workState, there.mileageQuantity,
+                                                          [there.serviceItems valueForKey:@"task"]]);
+    [doing close];
 }
 
 /* File > Import…: the menu's item, its summary's view (ImportSummary.xib)
@@ -2967,7 +3478,7 @@ static void LBImportSteps(LBMainWindowController *controller) {
     LBCheck(@"File > Import…, its action the window's import", item && [NSStringFromSelector(item.action) isEqualToString:@"importRecords:"],
             item ? NSStringFromSelector(item.action) : [file.submenu.itemArray valueForKey:@"title"]);
     NSArray *objects = nil;
-    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"ImportSummary" bundle:nil];
+    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"ImportSummary" bundle:[NSBundle bundleForClass:[LBMainWindowController class]]];
     BOOL loaded = [nib instantiateWithOwner:controller topLevelObjects:&objects];
     LBCheck(@"ImportSummary.xib loaded: its view and its list connected, the list in the view; a new vehicle's make and year fields",
             loaded && controller.importSummaryView && controller.importSummaryText && controller.importCatalogField
@@ -2982,14 +3493,11 @@ static void LBImportSteps(LBMainWindowController *controller) {
     controller.importYearField = nil;
 
     NSManagedObjectContext *context = controller.context;
-    Vehicle *damas = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Vehicle class]) inManagedObjectContext:context];
+    Vehicle *damas = LBMakeAsset([Vehicle class], controller.store.user, @"Daewoo", @"Damas", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
     damas.id = [NSUUID UUID];
     damas.vehicleName = @"Self-test Damas";
-    damas.make = @"Daewoo";
-    damas.carModel = @"Damas";
     damas.manufactureYear = 2010;
     damas.fuel = @"Petrol";
-    damas.owner = controller.store.user;
     LBCheck(@"a vehicle to import into, saved", [controller saveChanges], controller.lastError);
     NSString *export = @"##Vehicle\n\"Name\",\"Model\",\"License plate\",\"Fuel capacity(L)\",\"Year\",\"Notes\",\"Purchase price\",\"Sale price\"\n"
                        @"\"\",\"Damas\",\"\",\"37.00\",\"0\",\"\",\"0.0\",\"0.0\"\n\n"
@@ -3033,28 +3541,27 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
     LBSpin();
-    LBAddVehicle(window);
+    LBAddAsset(window, @{ @"newAssetName": @"Self-test Bicycle", @"newAssetKind": @"Bicycle", @"newAssetMake": @"Surly",
+                          @"newAssetModel": @"Long Haul Trucker" });
     Vehicle *bike = controller.vehicles.selectedObjects.firstObject;
-    LBCheck(@"a new vehicle, a car until said otherwise", [bike.vehicleKind isEqualToString:@"Car"], bike.vehicleKind);
-    LBType(window, @"vehicleName", @"Self-test Bicycle");
-    LBType(window, @"make", @"Surly");
-    LBType(window, @"carModel", @"Long Haul Trucker");
-    LBChoose(window, @"vehicleKind", @"Bicycle");
-    LBCheck(@"its Kind chosen: a bicycle", [bike.vehicleKind isEqualToString:@"Bicycle"], bike.vehicleKind);
-    LBMenuCommand(window, @selector(save:));
-    LBCheck(@"a bicycle saved with no fuel and no year", !controller.store.context.hasChanges && !controller.lastError,
-            controller.lastError.localizedRecoverySuggestion ?: controller.lastError);
+    LBCheck(@"its Kind said: a bicycle", [bike.lb_kind isEqualToString:@"Bicycle"], bike.lb_kind);
+    LBCheck(@"a bicycle saved with no fuel and no year", !controller.store.context.hasChanges && !bike.fuel && !bike.manufactureYear,
+            [LBWorkspace current].assetSheet.problem);
     Vehicle *kept = LBVehicleNamed(@"Self-test Bicycle");
-    LBCheck(@"the server has it, a bicycle", [kept.vehicleKind isEqualToString:@"Bicycle"] && !kept.fuel, kept.vehicleKind);
+    LBCheck(@"the server has it, a bicycle", [kept.lb_kind isEqualToString:@"Bicycle"] && !kept.fuel, kept.lb_kind);
 
     /* No meter: its readings its trips' lengths, added up. */
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
     LBSpin();
     NSButton *noMeter = (NSButton *)LBControl(window.contentView, @"vehicleHasNoMeter");
     LBCheck(@"its No meter box", noMeter != nil, nil);
+    NSPopUpButton *meter = (NSPopUpButton *)LBControl(window.contentView, @"meterUnit");
+    LBCheck(@"a vehicle's Meter offers distances alone", !meter.isHidden && [meter indexOfItemWithTitle:@"km"] >= 0
+                && [meter indexOfItemWithTitle:@"h"] < 0,
+            meter.itemTitles);
     [noMeter performClick:nil];
     LBSpin();
-    LBCheck(@"ticked: the bicycle has no meter", bike.hasNoMeter, nil);
+    LBCheck(@"ticked: the bicycle has no meter; its Meter gone", bike.hasNoMeter && meter.isHidden, nil);
     [tabs selectTabViewItemWithIdentifier:@"records"];
     LBSpin();
     Trip *ride = (Trip *)LBAddRecord(controller, [Trip class]);
@@ -3112,6 +3619,89 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     LBChooseRecord(controller, fit);
     LBCheck(@"its wear said: 12 km so far, fitted", [controller.componentWear hasPrefix:@"12 "] && [controller.componentWear hasSuffix:@"so far, fitted"],
             controller.componentWear);
+
+    /* A lamp, an asset of its own (no vehicle, no meter), fitted from the
+       same tab: one of the bicycle's components, on its page. */
+    NSError *made = nil;
+    Asset *lamp = LBMakeNewAsset([Asset class], controller.store.user, @"Self-test lamp", [NSDate dateWithTimeIntervalSinceNow:-86400], &made);
+    lamp.vehicleName = @"Self-test lamp";
+    lamp.lb_hasNoMeter = YES;
+    LBCheck(@"a lamp, an asset with no meter: saved", lamp && [controller saveChanges], made ?: controller.lastError);
+    ComponentChange *lampOn = (ComponentChange *)LBAddRecord(controller, [ComponentChange class]);
+    lampOn.timestamp = [NSDate dateWithTimeIntervalSinceNow:-7000];
+    LBChoose(window, @"ComponentChangeUnit", @"Self-test lamp");
+    LBSaved(controller, lampOn, @"the lamp's change saved");
+    LBCheck(@"the lamp fitted in the bicycle, here and on the server", lamp.parent == bike
+                && [LBVehicleNamed(@"Self-test Bicycle").lb_components isEqualToString:@"Self-test lamp"],
+            [NSString stringWithFormat:@"%@; there %@", lamp.parent.vehicleName, LBVehicleNamed(@"Self-test Bicycle").lb_components]);
+    /* A failure of the lamp while it is on: the bicycle's too (Record
+       concerns Asset), in its logbook, said whose; gone again after. */
+    Failure *flicker = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Failure class]) inManagedObjectContext:context];
+    flicker.id = [NSUUID UUID];
+    flicker.vehicle = lamp;
+    flicker.timestamp = [NSDate dateWithTimeIntervalSinceNow:-6900];
+    flicker.enteredBy = controller.store.user;
+    flicker.driver = controller.store.user;
+    flicker.failureMode = @"Flickers";
+    flicker.failureImpact = @"Incipient";
+    BOOL flickered = [controller saveChanges];
+    NSDictionary *lampRow = nil;
+    for (NSDictionary *row in [[[LBReportData alloc] initWithContext:controller.context] recordsOfVehicle:bike from:nil to:nil]) {
+        if ([row[@"Kind"] isEqual:@"Failure"] && [row[@"Note"] isEqual:@"Self-test lamp"]) lampRow = row;
+    }
+    LBCheck(@"the lamp's failure, in the bicycle's logbook, said whose", flickered && lampRow
+                && [flicker.lb_concerns isEqualToArray:@[ lamp, bike ]],
+            controller.lastError ?: [flicker.lb_concerns valueForKey:@"vehicleName"]);
+    [context deleteObject:flicker];
+    LBCheck(@"and gone again", [controller saveChanges], controller.lastError);
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    NSTextField *components = (NSTextField *)LBControl(window.contentView, @"components");
+    NSTextField *fittedIn = (NSTextField *)LBControl(window.contentView, @"fittedIn");
+    LBCheck(@"its page: Components the lamp, Fitted in none (—)", [components.stringValue isEqualToString:@"Self-test lamp"]
+                && !fittedIn.stringValue.length && [fittedIn.placeholderString isEqualToString:@"—"] && !components.isEditable
+                && !fittedIn.isEditable,
+            [NSString stringWithFormat:@"%@ / %@ (%@)", components.stringValue, fittedIn.stringValue, fittedIn.placeholderString]);
+    NSTextField *state = (NSTextField *)LBControl(window.contentView, @"assetState");
+    LBChoose(window, @"criticality", @"High");
+    LBMenuCommand(window, @selector(save:));
+    if (LBAppStore.local) [LBAppStore syncAndWait:NULL];
+    Vehicle *rated = [LBServerObjects([Vehicle class], [NSPredicate predicateWithFormat:@"vehicleName == %@", @"Self-test Bicycle"]) firstObject];
+    LBCheck(@"its State, In service; its Criticality chosen, High, the server's",
+            [state.stringValue isEqualToString:@"In service"] && [rated.criticality isEqualToString:@"High"],
+            [NSString stringWithFormat:@"%@, %@ (here %@); %@", state.stringValue, rated.criticality, bike.criticality, controller.lastError ?: @""]);
+    /* A failure of it, and the downtime after it: out of service until
+       it ended. */
+    [tabs selectTabViewItemWithIdentifier:@"records"];
+    LBSpin();
+    Failure *dropped = (Failure *)LBAddRecord(controller, [Failure class]);
+    dropped.timestamp = [NSDate dateWithTimeIntervalSinceNow:-6500];
+    LBType(window, @"FailureMode", @"Chain drops");
+    LBChoose(window, @"FailureCause", @"Maintenance");
+    LBChoose(window, @"FailureImpact", @"Degraded");
+    Failure *keptFailure = LBSaved(controller, dropped, @"the failure saved");
+    LBCheck(@"the server has it: Chain drops (Maintenance), Degraded", [keptFailure.failureMode isEqualToString:@"Chain drops"]
+                && [keptFailure.failureCause isEqualToString:@"Maintenance"] && [keptFailure.failureImpact isEqualToString:@"Degraded"],
+            [NSString stringWithFormat:@"%@ %@ %@", keptFailure.failureMode, keptFailure.failureCause, keptFailure.failureImpact]);
+    Downtime *stopped = (Downtime *)LBAddRecord(controller, [Downtime class]);
+    stopped.timestamp = [NSDate dateWithTimeIntervalSinceNow:-6400];
+    LBChoose(window, @"DowntimeFailure", dropped.lbTitle);
+    Downtime *keptDowntime = LBSaved(controller, stopped, @"the downtime saved");
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBCheck(@"the downtime after the failure, the server's; the bicycle's State: Out of service",
+            [keptDowntime.failure.id isEqual:dropped.id] && [state.stringValue isEqualToString:@"Out of service"],
+            [NSString stringWithFormat:@"%@ / %@", keptDowntime.failure.id, state.stringValue]);
+    [tabs selectTabViewItemWithIdentifier:@"records"];
+    LBSpin();
+    LBChooseRecord(controller, stopped);
+    [controller.chosenRecords[NSStringFromClass([Downtime class])] setValue:[NSDate dateWithTimeIntervalSinceNow:-60] forKey:@"endedAt"];
+    LBSaved(controller, stopped, @"the downtime ended");
+    [tabs selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBCheck(@"ended: In service again", [state.stringValue isEqualToString:@"In service"], state.stringValue);
+    [tabs selectTabViewItemWithIdentifier:@"records"];
+    LBSpin();
     LBAddRecord(controller, [FillUp class]);
     LBType(window, @"FillUpMileageValue", @"1500");
     LBType(window, @"FillUpVolumeValue", @"1");
@@ -3122,21 +3712,22 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     LBMenuCommand(window, @selector(save:));
     controller.quiet = quiet;
     NSString *said = controller.lastError.localizedRecoverySuggestion ?: controller.lastError.localizedDescription ?: @"";
+    /* A bicycle uses no fuel: what is never filled up. */
     LBCheck(@"a fill-up of a bicycle refused, in the model's words", controller.store.context.hasChanges && controller.lastError
-                && [said rangeOfString:@"bicycle" options:NSCaseInsensitiveSearch].location != NSNotFound,
+                && [said rangeOfString:@"uses some Fuel"].location != NSNotFound,
             said);
     [controller.store.context rollback];
     [controller readAgain];
 }
 
-/* MainTrack's store (Tests/maintrack-store.sql, which app-check.sh names in
-   LB_MAINTRACK_SQL), as File > Import… takes it with no vehicle chosen:
+/* MainTrack's store (Tests/maintrack-store.sql, a fixture of the bundle's),
+   as File > Import… takes it with no vehicle chosen:
    its bikes made the user's bicycles, on the server; imported again,
    nothing made. */
 static void LBMainTrackSteps(LBMainWindowController *controller) {
-    NSString *sqlPath = [NSProcessInfo processInfo].environment[@"LB_MAINTRACK_SQL"];
+    NSString *sqlPath = [LBTestCase fixture:@"maintrack-store.sql"];
     NSString *sql = sqlPath ? [NSString stringWithContentsOfFile:sqlPath encoding:NSUTF8StringEncoding error:NULL] : nil;
-    LBCheck(@"MainTrack's store to import (LB_MAINTRACK_SQL)", sql != nil, sqlPath ?: @"not given");
+    LBCheck(@"MainTrack's store to import (the fixture)", sql != nil, sqlPath ?: @"not given");
     if (!sql) return;
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"lb-self-test-Maintrack.sqlite"];
     [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
@@ -3162,9 +3753,9 @@ static void LBMainTrackSteps(LBMainWindowController *controller) {
         if ([record isKindOfClass:[Trip class]]) trips++;
         if ([record isKindOfClass:[ComponentChange class]]) changes++;
     }
-    LBCheck(@"the server has Commuter, a bicycle, its 3 trips and 6 component changes", [there.vehicleKind isEqualToString:@"Bicycle"]
+    LBCheck(@"the server has Commuter, a bicycle, its 3 trips and 6 component changes", [there.lb_kind isEqualToString:@"Bicycle"]
                 && trips == 3 && changes == 6,
-            [NSString stringWithFormat:@"%@: %lu trips, %lu changes; issues %@", there.vehicleKind, (unsigned long)trips, (unsigned long)changes,
+            [NSString stringWithFormat:@"%@: %lu trips, %lu changes; issues %@", there.lb_kind, (unsigned long)trips, (unsigned long)changes,
                                        [LBAppStore.local.issues valueForKey:@"message"]]);
     done = [controller importFile:[NSURL fileURLWithPath:path] intoVehicle:nil made:&count skipped:&skipped error:&error];
     LBCheck(@"imported again: nothing made, 27 there", done && count == 0 && skipped == 27,
@@ -3174,8 +3765,8 @@ static void LBMainTrackSteps(LBMainWindowController *controller) {
 
 /* File > Import from InvenTree…: its item, its connect view
    (InvenTreeConnect.xib) loaded and connected; then InvenTree's API
-   answered from Tests/inventree (made up; app-check.sh names it in
-   LB_INVENTREE_ANSWERS), imported as the menu does without its sheets into
+   answered from Tests/inventree (made up; a fixture of the bundle's),
+   imported as the menu does without its sheets into
    a catalog of the user's: 29 made, on the server; imported again, nothing
    made. */
 static void LBInvenTreeSteps(LBMainWindowController *controller) {
@@ -3184,7 +3775,7 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     LBCheck(@"File > Import from InvenTree…, its action the window's", item && [NSStringFromSelector(item.action) isEqualToString:@"importFromInvenTree:"],
             item ? NSStringFromSelector(item.action) : [file.submenu.itemArray valueForKey:@"title"]);
     NSArray *objects = nil;
-    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"InvenTreeConnect" bundle:nil];
+    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"InvenTreeConnect" bundle:[NSBundle bundleForClass:[LBMainWindowController class]]];
     BOOL loaded = [nib instantiateWithOwner:controller topLevelObjects:&objects];
     LBCheck(@"InvenTreeConnect.xib loaded: its view, its address field and its token's (secure) connected, in the view",
             loaded && controller.inventreeConnectView && [controller.inventreeAddressField isDescendantOf:controller.inventreeConnectView]
@@ -3196,8 +3787,8 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     controller.inventreeAddressField = nil;
     controller.inventreeTokenField = nil;
 
-    NSString *folder = [NSProcessInfo processInfo].environment[@"LB_INVENTREE_ANSWERS"];
-    LBCheck(@"InvenTree's answers to import (LB_INVENTREE_ANSWERS)", folder != nil, @"not given");
+    NSString *folder = [LBTestCase fixture:@"inventree"];
+    LBCheck(@"InvenTree's answers to import (the fixture)", folder != nil, @"not given");
     if (!folder) return;
     LBImport * (^read)(void) = ^LBImport * {
         return [LBImport importOfInvenTree:[NSURL URLWithString:@"https://inventree.example.org/"] token:@"none"
@@ -3278,6 +3869,10 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     LBCheck(@"the Units tab: the Mini PC's unit, N100-0001", [[card.stockUnits valueForKey:@"serialNumber"] isEqualToArray:@[ @"N100-0001" ]]
                 && card.stockUnitsTable.numberOfRows == 1,
             [card.stockUnits valueForKey:@"serialNumber"]);
+    NSString *unitWhere = card.stockUnitsTable.numberOfRows == 1 ? LBColumnText(card.stockUnitsTable, @"location", 0) : nil;
+    StockUnit *miniUnit = card.stockUnits.firstObject;
+    LBCheck(@"its Where: its location, in stock", miniUnit.location && [unitWhere isEqualToString:miniUnit.location.lbTitle],
+            [NSString stringWithFormat:@"%@ / %@", unitWhere, miniUnit.location.lbTitle]);
     NSString *from = [card.holdings.firstObject lbLocationTitle];
     NSPopUpButton *to = (NSPopUpButton *)LBControl(card.window.contentView, @"stockTo");
     NSString *elsewhere = nil;
@@ -3334,7 +3929,7 @@ static void LBMenuSteps(LBMainWindowController *controller) {
     }
     LBCheck(@"the menus: File, Edit, View, Go, Window, Help, in that order", at == expected.count, titles);
     NSDictionary<NSString *, NSArray<NSString *> *> *items = @{
-        @"File": @[ @"newVehicle:", @"newCatalog:", @"performClose:", @"save:", @"revertChanges:" ],
+        @"File": @[ @"newAsset:", @"newCatalog:", @"performClose:", @"save:", @"revertChanges:" ],
         @"Edit": @[ @"undo:", @"redo:", @"cut:", @"copy:", @"paste:", @"delete:", @"selectAll:", @"findInScreen:" ],
         @"View": @[ @"toggleToolbarShown:", @"runToolbarCustomizationPalette:", @"toggleSidebarPane:", @"toggleInspectorPane:",
                     @"toggleFullScreen:" ],
@@ -3379,60 +3974,396 @@ static void LBMenuSteps(LBMainWindowController *controller) {
     LBCheck(@"View > Show Sidebar: shown again", [workspace.paneSplit isPaneVisible:LBSidebarPane], nil);
 }
 
-static void LBSteps(LBMainWindowController *controller) {
-    NSWindow *window = controller.window;
-    NSOutlineView *sidebar = (NSOutlineView *)LBControl(window.contentView, @"sidebar");
-    LBCheck(@"the sidebar's delegate and data source the workspace (MainWindow.xib), for its rows and LB_TIMING's clicks",
-            sidebar && sidebar.delegate == (id)controller.workspace && sidebar.dataSource == (id)controller.workspace, sidebar.delegate);
-    if ([[NSProcessInfo processInfo].environment[@"LB_STEPS"] isEqualToString:@"timing"]) {
-        controller.quiet = YES;
-        [window makeKeyAndOrderFront:nil];
-        LBTimingSteps(controller);
-        return;
+
+#pragma mark The suites
+
+/* The app's controller (MainMenu.xib's), made once, the menu bar with it. */
+static LBAppController *LBApp;
+
+/* A setting in the argument domain, as an app's argument is, whatever the
+   run (LBSetDefault keeps it there only once a run has begun). */
+static void LBSetDefaultForRun(NSString *key, NSString *value) {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *run = [[defaults volatileDomainForName:NSArgumentDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
+    run[key] = value;
+    [defaults removeVolatileDomainForName:NSArgumentDomain];
+    [defaults setVolatileDomain:run forName:NSArgumentDomain];
+}
+
+/* A server of the test's own: a temporary store, on a port of its own, on
+   loopback; LB_SERVER its path (Tests/app-check.sh), LB_SERVER_ARGS more
+   of its settings (Tests/signed-in-check.sh's sign-in). A port taken by
+   another, another tried. nil, and why in *why, where none started. */
+static NSTask *LBStartServer(NSURL **root, NSString **why) {
+    NSDictionary *environment = [NSProcessInfo processInfo].environment;
+    NSString *server = environment[@"LB_SERVER"];
+    if (!server.length) {
+        *why = @"no server to start (LB_SERVER): Tests/app-check.sh names one";
+        return nil;
     }
-    controller.quiet = YES;
+    NSArray *more = [[environment[@"LB_SERVER_ARGS"] ?: @"" componentsSeparatedByString:@" "]
+        filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
+    for (int attempt = 0; attempt < 8; attempt++) {
+        /* A port of the clock's and the process's (random() is not every
+           platform's: MinGW's has none). */
+        unsigned long long now = (unsigned long long)([NSDate date].timeIntervalSince1970 * 1000000);
+        NSUInteger port = 20000 + (NSUInteger)((now + (unsigned long long)[NSProcessInfo processInfo].processIdentifier * 7919
+                                                + (unsigned long long)attempt * 104729) % 40000);
+        NSString *log = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                                                    [NSString stringWithFormat:@"lb-app-server-%@.log", [NSProcessInfo processInfo].globallyUniqueString]];
+        [[NSFileManager defaultManager] createFileAtPath:log contents:nil attributes:nil];
+        NSTask *task = [[NSTask alloc] init];
+        task.launchPath = server;
+        task.arguments = [@[ @"-StoreURL", @"Temporary", @"-Port", [NSString stringWithFormat:@"%lu", (unsigned long)port], @"-Localhost", @"YES",
+                             @"-AccessLog", @"NO" ] arrayByAddingObjectsFromArray:more];
+        task.standardOutput = [NSFileHandle fileHandleForWritingAtPath:log];
+        task.standardError = task.standardOutput;
+        [task launch];
+        NSString *listening = [NSString stringWithFormat:@"on port %lu", (unsigned long)port];
+        /* Up to a minute: a CI runner can be slow to start it. */
+        for (int i = 0; i < 600 && task.isRunning; i++) {
+            NSString *said = [NSString stringWithContentsOfFile:log encoding:NSUTF8StringEncoding error:NULL];
+            if ([said containsString:listening] && [said containsString:@"OData at"]) {
+                *root = [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%lu/odata/", (unsigned long)port]];
+                return task;
+            }
+            [NSThread sleepForTimeInterval:0.1];
+        }
+        NSString *said = [NSString stringWithContentsOfFile:log encoding:NSUTF8StringEncoding error:NULL];
+        if (task.isRunning) [task terminate];
+        *why = [NSString stringWithFormat:@"the server did not start on port %lu: %@", (unsigned long)port, said];
+    }
+    return nil;
+}
+
+/* The app's suites' base: the app as it runs, in the test's process
+   (ORMKit's way: its sources compiled into the bundle, its nibs and
+   resources the bundle's). MainMenu.xib once, its menu bar and the app's
+   controller; then each test a logbook of its own: a server of its own
+   (LB_SERVICE_ROOT's instead, where it names one: Tests/pictures.sh's,
+   filled), connected to as the app connects in a run that keeps nothing
+   (LBRun.h), as the user +user names, its window shown. */
+@interface LBAppTestCase : LBTestCase
+@property (nonatomic, readonly) LBMainWindowController *controller;
+// The user each test connects as (a server that asks no one takes the
+// email as the user's).
++ (NSString *)user;
+@end
+
+@implementation LBAppTestCase {
+    NSTask *_server;
+    LBMainWindowController *_controller;
+}
+
++ (NSString *)user {
+    return @"self-test@example.org";
+}
+
++ (void)setUp {
+    [super setUp];
+    if (LBApp) return;
+    /* The app's settings for the run (LB_APP_DEFAULTS, -Key Value ...), as
+       its arguments would be: before it starts, as a theme is read then. */
+    NSArray *words = [[[NSProcessInfo processInfo].environment[@"LB_APP_DEFAULTS"] ?: @"" componentsSeparatedByString:@" "]
+        filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
+    for (NSUInteger i = 0; i + 1 < words.count; i += 2) {
+        if ([words[i] hasPrefix:@"-"]) LBSetDefaultForRun([words[i] substringFromIndex:1], words[i + 1]);
+    }
+    [NSApplication sharedApplication];
+    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"MainMenu" bundle:[NSBundle bundleForClass:[LBAppController class]]];
+    NSArray *objects = nil;
+    if (![nib instantiateWithOwner:NSApp topLevelObjects:&objects]) {
+        [NSException raise:NSInternalInconsistencyException format:@"MainMenu.xib did not load from %@", [NSBundle bundleForClass:[LBAppController class]]];
+    }
+    for (id object in objects) {
+        if ([object isKindOfClass:[NSMenu class]]) [NSApp setMainMenu:object];
+        if ([object isKindOfClass:[LBAppController class]]) LBApp = object;
+    }
+    if (!LBApp) [NSException raise:NSInternalInconsistencyException format:@"MainMenu.xib has no app controller"];
+    NSApp.delegate = LBApp;
+#ifndef GNUSTEP
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+#endif
+}
+
+- (LBMainWindowController *)controller {
+    return _controller;
+}
+
+- (void)setUp {
+    [super setUp];
+    NSURL *root = [LBTestCase serviceRoot];
+    NSString *why = nil;
+    if (!root) {
+        _server = LBStartServer(&root, &why);
+        if (!_server) [NSException raise:NSInternalInconsistencyException format:@"%@", why];
+    }
+    LBRunBegin(root);
+    if (![[NSProcessInfo processInfo].environment[@"LB_SIGN_IN_TOKENS"] length]) LBSetDefault(@"LBUser", [[self class] user]);
+    LBServerSide = nil;
+    __block LBMainWindowController *opened = nil;
+    __block NSError *failed = nil;
+    id onOpen = [[NSNotificationCenter defaultCenter] addObserverForName:LBLogbookDidOpenNotification object:nil queue:nil
+                                                              usingBlock:^(NSNotification *note) { opened = note.object; }];
+    id onFail = [[NSNotificationCenter defaultCenter] addObserverForName:LBLogbookDidNotOpenNotification object:nil queue:nil
+                                                              usingBlock:^(NSNotification *note) { failed = note.userInfo[LBRunErrorKey]; }];
+    [LBApp applicationDidFinishLaunching:[NSNotification notificationWithName:NSApplicationDidFinishLaunchingNotification object:NSApp]];
+    for (int i = 0; i < 300 && !opened && !failed; i++) LBSpin();
+    [[NSNotificationCenter defaultCenter] removeObserver:onOpen];
+    [[NSNotificationCenter defaultCenter] removeObserver:onFail];
+    if (!opened) [NSException raise:NSInternalInconsistencyException format:@"the logbook did not open: %@", failed ?: @"not in a minute"];
+    _controller = opened;
+    LBAppStore = opened.store;
+    opened.quiet = YES;
     [NSApp activateIgnoringOtherApps:YES];
-    [window makeKeyAndOrderFront:nil];
-    LBCheck(@"the window", window.isVisible, nil);
+    [opened.window makeKeyAndOrderFront:nil];
     /* The forms are in the inspector: shown, whatever layout was saved. */
-    [controller.workspace.paneSplit setPane:LBInspectorPane visible:YES];
-    if ([[NSProcessInfo processInfo].environment[@"LB_STEPS"] isEqualToString:@"pictures"]) {
-        LBPictureSteps(controller);
-        return;
-    }
-    LBMenuSteps(controller);
-    if (LBRuns(@"logbook")) LBLogbookSteps(controller);
-    if (LBRuns(@"stock")) LBStockSteps(controller);
-    LBCheck(@"the user's saved settings as they were (the server, the user)", [LBSavedSettingsNow()[@"LBServer"] ?: @"" isEqual:LBSavedSettings[@"LBServer"] ?: @""]
-                && [LBSavedSettingsNow()[@"LBUser"] ?: @"" isEqual:LBSavedSettings[@"LBUser"] ?: @""],
-            LBSavedSettingsNow()[@"LBServer"]);
+    [opened.workspace.paneSplit setPane:LBInspectorPane visible:YES];
+    LBSpin();
 }
 
-/* The steps run from the run loop, not from a block on the main queue:
-   spinning the run loop then lets what is sent to the main queue (a
-   sign-in's answer) run, as it does for a user. */
-@interface LBSelfTestRun : NSObject
-@property (nonatomic, strong) LBMainWindowController *window;
+- (void)tearDown {
+    for (NSWindow *window in NSApp.windows) {
+        if (window.attachedSheet) [window endSheet:window.attachedSheet];
+    }
+    [_controller.context rollback];
+    [LBApp closeLogbook];
+    _controller = nil;
+    LBAppStore = nil;
+    LBServerSide = nil;
+    if (_server.isRunning) {
+        [_server terminate];
+        [_server waitUntilExit];
+    }
+    _server = nil;
+    [super tearDown];
+}
+
+/* The Golf, added as a user adds it (New Asset…), chosen: the server's. */
+- (Vehicle *)addGolf {
+    LBAddAsset(self.controller.window, @{ @"newAssetName": @"Family Golf", @"newAssetMake": @"Volkswagen", @"newAssetModel": @"Golf VII",
+                                          @"newAssetYear": @"2016", @"newAssetFuel": @"Petrol" });
+    Vehicle *kept = LBVehicleNamed(@"Family Golf");
+    if (!kept) [NSException raise:NSInternalInconsistencyException format:@"no Golf to begin with"];
+    return kept;
+}
+
 @end
 
-@implementation LBSelfTestRun
-- (void)run {
-    @try {
-        LBSteps(self.window);
-    } @catch (NSException *e) {
-        /* Where it was raised, said too: the reason alone does not find it. */
-        LBCheck(@"no exception", NO, [NSString stringWithFormat:@"%@\n%@", e.reason, [e.callStackSymbols componentsJoinedByString:@"\n"]]);
-    }
-    printf("self-test done: %lu failed\n", (unsigned long)LBFailures);
-    fflush(stdout);
-    exit(LBFailures ? 1 : 0);
-}
+/* The logbook's window, as its user works in it. Each test from a logbook
+   of its own, what it needs made first as a user makes it. */
+@interface LBLogbookAppTests : LBAppTestCase
 @end
 
-void LBRunSelfTest(LBMainWindowController *window) {
-    LBAppStore = window.store;
-    static LBSelfTestRun *run;
-    run = [[LBSelfTestRun alloc] init];
-    run.window = window;
-    [run performSelector:@selector(run) withObject:nil afterDelay:0.5];
+@implementation LBLogbookAppTests
+
+- (void)testSidebar {
+    NSOutlineView *sidebar = (NSOutlineView *)LBControl(self.controller.window.contentView, @"sidebar");
+    LBCheck(@"the sidebar's delegate and data source the workspace (MainWindow.xib), for its rows and LB_TIMING's clicks",
+            sidebar && sidebar.delegate == (id)self.controller.workspace && sidebar.dataSource == (id)self.controller.workspace, sidebar.delegate);
+    LBCheck(@"the window", self.controller.window.isVisible, nil);
 }
+
+- (void)testMenus {
+    LBMenuSteps(self.controller);
+}
+
+- (void)testAddingAnAsset {
+    LBAddingSteps(self.controller);
+}
+
+- (void)testSharing {
+    LBSharingSteps(self.controller, [self addGolf]);
+}
+
+- (void)testRecords {
+    LBRecordSteps(self.controller, [self addGolf]);
+}
+
+- (void)testAttachments {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBAttachmentSteps(self.controller, kept);
+}
+
+- (void)testPreferences {
+    LBPreferenceSteps(self.controller);
+}
+
+- (void)testLists {
+    LBListSteps(self.controller);
+}
+
+/* The Golf's fill-up, the user's currency the euro: what the reports show. */
+- (void)testReports {
+    LBRecordSteps(self.controller, [self addGolf]);
+    LBPreferenceSteps(self.controller);
+    LBReportDataSteps(self.controller, @"Family Golf");
+    LBReportSteps(self.controller);
+}
+
+- (void)testReminders {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBReminderSteps(self.controller, kept);
+}
+
+/* Every other kind of record, of the user's lists (a kind of expense, a
+   checklist). */
+- (void)testKindsOfRecord {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBListSteps(self.controller);
+    LBKindSteps(self.controller);
+}
+
+/* The month of the Golf's records and reminders, done and cancelled. */
+- (void)testCalendar {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBReminderSteps(self.controller, kept);
+    LBCalendarSteps(self.controller);
+}
+
+- (void)testCalendarView {
+    LBCalendarViewAlone();
+}
+
+- (void)testQuantityField {
+    LBQuantityFieldAlone();
+}
+
+- (void)testImport {
+    LBImportSteps(self.controller);
+}
+
+/* The unit of a reading made elsewhere, as the app's store has it, read
+   afresh. */
+static NSString *LBAppsUnitOfReading(NSUUID *uuid) {
+    NSManagedObjectContext *context = LBAppStore.context;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([MeterReading class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", uuid];
+    MeterReading *reading = [[context executeFetchRequest:fetch error:NULL] firstObject];
+    if (reading) [context refreshObject:reading mergeChanges:NO];
+    return reading ? [NSString stringWithFormat:@"%@ %@", reading.mileageQuantity, reading.mileageDistanceUnit.code ?: @"(none)"] : @"(no reading)";
+}
+
+/* A reading made elsewhere, in km, of a vehicle metered in miles: synced
+   here as it was, and kept so through an import and the sync after it. */
+- (void)testReadingElsewhereKeptThroughAnImport {
+    NSUUID *reading = LBPoloReadElsewhere(self.controller);
+    LBCheck(@"the app has the reading made elsewhere, in km", [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"], LBAppsUnitOfReading(reading));
+    LBImportSteps(self.controller);
+    LBCheck(@"after an import and its sync: still in km", [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"], LBAppsUnitOfReading(reading));
+}
+
+
+
+/* The same, after the logbook's work as the old self-test did it before
+   the import (GNUstep's lost the unit then): the Golf's records, the
+   lists, reminders, every kind of record, the calendar (whose steps make
+   the Polo and its reading elsewhere). */
+- (void)testReadingElsewhereKeptAfterAWholeLogbook {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBListSteps(self.controller);
+    LBReminderSteps(self.controller, kept);
+    LBKindSteps(self.controller);
+    LBCalendarSteps(self.controller);
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([MeterReading class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"vehicle.vehicleName == %@", @"Self-test Polo"];
+    NSUUID *reading = [[[LBAppStore.context executeFetchRequest:fetch error:NULL] firstObject] id];
+    LBCheck(@"the app has the Polo's reading made elsewhere, in km", reading && [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"],
+            reading ? LBAppsUnitOfReading(reading) : @"no reading");
+    if (!reading) return;
+    LBImportSteps(self.controller);
+    LBCheck(@"after an import and its sync: still in km", [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"], LBAppsUnitOfReading(reading));
+}
+
+- (void)testBicycle {
+    LBBicycleSteps(self.controller);
+}
+
+- (void)testGenerator {
+    LBGeneratorSteps(self.controller);
+}
+
+/* The update's review, of the generator's plan. */
+- (void)testReview {
+    LBGeneratorSteps(self.controller);
+    LBReviewSteps(self.controller);
+}
+
+- (void)testWorkOrders {
+    LBWorkOrderSteps(self.controller, [self addGolf]);
+}
+
+- (void)testMainTrack {
+    LBMainTrackSteps(self.controller);
+}
+
+- (void)testInvenTree {
+    LBInvenTreeSteps(self.controller);
+}
+
+- (void)testConnecting {
+    LBConnectSteps();
+}
+
+/* A run's settings are the run's: the user's saved ones as they were. */
+- (void)testSettingsKeptForTheRun {
+    NSString *domain = [NSBundle mainBundle].bundleIdentifier;
+    NSDictionary *before = domain ? [[NSUserDefaults standardUserDefaults] persistentDomainForName:domain] : nil;
+    LBSetDefault(@"LBServer", @"http://example.org/odata/");
+    NSDictionary *after = domain ? [[NSUserDefaults standardUserDefaults] persistentDomainForName:domain] : nil;
+    LBCheck(@"set for the run: the saved settings as they were, the run's its own",
+            (before == after || [before isEqual:after]) && [[[NSUserDefaults standardUserDefaults] stringForKey:@"LBServer"] isEqualToString:@"http://example.org/odata/"],
+            after);
+}
+
+@end
+
+/* The stock's screens, as a user keeps a workshop's stock: a catalog set
+   up, its items, orders, counts, parts used by services. */
+@interface LBStockAppTests : LBAppTestCase
+@end
+
+@implementation LBStockAppTests
+
+- (void)testStock {
+    LBStockSteps(self.controller);
+}
+
+@end
+
+/* The README's pictures (Tests/pictures.sh, over a server
+   Tests/sample-logbook.py filled: LB_SERVICE_ROOT; LB_SNAPSHOTS where they
+   go). Not a suite of make check's: run by name. */
+@interface LBPictureTests : LBAppTestCase
+@end
+
+@implementation LBPictureTests
+
++ (NSString *)user {
+    return @"alex@example.org";
+}
+
+- (void)testPictures {
+    LBPictureSteps(self.controller);
+}
+
+@end
+
+/* How long what a user does takes (LB_TIMING=1): MainTrack's bicycles
+   imported, then each part of the window timed. Not a suite of make
+   check's: run by name. */
+@interface LBTimingTests : LBAppTestCase
+@end
+
+@implementation LBTimingTests
+
+- (void)testTiming {
+    LBTimingSteps(self.controller);
+}
+
+@end
