@@ -305,7 +305,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 - (BOOL)shouldClose {
     if (![self commitEdits]) return NO;
     if (!_context.lb_hasUnsavedChanges) return YES;
-    /* Quiet (a self-test): no alert, which nobody would answer; refused,
+    /* Quiet (a test): no alert, which nobody would answer; refused,
        what is unsaved said. */
     if (self.quiet) {
         NSArray *said = [_context lb_unsavedChanges];

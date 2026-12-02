@@ -75,14 +75,18 @@ the address the sign-in offers first). For a device, sign the app in
 `build/ios/iphoneos` with your team (`DEVELOPMENT_TEAM` in
 `iOS/Local.xcconfig`, which git ignores). The icon is a placeholder.
 `make -f Makefile.apple check` runs `ios-check` too where Xcode has an
-iPhone simulator. The self-test (`iOS/LBiOSSelfTest.h`) signs in by
-email, adds a vehicle, logs a fill-up with sync off and sends it, closes a
-schedule's reminder with a service (the server agreeing, by id), settles a
-conflict each way, shares the vehicle, checks a driver is offered no
-sharing, attaches a receipt's photo (one bundled in the simulator's app,
-taken as the camera's would be: kept smaller, synced to the server and the
-driver's phone), meets a deontic rule and a refusal, and signs out: warned
-with changes waiting, each button as it says, and at once with none.
+iPhone simulator: the app's suites (`Tests/LBiOSTests.m`, XCTest's), a
+bundle hosted in the simulator's app (`Tests/ios-check.sh`: xcodebuild
+test-without-building), each test signed in afresh to a server of its own
+(`Tests/server-pool.py` starts them on this Mac). They sign in by email,
+add a vehicle and a generator, log a fill-up with sync off and send it,
+close a schedule's reminder with a service (the server agreeing, by id),
+settle a conflict each way, share the vehicle, check a driver is offered
+no sharing, attach a receipt's photo (a fixture of the bundle's, taken as
+the camera's would be: kept smaller, synced to the server and the driver's
+phone), meet a deontic rule and a refusal, keep stock and use its parts,
+and sign out: warned with changes waiting, each button as it says, and at
+once with none.
 
 `ODATAKIT_DEPS=<dir>` builds against other XCFrameworks of ODataKit than
 `.deps`, to try one not released yet.

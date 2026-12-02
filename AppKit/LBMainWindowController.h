@@ -135,7 +135,7 @@ NS_ASSUME_NONNULL_BEGIN
 // Logbook has no place for is shown first (ImportSummary.xib), and nothing
 // is made unless the user says Import.
 - (IBAction)importRecords:(nullable id)sender;
-// The same of a file, with nothing asked when quiet (the self-test): the
+// The same of a file, with nothing asked when quiet (a test): the
 // left out taken. Made and passed over said; NO and why where refused.
 - (BOOL)importFile:(NSURL *)file intoVehicle:(nullable Vehicle *)vehicle made:(NSUInteger *_Nullable)made skipped:(NSUInteger *_Nullable)skipped
              error:(NSError **)error;
@@ -195,7 +195,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Why the last save was refused (nil: it was not).
 @property (nonatomic, readonly, strong, nullable) NSError *lastError;
-// Said in no alert, kept in lastError: a self-test has no one to answer one.
+// Said in no alert, kept in lastError: a test has no one to answer one.
 @property (nonatomic) BOOL quiet;
 // The chosen service's or tyre change's parts, in a panel of their own
 // (LBPartsPanelController); its window while it is open.

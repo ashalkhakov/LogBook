@@ -76,7 +76,8 @@ static NSString *LBResource(NSString *name, NSString *type) {
 
 - (void)setUp {
     [super setUp];
-    [LBTestCase model];
+    /* The model, where the bundle has it (a hosted suite's app has its own). */
+    if ([LBTestBundle() pathForResource:@"Logbook" ofType:@"momd"]) [LBTestCase model];
     LBCurrentTest = self;
 }
 

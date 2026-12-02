@@ -242,6 +242,9 @@ static NSString *LBChangesOf(NSManagedObjectContext *context) {
     return [said componentsJoinedByString:@"; "];
 }
 
+
+
+
 static Vehicle *LBVehicleNamed(NSString *name) {
     if (!LBServerContext()) return nil;
     LBServerContext();
@@ -4001,7 +4004,11 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
     NSArray *more = [[environment[@"LB_SERVER_ARGS"] ?: @"" componentsSeparatedByString:@" "]
         filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
     for (int attempt = 0; attempt < 8; attempt++) {
-        NSUInteger port = 20000 + (NSUInteger)(random() % 40000);
+        /* A port of the clock's and the process's (random() is not every
+           platform's: MinGW's has none). */
+        unsigned long long now = (unsigned long long)([NSDate date].timeIntervalSince1970 * 1000000);
+        NSUInteger port = 20000 + (NSUInteger)((now + (unsigned long long)[NSProcessInfo processInfo].processIdentifier * 7919
+                                                + (unsigned long long)attempt * 104729) % 40000);
         NSString *log = [NSTemporaryDirectory() stringByAppendingPathComponent:
                                                     [NSString stringWithFormat:@"lb-app-server-%@.log", [NSProcessInfo processInfo].globallyUniqueString]];
         [[NSFileManager defaultManager] createFileAtPath:log contents:nil attributes:nil];
@@ -4246,6 +4253,29 @@ static NSString *LBAppsUnitOfReading(NSUUID *uuid) {
 - (void)testReadingElsewhereKeptThroughAnImport {
     NSUUID *reading = LBPoloReadElsewhere(self.controller);
     LBCheck(@"the app has the reading made elsewhere, in km", [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"], LBAppsUnitOfReading(reading));
+    LBImportSteps(self.controller);
+    LBCheck(@"after an import and its sync: still in km", [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"], LBAppsUnitOfReading(reading));
+}
+
+
+
+/* The same, after the logbook's work as the old self-test did it before
+   the import (GNUstep's lost the unit then): the Golf's records, the
+   lists, reminders, every kind of record, the calendar (whose steps make
+   the Polo and its reading elsewhere). */
+- (void)testReadingElsewhereKeptAfterAWholeLogbook {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBListSteps(self.controller);
+    LBReminderSteps(self.controller, kept);
+    LBKindSteps(self.controller);
+    LBCalendarSteps(self.controller);
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([MeterReading class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"vehicle.vehicleName == %@", @"Self-test Polo"];
+    NSUUID *reading = [[[LBAppStore.context executeFetchRequest:fetch error:NULL] firstObject] id];
+    LBCheck(@"the app has the Polo's reading made elsewhere, in km", reading && [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"],
+            reading ? LBAppsUnitOfReading(reading) : @"no reading");
+    if (!reading) return;
     LBImportSteps(self.controller);
     LBCheck(@"after an import and its sync: still in km", [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"], LBAppsUnitOfReading(reading));
 }

@@ -16,6 +16,12 @@ case $server in
   *) server="$(pwd)/$server" ;;
 esac
 [ -x "$server" ] || { echo "app-check: no server at $server"; exit 1; }
+# Windows (MSYS2): the test starts it by NSTask, which takes Windows' path,
+# the .exe named.
+if command -v cygpath >/dev/null 2>&1; then
+  [ -f "$server.exe" ] && server="$server.exe"
+  server=$(cygpath -w "$server")
+fi
 LB_SERVER=$server
 export LB_SERVER
 exec "$@"

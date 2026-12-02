@@ -60,7 +60,7 @@ FOUNDATION_EXPORT NSNotificationName const LBPhoneVehicleDidChangeNotification;
 
 @interface LBSignInViewController : UITableViewController <ODataSignInDelegate, UITextFieldDelegate>
 @property (nonatomic, weak, nullable) id<LBSignInViewControllerDelegate> delegate;
-// What is typed (the self-test types there too).
+// What is typed (the tests type there too).
 @property (nonatomic, copy) NSString *serverText;
 @property (nonatomic, copy) NSString *emailText;
 // The status line: "Asking …", a code to enter, why it failed.

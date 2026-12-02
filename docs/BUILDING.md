@@ -45,8 +45,16 @@ a store, a server's vehicle, devices of its own.
 store and check it over HTTP (the reference data, a change set saved with
 what it derives, one a rule refuses, an attachment's photo there and
 back, the actions, the processes, and who may do what, signed in);
-`Tests/import-check.sh` runs `logbook-import` against one; then
-`Tests/app-check.sh` drives the desktop app against one.
+`Tests/import-check.sh` runs `logbook-import` against one; then the
+desktop app's suites (`LogbookAppTests`: `LBLogbookAppTests`,
+`LBStockAppTests`), as ORMKit's designer's are: the app's sources in the
+bundle, run in xctest's process (under X on GNUstep), each test against a
+server of its own (`Tests/app-check.sh` names the server; each test starts
+one), driving the window through its controls as a user does. iOS:
+[IOS.md](IOS.md#building-and-running-it). `make -f Makefile.apple
+installcheck` opens the installed app against a server and waits for its
+first sync (`Tests/installed-check.sh`); the AppImage's smoke test does the
+same (`Tests/appimage-smoke.sh`).
 
 One suite, or one test:
 
@@ -55,6 +63,9 @@ xcrun xctest -XCTest LBStockTests build/LogbookTests.xctest                  # m
 xcrun xctest -XCTest LBStockTests/testKits build/LogbookTests.xctest
 xctest -XCTest LBStockTests.testKits LogbookTests.bundle                     # GNUstep
 Tests/sync-check.sh build/logbook-server xcrun xctest -XCTest LBSyncTests build/LogbookTests.xctest
+Tests/app-check.sh build/logbook-server xcrun xctest -XCTest LBLogbookAppTests/testReminders build/LogbookAppTests.xctest
+xvfb-run -a Tests/app-check.sh obj/logbook-server xctest -XCTest LBLogbookAppTests.testReminders LogbookAppTests.bundle
+Tests/ios-check.sh build/logbook-server build/ios/iphonesimulator/Logbook.app build/ios/iphonesimulator/LogbookiOSTests.xctest "" LBiOSAppTests/testConflicts
 ```
 
 ## The README's pictures
@@ -69,7 +80,7 @@ save each, named by what they show (the README's are those names, `macos-`, `lin
 ```sh
 Tests/pictures.sh build/logbook-server docs/images build/LogbookAppTests.xctest -NSRequiresAquaSystemAppearance YES
 xvfb-run -a Tests/pictures.sh obj/logbook-server out LogbookAppTests.bundle     # GNUstep: TIFFs, in the AppImage's Eau theme and Liberation fonts
-Tests/ios-pictures.sh build/logbook-server build/ios/iphonesimulator/Logbook.app docs/images
+Tests/ios-pictures.sh build/logbook-server build/ios/iphonesimulator/Logbook.app build/ios/iphonesimulator/LogbookiOSTests.xctest docs/images
 ```
 
 ## The model, generated

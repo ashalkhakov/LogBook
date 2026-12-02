@@ -3,7 +3,7 @@
 NSString * const LBSignInClientID = @"logbook";
 
 /* Tokens handed in, for a check run against an identity provider (the
-   self-test signed in through Keycloak, Tests/signed-in-check.sh):
+   app's suites signed in through Keycloak, Tests/signed-in-check.sh):
    LB_SIGN_IN_TOKENS, the provider's token answer as JSON, kept in memory
    as the device flow keeps them, never in the system's store. */
 @interface LBHandedTokens : NSObject <ODataSecretStoring>

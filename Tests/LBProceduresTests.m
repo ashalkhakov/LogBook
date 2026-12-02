@@ -1974,6 +1974,85 @@ static void LBUnitSavedKeepsItsEvents(void) {
     }
 }
 
+/* The local store's way with a sync (LBLocalStore): the sync saves from a
+   context of its own; the app's context then reads each of its objects
+   again, keeping its own changes (refreshObject:mergeChanges:YES). A unit
+   whose events the app's context had read, an event of it the sync
+   brought, the unit then saved by the sync: the event keeps its unit, where
+   the app works and read afresh. */
+static void LBRefreshAll(NSManagedObjectContext *context) {
+    for (NSManagedObject *object in context.registeredObjects.allObjects) [context refreshObject:object mergeChanges:YES];
+}
+
+static void LBUnitMergedKeepsItsEvents(void) {
+    LBWorld *world = LBNewWorld();
+    NSManagedObjectContext *app = world.context;
+    app.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy;
+    NSPersistentStoreCoordinator *coordinator = app.persistentStoreCoordinator;
+    LBReading(world, 2, @"2025-01-10 09:00", @"80000");
+    LBSave(app, @"a reading in km");
+    NSUInteger before = world.km.eventsAsMileageDistanceUnit.count;
+    /* The sync brings another reading in km. */
+    NSManagedObjectContext *sync = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+    sync.persistentStoreCoordinator = coordinator;
+    sync.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy;
+    MeterReading *brought = LBInsert([MeterReading class], sync);
+    brought.id = LBID(3);
+    brought.vehicle = LBFetchID([Vehicle class], world.golf.id, sync);
+    brought.enteredBy = LBFetchKey([User class], NSStringFromSelector(@selector(email)), @"anna@example.org", sync);
+    brought.driver = brought.enteredBy;
+    brought.timestamp = LBMoment(@"2025-01-11 09:00");
+    brought.mileageQuantity = LBNumber(@"80100");
+    brought.mileageDistanceUnit = LBUnit(@"km", sync);
+    NSError *error = nil;
+    LBCheck(@"another reading in km, saved by the sync", [sync save:&error], error);
+    LBRefreshAll(app);
+    MeterReading *here = LBFetchID([MeterReading class], LBID(3), app);
+    LBCheck(@"the app has it, in km", [here.mileageDistanceUnit.code isEqualToString:@"km"], here.mileageDistanceUnit.code);
+    /* The sync saves the unit again, as it read it from the server. */
+    DistanceUnit *km = LBUnit(@"km", sync);
+    km.factor = [NSDecimalNumber decimalNumberWithString:@"1.0"];
+    km.dimension = @"distance";
+    LBCheck(@"the unit saved again by the sync", [sync save:&error], error);
+    LBRefreshAll(app);
+    LBCheck(@"the reading still in km where the app works",
+            [here.mileageDistanceUnit.code isEqualToString:@"km"] && !here.hasChanges,
+            [NSString stringWithFormat:@"%@, changed %d (the unit had %lu events)", here.mileageDistanceUnit.code, here.hasChanges, (unsigned long)before]);
+    LBSave(app, @"the app's context saved after");
+    NSManagedObjectContext *afresh = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+    afresh.persistentStoreCoordinator = coordinator;
+    MeterReading *read = LBFetchID([MeterReading class], LBID(3), afresh);
+    LBCheck(@"and read afresh", [read.mileageDistanceUnit.code isEqualToString:@"km"], read.mileageDistanceUnit.code);
+}
+
+/* A unit saved, with the sync's merge policy (the saving side's values
+   win), from a context that had read its events before another event of it
+   was saved elsewhere: the other event keeps its unit. (What the saving
+   side did not change is not its to say.) */
+static void LBUnitSavedOverItsEventsKeepsThem(void) {
+    LBWorld *world = LBNewWorld();
+    NSPersistentStoreCoordinator *coordinator = world.context.persistentStoreCoordinator;
+    LBReading(world, 2, @"2025-01-10 09:00", @"80000");
+    LBSave(world.context, @"a reading in km");
+    NSManagedObjectContext *sync = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+    sync.persistentStoreCoordinator = coordinator;
+    sync.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy;
+    DistanceUnit *kmThere = LBUnit(@"km", sync);
+    NSUInteger before = kmThere.eventsAsMileageDistanceUnit.count;
+    MeterReading *later = LBReading(world, 3, @"2025-01-11 09:00", @"80100");
+    LBSave(world.context, @"another reading in km, elsewhere");
+    NSUUID *laterID = later.id;
+    kmThere.factor = [NSDecimalNumber decimalNumberWithString:@"1.0"];
+    kmThere.dimension = @"distance";
+    NSError *error = nil;
+    LBCheck(@"the unit saved by the context that read its events before", [sync save:&error], error);
+    NSManagedObjectContext *afresh = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+    afresh.persistentStoreCoordinator = coordinator;
+    MeterReading *read = LBFetchID([MeterReading class], laterID, afresh);
+    LBCheck(@"the other reading still in km, read afresh", [read.mileageDistanceUnit.code isEqualToString:@"km"],
+            [NSString stringWithFormat:@"%@ (the unit had %lu events as read)", read.mileageDistanceUnit.code, (unsigned long)before]);
+}
+
 @interface LBProceduresTests : LBTestCase
 @end
 
@@ -2069,6 +2148,14 @@ static void LBUnitSavedKeepsItsEvents(void) {
 
 - (void)testUnitSavedKeepsItsEvents {
     LBUnitSavedKeepsItsEvents();
+}
+
+- (void)testUnitMergedKeepsItsEvents {
+    LBUnitMergedKeepsItsEvents();
+}
+
+- (void)testUnitSavedOverItsEventsKeepsThem {
+    LBUnitSavedOverItsEventsKeepsThem();
 }
 
 @end

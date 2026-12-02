@@ -30,13 +30,13 @@
 #   make -f Makefile.apple ios      the iOS app (iOS/): build/ios/iphoneos
 #                                   (for a device, unsigned) and
 #                                   build/ios/iphonesimulator, Logbook.app
-#   make -f Makefile.apple ios-check   the simulator's app driven from
-#                                   within against a server of its own
-#                                   (Tests/ios-self-test.sh)
+#   make -f Makefile.apple ios-check   the iOS app's suites, hosted in the
+#                                   simulator's app, each test against a
+#                                   server of its own (Tests/ios-check.sh)
 #   make -f Makefile.apple ios-install DESTDIR=<dir>   <dir>/iphoneos and
 #                                   <dir>/iphonesimulator/Logbook.app
-#   make -f Makefile.apple ios-installcheck DESTDIR=<dir>   the installed
-#                                   simulator app's self-test
+#   make -f Makefile.apple ios-installcheck DESTDIR=<dir>   the same,
+#                                   hosted in the installed simulator app
 #
 # (gnustep-release-actions' macos and ios workflows run these.)
 #
@@ -79,7 +79,7 @@ LIBS = $(addprefix -F,$(ODATAKIT_DIRS)) $(addprefix -Wl$(comma)-rpath$(comma),$(
 	-framework ORMRuntime -framework ODataSync -framework ODataService -framework HTTPServerKit \
 	-framework ODataIncrementalStore -framework OTelKit -framework ODataKit -framework CoreData -framework Foundation -lsqlite3
 
-.PHONY: all check install installcheck clean ios ios-check ios-install ios-installcheck
+.PHONY: all check install installcheck clean ios ios-tests ios-check ios-install ios-installcheck
 APP = $(BUILD)/Logbook.app
 all: $(BUILD)/logbook-server $(BUILD)/Logbook.wfdeployment $(BUILD)/Logbook.momd $(BUILD)/Logbook.ormplans $(BUILD)/Logbook.permissions.plist $(APP) $(TESTS) $(APP_TESTS) $(BUILD)/logbook-import $(BUILD)/Forms/.made
 
@@ -282,7 +282,7 @@ check: all
 	Tests/app-check.sh $(BUILD)/logbook-server xcrun xctest -XCTest $(subst $(space),$(comma),$(APP_SUITES)) $(APP_TESTS)
 	@if xcrun simctl list devices available 2>/dev/null | grep -q 'iPhone'; then \
 	  $(MAKE) -f Makefile.apple ios-check; \
-	else echo "no iPhone simulator here: the iOS self-test not run (make -f Makefile.apple ios-check)"; fi
+	else echo "no iPhone simulator here: the iOS suites not run (make -f Makefile.apple ios-check)"; fi
 
 # The app as it ships: the frameworks it links inside it, from the
 # XCFrameworks' macOS slices (ORMRuntime, ODataKit's, RDLKit's, Sparkle).
@@ -340,9 +340,6 @@ ios-app:
 	  -Xlinker -rpath -Xlinker @executable_path/Frameworks -o $(IOS_APP)/Logbook
 	rm -rf $(IOS_BUILD)/$(SDK)/Logbook.app.dSYM && mv $(IOS_APP)/Logbook.dSYM $(IOS_BUILD)/$(SDK)/Logbook.app.dSYM
 	cp -R $(BUILD)/Logbook.momd $(MODEL)/Constraints/Logbook.ormplans $(IOS_APP)/
-	@# The self-test's photo of a receipt (a phone's, larger than kept), in
-	@# the simulator's app only.
-	if [ $(SDK) = iphonesimulator ]; then cp Tests/receipt-photo.jpg $(IOS_APP)/SelfTestReceipt.jpg; fi
 	for f in $(IOS_FRAMEWORKS); do cp -R $$f/*.framework $(IOS_APP)/Frameworks/; done
 	cp -R $(IOS_ORMRUNTIME)/ORMRuntime.framework $(IOS_APP)/Frameworks/
 	xcrun actool iOS/Assets.xcassets --compile $(IOS_APP) --platform $(SDK) --minimum-deployment-target $(IOS_MIN) \
@@ -358,8 +355,34 @@ ios-app:
 	  codesign --force --sign - $(IOS_APP); \
 	fi
 
-ios-check: ios all
-	Tests/ios-self-test.sh $(BUILD)/logbook-server $(IOS_BUILD)/iphonesimulator/Logbook.app
+# The iOS app's suites (Tests/LBiOSTests.m): an XCTest bundle for the
+# simulator, its symbols the app's (-bundle_loader), hosted in it by
+# Tests/ios-check.sh (xcodebuild test-without-building).
+IOS_TESTS = $(IOS_BUILD)/iphonesimulator/LogbookiOSTests.xctest
+IOS_SIM_DEV := $(shell xcrun --sdk iphonesimulator --show-sdk-platform-path 2>/dev/null)/Developer
+
+ios-tests: SDK = iphonesimulator
+ios-tests: ios
+	rm -rf $(IOS_TESTS) && mkdir -p $(IOS_TESTS)/fixtures
+	xcrun -sdk iphonesimulator clang -target $(call ios_target,iphonesimulator) $(IOS_FLAGS) -ITests \
+	  $(addprefix -F,$(IOS_FRAMEWORKS)) -F$(IOS_ORMRUNTIME) -F$(IOS_SIM_DEV)/Library/Frameworks -bundle \
+	  -bundle_loader $(IOS_BUILD)/iphonesimulator/Logbook.app/Logbook Tests/LBTestCase.m Tests/LBiOSTests.m \
+	  -framework XCTest -framework UIKit -framework CoreData -framework Foundation \
+	  -Xlinker -rpath -Xlinker @executable_path/Frameworks -o $(IOS_TESTS)/LogbookiOSTests
+	printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+	  '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+	  '<plist version="1.0"><dict>' \
+	  '<key>CFBundleExecutable</key><string>LogbookiOSTests</string>' \
+	  '<key>CFBundleIdentifier</key><string>io.github.ashalkhakov.LogbookiOSTests</string>' \
+	  '<key>CFBundleName</key><string>LogbookiOSTests</string>' \
+	  '<key>CFBundlePackageType</key><string>BNDL</string>' \
+	  '<key>CFBundleSupportedPlatforms</key><array><string>iPhoneSimulator</string></array>' \
+	  '</dict></plist>' > $(IOS_TESTS)/Info.plist
+	cp Tests/receipt-photo.jpg $(IOS_TESTS)/fixtures/
+	codesign --force --sign - $(IOS_TESTS)
+
+ios-check: ios-tests all
+	Tests/ios-check.sh $(BUILD)/logbook-server $(IOS_BUILD)/iphonesimulator/Logbook.app $(IOS_TESTS)
 
 ios-install: ios
 	@test -n "$(DESTDIR)" || { echo "ios-install: give DESTDIR"; exit 1; }
@@ -368,8 +391,8 @@ ios-install: ios
 	  ditto $(IOS_BUILD)/$$sdk/Logbook.app $(DESTDIR)/$$sdk/Logbook.app || exit 1; \
 	done
 
-ios-installcheck: $(BUILD)/logbook-server
-	Tests/ios-self-test.sh $(BUILD)/logbook-server $(DESTDIR)/iphonesimulator/Logbook.app
+ios-installcheck: $(BUILD)/logbook-server ios-tests
+	Tests/ios-check.sh $(BUILD)/logbook-server $(DESTDIR)/iphonesimulator/Logbook.app $(IOS_TESTS)
 
 clean:
 	rm -rf $(BUILD)
