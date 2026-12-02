@@ -240,10 +240,13 @@ static void LBEndServer(NSURL *root) {
     [form enter:@"68.40" intoField:@"Cost"];
     [form enter:@"Shell" intoField:@"Station"];
     [form save:nil];
-    LBSpin(1);
-    LBSettle(self.app.store);
     FillUp *fillUp = (FillUp *)form.object;
-    if (fillUp.isInserted || !fillUp.managedObjectContext) [NSException raise:NSInternalInconsistencyException format:@"no fill-up to begin with"];
+    /* Saved once it is in the store (a slow runner takes a while). */
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:15];
+    while ((fillUp.isInserted || !fillUp.managedObjectContext) && [until timeIntervalSinceNow] > 0) LBSpin(0.2);
+    LBSettle(self.app.store);
+    if (fillUp.isInserted || !fillUp.managedObjectContext)
+        [NSException raise:NSInternalInconsistencyException format:@"no fill-up to begin with: %@", [form.problems componentsJoinedByString:@"; "]];
     main.selectedIndex = 2;
     LBSpin(0.5);
     return fillUp;
@@ -1005,9 +1008,11 @@ static BOOL const LBSyncSendsCycles = NO;
     [self stockSteps];
 }
 
-/* Parts used by a service, from stock set up first. */
+/* Parts used by a service of the Golf, from stock set up first. */
 - (void)testParts {
     [self signedIn];
+    [self addGolf];
+    [self logFillUp];
     [self stockSteps];
     [self partsSteps];
 }
