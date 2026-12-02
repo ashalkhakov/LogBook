@@ -18,35 +18,57 @@ apps and the server, as CI packages them. iOS: [IOS.md](IOS.md#building-and-runn
 
 ## The checks
 
-`make check` checks the procedures over a store of
-their own (`Tests/LBProceduresCheck.m`), and the model's fill-up form
-(`Tests/form-check.sh`, `Tests/LBFormCheck.m`) against a store of its own
-and a server: opened for a vehicle, its drivers its choices, saved
-whole, a driver who does not drive it refused at the field, read back and
-changed at the server; then `Tests/serve-and-check.py`
-runs the server on a temporary store and checks it over HTTP: the
-reference data (the units, the kinds of cost), a change set saved with
+The tests are XCTest suites, as ORMKit's and WorkflowKit's are: one
+bundle, `LogbookTests` (`Tests/LBTestCase.h`; Xcode's `xctest` on macOS,
+tools-xctest's on GNUstep), with the model, its tables, the forms'
+contracts and the fixtures in its resources. Each test stands on its own:
+a store, a server's vehicle, devices of its own.
+
+- `LBProceduresTests`: the procedures over stores of their own: names,
+  schedules and reminders, automatic completion, plans, failures and
+  downtime, work orders, indicators, the update's review;
+- `LBStockTests`: holdings, kits, orders, counts, returns, parts used;
+- `LBFormTests`: the model's fill-up form against a store of its own:
+  opened for a vehicle, its drivers its choices, saved whole, a driver
+  who does not drive it refused at the field; `LBFormServiceTests`, the
+  same against a server (`Tests/form-check.sh` starts one), read back and
+  changed there;
+- `LBImportTests`: Drivvo's export, MainTrack's store and InvenTree's API
+  (made-up fixtures) imported through the forms;
+- `LBSyncTests`: devices' offline stores synced through a server
+  (`Tests/sync-check.sh` starts one, its users signed in): offline,
+  readings and reminders, conflicts, a receipt's photo, a rule refusing,
+  a vehicle shared.
+
+`make check` runs them, and around them: `Tests/serve-and-check.py`,
+`process-check.py` and `roles-check.py` run the server on a temporary
+store and check it over HTTP (the reference data, a change set saved with
 what it derives, one a rule refuses, an attachment's photo there and
-back, the actions and automatic completion, and who may do what, signed
-in; `Tests/sync-check.sh` syncs two devices' offline stores through one,
-a receipt's photo among what they sync (`Tests/LBSyncCheck.m`); then
-`Tests/app-check.sh` drives the desktop app against one: every kind of
-record added from its Add menu, its form typed into, saved, corrected and
-saved again, each checked at the server; a fill-up's saved through the
-model's form, refused under its driver's pop-up when it has none.
+back, the actions, the processes, and who may do what, signed in);
+`Tests/import-check.sh` runs `logbook-import` against one; then
+`Tests/app-check.sh` drives the desktop app against one.
+
+One suite, or one test:
+
+```sh
+xcrun xctest -XCTest LBStockTests build/LogbookTests.xctest                  # macOS
+xcrun xctest -XCTest LBStockTests/testKits build/LogbookTests.xctest
+xctest -XCTest LBStockTests.testKits LogbookTests.bundle                     # GNUstep
+Tests/sync-check.sh build/logbook-server xcrun xctest -XCTest LBSyncTests build/LogbookTests.xctest
+```
 
 ## The README's pictures
 
 `Tests/sample-logbook.py` fills a server with a logbook to look at (two
 cars, their last four months, dated back from today; a generator with a
-failure and its repair; a work order waiting to be planned); the
-self-tests' pictures steps show it, tab by tab, and save each, named by
-what they show (the README's are those names, `macos-`, `linux-` or
+failure and its repair; a work order waiting to be planned); the apps'
+picture suites (`LBPictureTests`, run by name) show it, tab by tab, and
+save each, named by what they show (the README's are those names, `macos-`, `linux-` or
 `ios-` before them):
 
 ```sh
-Tests/pictures.sh build/logbook-server build/Logbook.app/Contents/MacOS/Logbook docs/images -NSRequiresAquaSystemAppearance YES
-xvfb-run -a Tests/pictures.sh obj/logbook-server Logbook.app/Logbook out        # GNUstep: TIFFs, in the AppImage's Eau theme and Liberation fonts
+Tests/pictures.sh build/logbook-server docs/images build/LogbookAppTests.xctest -NSRequiresAquaSystemAppearance YES
+xvfb-run -a Tests/pictures.sh obj/logbook-server out LogbookAppTests.bundle     # GNUstep: TIFFs, in the AppImage's Eau theme and Liberation fonts
 Tests/ios-pictures.sh build/logbook-server build/ios/iphonesimulator/Logbook.app docs/images
 ```
 
@@ -108,8 +130,9 @@ model, or ormtool, changes.
 `Logbook.xcworkspace` holds `Logbook.xcodeproj`, whose targets link
 ORMKit's ORMRuntime from its release's XCFramework. Its schemes:
 `Logbook` (the desktop app), `Logbook-iOS` (iOS's settings are
-`iOS/Logbook-iOS.xcconfig`'s), `logbook-server`, `lb-procedures-check` and
-`lb-sync-check`. Each first builds `Model`, which generates what they need
+`iOS/Logbook-iOS.xcconfig`'s), `logbook-server` and `LogbookTests` (its
+Test action runs the suites that need no server). Each first builds
+`Model`, which generates what they need
 from the model by `make -f Makefile.apple xcode-model`; the frameworks are
 the XCFrameworks in `.deps` (`scripts/deps.sh apple` from
 gnustep-release-actions).

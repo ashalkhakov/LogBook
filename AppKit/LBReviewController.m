@@ -17,7 +17,7 @@
 }
 
 - (instancetype)initWithLogbook:(LBMainWindowController *)logbook {
-    if ((self = [super initWithNibName:@"Review" bundle:nil])) _logbook = logbook;
+    if ((self = [super initWithNibName:@"Review" bundle:[NSBundle bundleForClass:[LBReviewController class]]])) _logbook = logbook;
     return self;
 }
 

@@ -64,7 +64,7 @@ static NSString *LBCount(NSUInteger n) {
 - (instancetype)initWithDirectory:(NSURL *)directory modelURL:(NSURL *)modelURL error:(NSError **)error {
     if (!(self = [super init])) return nil;
     [[NSFileManager defaultManager] createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:NULL];
-    NSURL *momd = modelURL ?: [[NSBundle mainBundle] URLForResource:@"Logbook" withExtension:@"momd"];
+    NSURL *momd = modelURL ?: [[NSBundle bundleForClass:[LBLocalStore class]] URLForResource:@"Logbook" withExtension:@"momd"];
     if (!momd) {
         if (error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadNoSuchFileError
                                             userInfo:@{ NSLocalizedDescriptionKey: @"The app has no Logbook.momd" }];

@@ -1,15 +1,17 @@
 #!/bin/sh
-# The offline store (Tests/LBSyncCheck.m) against a server of its own: a
+# The offline store (Tests/LBSyncTests.m) against a server of its own: a
 # temporary store, on a free port on loopback, signed in to as the
 # devices' users are (JWT access tokens of Tests/issuer.py's, LB_TOKENS),
 # so that what they send is kept to the permissions; an expense kind of a
 # user's seeded (Tests/seed.py); a receipt's photo to sync
 # (Tests/receipt-photo.jpg).
 #
-#   Tests/sync-check.sh build/logbook-server build/lb-sync-check build/Logbook.momd build/Logbook.ormplans
+# The test command given is run with LB_SERVICE_ROOT the server's root.
+#
+#   Tests/sync-check.sh build/logbook-server xcrun xctest -XCTest LBSyncTests build/LogbookTests.xctest
 set -e
 server=$1
-check=$2
+shift
 here=$(cd "$(dirname "$0")" && pwd)
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 log=$(mktemp)
@@ -36,6 +38,6 @@ done
 python3 "$here/seed.py" "$root" "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["tokens"]["anna@example.org"])' "$tokens")"
 export LB_TOKENS="$tokens"
 status=0
-"$check" "$root" "$3" "$4" "$here/receipt-photo.jpg" || status=$?
+LB_SERVICE_ROOT="$root" "$@" || status=$?
 [ $status -eq 0 ] || { echo "the server's log:"; cat "$log"; }
 exit $status

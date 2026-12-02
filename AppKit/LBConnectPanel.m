@@ -1,6 +1,6 @@
 #import "LBConnectPanel.h"
 #import "LBSignIn.h"
-#import "LBSelfTest.h"
+#import "LBRun.h"
 
 @implementation LBConnectPanel {
     ODataSignIn *_signIn;

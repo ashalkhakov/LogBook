@@ -1,6 +1,9 @@
 build/
 obj/
 Logbook.app/
+# The suites' bundles, GNUstep's (make builds them beside the app).
+LogbookTests.bundle/
+LogbookAppTests.bundle/
 .deps/
 .DS_Store
 # Generated from Model/Logbook.orm by the build (into build/Model, or

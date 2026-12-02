@@ -1,9 +1,6 @@
 // Another app's export imported (Shared/LBImport.h) into a vehicle of a
 // store of the model's own, through the model's forms as the app enters
-// them. Each check a line, "ok" or "FAIL"; 1 when one failed.
-//
-//   lb-import-check build/Logbook.momd build/Logbook.ormplans build/Model/Forms Tests/drivvo-export.csv Tests/maintrack-store.sql \
-//     Tests/inventree 29
+// them. An XCTest suite (Tests/LBTestCase.h).
 //
 // - Drivvo's CSV read: its sections, the vehicle it is of, how many of
 //   each; a quoted field with commas and quotes in it;
@@ -32,6 +29,7 @@
 #import <CoreData/CoreData.h>
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMTables.h>
+#import "LBTestCase.h"
 #import "LogbookValidation.h"
 #import "LBImport.h"
 #import "Vehicle+CoreDataClass.h"
@@ -60,16 +58,8 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "VolumeUnit+CoreDataClass.h"
 
-static NSUInteger LBFailures;
-static NSManagedObjectModel *LBModel;
 static NSString *LBForms;
 
-static void LBCheck(NSString *what, BOOL ok, id detail) {
-    printf("%s %s%s\n", ok ? "ok  " : "FAIL", what.UTF8String,
-           ok || !detail ? "" : [[NSString stringWithFormat:@": %@", detail] UTF8String]);
-    fflush(stdout);
-    if (!ok) LBFailures++;
-}
 
 static id LBInsert(Class cls, NSManagedObjectContext *context) {
     return [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass(cls) inManagedObjectContext:context];
@@ -78,18 +68,16 @@ static id LBInsert(Class cls, NSManagedObjectContext *context) {
 static NSManagedObjectContext *LBNewStore(void) {
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
                                                  [NSString stringWithFormat:@"lb-import-%@.sqlite", [NSProcessInfo processInfo].globallyUniqueString]];
-    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:LBModel];
+    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:[LBTestCase model]];
     NSError *error = nil;
     if (![coordinator addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:[NSURL fileURLWithPath:path] options:nil
                                            error:&error]) {
-        printf("FAIL the store at %s: %s\n", path.UTF8String, error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"no store at %@: %@", path, error.localizedDescription];
     }
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
     context.persistentStoreCoordinator = coordinator;
     if (![LogbookReferenceData seedContext:context error:&error] || ![context save:&error]) {
-        printf("FAIL seeded: %s\n", error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"not seeded: %@", error.localizedDescription];
     }
     return context;
 }
@@ -570,30 +558,39 @@ static void LBInvenTreeSteps(NSString *folder, NSUInteger expected) {
                                                 (unsigned long)first]);
 }
 
-int main(int argc, const char *argv[]) {
-    @autoreleasepool {
-        if (argc < 5) {
-            fprintf(stderr, "usage: lb-import-check Logbook.momd Logbook.ormplans Forms/ drivvo-export.csv\n");
-            return 2;
-        }
-        LBModel = [[NSManagedObjectModel alloc] initWithContentsOfURL:[NSURL fileURLWithPath:@(argv[1])]];
-        NSError *error = nil;
-        NSData *plans = [NSData dataWithContentsOfFile:@(argv[2])];
-        id list = plans ? [NSPropertyListSerialization propertyListWithData:plans options:0 format:NULL error:&error] : nil;
-        ORMTables *tables = list ? [ORMTables tablesWithPropertyList:list error:&error] : nil;
-        LBForms = @(argv[3]);
-        NSString *export = [NSString stringWithContentsOfFile:@(argv[4]) encoding:NSUTF8StringEncoding error:&error];
-        if (!LBModel.entities.count || !tables || !export) {
-            fprintf(stderr, "no model at %s, tables at %s, or export at %s: %s\n", argv[1], argv[2], argv[4],
-                    error.localizedDescription.UTF8String ?: "");
-            return 2;
-        }
-        [ORMTables registerTables:tables named:@"Logbook"];
-        LBDrivvoSteps(export);
-        LBDrivvoMatchSteps(export);
-        if (argc > 5) LBMainTrackSteps(@(argv[5]));
-        if (argc > 6) LBInvenTreeSteps(@(argv[6]), argc > 7 ? (NSUInteger)atol(argv[7]) : 0);
-        printf("import: %lu failed\n", (unsigned long)LBFailures);
-    }
-    return LBFailures ? 1 : 0;
+/* Drivvo's export, the fixture's. */
+static NSString *LBDrivvoExport(void) {
+    NSError *error = nil;
+    NSString *export = [NSString stringWithContentsOfFile:[LBTestCase fixture:@"drivvo-export.csv"] encoding:NSUTF8StringEncoding error:&error];
+    if (!export) [NSException raise:NSInternalInconsistencyException format:@"no Drivvo export: %@", error.localizedDescription];
+    return export;
 }
+
+@interface LBImportTests : LBTestCase
+@end
+
+@implementation LBImportTests
+
+- (void)setUp {
+    [super setUp];
+    LBForms = [LBTestCase formsDirectory];
+}
+
+- (void)testDrivvo {
+    LBDrivvoSteps(LBDrivvoExport());
+}
+
+- (void)testDrivvoMatch {
+    LBDrivvoMatchSteps(LBDrivvoExport());
+}
+
+- (void)testMainTrack {
+    LBMainTrackSteps([LBTestCase fixture:@"maintrack-store.sql"]);
+}
+
+/* InvenTree's API answered from a folder of made-up JSON: 29 objects. */
+- (void)testInvenTree {
+    LBInvenTreeSteps([LBTestCase fixture:@"inventree"], 29);
+}
+
+@end

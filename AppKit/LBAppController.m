@@ -6,7 +6,7 @@
 #import "LBTasks.h"
 #import "LBDisplay.h"
 #import "LBMainWindowController.h"
-#import "LBSelfTest.h"
+#import "LBRun.h"
 #import "LBPreferencesController.h"
 #import "LBListsController.h"
 #import "LBStockWindowController.h"
@@ -33,9 +33,9 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
 }
 
 /* Updates, set up before the app finishes launching (as Sparkle asks), not
-   started in a self-test, which reaches no network. */
+   started in a run that keeps nothing (LBRun.h), which reaches no network. */
 - (void)applicationWillFinishLaunching:(NSNotification *)notification {
-    _updater = [[LBUpdater alloc] initStarting:LBSelfTestRoot == nil];
+    _updater = [[LBUpdater alloc] initStarting:LBRunRoot == nil];
     if (!_updater.available) {
         NSMenu *menu = [[NSApp mainMenu] itemAtIndex:0].submenu;
         NSInteger index = [menu indexOfItemWithTag:LBCheckForUpdatesTag];
@@ -48,7 +48,7 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
-    [self showPanelWithServer:LBSelfTestRoot.absoluteString connecting:YES];
+    [self showPanelWithServer:LBRunRoot.absoluteString connecting:YES];
 }
 
 /* The last window closed by the user: the app done. Connecting
@@ -187,9 +187,10 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
                                                        local.lastSyncError.localizedDescription ?: @"no reason given."];
     [alert addButtonWithTitle:@"Sign In Again"];
     [alert addButtonWithTitle:@"Later"];
-    if (LBSelfTestRoot) {
-        /* A self-test answers no alert: it says what it would have shown. */
-        printf("self-test: would ask: %s / %s\n", alert.messageText.UTF8String, alert.informativeText.UTF8String);
+    if (LBRunRoot) {
+        /* A run that keeps nothing answers no alert: it says what it would
+           have shown. */
+        NSLog(@"Logbook: would ask: %@ / %@", alert.messageText, alert.informativeText);
         return;
     }
     [alert beginSheetModalForWindow:(NSWindow *)_window.window completionHandler:^(NSModalResponse answer) {
@@ -210,9 +211,9 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
 
 - (void)connectPanel:(LBConnectPanel *)panel didConnect:(ODataSignIn *)signIn {
     _signIn = signIn;
-    /* Offline first: kept on this Mac, one store for each server (a
-       self-test's, a new one of its own), synced with it. */
-    NSURL *directory = LBSelfTestRoot
+    /* Offline first: kept on this Mac, one store for each server (a run's
+       that keeps nothing, a new one of its own), synced with it. */
+    NSURL *directory = LBRunRoot
         ? [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:[[NSUUID UUID] UUIDString] isDirectory:YES]
         : [LBStore directoryForServiceRoot:signIn.serviceRoot];
     LBStore *store = [[LBStore alloc] initOfflineFirstWithServiceRoot:signIn.serviceRoot
@@ -220,10 +221,13 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
                                                             directory:directory];
     NSError *error = nil;
     if (![store open:&error]) {
-        /* A self-test has no one to answer the alert: it fails, and says why. */
-        if (LBSelfTestRoot) {
-            printf("FAIL the store opened: %s\nself-test done: 1 failed\n", error.localizedDescription.UTF8String ?: "");
-            exit(1);
+        /* A run that keeps nothing has no one to answer the alert: said,
+           to whoever runs it. */
+        if (LBRunRoot) {
+            NSLog(@"Logbook: the store did not open: %@", error.localizedDescription);
+            [[NSNotificationCenter defaultCenter] postNotificationName:LBLogbookDidNotOpenNotification object:nil
+                                                              userInfo:@{ LBRunErrorKey: error }];
+            return;
         }
         [[NSAlert alertWithError:error] runModal];
         [self showPanelWithServer:nil connecting:NO];
@@ -239,7 +243,7 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
     if ([store.user lbTakeDeviceSettings] && ![store save:&error]) NSLog(@"Logbook: the user's settings not kept: %@", error.localizedDescription);
     _window = [[LBMainWindowController alloc] initWithStore:store];
     [_window showWindow:nil];
-    if (LBSelfTestRoot) LBRunSelfTest(_window);
+    [[NSNotificationCenter defaultCenter] postNotificationName:LBLogbookDidOpenNotification object:_window];
 }
 
 @end

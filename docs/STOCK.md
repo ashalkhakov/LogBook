@@ -599,7 +599,7 @@ devices make it.
 
 ## Changes to the model
 
-Made (`lb-stock-check` checks each), as the design above needs them:
+Made (`LBStockTests` checks each), as the design above needs them:
 1. **A holding's quantity derived from the moves,** stored: its moves to
    its location less those from it, of its item. (Of its lot too, once
    there are [lots](#lots-serials-and-expiry): the holding should be
@@ -632,9 +632,9 @@ Made (`lb-stock-check` checks each), as the design above needs them:
 
 ## Steps
 
-1. Done: the model's changes above, and `lb-stock-check` for each.
+1. Done: the model's changes above, and `LBStockTests` for each.
 2. Done: the procedures, in `Shared/LBStockProcedures.h`, checked by
-   `lb-stock-check`: holdings made by moves, transfer and adjust, assemble
+   `LBStockTests`: holdings made by moves, transfer and adjust, assemble
    and take apart, orders numbered, confirmed (expanded), closed,
    cancelled and reopened, receive and ship, count, reorder.
 3. Done: the server's actions and permissions (`Server/LBStockActions.h`,

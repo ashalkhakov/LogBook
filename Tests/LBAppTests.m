@@ -1,4 +1,17 @@
-#import "LBSelfTest.h"
+// The desktop app's suites (XCTest's, Tests/LBTestCase.h), as ORMKit's
+// designer's are: the app's sources compiled into the bundle, its nibs and
+// resources the bundle's, run in the test's process. Each test from a
+// logbook of its own: a server of its own (Tests/app-check.sh names it,
+// LB_SERVER), connected to as the app connects in a run that keeps nothing
+// (AppKit/LBRun.h); then what a user does, through the window's controls
+// (their identifiers in the XIBs), and what the server has after.
+//
+//   Tests/app-check.sh build/logbook-server xcrun xctest -XCTest LBLogbookAppTests build/LogbookAppTests.xctest
+//
+// LBPictureTests (Tests/pictures.sh) and LBTimingTests are run by name.
+
+#import "LBTestCase.h"
+#import "LBRun.h"
 #import "LBImport.h"
 #import "LBFieldIssues.h"
 #import "LBConnectPanel.h"
@@ -80,47 +93,6 @@
 #import "LBSelectors.h"
 #import <ORMRuntime/ORMFormSession.h>
 #import <ORMRuntime/ORMForm.h>
-
-NSURL *LBSelfTestRoot;
-/* The user's saved settings as the self-test began. */
-static NSDictionary *LBSavedSettings;
-
-static NSDictionary *LBSavedSettingsNow(void) {
-    NSString *domain = [NSBundle mainBundle].bundleIdentifier;
-    return domain ? [[NSUserDefaults standardUserDefaults] persistentDomainForName:domain] ?: @{} : @{};
-}
-
-void LBSelfTestBegin(NSURL *root) {
-    LBSelfTestRoot = root;
-    LBSavedSettings = LBSavedSettingsNow();
-    /* A server with no sign-in: the user the app is, whoever the Mac's user
-       said they were (in the pictures, the sample logbook's). */
-    BOOL pictures = [[NSProcessInfo processInfo].environment[@"LB_STEPS"] isEqualToString:@"pictures"];
-    LBSetDefault(@"LBUser", pictures ? @"alex@example.org" : @"self-test@example.org");
-}
-
-void LBSetDefault(NSString *key, id value) {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    if (!LBSelfTestRoot) {
-        if (value) [defaults setObject:value forKey:key];
-        else [defaults removeObjectForKey:key];
-        return;
-    }
-    NSMutableDictionary *run = [[defaults volatileDomainForName:NSArgumentDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
-    /* Removed, it is hidden: what the user's own defaults have must not
-       show through to the run. */
-    run[key] = value ?: @"";
-    [defaults removeVolatileDomainForName:NSArgumentDomain];
-    [defaults setVolatileDomain:run forName:NSArgumentDomain];
-}
-
-static NSUInteger LBFailures;
-
-static void LBCheck(NSString *what, BOOL ok, id detail) {
-    printf("%s %s%s\n", ok ? "ok  " : "FAIL", what.UTF8String, ok || !detail ? "" : [NSString stringWithFormat:@": %@", detail].UTF8String);
-    fflush(stdout);
-    if (!ok) LBFailures++;
-}
 
 /* The control of the identifier, in the view or under it. */
 static NSView *LBControl(NSView *view, NSString *identifier) {
@@ -235,7 +207,7 @@ static NSManagedObjectContext *LBServerContext(void) {
     for (ODataSyncIssue *issue in LBAppStore.local.issues) NSLog(@"self-test: set aside: %@ %@ %ld %@", issue.entityName, issue.key, (long)issue.status, issue.message);
     if (!LBServerSide) {
         /* As the app is signed in, where the server asks for a sign-in. */
-        LBServerSide = [[LBStore alloc] initWithServiceRoot:LBSelfTestRoot signIn:LBAppStore.signIn];
+        LBServerSide = [[LBStore alloc] initWithServiceRoot:LBRunRoot signIn:LBAppStore.signIn];
         if (![LBServerSide open:NULL]) LBServerSide = nil;
     }
     return LBServerSide.context;
@@ -2814,6 +2786,35 @@ static NSSet<NSNumber *> *LBKindsOf(NSArray<LBCalendarEntry *> *entries) {
 /* The Calendar tab, as a user: this month's done and cancelled reminders
    and records, each on its day; months on, the open one and what the
    schedule plans; a day chosen. */
+/* Another vehicle of the user's, the Polo, and a reading of it today in
+   km, both made elsewhere (at the server, as another device would); the app
+   synced after. The reading's id. */
+static NSUUID *LBPoloReadElsewhere(LBMainWindowController *controller) {
+    NSManagedObjectContext *there = LBServerContext();
+    /* What it read before, read again: the model's rules check it all. */
+    for (NSManagedObject *object in there.registeredObjects.allObjects) [there refreshObject:object mergeChanges:NO];
+    User *user = [LBServerObjects([User class], [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)),
+                                                                  controller.store.user.email]) firstObject];
+    Vehicle *polo = LBMakeAsset([Vehicle class], user, @"Volkswagen", @"Polo VI", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
+    polo.id = [NSUUID UUID];
+    polo.vehicleName = @"Self-test Polo";
+    polo.manufactureYear = 2019;
+    polo.fuel = @"Petrol";
+    MeterReading *read = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([MeterReading class])
+                                                       inManagedObjectContext:there];
+    read.id = [NSUUID UUID];
+    read.vehicle = polo;
+    read.enteredBy = user;
+    read.driver = user;
+    read.timestamp = [NSDate date];
+    read.mileageQuantity = [NSDecimalNumber decimalNumberWithString:@"80000"];
+    read.mileageDistanceUnit = [LBServerObjects([DistanceUnit class], [NSPredicate predicateWithFormat:@"%K == %@",
+                                                                                 NSStringFromSelector(@selector(code)), @"km"]) firstObject];
+    NSError *error = nil;
+    LBCheck(@"another vehicle of the user's, read today, elsewhere", LBServerSaved(&error), error);
+    return read.id;
+}
+
 static void LBCalendarSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
@@ -2932,28 +2933,7 @@ static void LBCalendarSteps(LBMainWindowController *controller) {
 
     /* Another vehicle of the user's, read today elsewhere: All Vehicles
        shows both, each entry with its vehicle. */
-    NSManagedObjectContext *there = LBServerContext();
-    /* What it read before, read again: the model's rules check it all. */
-    for (NSManagedObject *object in there.registeredObjects.allObjects) [there refreshObject:object mergeChanges:NO];
-    User *user = [LBServerObjects([User class], [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)),
-                                                                  controller.store.user.email]) firstObject];
-    Vehicle *polo = LBMakeAsset([Vehicle class], user, @"Volkswagen", @"Polo VI", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
-    polo.id = [NSUUID UUID];
-    polo.vehicleName = @"Self-test Polo";
-    polo.manufactureYear = 2019;
-    polo.fuel = @"Petrol";
-    MeterReading *read = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([MeterReading class])
-                                                       inManagedObjectContext:there];
-    read.id = [NSUUID UUID];
-    read.vehicle = polo;
-    read.enteredBy = user;
-    read.driver = user;
-    read.timestamp = [NSDate date];
-    read.mileageQuantity = [NSDecimalNumber decimalNumberWithString:@"80000"];
-    read.mileageDistanceUnit = [LBServerObjects([DistanceUnit class], [NSPredicate predicateWithFormat:@"%K == %@",
-                                                                                 NSStringFromSelector(@selector(code)), @"km"]) firstObject];
-    NSError *error = nil;
-    LBCheck(@"another vehicle of the user's, read today, elsewhere", LBServerSaved(&error), error);
+    LBPoloReadElsewhere(controller);
     [controller.vehicles fetch:nil];
     LBSpin();
     [controller readAgain];
@@ -3006,7 +2986,7 @@ static void LBConnectSteps(void) {
     LBConnectPanel *panel = [[LBConnectPanel alloc] init];
     LBConnected *connected = [[LBConnected alloc] init];
     panel.delegate = connected;
-    [panel showWithServer:LBSelfTestRoot.absoluteString connecting:YES];
+    [panel showWithServer:LBRunRoot.absoluteString connecting:YES];
     for (int i = 0; i < 50 && [panel.emailField isHidden]; i++) LBSpin();
     LBCheck(@"connecting to a server that asks no one, with no user known: asked for an email",
             ![panel.emailField isHidden] && !connected.signIn, panel.statusLabel.stringValue);
@@ -3137,12 +3117,6 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     LBSnapshot(shownIn, @"tasks");
 }
 
-/* Whether the steps of the part run: every part, unless LB_STEPS names
-   some ("stock", "logbook", or both, comma-separated). */
-static BOOL LBRuns(NSString *part) {
-    NSString *only = [NSProcessInfo processInfo].environment[@"LB_STEPS"];
-    return !only.length || [[only componentsSeparatedByString:@","] containsObject:part];
-}
 
 /* An asset that is no vehicle, added in one go (New Asset…): a generator
    of a class typed, bought for a price from a shop, metered in hours; in
@@ -3214,7 +3188,7 @@ static void LBGeneratorSteps(LBMainWindowController *controller) {
     [units sendAction:units.doubleAction to:units.target];
     LBSpin();
     Asset *shown = controller.vehicles.selectedObjects.firstObject;
-    LBCheck(@"its unit double-clicked: the generator chosen, its page shown", other && [shown.vehicleName isEqualToString:@"Self-test Generator"]
+    LBCheck(@"its unit double-clicked: the generator chosen, its page shown", [shown.vehicleName isEqualToString:@"Self-test Generator"]
                 && ![LBWorkspace current].shownScreen,
             [NSString stringWithFormat:@"%@ %@", shown.vehicleName, [LBWorkspace current].shownScreen]);
     LBCheck(@"double-clicked: nothing changed", !controller.context.hasChanges, LBChangesOf(controller.context));
@@ -3338,7 +3312,7 @@ static void LBReviewSteps(LBMainWindowController *controller) {
 }
 
 /* The logbook's steps: a vehicle added, and everything done with it. */
-static void LBLogbookSteps(LBMainWindowController *controller) {
+static Vehicle *LBAddingSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     NSUInteger before = [controller.vehicles.arrangedObjects count];
     NSArrayController *vehicles = controller.vehicles;
@@ -3408,26 +3382,7 @@ static void LBLogbookSteps(LBMainWindowController *controller) {
     Vehicle *kept = LBVehicleNamed(@"Family Golf");
     LBCheck(@"the server has it", [kept.lb_make isEqualToString:@"Volkswagen"] && [kept.lb_model isEqualToString:@"Golf VII"], kept);
     LBCheck(@"its owner the user", [kept.owner.email isEqualToString:controller.store.user.email], kept.owner.email);
-    LBSharingSteps(controller, kept);
-    LBRecordSteps(controller, kept);
-    LBAttachmentSteps(controller, kept);
-    LBPreferenceSteps(controller);
-    LBListSteps(controller);
-    LBReportDataSteps(controller, @"Family Golf");
-    LBReportSteps(controller);
-    LBReminderSteps(controller, kept);
-    LBKindSteps(controller);
-    LBCalendarViewAlone();
-    LBCalendarSteps(controller);
-    LBImportSteps(controller);
-    LBBicycleSteps(controller);
-    LBGeneratorSteps(controller);
-    LBReviewSteps(controller);
-    LBWorkOrderSteps(controller, kept);
-    LBMainTrackSteps(controller);
-    LBInvenTreeSteps(controller);
-    LBQuantityFieldAlone();
-    LBConnectSteps();
+    return kept;
 }
 
 /* A work order (Model/MaintenanceOrder.bpmn) on the vehicle: saved as a
@@ -3520,7 +3475,7 @@ static void LBImportSteps(LBMainWindowController *controller) {
     LBCheck(@"File > Import…, its action the window's import", item && [NSStringFromSelector(item.action) isEqualToString:@"importRecords:"],
             item ? NSStringFromSelector(item.action) : [file.submenu.itemArray valueForKey:@"title"]);
     NSArray *objects = nil;
-    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"ImportSummary" bundle:nil];
+    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"ImportSummary" bundle:[NSBundle bundleForClass:[LBMainWindowController class]]];
     BOOL loaded = [nib instantiateWithOwner:controller topLevelObjects:&objects];
     LBCheck(@"ImportSummary.xib loaded: its view and its list connected, the list in the view; a new vehicle's make and year fields",
             loaded && controller.importSummaryView && controller.importSummaryText && controller.importCatalogField
@@ -3762,14 +3717,14 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     [controller readAgain];
 }
 
-/* MainTrack's store (Tests/maintrack-store.sql, which app-check.sh names in
-   LB_MAINTRACK_SQL), as File > Import… takes it with no vehicle chosen:
+/* MainTrack's store (Tests/maintrack-store.sql, a fixture of the bundle's),
+   as File > Import… takes it with no vehicle chosen:
    its bikes made the user's bicycles, on the server; imported again,
    nothing made. */
 static void LBMainTrackSteps(LBMainWindowController *controller) {
-    NSString *sqlPath = [NSProcessInfo processInfo].environment[@"LB_MAINTRACK_SQL"];
+    NSString *sqlPath = [LBTestCase fixture:@"maintrack-store.sql"];
     NSString *sql = sqlPath ? [NSString stringWithContentsOfFile:sqlPath encoding:NSUTF8StringEncoding error:NULL] : nil;
-    LBCheck(@"MainTrack's store to import (LB_MAINTRACK_SQL)", sql != nil, sqlPath ?: @"not given");
+    LBCheck(@"MainTrack's store to import (the fixture)", sql != nil, sqlPath ?: @"not given");
     if (!sql) return;
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"lb-self-test-Maintrack.sqlite"];
     [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
@@ -3807,8 +3762,8 @@ static void LBMainTrackSteps(LBMainWindowController *controller) {
 
 /* File > Import from InvenTree…: its item, its connect view
    (InvenTreeConnect.xib) loaded and connected; then InvenTree's API
-   answered from Tests/inventree (made up; app-check.sh names it in
-   LB_INVENTREE_ANSWERS), imported as the menu does without its sheets into
+   answered from Tests/inventree (made up; a fixture of the bundle's),
+   imported as the menu does without its sheets into
    a catalog of the user's: 29 made, on the server; imported again, nothing
    made. */
 static void LBInvenTreeSteps(LBMainWindowController *controller) {
@@ -3817,7 +3772,7 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     LBCheck(@"File > Import from InvenTree…, its action the window's", item && [NSStringFromSelector(item.action) isEqualToString:@"importFromInvenTree:"],
             item ? NSStringFromSelector(item.action) : [file.submenu.itemArray valueForKey:@"title"]);
     NSArray *objects = nil;
-    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"InvenTreeConnect" bundle:nil];
+    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"InvenTreeConnect" bundle:[NSBundle bundleForClass:[LBMainWindowController class]]];
     BOOL loaded = [nib instantiateWithOwner:controller topLevelObjects:&objects];
     LBCheck(@"InvenTreeConnect.xib loaded: its view, its address field and its token's (secure) connected, in the view",
             loaded && controller.inventreeConnectView && [controller.inventreeAddressField isDescendantOf:controller.inventreeConnectView]
@@ -3829,8 +3784,8 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     controller.inventreeAddressField = nil;
     controller.inventreeTokenField = nil;
 
-    NSString *folder = [NSProcessInfo processInfo].environment[@"LB_INVENTREE_ANSWERS"];
-    LBCheck(@"InvenTree's answers to import (LB_INVENTREE_ANSWERS)", folder != nil, @"not given");
+    NSString *folder = [LBTestCase fixture:@"inventree"];
+    LBCheck(@"InvenTree's answers to import (the fixture)", folder != nil, @"not given");
     if (!folder) return;
     LBImport * (^read)(void) = ^LBImport * {
         return [LBImport importOfInvenTree:[NSURL URLWithString:@"https://inventree.example.org/"] token:@"none"
@@ -4016,60 +3971,369 @@ static void LBMenuSteps(LBMainWindowController *controller) {
     LBCheck(@"View > Show Sidebar: shown again", [workspace.paneSplit isPaneVisible:LBSidebarPane], nil);
 }
 
-static void LBSteps(LBMainWindowController *controller) {
-    NSWindow *window = controller.window;
-    NSOutlineView *sidebar = (NSOutlineView *)LBControl(window.contentView, @"sidebar");
-    LBCheck(@"the sidebar's delegate and data source the workspace (MainWindow.xib), for its rows and LB_TIMING's clicks",
-            sidebar && sidebar.delegate == (id)controller.workspace && sidebar.dataSource == (id)controller.workspace, sidebar.delegate);
-    if ([[NSProcessInfo processInfo].environment[@"LB_STEPS"] isEqualToString:@"timing"]) {
-        controller.quiet = YES;
-        [window makeKeyAndOrderFront:nil];
-        LBTimingSteps(controller);
-        return;
+
+#pragma mark The suites
+
+/* The app's controller (MainMenu.xib's), made once, the menu bar with it. */
+static LBAppController *LBApp;
+
+/* A setting in the argument domain, as an app's argument is, whatever the
+   run (LBSetDefault keeps it there only once a run has begun). */
+static void LBSetDefaultForRun(NSString *key, NSString *value) {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *run = [[defaults volatileDomainForName:NSArgumentDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
+    run[key] = value;
+    [defaults removeVolatileDomainForName:NSArgumentDomain];
+    [defaults setVolatileDomain:run forName:NSArgumentDomain];
+}
+
+/* A server of the test's own: a temporary store, on a port of its own, on
+   loopback; LB_SERVER its path (Tests/app-check.sh), LB_SERVER_ARGS more
+   of its settings (Tests/signed-in-check.sh's sign-in). A port taken by
+   another, another tried. nil, and why in *why, where none started. */
+static NSTask *LBStartServer(NSURL **root, NSString **why) {
+    NSDictionary *environment = [NSProcessInfo processInfo].environment;
+    NSString *server = environment[@"LB_SERVER"];
+    if (!server.length) {
+        *why = @"no server to start (LB_SERVER): Tests/app-check.sh names one";
+        return nil;
     }
-    controller.quiet = YES;
+    NSArray *more = [[environment[@"LB_SERVER_ARGS"] ?: @"" componentsSeparatedByString:@" "]
+        filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
+    for (int attempt = 0; attempt < 8; attempt++) {
+        NSUInteger port = 20000 + (NSUInteger)(random() % 40000);
+        NSString *log = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                                                    [NSString stringWithFormat:@"lb-app-server-%@.log", [NSProcessInfo processInfo].globallyUniqueString]];
+        [[NSFileManager defaultManager] createFileAtPath:log contents:nil attributes:nil];
+        NSTask *task = [[NSTask alloc] init];
+        task.launchPath = server;
+        task.arguments = [@[ @"-StoreURL", @"Temporary", @"-Port", [NSString stringWithFormat:@"%lu", (unsigned long)port], @"-Localhost", @"YES",
+                             @"-AccessLog", @"NO" ] arrayByAddingObjectsFromArray:more];
+        task.standardOutput = [NSFileHandle fileHandleForWritingAtPath:log];
+        task.standardError = task.standardOutput;
+        [task launch];
+        NSString *listening = [NSString stringWithFormat:@"on port %lu", (unsigned long)port];
+        /* Up to a minute: a CI runner can be slow to start it. */
+        for (int i = 0; i < 600 && task.isRunning; i++) {
+            NSString *said = [NSString stringWithContentsOfFile:log encoding:NSUTF8StringEncoding error:NULL];
+            if ([said containsString:listening] && [said containsString:@"OData at"]) {
+                *root = [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%lu/odata/", (unsigned long)port]];
+                return task;
+            }
+            [NSThread sleepForTimeInterval:0.1];
+        }
+        NSString *said = [NSString stringWithContentsOfFile:log encoding:NSUTF8StringEncoding error:NULL];
+        if (task.isRunning) [task terminate];
+        *why = [NSString stringWithFormat:@"the server did not start on port %lu: %@", (unsigned long)port, said];
+    }
+    return nil;
+}
+
+/* The app's suites' base: the app as it runs, in the test's process
+   (ORMKit's way: its sources compiled into the bundle, its nibs and
+   resources the bundle's). MainMenu.xib once, its menu bar and the app's
+   controller; then each test a logbook of its own: a server of its own
+   (LB_SERVICE_ROOT's instead, where it names one: Tests/pictures.sh's,
+   filled), connected to as the app connects in a run that keeps nothing
+   (LBRun.h), as the user +user names, its window shown. */
+@interface LBAppTestCase : LBTestCase
+@property (nonatomic, readonly) LBMainWindowController *controller;
+// The user each test connects as (a server that asks no one takes the
+// email as the user's).
++ (NSString *)user;
+@end
+
+@implementation LBAppTestCase {
+    NSTask *_server;
+    LBMainWindowController *_controller;
+}
+
++ (NSString *)user {
+    return @"self-test@example.org";
+}
+
++ (void)setUp {
+    [super setUp];
+    if (LBApp) return;
+    /* The app's settings for the run (LB_APP_DEFAULTS, -Key Value ...), as
+       its arguments would be: before it starts, as a theme is read then. */
+    NSArray *words = [[[NSProcessInfo processInfo].environment[@"LB_APP_DEFAULTS"] ?: @"" componentsSeparatedByString:@" "]
+        filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
+    for (NSUInteger i = 0; i + 1 < words.count; i += 2) {
+        if ([words[i] hasPrefix:@"-"]) LBSetDefaultForRun([words[i] substringFromIndex:1], words[i + 1]);
+    }
+    [NSApplication sharedApplication];
+    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"MainMenu" bundle:[NSBundle bundleForClass:[LBAppController class]]];
+    NSArray *objects = nil;
+    if (![nib instantiateWithOwner:NSApp topLevelObjects:&objects]) {
+        [NSException raise:NSInternalInconsistencyException format:@"MainMenu.xib did not load from %@", [NSBundle bundleForClass:[LBAppController class]]];
+    }
+    for (id object in objects) {
+        if ([object isKindOfClass:[NSMenu class]]) [NSApp setMainMenu:object];
+        if ([object isKindOfClass:[LBAppController class]]) LBApp = object;
+    }
+    if (!LBApp) [NSException raise:NSInternalInconsistencyException format:@"MainMenu.xib has no app controller"];
+    NSApp.delegate = LBApp;
+#ifndef GNUSTEP
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+#endif
+}
+
+- (LBMainWindowController *)controller {
+    return _controller;
+}
+
+- (void)setUp {
+    [super setUp];
+    NSURL *root = [LBTestCase serviceRoot];
+    NSString *why = nil;
+    if (!root) {
+        _server = LBStartServer(&root, &why);
+        if (!_server) [NSException raise:NSInternalInconsistencyException format:@"%@", why];
+    }
+    LBRunBegin(root);
+    if (![[NSProcessInfo processInfo].environment[@"LB_SIGN_IN_TOKENS"] length]) LBSetDefault(@"LBUser", [[self class] user]);
+    LBServerSide = nil;
+    __block LBMainWindowController *opened = nil;
+    __block NSError *failed = nil;
+    id onOpen = [[NSNotificationCenter defaultCenter] addObserverForName:LBLogbookDidOpenNotification object:nil queue:nil
+                                                              usingBlock:^(NSNotification *note) { opened = note.object; }];
+    id onFail = [[NSNotificationCenter defaultCenter] addObserverForName:LBLogbookDidNotOpenNotification object:nil queue:nil
+                                                              usingBlock:^(NSNotification *note) { failed = note.userInfo[LBRunErrorKey]; }];
+    [LBApp applicationDidFinishLaunching:[NSNotification notificationWithName:NSApplicationDidFinishLaunchingNotification object:NSApp]];
+    for (int i = 0; i < 300 && !opened && !failed; i++) LBSpin();
+    [[NSNotificationCenter defaultCenter] removeObserver:onOpen];
+    [[NSNotificationCenter defaultCenter] removeObserver:onFail];
+    if (!opened) [NSException raise:NSInternalInconsistencyException format:@"the logbook did not open: %@", failed ?: @"not in a minute"];
+    _controller = opened;
+    LBAppStore = opened.store;
+    opened.quiet = YES;
     [NSApp activateIgnoringOtherApps:YES];
-    [window makeKeyAndOrderFront:nil];
-    LBCheck(@"the window", window.isVisible, nil);
+    [opened.window makeKeyAndOrderFront:nil];
     /* The forms are in the inspector: shown, whatever layout was saved. */
-    [controller.workspace.paneSplit setPane:LBInspectorPane visible:YES];
-    if ([[NSProcessInfo processInfo].environment[@"LB_STEPS"] isEqualToString:@"pictures"]) {
-        LBPictureSteps(controller);
-        return;
-    }
-    LBMenuSteps(controller);
-    if (LBRuns(@"logbook")) LBLogbookSteps(controller);
-    if (LBRuns(@"stock")) LBStockSteps(controller);
-    LBCheck(@"the user's saved settings as they were (the server, the user)", [LBSavedSettingsNow()[@"LBServer"] ?: @"" isEqual:LBSavedSettings[@"LBServer"] ?: @""]
-                && [LBSavedSettingsNow()[@"LBUser"] ?: @"" isEqual:LBSavedSettings[@"LBUser"] ?: @""],
-            LBSavedSettingsNow()[@"LBServer"]);
+    [opened.workspace.paneSplit setPane:LBInspectorPane visible:YES];
+    LBSpin();
 }
 
-/* The steps run from the run loop, not from a block on the main queue:
-   spinning the run loop then lets what is sent to the main queue (a
-   sign-in's answer) run, as it does for a user. */
-@interface LBSelfTestRun : NSObject
-@property (nonatomic, strong) LBMainWindowController *window;
+- (void)tearDown {
+    for (NSWindow *window in NSApp.windows) {
+        if (window.attachedSheet) [window endSheet:window.attachedSheet];
+    }
+    [_controller.context rollback];
+    [LBApp closeLogbook];
+    _controller = nil;
+    LBAppStore = nil;
+    LBServerSide = nil;
+    if (_server.isRunning) {
+        [_server terminate];
+        [_server waitUntilExit];
+    }
+    _server = nil;
+    [super tearDown];
+}
+
+/* The Golf, added as a user adds it (New Asset…), chosen: the server's. */
+- (Vehicle *)addGolf {
+    LBAddAsset(self.controller.window, @{ @"newAssetName": @"Family Golf", @"newAssetMake": @"Volkswagen", @"newAssetModel": @"Golf VII",
+                                          @"newAssetYear": @"2016", @"newAssetFuel": @"Petrol" });
+    Vehicle *kept = LBVehicleNamed(@"Family Golf");
+    if (!kept) [NSException raise:NSInternalInconsistencyException format:@"no Golf to begin with"];
+    return kept;
+}
+
 @end
 
-@implementation LBSelfTestRun
-- (void)run {
-    @try {
-        LBSteps(self.window);
-    } @catch (NSException *e) {
-        /* Where it was raised, said too: the reason alone does not find it. */
-        LBCheck(@"no exception", NO, [NSString stringWithFormat:@"%@\n%@", e.reason, [e.callStackSymbols componentsJoinedByString:@"\n"]]);
-    }
-    printf("self-test done: %lu failed\n", (unsigned long)LBFailures);
-    fflush(stdout);
-    exit(LBFailures ? 1 : 0);
-}
+/* The logbook's window, as its user works in it. Each test from a logbook
+   of its own, what it needs made first as a user makes it. */
+@interface LBLogbookAppTests : LBAppTestCase
 @end
 
-void LBRunSelfTest(LBMainWindowController *window) {
-    LBAppStore = window.store;
-    static LBSelfTestRun *run;
-    run = [[LBSelfTestRun alloc] init];
-    run.window = window;
-    [run performSelector:@selector(run) withObject:nil afterDelay:0.5];
+@implementation LBLogbookAppTests
+
+- (void)testSidebar {
+    NSOutlineView *sidebar = (NSOutlineView *)LBControl(self.controller.window.contentView, @"sidebar");
+    LBCheck(@"the sidebar's delegate and data source the workspace (MainWindow.xib), for its rows and LB_TIMING's clicks",
+            sidebar && sidebar.delegate == (id)self.controller.workspace && sidebar.dataSource == (id)self.controller.workspace, sidebar.delegate);
+    LBCheck(@"the window", self.controller.window.isVisible, nil);
 }
+
+- (void)testMenus {
+    LBMenuSteps(self.controller);
+}
+
+- (void)testAddingAnAsset {
+    LBAddingSteps(self.controller);
+}
+
+- (void)testSharing {
+    LBSharingSteps(self.controller, [self addGolf]);
+}
+
+- (void)testRecords {
+    LBRecordSteps(self.controller, [self addGolf]);
+}
+
+- (void)testAttachments {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBAttachmentSteps(self.controller, kept);
+}
+
+- (void)testPreferences {
+    LBPreferenceSteps(self.controller);
+}
+
+- (void)testLists {
+    LBListSteps(self.controller);
+}
+
+/* The Golf's fill-up, the user's currency the euro: what the reports show. */
+- (void)testReports {
+    LBRecordSteps(self.controller, [self addGolf]);
+    LBPreferenceSteps(self.controller);
+    LBReportDataSteps(self.controller, @"Family Golf");
+    LBReportSteps(self.controller);
+}
+
+- (void)testReminders {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBReminderSteps(self.controller, kept);
+}
+
+/* Every other kind of record, of the user's lists (a kind of expense, a
+   checklist). */
+- (void)testKindsOfRecord {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBListSteps(self.controller);
+    LBKindSteps(self.controller);
+}
+
+/* The month of the Golf's records and reminders, done and cancelled. */
+- (void)testCalendar {
+    Vehicle *kept = [self addGolf];
+    LBRecordSteps(self.controller, kept);
+    LBReminderSteps(self.controller, kept);
+    LBCalendarSteps(self.controller);
+}
+
+- (void)testCalendarView {
+    LBCalendarViewAlone();
+}
+
+- (void)testQuantityField {
+    LBQuantityFieldAlone();
+}
+
+- (void)testImport {
+    LBImportSteps(self.controller);
+}
+
+/* The unit of a reading made elsewhere, as the app's store has it, read
+   afresh. */
+static NSString *LBAppsUnitOfReading(NSUUID *uuid) {
+    NSManagedObjectContext *context = LBAppStore.context;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([MeterReading class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", uuid];
+    MeterReading *reading = [[context executeFetchRequest:fetch error:NULL] firstObject];
+    if (reading) [context refreshObject:reading mergeChanges:NO];
+    return reading ? [NSString stringWithFormat:@"%@ %@", reading.mileageQuantity, reading.mileageDistanceUnit.code ?: @"(none)"] : @"(no reading)";
+}
+
+/* A reading made elsewhere, in km, of a vehicle metered in miles: synced
+   here as it was, and kept so through an import and the sync after it. */
+- (void)testReadingElsewhereKeptThroughAnImport {
+    NSUUID *reading = LBPoloReadElsewhere(self.controller);
+    LBCheck(@"the app has the reading made elsewhere, in km", [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"], LBAppsUnitOfReading(reading));
+    LBImportSteps(self.controller);
+    LBCheck(@"after an import and its sync: still in km", [LBAppsUnitOfReading(reading) isEqualToString:@"80000 km"], LBAppsUnitOfReading(reading));
+}
+
+- (void)testBicycle {
+    LBBicycleSteps(self.controller);
+}
+
+- (void)testGenerator {
+    LBGeneratorSteps(self.controller);
+}
+
+/* The update's review, of the generator's plan. */
+- (void)testReview {
+    LBGeneratorSteps(self.controller);
+    LBReviewSteps(self.controller);
+}
+
+- (void)testWorkOrders {
+    LBWorkOrderSteps(self.controller, [self addGolf]);
+}
+
+- (void)testMainTrack {
+    LBMainTrackSteps(self.controller);
+}
+
+- (void)testInvenTree {
+    LBInvenTreeSteps(self.controller);
+}
+
+- (void)testConnecting {
+    LBConnectSteps();
+}
+
+/* A run's settings are the run's: the user's saved ones as they were. */
+- (void)testSettingsKeptForTheRun {
+    NSString *domain = [NSBundle mainBundle].bundleIdentifier;
+    NSDictionary *before = domain ? [[NSUserDefaults standardUserDefaults] persistentDomainForName:domain] : nil;
+    LBSetDefault(@"LBServer", @"http://example.org/odata/");
+    NSDictionary *after = domain ? [[NSUserDefaults standardUserDefaults] persistentDomainForName:domain] : nil;
+    LBCheck(@"set for the run: the saved settings as they were, the run's its own",
+            (before == after || [before isEqual:after]) && [[[NSUserDefaults standardUserDefaults] stringForKey:@"LBServer"] isEqualToString:@"http://example.org/odata/"],
+            after);
+}
+
+@end
+
+/* The stock's screens, as a user keeps a workshop's stock: a catalog set
+   up, its items, orders, counts, parts used by services. */
+@interface LBStockAppTests : LBAppTestCase
+@end
+
+@implementation LBStockAppTests
+
+- (void)testStock {
+    LBStockSteps(self.controller);
+}
+
+@end
+
+/* The README's pictures (Tests/pictures.sh, over a server
+   Tests/sample-logbook.py filled: LB_SERVICE_ROOT; LB_SNAPSHOTS where they
+   go). Not a suite of make check's: run by name. */
+@interface LBPictureTests : LBAppTestCase
+@end
+
+@implementation LBPictureTests
+
++ (NSString *)user {
+    return @"alex@example.org";
+}
+
+- (void)testPictures {
+    LBPictureSteps(self.controller);
+}
+
+@end
+
+/* How long what a user does takes (LB_TIMING=1): MainTrack's bicycles
+   imported, then each part of the window timed. Not a suite of make
+   check's: run by name. */
+@interface LBTimingTests : LBAppTestCase
+@end
+
+@implementation LBTimingTests
+
+- (void)testTiming {
+    LBTimingSteps(self.controller);
+}
+
+@end

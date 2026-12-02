@@ -56,14 +56,15 @@ def expand(text):
 
 # The GNUmakefile's, but each platform's half of a file split so (the
 # updater, AppKit/LBUpdater.h) the Apple one.
-APP_SOURCES = [f.replace("-GNUstep.m", "-Apple.m") for f in expand(make_value("GNUmakefile", "Logbook_OBJC_FILES"))]
+APP_SOURCES = [f.replace("-GNUstep.m", "-Apple.m") for f in expand(make_value("GNUmakefile", "LB_APP_OBJC_FILES"))]
 # GNUstep's resources, but for its stand-ins of the system's symbols
 # (Images/GNUstep: macOS has the symbols), and with the Mac's icon.
 APP_RESOURCES = [r for r in expand(make_value("GNUmakefile", "Logbook_RESOURCE_FILES")) if not r.startswith("Images/GNUstep/")] \
                 + ["AppKit/Assets.xcassets"]
 SERVER_SOURCES = expand(make_value("GNUmakefile", "logbook-server_OBJC_FILES"))
-PROCEDURES_SOURCES = expand(make_value("GNUmakefile", "lb-procedures-check_OBJC_FILES"))
-SYNC_SOURCES = expand(make_value("GNUmakefile", "lb-sync-check_OBJC_FILES"))
+TEST_SOURCES = expand(make_value("GNUmakefile", "LogbookTests_OBJC_FILES"))
+# The suites that need a server: the scripts that start one run them.
+SERVER_SUITES = ["LBFormServiceTests", "LBSyncTests"]
 IOS_SOURCES = expand(make_value("Makefile.apple", "IOS_SOURCES"))
 MODEL_CODE = "Xcode/LogbookModel.m"
 DOCS = ["README.md", "Makefile.apple", "GNUmakefile"] + sorted(os.path.relpath(p, ROOT)
@@ -141,7 +142,7 @@ def script(target, name, text, always=True):
 
 
 # File references, each once, by path.
-ALL_FILES = sorted(set(APP_SOURCES + APP_RESOURCES + SERVER_SOURCES + PROCEDURES_SOURCES + SYNC_SOURCES + IOS_SOURCES
+ALL_FILES = sorted(set(APP_SOURCES + APP_RESOURCES + SERVER_SOURCES + TEST_SOURCES + IOS_SOURCES
                        + [MODEL_CODE, "AppKit/Info.plist", "iOS/Info.plist", "iOS/Logbook-iOS.xcconfig",
                           "iOS/Assets.xcassets", "Model/Logbook.orm"]
                        + [os.path.relpath(h, ROOT) for d in ("AppKit", "Shared", "Server", "iOS", "UDCalendar",
@@ -189,8 +190,7 @@ workflowkit = {f: xcframework(f, ".deps") for f in WORKFLOWKIT}
 p_app = product("Logbook", "wrapper.application", "Logbook.app")
 p_ios = product("Logbook-iOS", "wrapper.application", "Logbook.app")
 p_server = product("logbook-server", "compiled.mach-o.executable", "logbook-server")
-p_procedures = product("lb-procedures-check", "compiled.mach-o.executable", "lb-procedures-check")
-p_sync = product("lb-sync-check", "compiled.mach-o.executable", "lb-sync-check")
+p_tests = product("LogbookTests", "wrapper.cfbundle", "LogbookTests.xctest")
 
 EMBED = "{ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }"
 
@@ -247,6 +247,18 @@ if [ "$PLATFORM_NAME" = iphonesimulator ]; then cp "$SRCROOT/Tests/receipt-photo
 ]
 
 
+tests_phases = [
+    sources("LogbookTests", TEST_SOURCES),
+    script("LogbookTests", "Copy the model, the forms and the fixtures", COPY_MODEL + """# The forms' contracts, and another app's exports and a receipt's photo.
+mkdir -p "$dest/Forms" "$dest/fixtures"
+cp "$SRCROOT/build/Model/Forms/"*.ormform "$dest/Forms/"
+for f in drivvo-export.csv maintrack-store.sql inventree receipt-photo.jpg; do rsync -a "$SRCROOT/Tests/$f" "$dest/fixtures/"; done
+"""),
+    frameworks("LogbookTests", [ormruntime] + ODATA + [sdk["CoreData"], sdk["Foundation"]]),
+    embed("LogbookTests", [ormruntime] + ODATA),
+]
+
+
 def tool_phases(name, files, extra=()):
     return [sources(name, files), script(name, "Copy the model", COPY_MODEL),
             frameworks(name, [ormruntime] + ODATA + list(extra) + [sdk["CoreData"], sdk["Foundation"]])]
@@ -271,7 +283,7 @@ for d in sorted({os.path.dirname(f) for f in ALL_FILES}):
 g_docs = group("Docs", "Docs", [doc_refs[d] for d in DOCS])
 g_frameworks = group("Frameworks", "Frameworks", [ormruntime] + ODATA + [rdlkit[f] for f in RDLKIT] + [sparkle] + [workflowkit[f] for f in WORKFLOWKIT]
                      + [sdk[f] for f in ("Foundation", "CoreData", "AppKit", "UIKit", "Security")])
-g_products = group("Products", "Products", [p_app, p_ios, p_server, p_procedures, p_sync])
+g_products = group("Products", "Products", [p_app, p_ios, p_server, p_tests])
 g_main = group("main", PROJECT, [g_docs] + dir_groups + [g_frameworks, g_products])
 objects[g_main] = ("", [(k, v) for k, v in objects[g_main][1] if k != "name"])
 
@@ -282,7 +294,7 @@ def settings(d):
 
 
 HEADERS = '("$(SRCROOT)/Shared", "$(SRCROOT)/AppKit", "$(SRCROOT)/UDCalendar", "$(SRCROOT)/UDQuantity", "$(SRCROOT)/UDWorkbench", ' \
-          '"$(SRCROOT)/Server", "$(SRCROOT)/iOS", "$(SRCROOT)/build/Model/Constraints", "$(SRCROOT)/build/Generated")'
+          '"$(SRCROOT)/Server", "$(SRCROOT)/iOS", "$(SRCROOT)/Tests", "$(SRCROOT)/build/Model/Constraints", "$(SRCROOT)/build/Generated")'
 COMMON = {
     "ALWAYS_SEARCH_USER_PATHS": "NO",
     "CLANG_ENABLE_MODULES": "YES",
@@ -330,8 +342,12 @@ TARGET_SETTINGS = {
         "SUPPORTED_PLATFORMS": q("iphoneos iphonesimulator"),
     },
     "logbook-server": TOOL,
-    "lb-procedures-check": TOOL,
-    "lb-sync-check": TOOL,
+    "LogbookTests": {
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "LD_RUNPATH_SEARCH_PATHS": '("$(inherited)", "@loader_path/../Frameworks")',
+        "PRODUCT_BUNDLE_IDENTIFIER": "io.github.ashalkhakov.LogbookTests",
+        "PRODUCT_NAME": q("$(TARGET_NAME)"),
+    },
 }
 xcconfig_ref = refs["iOS/Logbook-iOS.xcconfig"]
 
@@ -401,9 +417,7 @@ t_app = target("Logbook", app_phases, p_app, "com.apple.product-type.application
 t_ios = target("Logbook-iOS", ios_phases, p_ios, "com.apple.product-type.application", xcconfig_ref)
 t_server = target("logbook-server", tool_phases("logbook-server", SERVER_SOURCES, [workflowkit[f] for f in WORKFLOWKIT]), p_server,
                   "com.apple.product-type.tool")
-t_procedures = target("lb-procedures-check", tool_phases("lb-procedures-check", PROCEDURES_SOURCES), p_procedures,
-                      "com.apple.product-type.tool")
-t_sync = target("lb-sync-check", tool_phases("lb-sync-check", SYNC_SOURCES), p_sync, "com.apple.product-type.tool")
+t_tests = target("LogbookTests", tests_phases, p_tests, "com.apple.product-type.bundle.unit-test")
 
 cl_project = configs("project", DEBUG, RELEASE)
 add(project_id, "Project object", [
@@ -418,7 +432,7 @@ add(project_id, "Project object", [
     ("productRefGroup", "%s /* Products */" % g_products),
     ("projectDirPath", '""'),
     ("projectRoot", '""'),
-    ("targets", names([t_model, t_app, t_ios, t_server, t_procedures, t_sync])),
+    ("targets", names([t_model, t_app, t_ios, t_server, t_tests])),
 ])
 
 
@@ -471,12 +485,17 @@ def reference(target_id, name, path):
             % (target_id, path, name, PROJECT))
 
 
-def scheme(name, builds, run=None, arguments=(), directory=None):
+def scheme(name, builds, run=None, arguments=(), directory=None, tests=None, skipped=()):
     entries = "".join('<BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" '
                       'buildForArchiving = "YES" buildForAnalyzing = "YES">%s</BuildActionEntry>' % b for b in builds)
     runnable = '<BuildableProductRunnable runnableDebuggingMode = "0">%s</BuildableProductRunnable>' % run if run else ""
     workdir = ('useCustomWorkingDirectory = "YES" customWorkingDirectory = "%s"' % directory if directory
                else 'useCustomWorkingDirectory = "NO"')
+    testables = ""
+    if tests:
+        skips = "".join('<Test Identifier = "%s"></Test>' % t for t in skipped)
+        testables = ('<TestableReference skipped = "NO">%s%s</TestableReference>'
+                     % (tests, "<SkippedTests>%s</SkippedTests>" % skips if skips else ""))
     args = ""
     if arguments:
         args = "<CommandLineArguments>%s</CommandLineArguments>" % "".join(
@@ -486,7 +505,7 @@ def scheme(name, builds, run=None, arguments=(), directory=None):
            '<BuildActionEntries>%s</BuildActionEntries></BuildAction>'
            '<TestAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" '
            'selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv = "YES">'
-           '<Testables></Testables></TestAction>'
+           '<Testables>%s</Testables></TestAction>'
            '<LaunchAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" '
            'selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle = "0" '
            '%s ignoresPersistentStateOnLaunch = "NO" debugDocumentVersioning = "YES" '
@@ -495,7 +514,7 @@ def scheme(name, builds, run=None, arguments=(), directory=None):
            'useCustomWorkingDirectory = "NO" debugDocumentVersioning = "YES"></ProfileAction>'
            '<AnalyzeAction buildConfiguration = "Debug"></AnalyzeAction>'
            '<ArchiveAction buildConfiguration = "Release" revealArchiveInOrganizer = "YES"></ArchiveAction>'
-           '</Scheme>\n') % (entries, workdir, runnable, args)
+           '</Scheme>\n') % (entries, testables, workdir, runnable, args)
     with open(os.path.join(proj, "xcshareddata", "xcschemes", name + ".xcscheme"), "w") as f:
         f.write(xml)
 
@@ -504,8 +523,7 @@ model_ref = reference(t_model, "Model", "Model")
 app_ref = reference(t_app, "Logbook", "Logbook.app")
 ios_ref = reference(t_ios, "Logbook-iOS", "Logbook.app")
 server_ref = reference(t_server, "logbook-server", "logbook-server")
-procedures_ref = reference(t_procedures, "lb-procedures-check", "lb-procedures-check")
-sync_ref = reference(t_sync, "lb-sync-check", "lb-sync-check")
+tests_ref = reference(t_tests, "LogbookTests", "LogbookTests.xctest")
 scheme("Model", [model_ref])
 scheme("Logbook", [app_ref], run=app_ref)
 scheme("Logbook-iOS", [ios_ref], run=ios_ref)
@@ -513,7 +531,7 @@ scheme("Logbook-iOS", [ios_ref], run=ios_ref)
 # the port the apps offer first; anonymous requests allowed, to try it.
 scheme("logbook-server", [server_ref], run=server_ref, directory="$(SRCROOT)/build",
        arguments=["-StoreURL", "$(SRCROOT)/build/Logbook.sqlite", "-Port", "8080"])
-scheme("lb-procedures-check", [procedures_ref], run=procedures_ref,
-       arguments=["$(BUILT_PRODUCTS_DIR)/Logbook.momd", "$(BUILT_PRODUCTS_DIR)/Logbook.ormplans"])
-scheme("lb-sync-check", [sync_ref], run=sync_ref)
+# The suites that need no server (the others: Tests/form-check.sh and
+# Tests/sync-check.sh, which start one).
+scheme("LogbookTests", [tests_ref], tests=tests_ref, skipped=SERVER_SUITES)
 print("wrote", proj)

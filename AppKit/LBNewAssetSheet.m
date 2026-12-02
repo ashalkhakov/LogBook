@@ -19,7 +19,7 @@ NSString * const LBNoMeter = @"None";
     if ((self = [super init])) {
         _windowController = windowController;
         _problem = @"";
-        NSNib *nib = [[NSNib alloc] initWithNibNamed:@"NewAsset" bundle:nil];
+        NSNib *nib = [[NSNib alloc] initWithNibNamed:@"NewAsset" bundle:[NSBundle bundleForClass:[LBNewAssetSheet class]]];
         NSArray *objects = nil;
         [nib instantiateWithOwner:self topLevelObjects:&objects];
         _topLevel = objects;

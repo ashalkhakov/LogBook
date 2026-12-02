@@ -1,10 +1,9 @@
 // The procedures (Shared/LBProcedures.h) checked over a store of the
 // model's own: a SQLite file of the generated Core Data model, the model's
 // tables registered, each change saved as the server saves one (automatic
-// completion, then the generated orm_prepareForSave:, then save:). Each
-// check a line, "ok" or "FAIL"; 1 when one failed.
-//
-//   lb-procedures-check build/Logbook.momd build/Logbook.ormplans
+// completion, then the generated orm_prepareForSave:, then save:). An
+// XCTest suite (Tests/LBTestCase.h): each part a test, over stores of its
+// own.
 //
 // - names: a name-based id is Python's uuid.uuid5 in Logbook's namespace;
 // - determinism: two stores of the same objects, the same procedures run
@@ -26,6 +25,7 @@
 
 #import <Foundation/Foundation.h>
 #import <CoreData/CoreData.h>
+#import "LBTestCase.h"
 #import "LogbookValidation.h"
 #import "LBProcedures.h"
 #import "LBPlanned.h"
@@ -68,34 +68,22 @@
 #import "Reminder+CoreDataClass.h"
 #import "LBIndicators.h"
 
-static NSUInteger LBFailures;
-static NSManagedObjectModel *LBModel;
-
-static void LBCheck(NSString *what, BOOL ok, id detail) {
-    printf("%s %s%s\n", ok ? "ok  " : "FAIL", what.UTF8String,
-           ok || !detail ? "" : [[NSString stringWithFormat:@": %@", detail] UTF8String]);
-    fflush(stdout);
-    if (!ok) LBFailures++;
-}
-
 #pragma mark A store
 
 /* A context over a new SQLite store, its reference data seeded. */
 static NSManagedObjectContext *LBNewStore(void) {
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
                                                  [NSString stringWithFormat:@"lb-procedures-%@.sqlite", [NSProcessInfo processInfo].globallyUniqueString]];
-    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:LBModel];
+    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:[LBTestCase model]];
     NSError *error = nil;
     if (![coordinator addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:[NSURL fileURLWithPath:path] options:nil
                                            error:&error]) {
-        printf("FAIL the store at %s: %s\n", path.UTF8String, error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"no store at %@: %@", path, error.localizedDescription];
     }
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
     context.persistentStoreCoordinator = coordinator;
     if (![LogbookReferenceData seedContext:context error:&error] || ![context save:&error]) {
-        printf("FAIL seeded: %s\n", error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"not seeded: %@", error.localizedDescription];
     }
     return context;
 }
@@ -1960,45 +1948,127 @@ static void LBPlanOfABoughtAsset(void) {
             saved ? LBDue(LBFollowing(bought, plugs).lb_openReminder) : LBRefusal(world.context));
 }
 
-int main(int argc, const char *argv[]) {
-    @autoreleasepool {
-        if (argc < 3) {
-            fprintf(stderr, "usage: lb-procedures-check Logbook.momd Logbook.ormplans\n");
-            return 2;
-        }
-        LBModel = [[NSManagedObjectModel alloc] initWithContentsOfURL:[NSURL fileURLWithPath:@(argv[1])]];
+/* A unit saved again from elsewhere, as a sync saves what it reads of the
+   reference data: the same values, then another; the events read in it
+   keep it, read afresh from the store. */
+static void LBUnitSavedKeepsItsEvents(void) {
+    LBWorld *world = LBNewWorld();
+    MeterReading *reading = LBReading(world, 2, @"2025-01-10 09:00", @"80000");
+    LBSave(world.context, @"a reading in km");
+    NSUUID *readingID = reading.id;
+    NSPersistentStoreCoordinator *coordinator = world.context.persistentStoreCoordinator;
+    for (NSString *factor in @[ @"1", @"1.0" ]) {
+        NSManagedObjectContext *other = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+        other.persistentStoreCoordinator = coordinator;
+        DistanceUnit *km = LBUnit(@"km", other);
+        km.factor = [NSDecimalNumber decimalNumberWithString:factor];
+        km.dimension = [factor isEqualToString:@"1"] ? @"distance" : km.dimension;
         NSError *error = nil;
-        NSData *plans = [NSData dataWithContentsOfFile:@(argv[2])];
-        id list = plans ? [NSPropertyListSerialization propertyListWithData:plans options:0 format:NULL error:&error] : nil;
-        ORMTables *tables = list ? [ORMTables tablesWithPropertyList:list error:&error] : nil;
-        if (!LBModel.entities.count || !tables) {
-            fprintf(stderr, "no model at %s, or no tables at %s: %s\n", argv[1], argv[2], error.localizedDescription.UTF8String ?: "");
-            return 2;
-        }
-        [ORMTables registerTables:tables named:@"Logbook"];
-        LBNames();
-        LBDeterminism();
-        LBStart();
-        LBComplete();
-        LBAutomatic();
-        LBEarliestWins();
-        LBNoMileage();
-        LBOrders();
-        LBMoveCancelDiscard();
-        LBContinue();
-        LBPlanning();
-        LBTimeZones();
-        LBKindsAndComponents();
-        LBFuelAndHierarchy();
-        LBPlans();
-        LBClasses();
-        LBFailuresAndDowntime();
-        LBWorkOrders();
-        LBConditionBased();
-        LBMaintenanceIndicators();
-        LBMigrationReview();
-        LBPlanOfABoughtAsset();
-        printf("procedures: %lu failed\n", (unsigned long)LBFailures);
+        LBCheck([NSString stringWithFormat:@"km saved again elsewhere (factor %@)", factor], [other save:&error], error);
+        NSManagedObjectContext *afresh = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+        afresh.persistentStoreCoordinator = coordinator;
+        MeterReading *read = LBFetchID([MeterReading class], readingID, afresh);
+        LBCheck([NSString stringWithFormat:@"the reading still in km, read afresh (factor %@)", factor],
+                [read.mileageDistanceUnit.code isEqualToString:@"km"] && [read.mileageQuantity isEqual:LBNumber(@"80000")],
+                [NSString stringWithFormat:@"%@ %@", read.mileageQuantity, read.mileageDistanceUnit.code]);
     }
-    return LBFailures ? 1 : 0;
 }
+
+@interface LBProceduresTests : LBTestCase
+@end
+
+@implementation LBProceduresTests
+
+- (void)testNames {
+    LBNames();
+}
+
+- (void)testDeterminism {
+    LBDeterminism();
+}
+
+- (void)testStart {
+    LBStart();
+}
+
+- (void)testComplete {
+    LBComplete();
+}
+
+- (void)testAutomatic {
+    LBAutomatic();
+}
+
+- (void)testEarliestWins {
+    LBEarliestWins();
+}
+
+- (void)testNoMileage {
+    LBNoMileage();
+}
+
+- (void)testOrders {
+    LBOrders();
+}
+
+- (void)testMoveCancelDiscard {
+    LBMoveCancelDiscard();
+}
+
+- (void)testContinue {
+    LBContinue();
+}
+
+- (void)testPlanning {
+    LBPlanning();
+}
+
+- (void)testTimeZones {
+    LBTimeZones();
+}
+
+- (void)testKindsAndComponents {
+    LBKindsAndComponents();
+}
+
+- (void)testFuelAndHierarchy {
+    LBFuelAndHierarchy();
+}
+
+- (void)testPlans {
+    LBPlans();
+}
+
+- (void)testClasses {
+    LBClasses();
+}
+
+- (void)testFailuresAndDowntime {
+    LBFailuresAndDowntime();
+}
+
+- (void)testWorkOrders {
+    LBWorkOrders();
+}
+
+- (void)testConditionBased {
+    LBConditionBased();
+}
+
+- (void)testMaintenanceIndicators {
+    LBMaintenanceIndicators();
+}
+
+- (void)testMigrationReview {
+    LBMigrationReview();
+}
+
+- (void)testPlanOfABoughtAsset {
+    LBPlanOfABoughtAsset();
+}
+
+- (void)testUnitSavedKeepsItsEvents {
+    LBUnitSavedKeepsItsEvents();
+}
+
+@end

@@ -13,7 +13,7 @@
 }
 
 - (instancetype)initWithLogbook:(LBMainWindowController *)logbook {
-    if ((self = [super initWithNibName:@"Lists" bundle:nil])) _logbook = logbook;
+    if ((self = [super initWithNibName:@"Lists" bundle:[NSBundle bundleForClass:[LBListsController class]]])) _logbook = logbook;
     return self;
 }
 

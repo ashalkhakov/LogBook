@@ -1,9 +1,6 @@
 // The stock model's derivations and rules checked over a store of the
 // model's own, each change saved as the server saves one (the generated
-// orm_prepareForSave:, then save:). Each check a line, "ok" or "FAIL"; 1
-// when one failed.
-//
-//   lb-stock-check build/Logbook.momd build/Logbook.ormplans
+// orm_prepareForSave:, then save:). An XCTest suite (Tests/LBTestCase.h).
 //
 // - holdings: what the moves leave; a move out of more than is there, or
 //   where its item has no holding, refused;
@@ -33,6 +30,7 @@
 #import "LBProcedures.h"
 #import "ComponentChange+CoreDataClass.h"
 #import <CoreData/CoreData.h>
+#import "LBTestCase.h"
 #import "LogbookValidation.h"
 #import "LBStockProcedures.h"
 #import "LBStockDisplay.h"
@@ -63,15 +61,7 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "CostKind+CoreDataClass.h"
 
-static NSUInteger LBFailures;
-static NSManagedObjectModel *LBModel;
 
-static void LBCheck(NSString *what, BOOL ok, id detail) {
-    printf("%s %s%s\n", ok ? "ok  " : "FAIL", what.UTF8String,
-           ok || !detail ? "" : [[NSString stringWithFormat:@": %@", detail] UTF8String]);
-    fflush(stdout);
-    if (!ok) LBFailures++;
-}
 
 #pragma mark A store
 
@@ -79,18 +69,16 @@ static void LBCheck(NSString *what, BOOL ok, id detail) {
 static NSManagedObjectContext *LBNewStore(void) {
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
                                                  [NSString stringWithFormat:@"lb-stock-%@.sqlite", [NSProcessInfo processInfo].globallyUniqueString]];
-    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:LBModel];
+    NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:[LBTestCase model]];
     NSError *error = nil;
     if (![coordinator addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:[NSURL fileURLWithPath:path] options:nil
                                            error:&error]) {
-        printf("FAIL the store at %s: %s\n", path.UTF8String, error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"no store at %@: %@", path, error.localizedDescription];
     }
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
     context.persistentStoreCoordinator = coordinator;
     if (![LogbookReferenceData seedContext:context error:&error] || ![context save:&error]) {
-        printf("FAIL seeded: %s\n", error.localizedDescription.UTF8String);
-        exit(1);
+        [NSException raise:NSInternalInconsistencyException format:@"not seeded: %@", error.localizedDescription];
     }
     return context;
 }
@@ -1372,31 +1360,41 @@ static void LBUnits(void) {
             [NSString stringWithFormat:@"at %@, held %@, %lu moves", chain.location.locationName, kept.quantity, (unsigned long)swap.moves.count]);
 }
 
-int main(int argc, const char *argv[]) {
-    @autoreleasepool {
-        if (argc < 3) {
-            fprintf(stderr, "usage: lb-stock-check Logbook.momd Logbook.ormplans\n");
-            return 2;
-        }
-        LBModel = [[NSManagedObjectModel alloc] initWithContentsOfURL:[NSURL fileURLWithPath:@(argv[1])]];
-        NSError *error = nil;
-        NSData *plans = [NSData dataWithContentsOfFile:@(argv[2])];
-        id list = plans ? [NSPropertyListSerialization propertyListWithData:plans options:0 format:NULL error:&error] : nil;
-        ORMTables *tables = list ? [ORMTables tablesWithPropertyList:list error:&error] : nil;
-        if (!LBModel.entities.count || !tables) {
-            fprintf(stderr, "no model at %s, or no tables at %s: %s\n", argv[1], argv[2], error.localizedDescription.UTF8String ?: "");
-            return 2;
-        }
-        [ORMTables registerTables:tables named:@"Logbook"];
-        LBKits();
-        LBStockProcedures();
-        LBReturns();
-        LBPartsUsed();
-        LBPartsReserved();
-        LBCountFromAWindow();
-        LBTickedThroughABinding();
-        LBUnits();
-        printf("stock: %lu failed\n", (unsigned long)LBFailures);
-    }
-    return LBFailures ? 1 : 0;
+@interface LBStockTests : LBTestCase
+@end
+
+@implementation LBStockTests
+
+- (void)testKits {
+    LBKits();
 }
+
+- (void)testStockProcedures {
+    LBStockProcedures();
+}
+
+- (void)testReturns {
+    LBReturns();
+}
+
+- (void)testPartsUsed {
+    LBPartsUsed();
+}
+
+- (void)testPartsReserved {
+    LBPartsReserved();
+}
+
+- (void)testCountFromAWindow {
+    LBCountFromAWindow();
+}
+
+- (void)testTickedThroughABinding {
+    LBTickedThroughABinding();
+}
+
+- (void)testUnits {
+    LBUnits();
+}
+
+@end

@@ -28,7 +28,7 @@ static NSString * const LBReportNames[] = { @"CostsByMonth", @"Fuel", @"Logbook"
     [super awakeFromNib];
     NSMutableArray *reports = [NSMutableArray array];
     for (NSUInteger i = 0; i < sizeof LBReportNames / sizeof *LBReportNames; i++) {
-        NSURL *url = [[NSBundle mainBundle] URLForResource:LBReportNames[i] withExtension:@"rdl"];
+        NSURL *url = [[NSBundle bundleForClass:[LBReportsController class]] URLForResource:LBReportNames[i] withExtension:@"rdl"];
         if (url) [reports addObject:url];
     }
     _reports = reports;

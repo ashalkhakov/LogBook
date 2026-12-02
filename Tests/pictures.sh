@@ -1,20 +1,22 @@
 #!/bin/sh
 # The README's pictures: a server of its own filled with the sample logbook
-# (Tests/sample-logbook.py), and the desktop app's self-test, in its
-# pictures steps, writing the main window's tabs into a folder: on macOS
-# <name>.png (screencapture, the window alone) beside <name>.tiff; on
-# GNUstep <name>.tiff.
+# (Tests/sample-logbook.py), and the app's suite of them (LBPictureTests,
+# Tests/LBAppTests.m) run against it, writing the main window's tabs into a
+# folder: on macOS <name>.png (screencapture, the window alone) beside
+# <name>.tiff; on GNUstep <name>.tiff.
 #
-#   Tests/pictures.sh build/logbook-server build/Logbook.app/Contents/MacOS/Logbook out [app arguments]
-#   xvfb-run -a Tests/pictures.sh obj/logbook-server Logbook.app/Logbook out     (GNUstep)
+#   Tests/pictures.sh build/logbook-server out build/LogbookAppTests.xctest [app settings]
+#   xvfb-run -a Tests/pictures.sh obj/logbook-server out LogbookAppTests.bundle     (GNUstep)
 #
-# A light Mac's look on any Mac: -NSRequiresAquaSystemAppearance YES. On
-# GNUstep the app looks as the AppImage's launcher has it (gnustep-release-
-# actions' appimage/AppRun: the Eau theme, the Liberation fonts), unless
-# the arguments say a theme: the stack's default theme is not what users
-# see. The fonts must be installed (fonts-liberation, fontconfig).
+# The app settings (-Key Value ...) are the app's for the run (LB_APP_DEFAULTS,
+# set before the app starts). A light Mac's look on any Mac:
+# -NSRequiresAquaSystemAppearance YES. On GNUstep the app looks as the
+# AppImage's launcher has it (gnustep-release-actions' appimage/AppRun: the
+# Eau theme, the Liberation fonts), unless the settings say a theme: the
+# stack's default theme is not what users see. The fonts must be installed
+# (fonts-liberation, fontconfig).
 set -e
-server=$1; app=$2; out=$3
+server=$1; out=$2; tests=$3
 shift 3
 if [ "$(uname)" != Darwin ]; then
   case " $* " in
@@ -22,6 +24,9 @@ if [ "$(uname)" != Darwin ]; then
     *) set -- -GSTheme Eau -NSFont LiberationSans -NSBoldFont LiberationSans-Bold -NSUserFont LiberationSans \
          -NSUserFixedPitchFont LiberationMono "$@" ;;
   esac
+  xctest=xctest
+else
+  xctest="xcrun xctest"
 fi
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"; out=$(cd "$out" && pwd)
@@ -37,5 +42,5 @@ for i in $(seq 1 600); do
 done
 [ $up = yes ] || { echo "pictures: the server did not answer in 60 s"; cat "$log"; exit 1; }
 python3 "$here/sample-logbook.py" "http://127.0.0.1:$port/odata/" alex@example.org
-LB_STEPS=pictures LB_SNAPSHOTS="$out" "$app" --self-test "http://127.0.0.1:$port/odata/" -NSQuitAlwaysKeepsWindows NO "$@"
+LB_SERVICE_ROOT="http://127.0.0.1:$port/odata/" LB_SNAPSHOTS="$out" LB_APP_DEFAULTS="$*" $xctest -XCTest LBPictureTests "$tests"
 ls "$out"

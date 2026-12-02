@@ -22,7 +22,7 @@
 }
 
 - (instancetype)initWithStore:(LBStore *)store {
-    if ((self = [super initWithNibName:@"TasksWindow" bundle:nil])) {
+    if ((self = [super initWithNibName:@"TasksWindow" bundle:[NSBundle bundleForClass:[LBTasksWindowController class]]])) {
         _store = store;
         _tasks = [[LBTasks alloc] initWithServiceRoot:store.serviceRoot signIn:store.signIn];
         _openTasks = @[];

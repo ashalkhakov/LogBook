@@ -35,7 +35,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 @synthesize task = _task, tasks = _tasks, waiting = _waiting;
 
 - (instancetype)initWithStore:(LBStore *)store nibName:(NSString *)name {
-    if ((self = [super initWithNibName:name bundle:nil])) {
+    if ((self = [super initWithNibName:name bundle:[NSBundle bundleForClass:[LBStockEditor class]]])) {
         _store = store;
         _context = [store newContext];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(stockDidChange:) name:LBStockDidChangeNotification

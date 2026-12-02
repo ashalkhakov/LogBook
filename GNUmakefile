@@ -9,11 +9,13 @@
 #   make                     obj/logbook-server, Logbook.momd and
 #                            Logbook.ormplans beside it; Logbook.app, the
 #                            desktop app
-#   make check               the procedures checked over a store of their
-#                            own; the server run, and asked over HTTP; two
-#                            devices' offline stores synced through it; the
-#                            app driven from within against one (under
-#                            xvfb-run when there is no display)
+#   make check               the suites (LogbookTests.bundle, XCTest's, by
+#                            xctest): the procedures, the stock, the forms and
+#                            the imports over stores of their own; the server
+#                            run, and asked over HTTP; devices' offline stores
+#                            synced through it; the app driven from within
+#                            against one (under xvfb-run when there is no
+#                            display)
 #   make LB_SERVER_ONLY=yes  the server alone, on Foundation only
 #
 # The model is Model/Logbook.orm, and nothing else: ormtool generates from
@@ -46,7 +48,10 @@ ifneq ($(LB_SERVER_ONLY),yes)
 APP_NAME = Logbook
 endif
 # The updater's GNUstep half (AppKit/LBUpdater.h); the Apple half is Makefile.apple's.
-Logbook_OBJC_FILES = $(filter-out AppKit/LBUpdater-Apple.m,$(wildcard AppKit/*.m)) $(wildcard UDCalendar/*.m) $(wildcard UDQuantity/*.m) $(wildcard UDWorkbench/*.m) $(wildcard Shared/*.m) $(LB_MODEL)/Constraints/LogbookValidation.m
+# The app's sources, the app's and its suites' (coredata-model.make adds the
+# model's generated classes to each's own list).
+LB_APP_OBJC_FILES = $(filter-out AppKit/LBUpdater-Apple.m,$(wildcard AppKit/*.m)) $(wildcard UDCalendar/*.m) $(wildcard UDQuantity/*.m) $(wildcard UDWorkbench/*.m) $(wildcard Shared/*.m) $(LB_MODEL)/Constraints/LogbookValidation.m
+Logbook_OBJC_FILES = $(LB_APP_OBJC_FILES)
 Logbook_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
 Logbook_COREDATA_CODEGEN = yes
 Logbook_INCLUDE_DIRS = -I$(LB_MODEL)/Constraints -IShared -IAppKit -IUDCalendar -IUDQuantity -IUDWorkbench $(ODATASYNC_INCLUDE_DIRS)
@@ -63,7 +68,7 @@ Logbook_RESOURCE_FILES = AppKit/MainMenu.xib AppKit/MainWindow.xib AppKit/Connec
 	$(LB_MODEL)/Constraints/Logbook.ormplans $(wildcard Reports/*.rdl) $(LB_FORMS)
 Logbook_MAIN_MODEL_FILE = MainMenu.xib
 
-TOOL_NAME = logbook-server logbook-import lb-procedures-check lb-stock-check lb-sync-check
+TOOL_NAME = logbook-server logbook-import
 # logbook-import (Server/LBImportTool.m): another app's export into a
 # server's logbook, as the desktop's File > Import… does it; the forms'
 # contracts it enters records through beside it, in Forms.
@@ -91,50 +96,43 @@ logbook-server_TOOL_LIBS += -ldl
 logbook-server_CPPFLAGS += '-DLB_STORE_LIBRARY_FORMAT=@"%@-0.dll"'
 endif
 
-# The procedures checked over a store of the model's own.
-lb-procedures-check_OBJC_FILES = Tests/LBProceduresCheck.m Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBVehicleSummary.m Shared/LBDisplay.m $(LB_MODEL)/Constraints/LogbookValidation.m
-lb-procedures-check_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
-lb-procedures-check_COREDATA_CODEGEN = yes
-lb-procedures-check_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS)
-lb-procedures-check_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
-lb-procedures-check_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS)
-
-# The stock model's derivations and rules checked over a store of its own.
-lb-stock-check_OBJC_FILES = Tests/LBStockCheck.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBDisplay.m \
-	Shared/LBProcedures.m \
+# The suites: one XCTest bundle (Tests/LBTestCase.h), as ORMKit's are, run by
+# tools-xctest's xctest; the model (coredata-model.make), its tables, the
+# forms' contracts and the fixtures in its resources.
+BUNDLE_NAME = LogbookTests
+LogbookTests_OBJC_FILES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBStockTests.m Tests/LBFormTests.m \
+	Tests/LBImportTests.m Tests/LBSyncTests.m \
+	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m \
+	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
-lb-stock-check_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
-lb-stock-check_COREDATA_CODEGEN = yes
-lb-stock-check_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS)
-lb-stock-check_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
-lb-stock-check_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS)
+LogbookTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
+LogbookTests_COREDATA_CODEGEN = yes
+LogbookTests_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS) -ITests
+LogbookTests_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
+LogbookTests_BUNDLE_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lsqlite3 -lXCTest -ldispatch
+LogbookTests_RESOURCE_FILES = $(LB_MODEL)/Constraints/Logbook.ormplans
+# Another app's exports, the import suite's; a receipt's photo, the sync suite's.
+LB_FIXTURES = Tests/drivvo-export.csv Tests/maintrack-store.sql Tests/inventree Tests/receipt-photo.jpg
+# The suites that need no server; the others are run by the scripts that
+# start one (Tests/form-check.sh, Tests/sync-check.sh).
+LB_LOCAL_SUITES = LBProceduresTests,LBStockTests,LBFormTests,LBImportTests
+XCTEST ?= xctest
 
-# The model's fill-up form run against a store of its own and a server
-# (ORMKit's ORMFormSession), as the app's fill-up tab runs it.
-TOOL_NAME += lb-form-check
-lb-form-check_OBJC_FILES = Tests/LBFormCheck.m Shared/LBProcedures.m Shared/LBStockProcedures.m $(LB_MODEL)/Constraints/LogbookValidation.m
-lb-form-check_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
-lb-form-check_COREDATA_CODEGEN = yes
-lb-form-check_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS)
-lb-form-check_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
-lb-form-check_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS)
-
-TOOL_NAME += lb-import-check
-lb-import-check_OBJC_FILES = Tests/LBImportCheck.m Shared/LBImport.m Shared/LBProcedures.m Shared/LBStockProcedures.m Shared/LBDisplay.m $(LB_MODEL)/Constraints/LogbookValidation.m
-lb-import-check_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
-lb-import-check_COREDATA_CODEGEN = yes
-lb-import-check_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS)
-lb-import-check_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
-lb-import-check_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lsqlite3
-
-# The offline store (the iOS app's) against a server: devices, signed in.
-lb-sync-check_OBJC_FILES = Tests/LBSyncCheck.m Shared/LBLocalStore.m Shared/LBConflicts.m Shared/LBVehicleSummary.m \
-	Shared/LBDisplay.m Shared/LBProcedures.m Shared/LBStockProcedures.m $(LB_MODEL)/Constraints/LogbookValidation.m
-lb-sync-check_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
-lb-sync-check_COREDATA_CODEGEN = yes
-lb-sync-check_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS)
-lb-sync-check_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
-lb-sync-check_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS)
+# The app's suites (Tests/LBAppTests.m), as ORMKit's designer's are: the
+# app's sources (but main.m) and resources in the bundle, run in xctest's
+# process, under X; each test starts a server of its own (Tests/app-check.sh).
+ifneq ($(LB_SERVER_ONLY),yes)
+BUNDLE_NAME += LogbookAppTests
+LogbookAppTests_OBJC_FILES = $(filter-out AppKit/main.m,$(LB_APP_OBJC_FILES)) Tests/LBTestCase.m Tests/LBAppTests.m
+LogbookAppTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
+LogbookAppTests_COREDATA_CODEGEN = yes
+LogbookAppTests_INCLUDE_DIRS = $(Logbook_INCLUDE_DIRS) -ITests
+LogbookAppTests_OBJCFLAGS = $(Logbook_OBJCFLAGS)
+LogbookAppTests_BUNDLE_LIBS += $(Logbook_GUI_LIBS) -lXCTest -ldispatch
+LogbookAppTests_NEEDS_GUI = yes
+LogbookAppTests_RESOURCE_FILES = $(Logbook_RESOURCE_FILES)
+endif
+LB_APP_SUITES = LBLogbookAppTests,LBStockAppTests
 
 include $(GNUSTEP_MAKEFILES)/coredata-model.make
 -include GNUmakefile.preamble
@@ -142,6 +140,7 @@ ifneq ($(LB_SERVER_ONLY),yes)
 include $(GNUSTEP_MAKEFILES)/application.make
 endif
 include $(GNUSTEP_MAKEFILES)/tool.make
+include $(GNUSTEP_MAKEFILES)/bundle.make
 -include GNUmakefile.postamble
 
 # The model's outputs generated from the model where it, or ormtool, is
@@ -187,6 +186,14 @@ after-all::
 	$(ODATAKIT_PERMISSIONS) check obj/Logbook.momd Server/Logbook.permissions.plist
 	cp Server/Logbook.permissions.plist obj/
 	rm -rf obj/Forms && mkdir -p obj/Forms && cp $(LB_MODEL)/Forms/*.ormform obj/Forms/
+	mkdir -p LogbookTests.bundle/Resources/Forms LogbookTests.bundle/Resources/fixtures
+	cp $(LB_MODEL)/Forms/*.ormform LogbookTests.bundle/Resources/Forms/
+	cp -R $(LB_FIXTURES) LogbookTests.bundle/Resources/fixtures/
+ifneq ($(LB_SERVER_ONLY),yes)
+	mkdir -p LogbookAppTests.bundle/Resources/Forms LogbookAppTests.bundle/Resources/fixtures
+	cp $(LB_MODEL)/Forms/*.ormform LogbookAppTests.bundle/Resources/Forms/
+	cp -R $(LB_FIXTURES) LogbookAppTests.bundle/Resources/fixtures/
+endif
 
 # Installed, the server finds them beside itself too (logbook-server.exe
 # on Windows).
@@ -216,15 +223,13 @@ check:: all
 	python3 Tests/contract-check.py $(LB_MODEL)/Forms AppKit/MainWindow.xib AppKit/StockPurchase.xib AppKit/StockSale.xib AppKit/StockCount.xib AppKit/StockItem.xib AppKit/WorkOrder.xib
 	python3 Tests/hig-check.py AppKit/*.xib
 	Tests/bundle-check.sh Logbook.app/Resources $(LB_MODEL)/Forms
-	obj/lb-procedures-check obj/Logbook.momd obj/Logbook.ormplans
-	obj/lb-stock-check obj/Logbook.momd obj/Logbook.ormplans
-	Tests/form-check.sh obj/logbook-server obj/lb-form-check obj/Logbook.momd obj/Logbook.ormplans $(LB_MODEL)/Forms
-	obj/lb-import-check obj/Logbook.momd obj/Logbook.ormplans $(LB_MODEL)/Forms Tests/drivvo-export.csv Tests/maintrack-store.sql Tests/inventree 29
+	$(XCTEST) -XCTest $(LB_LOCAL_SUITES) LogbookTests.bundle
+	Tests/form-check.sh obj/logbook-server $(XCTEST) -XCTest LBFormServiceTests LogbookTests.bundle
 	Tests/import-check.sh obj/logbook-server obj/logbook-import Tests/drivvo-export.csv
 	python3 Tests/serve-and-check.py obj/logbook-server
 	python3 Tests/process-check.py obj/logbook-server
 	python3 Tests/roles-check.py obj/logbook-server
-	Tests/sync-check.sh obj/logbook-server obj/lb-sync-check obj/Logbook.momd obj/Logbook.ormplans
+	Tests/sync-check.sh obj/logbook-server $(XCTEST) -XCTest LBSyncTests LogbookTests.bundle
 ifneq ($(LB_SERVER_ONLY),yes)
-	$(XVFB) Tests/app-check.sh obj/logbook-server Logbook.app/Logbook
+	$(XVFB) Tests/app-check.sh obj/logbook-server $(XCTEST) -XCTest $(LB_APP_SUITES) LogbookAppTests.bundle
 endif

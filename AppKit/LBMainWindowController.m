@@ -894,7 +894,7 @@ static CGFloat LBUsedHeight(NSView *view) {
     [alert addButtonWithTitle:@"Cancel"];
     if (import.leftOut.count || import.makesStock || import.makesItsVehicle || import.takesACurrency) {
         NSArray *objects = nil;
-        NSNib *nib = [[NSNib alloc] initWithNibNamed:@"ImportSummary" bundle:nil];
+        NSNib *nib = [[NSNib alloc] initWithNibNamed:@"ImportSummary" bundle:[NSBundle bundleForClass:[LBMainWindowController class]]];
         if ([nib instantiateWithOwner:self topLevelObjects:&objects] && _importSummaryView) {
             [_importSummaryText setString:import.leftOut.count ? [@"• " stringByAppendingString:[import.leftOut componentsJoinedByString:@"\n• "]] : @""];
             alert.accessoryView = _importSummaryView;
@@ -990,7 +990,7 @@ static CGFloat LBUsedHeight(NSView *view) {
 - (IBAction)importFromInvenTree:(id)sender {
     if (![self commitEdits]) return;
     NSArray *objects = nil;
-    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"InvenTreeConnect" bundle:nil];
+    NSNib *nib = [[NSNib alloc] initWithNibNamed:@"InvenTreeConnect" bundle:[NSBundle bundleForClass:[LBMainWindowController class]]];
     if (![nib instantiateWithOwner:self topLevelObjects:&objects] || !_inventreeConnectView) return;
     ODataSecretStore *secrets = [[ODataSecretStore alloc] initWithServiceName:@"Logbook InvenTree"];
     NSString *address = [[NSUserDefaults standardUserDefaults] stringForKey:@"LBInvenTreeAddress"];
