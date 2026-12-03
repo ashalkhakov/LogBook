@@ -162,6 +162,8 @@ static void LBLayOutHeader(UITableView *table, UIView *middle, UIView *left, UIV
     }
 }
 
+static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
+
 #pragma mark - Work Orders
 
 @implementation LBWorkOrdersViewController {
@@ -284,7 +286,7 @@ static void LBLayOutHeader(UITableView *table, UIView *middle, UIView *left, UIV
 }
 
 - (IBAction)chooseAssets:(id)sender {
-    [self.navigationController pushViewController:[[LBAssetFilterViewController alloc] initWithPhone:_phone] animated:YES];
+    LBPresentAssetPicker(self, _phone);
 }
 
 - (IBAction)newWorkOrder:(id)sender {
@@ -326,60 +328,157 @@ static void LBLayOutHeader(UITableView *table, UIView *middle, UIView *left, UIV
 
 #pragma mark - The assets chosen
 
+/* A picker, as a value help dialog is: shown over the screen, every asset
+   with its kind, state and criticality, searched, each ticked or not;
+   Choose takes those ticked (none: all), Cancel leaves the choice as it
+   was. */
 @implementation LBAssetFilterViewController {
     LBPhone *_phone;
+    NSArray<Vehicle *> *_assets;
+    NSArray<Vehicle *> *_shown;
+    NSMutableArray<Vehicle *> *_ticked;
+    UISearchController *_search;
+    UILabel *_count;
 }
 
 - (instancetype)initWithPhone:(LBPhone *)phone {
     if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
         _phone = phone;
-        self.title = @"Assets";
+        _assets = [phone vehicles];
+        _shown = _assets;
+        _ticked = [NSMutableArray arrayWithArray:phone.chosenAssets ?: @[]];
+        self.title = @"Choose Assets";
     }
     return self;
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 2;
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self
+                                                                                          action:@selector(cancel:)];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Choose" style:UIBarButtonItemStyleDone target:self
+                                                                             action:@selector(choose:)];
+    _search = [[UISearchController alloc] initWithSearchResultsController:nil];
+    _search.obscuresBackgroundDuringPresentation = NO;
+    _search.searchResultsUpdater = (id<UISearchResultsUpdating>)self;
+    _search.searchBar.placeholder = @"Search";
+    self.navigationItem.searchController = _search;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.definesPresentationContext = YES;
+    _count = [[UILabel alloc] init];
+    _count.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    _count.textColor = [UIColor secondaryLabelColor];
+    self.toolbarItems = @[ [[UIBarButtonItem alloc] initWithCustomView:_count],
+                           [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil],
+                           [[UIBarButtonItem alloc] initWithTitle:@"Clear" style:UIBarButtonItemStylePlain target:self action:@selector(clear:)] ];
+    [self countTicked];
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self.navigationController setToolbarHidden:NO animated:animated];
+}
+
+- (void)countTicked {
+    _count.text = _ticked.count ? [NSString stringWithFormat:@"%lu selected", (unsigned long)_ticked.count] : @"None selected: all";
+    [_count sizeToFit];
+}
+
+- (NSString *)detailOf:(Vehicle *)asset {
+    NSMutableArray *parts = [NSMutableArray array];
+    for (NSString *part in @[ asset.lbKindText, asset.lbStateText, asset.lbCriticalityText ]) {
+        if (part.length) [parts addObject:part];
+    }
+    return [parts componentsJoinedByString:@" · "];
+}
+
+- (void)updateSearchResultsForSearchController:(UISearchController *)controller {
+    [self searchFor:controller.searchBar.text];
+}
+
+- (void)searchFor:(NSString *)text {
+    NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if (!trimmed.length) {
+        _shown = _assets;
+    } else {
+        NSMutableArray *shown = [NSMutableArray array];
+        for (Vehicle *asset in _assets) {
+            NSString *said = [NSString stringWithFormat:@"%@ %@", asset.lbTitle, [self detailOf:asset]];
+            if ([said rangeOfString:trimmed options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound)
+                [shown addObject:asset];
+        }
+        _shown = shown;
+    }
+    if (self.isViewLoaded) [self.tableView reloadData];
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? 1 : (NSInteger)[_phone vehicles].count;
+    return (NSInteger)_shown.count;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return section == 1 ? @"Work Orders and the Calendar show the assets chosen." : nil;
+    return _shown.count ? @"Work Orders and the Calendar show the assets chosen; none chosen, all of them." : @"No asset has that.";
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"asset"]
-        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"asset"];
-    NSArray *chosen = _phone.chosenAssets;
-    if (indexPath.section == 0) {
-        cell.textLabel.text = @"All Assets";
-        cell.accessoryType = chosen ? UITableViewCellAccessoryNone : UITableViewCellAccessoryCheckmark;
-    } else {
-        Vehicle *asset = [_phone vehicles][(NSUInteger)indexPath.row];
-        cell.textLabel.text = asset.lbTitle;
-        cell.accessoryType = [chosen containsObject:asset] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-    }
+        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"asset"];
+    Vehicle *asset = _shown[(NSUInteger)indexPath.row];
+    cell.textLabel.text = asset.lbTitle;
+    cell.detailTextLabel.text = [self detailOf:asset];
+    cell.detailTextLabel.textColor = [UIColor secondaryLabelColor];
+    cell.accessoryType = [_ticked containsObject:asset] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     return cell;
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section == 0) {
-        _phone.chosenAssets = nil;
-    } else {
-        Vehicle *asset = [_phone vehicles][(NSUInteger)indexPath.row];
-        NSMutableArray *chosen = [NSMutableArray arrayWithArray:_phone.chosenAssets ?: @[]];
-        if ([chosen containsObject:asset]) [chosen removeObject:asset];
-        else [chosen addObject:asset];
-        _phone.chosenAssets = chosen;
+    [self tick:_shown[(NSUInteger)indexPath.row]];
+    [tableView reloadRowsAtIndexPaths:@[ indexPath ] withRowAnimation:UITableViewRowAnimationNone];
+}
+
+- (void)tick:(Vehicle *)asset {
+    if ([_ticked containsObject:asset]) [_ticked removeObject:asset];
+    else [_ticked addObject:asset];
+    [self countTicked];
+}
+
+- (NSArray<Vehicle *> *)ticked {
+    return [_ticked copy];
+}
+
+- (IBAction)clear:(id)sender {
+    [_ticked removeAllObjects];
+    [self countTicked];
+    [self.tableView reloadData];
+}
+
+- (void)close {
+    if (self.presentingViewController) [self dismissViewControllerAnimated:YES completion:nil];
+    else [self.navigationController popViewControllerAnimated:YES];
+}
+
+- (IBAction)cancel:(id)sender {
+    [self close];
+}
+
+- (IBAction)choose:(id)sender {
+    NSMutableArray *chosen = [NSMutableArray array];
+    for (Vehicle *asset in _assets) {
+        if ([_ticked containsObject:asset]) [chosen addObject:asset];
     }
-    [tableView reloadData];
+    _phone.chosenAssets = chosen;
+    [self close];
 }
 
 @end
+
+/* The picker shown over the screen, in a navigation bar of its own. */
+static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
+    UINavigationController *navigation =
+        [[UINavigationController alloc] initWithRootViewController:[[LBAssetFilterViewController alloc] initWithPhone:phone]];
+    [over presentViewController:navigation animated:YES completion:nil];
+}
 
 #pragma mark - New Work Order
 
@@ -929,7 +1028,7 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
 }
 
 - (void)chooseAssets:(id)sender {
-    [self.navigationController pushViewController:[[LBAssetFilterViewController alloc] initWithPhone:_phone] animated:YES];
+    LBPresentAssetPicker(self, _phone);
 }
 
 - (void)setMonth:(NSDate *)month {

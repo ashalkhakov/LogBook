@@ -7,7 +7,8 @@
 //                                the assets chosen, open, done or all; +
 //                                makes one (LBNewWorkOrderViewController)
 //   LBAssetFilterViewController  the assets chosen (Work Orders' and the
-//                                Calendar's): one, several or all
+//                                Calendar's): a picker over the screen,
+//                                searched, one ticked, several or none (all)
 //   LBWorkOrderViewController    a work order: what it is, Plan… and Do the
 //                                Work… as its state allows
 //   LBPlanWorkOrderViewController  Plan the work: when, by whom, its type;
@@ -51,8 +52,19 @@ NS_ASSUME_NONNULL_BEGIN
 - (UIViewController *)showOrder:(Service *)order;
 @end
 
-@interface LBAssetFilterViewController : UITableViewController
+// A picker, as a value help dialog is: shown over the screen, every asset
+// with its kind, state and criticality, searched, each ticked or not;
+// Choose sets the phone's chosenAssets to those ticked (none: all), Cancel
+// leaves them.
+@interface LBAssetFilterViewController : UITableViewController <UISearchResultsUpdating>
 - (instancetype)initWithPhone:(LBPhone *)phone NS_DESIGNATED_INITIALIZER;
+// What a user does: searches, ticks (or unticks) an asset, clears them all.
+- (void)searchFor:(NSString *)text;
+- (void)tick:(Vehicle *)asset;
+@property (nonatomic, readonly, copy) NSArray<Vehicle *> *ticked;
+- (IBAction)clear:(nullable id)sender;
+- (IBAction)choose:(nullable id)sender;
+- (IBAction)cancel:(nullable id)sender;
 - (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;

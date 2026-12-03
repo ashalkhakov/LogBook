@@ -971,11 +971,23 @@ static BOOL const LBSyncSendsCycles = NO;
     orders.state = 1;
     LBSay(gone && [orders.orders containsObject:order], @"no longer open; listed as done");
 
-    /* The assets chosen: none of another's. */
-    app.phone.chosenAssets = @[ golf ];
-    LBSay([[app.phone shownAssets] isEqualToArray:@[ golf ]] && [orders.orders containsObject:order], @"the Golf chosen: its work orders");
-    app.phone.chosenAssets = nil;
-    LBSay([app.phone shownAssets].count == [app.phone vehicles].count, @"All Assets: all again");
+    /* The assets chosen in the picker: searched, the Golf ticked, Choose. */
+    LBAssetFilterViewController *picker = [[LBAssetFilterViewController alloc] initWithPhone:app.phone];
+    [picker loadViewIfNeeded];
+    [picker searchFor:@"gol"];
+    BOOL listed = [picker.tableView numberOfRowsInSection:0] == 1;
+    [picker tick:golf];
+    [picker choose:nil];
+    LBSay(listed && [app.phone.chosenAssets isEqualToArray:@[ golf ]] && [[app.phone shownAssets] isEqualToArray:@[ golf ]]
+              && [orders.orders containsObject:order],
+          @"the picker: searched, the Golf ticked, Choose: its work orders");
+    picker = [[LBAssetFilterViewController alloc] initWithPhone:app.phone];
+    [picker loadViewIfNeeded];
+    BOOL ticked = [picker.ticked isEqualToArray:@[ golf ]];
+    [picker clear:nil];
+    [picker choose:nil];
+    LBSay(ticked && !app.phone.chosenAssets && [app.phone shownAssets].count == [app.phone vehicles].count,
+          @"the picker again: the Golf ticked; Clear, Choose: all again");
     (void)store;
 }
 
