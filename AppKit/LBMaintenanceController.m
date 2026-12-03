@@ -10,6 +10,11 @@
 #import "LBReportData.h"
 #import "LBWorkOrderWindowController.h"
 #import "LBPicker.h"
+#import "LBFormValues.h"
+#import "User+CoreDataClass.h"
+#import <ORMRuntime/ORMForm.h>
+#import <ORMRuntime/ORMFormSession.h>
+#import <ORMRuntime/ORMFlowSession.h>
 #import "LogbookValidation.h"
 #import <ORMRuntime/ORMQueryInterpreter.h>
 #import "MaintenanceType+CoreDataClass.h"
@@ -27,14 +32,14 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 @property (nonatomic, readwrite, copy) NSArray<Asset *> *assetRows;
 @property (nonatomic, readwrite, copy) NSArray<Service *> *workOrders;
 @property (nonatomic, readwrite, copy) NSArray<Schedule *> *schedules;
-@property (nonatomic, readwrite, copy) NSArray<Asset *> *assetChoices;
-@property (nonatomic, readwrite, copy) NSArray<MaintenanceType *> *maintenanceTypes;
+@property (nonatomic, readwrite, strong) LBFormValues *raiseForm;
 @property (nonatomic, readwrite, strong) RDLReportViewController *indicators;
 @property (nonatomic, readwrite, strong) LBPicker *assetPicker;
 @end
 
 @implementation LBMaintenanceController {
     LBMainWindowController *_logbook;
+    ORMFlowSession *_flow;
     /* The indicators are behind: worked out again as their page is shown
        (laying the report out takes a while). */
     BOOL _indicatorsStale;
@@ -46,8 +51,6 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
         _assetRows = @[];
         _workOrders = @[];
         _schedules = @[];
-        _assetChoices = @[];
-        _maintenanceTypes = @[];
         _indicatorsStale = YES;
     }
     return self;
@@ -118,7 +121,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 - (void)reload {
     if (!self.isViewLoaded) return;
     NSArray<Asset *> *shown = [self shownAssets];
-    self.assetRows = [self allAssets];
+    self.assetRows = [self assetsToChoose];
     self.workOrders = [LBMaintenance workOrdersOfAssets:shown filter:(LBWorkOrderFilter)_workOrderState];
     self.schedules = [LBMaintenance schedulesOfAssets:shown];
     _calendar.assets = (NSArray<Vehicle *> *)shown;
@@ -240,56 +243,121 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 
 #pragma mark New Work Order…
 
+/* The model's form opened on the object, saved as the store saves (as a
+   stock window's forms are, LBStockEditor). */
+- (LBFormValues *)valuesOfForm:(NSString *)name given:(NSDictionary *)given object:(NSManagedObject *)object error:(NSError **)error {
+    ORMForm *form = [ORMForm formNamed:name error:error];
+    ORMFormSession *session = form ? [[ORMFormSession alloc] initWithForm:form given:given] : nil;
+    if (!session) return nil;
+    LBStore *store = _logbook.store;
+    [LBFormValues session:session useContext:_logbook.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+        return [store saveContext:context error:failure];
+    }];
+    session.key = [[object valueForKey:@"id"] UUIDString];
+    if (![session open:error]) return nil;
+    return [[LBFormValues alloc] initWithSession:session object:object];
+}
+
 - (IBAction)newWorkOrder:(id)sender {
     if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return;
     NSArray<Asset *> *assets = [self allAssets];
-    if (!assets.count) {
-        [_logbook reportError:[NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                              userInfo:@{ NSLocalizedDescriptionKey: @"Add an asset first: a work order is work on one." }]];
-        return;
-    }
+    if (!assets.count) return [self refuse:@"Add an asset first: a work order is work on one."];
+    NSError *error = nil;
+    if (!_flow) _flow = [ORMFlowSession flowNamed:@"Maintenance" error:&error];
+    ORMFlowStep *step = [_flow beginAt:@"WorkOrders" key:nil error:&error];
+    ORMFlowWay *way = step ? [_flow wayOn:@"Trigger" control:@"newWorkOrder"] : nil;
+    step = way ? [_flow take:way row:nil result:nil values:@{}] : nil;
+    if (![step.formName isEqualToString:@"RaiseWorkOrder"]) return [_logbook reportError:error ?: [self refusal:@"The flow has no New Work Order."]];
     Asset *chosen = _chosenAssets.count == 1 ? _chosenAssets.firstObject : nil;
     if (!chosen) chosen = [[self chosenIn:_workOrdersList] vehicle] ?: [[self chosenIn:_schedulesList] vehicle] ?: [self chosenIn:_assetsList];
-    self.assetChoices = assets;
-    self.maintenanceTypes = [LBMaintenance typesInContext:_logbook.context];
-    self.orderAsset = [assets containsObject:chosen] ? chosen : assets.firstObject;
-    self.orderTitle = @"";
-    self.orderType = [LBMaintenance defaultTypeInContext:_logbook.context];
+    if (![assets containsObject:chosen]) chosen = assets.firstObject;
+    User *user = _logbook.store.user;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:_logbook.context];
+    order.id = [NSUUID UUID];
+    order.vehicle = (Vehicle *)chosen;
+    order.enteredBy = user;
+    order.currency = chosen.owner.lbCurrency ?: user.lbCurrency;
+    order.workState = LBWorkDraft;
+    order.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
+    NSMutableDictionary *given = [@{ @"workState": LBWorkDraft, @"enteredBy": user.email ?: @"", @"currency": order.currency ?: @"" } mutableCopy];
+    [given addEntriesFromDictionary:step.given];
+    LBFormValues *values = [self valuesOfForm:step.formName given:given object:order error:&error];
+    if (!values) {
+        [_logbook.context rollback];
+        return [_logbook reportError:error];
+    }
+    self.raiseForm = values;
     [self.window beginSheet:_workOrderPanel completionHandler:nil];
+}
+
+- (IBAction)chooseOrderAsset:(id)sender {
+    if (!_raiseForm || _assetPicker) return;
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (Asset *asset in _raiseAssetChoices.arrangedObjects) {
+        [rows addObject:[LBPickerRow rowOf:asset columns:@[ asset.lbTitle ?: @"", asset.lbKindText, asset.lbStateText, asset.lbCriticalityText ]]];
+    }
+    Asset *now = [_raiseForm valueForKeyPath:@"vehicle"];
+    _assetPicker = [[LBPicker alloc] initWithTitle:@"Choose the Asset" columns:@[ @"Asset", @"Kind", @"State", @"Criticality" ] rows:rows
+                                            chosen:now ? @[ now ] : @[] several:NO];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:_workOrderPanel completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen.count) [controller.raiseForm setValue:chosen.firstObject forKeyPath:@"vehicle"];
+    }];
 }
 
 - (void)endWorkOrderPanel {
     [self.window endSheet:_workOrderPanel];
     [_workOrderPanel orderOut:nil];
+    self.raiseForm = nil;
 }
 
 - (IBAction)dismissWorkOrderPanel:(id)sender {
+    [_logbook.context rollback];
     [self endWorkOrderPanel];
 }
 
+/* Create: the form saved (its rules said under it where it refuses);
+   the flow on to Plan the work, on the order saved. */
 - (IBAction)createWorkOrder:(id)sender {
-    if (![_workOrderPanel makeFirstResponder:nil]) return;
+    if (![_workOrderPanel makeFirstResponder:nil] || !_raiseForm) return;
+    ORMFormSession *session = _raiseForm.session;
+    Service *order = (Service *)_raiseForm.object;
     NSError *error = nil;
-    Service *order = [LBMaintenance newWorkOrderOfAsset:_orderAsset title:_orderTitle ?: @"" type:_orderType by:_logbook.store.user
-                                                  error:&error];
-    if (!order) {
+    if (![session save:&error]) {
+        NSError *failure = error ?: [LBFormValues saveFailureOf:session];
+        NSMutableArray *said = [NSMutableArray array];
+        [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
+            [said addObject:message];
+        }];
+        if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
         NSAlert *alert = [[NSAlert alloc] init];
         alert.messageText = @"The work order cannot be made.";
-        alert.informativeText = error.localizedDescription ?: @"";
-        if (_logbook.quiet) [_logbook reportError:error];
-        else [alert beginSheetModalForWindow:_workOrderPanel completionHandler:nil];
+        alert.informativeText = [said componentsJoinedByString:@"\n"];
+        _lastRefusal = alert.informativeText;
+        if (!_logbook.quiet) [alert beginSheetModalForWindow:_workOrderPanel completionHandler:nil];
         return;
     }
-    if (![_logbook saveChanges]) {
-        [_logbook.context deleteObject:order];
-        [_logbook.context processPendingChanges];
-        return;
-    }
+    _lastRefusal = nil;
+    NSString *saved = session.savedKey ?: order.id.UUIDString;
+    ORMFlowWay *way = [_flow wayOn:@"SubmitDone" control:nil];
+    ORMFlowStep *next = way ? [_flow take:way row:nil result:saved values:session.values] : nil;
     [self endWorkOrderPanel];
     if (_workOrderState == 1) self.workOrderState = 0;
     [self reload];
     [_workOrdersList setSelectedObjects:@[ order ]];
-    [self openWorkOrder:order planning:YES];
+    [self openWorkOrder:order planning:[next.formName isEqualToString:@"PlanWorkOrder"]];
+}
+
+/* What cannot be done, said as the logbook says it. */
+- (NSError *)refusal:(NSString *)why {
+    return [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused userInfo:@{ NSLocalizedDescriptionKey: why }];
+}
+
+- (void)refuse:(NSString *)why {
+    [_logbook reportError:[self refusal:why]];
 }
 
 - (void)cancelOperation:(id)sender {

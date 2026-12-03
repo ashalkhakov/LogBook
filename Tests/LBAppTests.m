@@ -3968,12 +3968,17 @@ static void LBMaintenanceSteps(LBMainWindowController *controller, Vehicle *kept
     /* New Work Order…, as File > New Work Order… asks for it. */
     LBMenuCommand(window, @selector(newWorkOrder:));
     LBSpin();
-    LBCheck(@"File > New Work Order…: Work Orders shown, its sheet of the Golf, corrective deferred",
+    LBCheck(@"File > New Work Order…: Work Orders shown, its sheet the form RaiseWorkOrder, of the Golf, corrective deferred",
             [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"workOrders"] && window.attachedSheet == maintenance.workOrderPanel
-                && maintenance.orderAsset == golf && [maintenance.orderType.name isEqual:LBCorrectiveDeferred],
-            maintenance.orderAsset.vehicleName);
-    LBClick(maintenance.workOrderPanel, @"createWorkOrder");
-    LBCheck(@"nothing said of the work: not made, the sheet still there", window.attachedSheet == maintenance.workOrderPanel, nil);
+                && [maintenance.raiseForm.session.form.name isEqual:@"RaiseWorkOrder"] && [maintenance.raiseForm valueForKey:@"vehicle"] == golf
+                && [[[maintenance.raiseForm valueForKey:@"maintenanceType"] name] isEqual:LBCorrectiveDeferred]
+                && [maintenance.raiseAssetChoices.arrangedObjects containsObject:golf],
+            [[maintenance.raiseForm valueForKey:@"vehicle"] vehicleName]);
+    /* Its asset's Choose…: the picker of one, the Golf ticked. */
+    LBClick(maintenance.workOrderPanel, @"chooseOrderAsset");
+    LBCheck(@"the asset's Choose…: a picker of the form's choices, the Golf ticked",
+            maintenance.assetPicker && [[maintenance.assetPicker chosenObjects] isEqualToArray:@[ golf ]], [maintenance.assetPicker chosenObjects]);
+    LBClick(maintenance.assetPicker.panel, @"pickerChoose");
     LBType(maintenance.workOrderPanel, @"orderTitle", @"Wipers smear");
     LBClick(maintenance.workOrderPanel, @"createWorkOrder");
     LBSpin();

@@ -1,7 +1,8 @@
 // The maintenance pages' lists, as a CMMS shows them (docs/MAINTENANCE.md,
 // The maintenance pages): the assets, the work orders, the preventive
-// maintenance (each schedule in force), of the assets chosen; and a new
-// work order. The desktop's Maintenance screen and the phone's tabs list
+// maintenance (each schedule in force), of the assets chosen, as the
+// model's queries (Assets, WorkOrders, PreventiveMaintenance; the flow
+// Maintenance's lists) have them; and a new work order. The desktop's Maintenance screen and the phone's tabs list
 // them alike.
 
 #pragma once
@@ -57,11 +58,13 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 @end
 
 @interface LBMaintenance : NSObject
-// The assets' work orders the filter lets through: the open ones by the
-// day they are planned for (none planned last), then the latest first.
+// The assets' work orders the filter lets through (of the model's query
+// WorkOrders): the open ones by the day they are planned for (none planned
+// last), then the latest first.
 + (NSArray<Service *> *)workOrdersOfAssets:(NSArray<Asset *> *)assets filter:(LBWorkOrderFilter)filter;
-// The assets' schedules in force (not ended, not continued by another):
-// by when they are next due, the soonest first, then by asset and work.
+// The assets' schedules in force (the model's query PreventiveMaintenance:
+// not ended, not carried on by another): by when they are next due, the
+// soonest first, then by asset and work.
 + (NSArray<Schedule *> *)schedulesOfAssets:(NSArray<Asset *> *)assets;
 // A new work order on the asset, entered by the user now: a service, a
 // draft (its process started once the server has it: Plan the work, Do

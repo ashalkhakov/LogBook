@@ -312,11 +312,9 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
 }
 
 - (Service *)createWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(MaintenanceType *)type problems:(NSArray<NSString *> **)problems {
-    LBLocalStore *store = _phone.store;
     NSError *error = nil;
-    Service *order = [LBMaintenance newWorkOrderOfAsset:asset title:title type:type by:store.user error:&error];
-    if (!order || ![store save:&error]) {
-        [store.context rollback];
+    Service *order = [LBWorkOrderSteps raiseWorkOrderOfAsset:asset title:title type:type store:_phone.store error:&error];
+    if (!order) {
         if (problems) *problems = LBSentences(error);
         return nil;
     }
@@ -555,13 +553,9 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 
 - (IBAction)create:(id)sender {
     [self.view endEditing:YES];
-    LBLocalStore *store = _phone.store;
     NSError *error = nil;
-    Service *order = _asset ? [LBMaintenance newWorkOrderOfAsset:_asset title:_workText type:_type by:store.user error:&error] : nil;
-    if (!_asset) error = [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                         userInfo:@{ NSLocalizedDescriptionKey: @"Choose the asset the work is on." }];
-    if (!order || ![store save:&error]) {
-        [store.context rollback];
+    Service *order = [LBWorkOrderSteps raiseWorkOrderOfAsset:_asset title:_workText type:_type store:_phone.store error:&error];
+    if (!order) {
         LBSay(self, @"Not Made", LBSentences(error));
         return;
     }

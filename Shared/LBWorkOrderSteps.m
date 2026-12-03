@@ -9,9 +9,12 @@
 #import "VehicleDriver+CoreDataClass.h"
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
+#import <ORMRuntime/ORMFlowSession.h>
+#import "MaintenanceType+CoreDataClass.h"
 
 NSString * const LBPlanWorkOrderForm = @"PlanWorkOrder";
 NSString * const LBDoWorkOrderForm = @"DoWorkOrder";
+NSString * const LBRaiseWorkOrderForm = @"RaiseWorkOrder";
 
 static BOOL LBRefused(NSError **error, NSString *why) {
     if (error) *error = [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
@@ -69,6 +72,49 @@ static BOOL LBRefused(NSError **error, NSString *why) {
     }
     [store statusChanged];
     return YES;
+}
+
++ (Service *)raiseWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(MaintenanceType *)type store:(LBLocalStore *)store
+                              error:(NSError **)error {
+    NSString *what = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (!asset || !what.length) {
+        LBRefused(error, asset ? @"Say what the work is for." : @"Choose the asset the work is on.");
+        return nil;
+    }
+    ORMFlowSession *flow = [ORMFlowSession flowNamed:@"Maintenance" error:error];
+    ORMFlowStep *step = [flow beginAt:@"WorkOrders" key:nil error:error];
+    ORMFlowWay *way = step ? [flow wayOn:@"Trigger" control:@"newWorkOrder"] : nil;
+    step = way ? [flow take:way row:nil result:nil values:@{}] : nil;
+    if (![step.formName isEqualToString:LBRaiseWorkOrderForm]) {
+        if (error && !*error) LBRefused(error, @"The flow Maintenance has no New Work Order.");
+        return nil;
+    }
+    ORMForm *form = [ORMForm formNamed:step.formName error:error];
+    if (!form) return nil;
+    NSManagedObjectContext *context = store.context;
+    User *user = store.user;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.vehicle = (Vehicle *)asset;
+    order.enteredBy = user;
+    order.currency = asset.owner.lbCurrency ?: user.lbCurrency;
+    order.workState = LBWorkDraft;
+    order.title = what;
+    order.maintenanceType = type ?: [LBMaintenance defaultTypeInContext:context];
+    NSMutableDictionary *given = [@{ @"workState": LBWorkDraft, @"enteredBy": user.email ?: @"", @"currency": order.currency ?: @"" } mutableCopy];
+    [given addEntriesFromDictionary:step.given];
+    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form given:given];
+    [session useContext:context saving:^BOOL(NSManagedObjectContext *saving, NSError **failure) {
+        return [store save:failure];
+    }];
+    session.key = order.id.UUIDString;
+    if (![session open:error] || ![session save:error]) {
+        [context rollback];
+        return nil;
+    }
+    ORMFlowWay *done = [flow wayOn:@"SubmitDone" control:nil];
+    if (done) [flow take:done row:nil result:session.savedKey ?: order.id.UUIDString values:session.values];
+    return order;
 }
 
 + (BOOL)keep:(NSString *)formName about:(NSString *)key instance:(NSString *)instance in:(LBLocalStore *)store waiting:(BOOL *)waiting {

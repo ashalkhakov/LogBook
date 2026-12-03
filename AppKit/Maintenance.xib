@@ -18,6 +18,7 @@
 <outlet property="indicatorsArea" destination="indicatorsArea" id="indicatorsAreaOutlet"/>
 <outlet property="workOrderPanel" destination="workOrderPanel" id="workOrderPanelOutlet"/>
 <outlet property="workOrderStateControl" destination="workOrderState" id="workOrderStateControlOutlet"/>
+<outlet property="raiseAssetChoices" destination="raiseAssetChoices" id="raiseAssetChoicesOutlet"/>
 </connections>
 </customObject>
 <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
@@ -30,6 +31,12 @@
 </arrayController>
 <arrayController objectClassName="Schedule" editable="NO" userLabel="schedulesList" id="schedulesList">
 <connections><binding destination="-2" name="contentArray" keyPath="schedules" id="schedulesListContent"/></connections>
+</arrayController>
+<objectController objectClassName="Service" userLabel="Raise Work Order Form" id="RaiseWorkOrderForm">
+<connections><binding destination="-2" name="contentObject" keyPath="raiseForm" id="RaiseWorkOrderFormContent"/></connections>
+</objectController>
+<arrayController objectClassName="Asset" editable="NO" userLabel="Raise Asset Choices" id="raiseAssetChoices">
+<connections><binding destination="RaiseWorkOrderForm" name="contentArray" keyPath="selection.choices.vehicle" id="raiseAssetChoicesContent"/></connections>
 </arrayController>
 <customObject customClass="LBCalendarController" userLabel="Calendar Controller" id="maintenanceCalendar">
 <connections>
@@ -317,14 +324,14 @@
 <autoresizingMask key="autoresizingMask" widthSizable="YES"/>
 </tableHeaderView>
 </scrollView>
-<button toolTip="New Work Order…" verticalHuggingPriority="750" identifier="addWorkOrder" id="addWorkOrder">
+<button toolTip="New Work Order…" verticalHuggingPriority="750" identifier="newWorkOrder" id="newWorkOrder">
 <rect key="frame" x="10" y="21" width="24" height="23"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="addWorkOrderCell">
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="newWorkOrderCell">
 <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
 </buttonCell>
 <connections>
-<action selector="newWorkOrder:" target="-2" id="addWorkOrderAction"/>
+<action selector="newWorkOrder:" target="-2" id="newWorkOrderAction"/>
 </connections>
 </button>
 <button verticalHuggingPriority="750" identifier="openWorkOrder" id="openWorkOrder">
@@ -987,19 +994,26 @@
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
-<popUpButton verticalHuggingPriority="750" identifier="orderAsset" id="orderAsset">
-<rect key="frame" x="104" y="111" width="316" height="26"/>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="orderAsset" id="orderAsset">
+<rect key="frame" x="106" y="114" width="200" height="20"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="orderAssetCell">
-<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
-<menu key="menu" id="orderAssetMenu"/>
-</popUpButtonCell>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="" id="orderAssetCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="RaiseWorkOrderForm" name="value" keyPath="selection.vehicle.lbTitle" id="orderAssetValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<button toolTip="Choose the asset the work is on" verticalHuggingPriority="750" identifier="chooseOrderAsset" id="chooseOrderAsset">
+<rect key="frame" x="314" y="108" width="110" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="chooseOrderAssetCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
 <connections>
-<binding destination="-2" name="content" keyPath="assetChoices" id="orderAssetContent"/>
-<binding destination="-2" name="contentValues" keyPath="assetChoices.lbTitle" previousBinding="orderAssetContent" id="orderAssetValues"/>
-<binding destination="-2" name="selectedObject" keyPath="orderAsset" previousBinding="orderAssetValues" id="orderAssetChosen"/>
+<action selector="chooseOrderAsset:" target="-2" id="chooseOrderAssetAction"/>
 </connections>
-</popUpButton>
+</button>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderTitleLabel">
 <rect key="frame" x="4" y="86" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -1013,7 +1027,7 @@
 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="orderTitleCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="-2" name="value" keyPath="orderTitle" id="orderTitleValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+<connections><binding destination="RaiseWorkOrderForm" name="value" keyPath="selection.title" id="orderTitleValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderTypeLabel">
 <rect key="frame" x="4" y="56" width="96" height="17"/>
@@ -1030,9 +1044,9 @@
 <menu key="menu" id="orderTypeMenu"/>
 </popUpButtonCell>
 <connections>
-<binding destination="-2" name="content" keyPath="maintenanceTypes" id="orderTypeContent"/>
-<binding destination="-2" name="contentValues" keyPath="maintenanceTypes.name" previousBinding="orderTypeContent" id="orderTypeValues"/>
-<binding destination="-2" name="selectedObject" keyPath="orderType" previousBinding="orderTypeValues" id="orderTypeChosen"/>
+<binding destination="RaiseWorkOrderForm" name="content" keyPath="selection.choices.maintenanceType" id="orderTypeContent"/>
+<binding destination="RaiseWorkOrderForm" name="contentValues" keyPath="selection.choices.maintenanceType.name" previousBinding="orderTypeContent" id="orderTypeValues"/>
+<binding destination="RaiseWorkOrderForm" name="selectedObject" keyPath="selection.maintenanceType" previousBinding="orderTypeValues" id="orderTypeChosen"/>
 </connections>
 </popUpButton>
 <button verticalHuggingPriority="750" identifier="cancelWorkOrder" id="cancelWorkOrder">

@@ -26,7 +26,7 @@
 #import <RDLKitUI/RDLKitUI.h>
 #import "LBScreen.h"
 
-@class LBMainWindowController, LBCalendarController, LBPicker, Asset, Service, Schedule, MaintenanceType;
+@class LBMainWindowController, LBCalendarController, LBPicker, LBFormValues, Asset, Service, Schedule, MaintenanceType;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -77,19 +77,23 @@ NS_ASSUME_NONNULL_BEGIN
 // schedule's asset's reminders. A double click does it too.
 - (IBAction)openChosen:(nullable id)sender;
 - (IBAction)newAsset:(nullable id)sender;
-// New Work Order…: its sheet, of the asset chosen (the only one chosen,
-// else the list's chosen row's, else the first); Create saves it as a
-// draft, then shows its screen, Plan the work's sheet over it.
+// New Work Order… (the + of Work Orders, the flow Maintenance's trigger
+// newWorkOrder): the flow's Raise, its form RaiseWorkOrder on a new draft
+// of the asset chosen (the only one chosen, else the list's chosen row's,
+// else the first), in a sheet; Create saves the form, and the flow goes on
+// to Plan the work on the order saved: its screen shown, Plan's sheet over
+// it. Choose… (its asset): the picker of the form's choices, one chosen.
 - (IBAction)newWorkOrder:(nullable id)sender;
 - (IBAction)createWorkOrder:(nullable id)sender;
 - (IBAction)dismissWorkOrderPanel:(nullable id)sender;
+- (IBAction)chooseOrderAsset:(nullable id)sender;
 @property (nonatomic, strong) IBOutlet NSWindow *workOrderPanel;
-// What the sheet binds to.
-@property (nonatomic, readonly, copy) NSArray<Asset *> *assetChoices;
-@property (nonatomic, readonly, copy) NSArray<MaintenanceType *> *maintenanceTypes;
-@property (nonatomic, strong, nullable) Asset *orderAsset;
-@property (nonatomic, copy, nullable) NSString *orderTitle;
-@property (nonatomic, strong, nullable) MaintenanceType *orderType;
+// The form's values, as the sheet binds them (LBFormValues.h); nil while
+// it is not shown. Its asset choices, as the picker lists them.
+@property (nonatomic, readonly, strong, nullable) LBFormValues *raiseForm;
+@property (nonatomic, strong) IBOutlet NSArrayController *raiseAssetChoices;
+// What Create was refused for last, as its alert said it; nil once made.
+@property (nonatomic, readonly, copy, nullable) NSString *lastRefusal;
 
 // What the logbook has read again or saved: the lists worked out again.
 - (void)reload;

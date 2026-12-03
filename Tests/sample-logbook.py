@@ -8,11 +8,13 @@ back from today, so it is never stale.
 The Golf: a fill-up every twelve days or so, an oil change and its
 schedule (and the brake fluid's, and the yearly inspection's, which come
 due soon), a one-off reminder of the winter tyres, parking, a car wash,
-its insurance, a trip, and Sam driving it too, and a work order for its
-brakes waiting to be planned; the Octavia: a few fill-ups of diesel; the
-garage's generator, metered in hours: serviced by its maker's plan,
-then failed to start, down until its repair. A server with no sign-in
-takes the email as the user's.
+its insurance, a trip, and Sam driving it too, a work order for its
+brakes waiting to be planned and its wipers planned for the coming days;
+the Octavia: a few fill-ups of diesel, its oil's schedule and an
+inspection planned; the garage's generator, metered in hours: serviced
+by its maker's plan, then failed to start, down until its repair; its
+oil every 50 h, its next service planned. A server with no sign-in takes
+the email as the user's.
 """
 import datetime
 import json
@@ -177,5 +179,23 @@ request("POST", "ServiceItems", {"Id": str(uuid.uuid4()), "Task": "Spark plug re
                                  "CostCurrency": "EUR", "Service@odata.bind": "Records(%s)" % repair})
 request("POST", "Labours", {"Id": str(uuid.uuid4()), "WorkTime": 0.75, "Worker@odata.bind": "Users('%s')" % email,
                             "Service@odata.bind": "Records(%s)" % repair})
+
+# Work planned for the coming days, each assigned to the user (the
+# calendars show them on their days), and the schedules the maintenance
+# pages list.
+def planned(asset, title, in_days, kind="Preventive, predetermined"):
+    record(asset, "Service", Title=title, WorkState="Planned", Currency="EUR", PlannedDate=day(-in_days),
+           **{"MaintenanceType@odata.bind": "MaintenanceTypes('%s')" % kind, "Assignee@odata.bind": "Users('%s')" % email})
+
+
+planned(golf, "Wiper blades", 3, "Corrective, deferred")
+planned(octavia, "Inspection", 9)
+planned(generator, "Oil and filter", 5)
+for asset, task, months, every, unit, last_days, last in ((octavia, "Oil change", 12, 15000, "km", 80, 88900),
+                                                          (generator, "Oil change", 12, 50, "h", 120, 48)):
+    schedule = record(asset, "Schedule", Task=task, Duration=months, IntervalQuantity=every,
+                      **{"IntervalDistanceUnit@odata.bind": "DistanceUnits('%s')" % unit})
+    request("POST", "Records(%s)/Default.Start" % schedule,
+            {"LastDoneAt": moment(last_days, 10), "LastDoneMileage": last, "LastDoneMileageUnit": unit})
 
 print("a sample logbook: Family Golf, Work Octavia and Garage generator, for %s" % email)

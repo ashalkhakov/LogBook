@@ -17,8 +17,18 @@ NS_ASSUME_NONNULL_BEGIN
 
 FOUNDATION_EXPORT NSString * const LBPlanWorkOrderForm;   // @"PlanWorkOrder"
 FOUNDATION_EXPORT NSString * const LBDoWorkOrderForm;     // @"DoWorkOrder"
+FOUNDATION_EXPORT NSString * const LBRaiseWorkOrderForm;  // @"RaiseWorkOrder"
+
+@class Asset, MaintenanceType;
 
 @interface LBWorkOrderSteps : NSObject
+// New Work Order, as the flow Maintenance has it: from its list Work
+// Orders, the trigger newWorkOrder to Raise, its form RaiseWorkOrder on a
+// new draft of the asset (what it is for, its type; entered by the user,
+// in the asset's owner's currency), saved by the form (its rules checked);
+// then on to Plan the work. The order, or nil and why (nothing kept).
++ (nullable Service *)raiseWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(nullable MaintenanceType *)type
+                                      store:(LBLocalStore *)store error:(NSError **)error;
 // The step of the form submitted for the order, its fields already set:
 // YES once submitted, or kept to be (waiting YES: offline, or the server
 // not reached). NO, and why: not saved, or the server has no such step of

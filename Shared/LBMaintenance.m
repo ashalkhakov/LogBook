@@ -8,6 +8,8 @@
 #import "ServiceItem+CoreDataClass.h"
 #import "MaintenanceType+CoreDataClass.h"
 #import "User+CoreDataClass.h"
+#import "LogbookValidation.h"
+#import <ORMRuntime/ORMQueryInterpreter.h>
 
 static BOOL LBIsState(Service *service, NSString *state) {
     return [service.workState isEqualToString:state];
@@ -119,17 +121,32 @@ static BOOL LBIsState(Service *service, NSString *state) {
 
 @implementation LBMaintenance
 
+/* The objects of one of the model's queries, of the class, those of the
+   assets, each once. */
+static NSArray *LBQueried(ORMQueryResult *result, NSError *error, NSString *name, Class cls, NSArray<Asset *> *assets) {
+    if (!result) NSLog(@"Logbook: %@ not listed: %@", name, error.localizedDescription);
+    NSSet *of = [NSSet setWithArray:assets];
+    NSMutableArray *objects = [NSMutableArray array];
+    NSMutableSet *seen = [NSMutableSet set];
+    for (id object in result.objects ?: @[]) {
+        if (![object isKindOfClass:cls] || [object isDeleted] || [seen containsObject:object]) continue;
+        if (![of containsObject:[object valueForKey:@"vehicle"]]) continue;
+        [seen addObject:object];
+        [objects addObject:object];
+    }
+    return objects;
+}
+
 + (NSArray<Service *> *)workOrdersOfAssets:(NSArray<Asset *> *)assets filter:(LBWorkOrderFilter)filter {
+    NSManagedObjectContext *context = assets.firstObject.managedObjectContext;
+    if (!context) return @[];
+    NSError *error = nil;
     NSMutableArray<Service *> *orders = [NSMutableArray array];
-    for (Asset *asset in assets) {
-        for (Record *record in asset.records) {
-            if (record.isDeleted || ![record isKindOfClass:[Service class]]) continue;
-            Service *service = (Service *)record;
-            if (LBIsState(service, LBWorkCancelled) && filter != LBWorkOrdersAll) continue;
-            BOOL open = service.lb_isOpenWorkOrder;
-            if ((filter == LBWorkOrdersOpen && !open) || (filter == LBWorkOrdersDone && open)) continue;
-            [orders addObject:service];
-        }
+    for (Service *service in LBQueried([LogbookQueries workOrdersInContext:context error:&error], error, @"WorkOrders", [Service class], assets)) {
+        if (LBIsState(service, LBWorkCancelled) && filter != LBWorkOrdersAll) continue;
+        BOOL open = service.lb_isOpenWorkOrder;
+        if ((filter == LBWorkOrdersOpen && !open) || (filter == LBWorkOrdersDone && open)) continue;
+        [orders addObject:service];
     }
     [orders sortUsingComparator:^NSComparisonResult(Service *a, Service *b) {
         BOOL openA = a.lb_isOpenWorkOrder, openB = b.lb_isOpenWorkOrder;
@@ -151,15 +168,11 @@ static BOOL LBIsState(Service *service, NSString *state) {
 }
 
 + (NSArray<Schedule *> *)schedulesOfAssets:(NSArray<Asset *> *)assets {
-    NSMutableArray<Schedule *> *schedules = [NSMutableArray array];
-    for (Asset *asset in assets) {
-        for (Record *record in asset.records) {
-            if (record.isDeleted || ![record isKindOfClass:[Schedule class]]) continue;
-            Schedule *schedule = (Schedule *)record;
-            if (schedule.endedOn || (schedule.continuation && !schedule.continuation.isDeleted)) continue;
-            [schedules addObject:schedule];
-        }
-    }
+    NSManagedObjectContext *context = assets.firstObject.managedObjectContext;
+    if (!context) return @[];
+    NSError *error = nil;
+    NSMutableArray<Schedule *> *schedules = [LBQueried([LogbookQueries preventiveMaintenanceInContext:context error:&error], error,
+                                                       @"PreventiveMaintenance", [Schedule class], assets) mutableCopy];
     NSDate *now = [NSDate date];
     NSMapTable<Schedule *, NSDate *> *due = [NSMapTable strongToStrongObjectsMapTable];
     for (Schedule *schedule in schedules) {
