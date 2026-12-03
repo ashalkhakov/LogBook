@@ -62,6 +62,7 @@
 #import "LBWorkspace.h"
 #import "LBMaintenance.h"
 #import "LBMaintenanceController.h"
+#import "LBPicker.h"
 #import "UDPaneSplitController.h"
 #import "LBScreen.h"
 #import "LBAnswersController.h"
@@ -3947,8 +3948,8 @@ static void LBMaintenanceSteps(LBMainWindowController *controller, Vehicle *kept
     LBMaintenanceController *maintenance = workspace.maintenance;
     LBCheck(@"Assets shown (Maintenance.xib loaded, connected): its lists, pop-ups, calendar, indicators' area and sheet",
             workspace.shownScreen == maintenance && [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"assets"] && maintenance.assetsTable
-                && maintenance.workOrdersTable && maintenance.schedulesTable && maintenance.workOrderAssetFilter && maintenance.scheduleAssetFilter
-                && maintenance.calendarAssetFilter && maintenance.calendar.calendarView && maintenance.indicatorsArea && maintenance.workOrderPanel
+                && maintenance.workOrdersTable && maintenance.schedulesTable && maintenance.workOrderStateControl
+                && maintenance.calendar.calendarView && maintenance.indicatorsArea && maintenance.workOrderPanel
                 && maintenance.assetsTable.dataSource == nil && [maintenance.assetsList.arrangedObjects containsObject:golf],
             ([NSString stringWithFormat:@"shown %@, row %ld of %ld, tab %@, loaded %d, rows %@", workspace.shownScreen,
                                         (long)workspace.sidebar.selectedRow, (long)row, maintenance.tabs.selectedTabViewItem.identifier,
@@ -4022,21 +4023,44 @@ static void LBMaintenanceSteps(LBMainWindowController *controller, Vehicle *kept
     NSTextField *said = (NSTextField *)LBControl(workspace.inspectorPane, @"rowworkOrdersTable0");
     LBCheck(@"its row in the inspector: Wipers smear", [said.stringValue isEqual:@"Wipers smear"], said.stringValue);
 
-    /* The Assets pop-up: the Golf alone, then all again. */
-    NSMenu *menu = maintenance.workOrderAssetFilter.menu;
-    [maintenance menuNeedsUpdate:menu];
-    NSMenuItem *golfItem = nil;
-    for (NSMenuItem *item in menu.itemArray) if (item.representedObject == golf) golfItem = item;
-    [maintenance chooseAssetFilter:golfItem];
-    LBCheck(@"the Golf chosen: its title, the lists and the calendar of it alone",
-            [maintenance.chosenAssets isEqualToArray:@[ golf ]] && [maintenance.workOrderAssetFilter.titleOfSelectedItem isEqual:golf.lbTitle]
+    /* The Assets field's Choose…: the picker over the window, every asset
+       listed with a box to tick; searched, the Golf ticked, Choose. */
+    LBClick(window, @"workOrderAssetFilterChoose");
+    LBPicker *picker = maintenance.assetPicker;
+    LBPickerRow *golfRow = nil;
+    for (LBPickerRow *row in picker.rows) if (row.object == golf) golfRow = row;
+    LBCheck(@"Choose…: the picker (Picker.xib loaded, connected) over the window, the Golf listed, its kind and state said",
+            picker && window.attachedSheet == picker.panel && picker.table && picker.list && picker.searchField && golfRow
+                && [golfRow.column1 isEqual:golf.lbKindText] && [golfRow.column2 isEqual:@"In service"]
+                && [[picker.table tableColumnWithIdentifier:@"column0"].headerCell.stringValue isEqual:@"Asset"],
+            [picker.rows valueForKey:@"column0"]);
+    if (!picker || !golfRow) return;
+    picker.searchField.stringValue = [golf.lbTitle substringToIndex:3];
+    [picker search:picker.searchField];
+    BOOL searched = [picker.list.arrangedObjects containsObject:golfRow];
+    golfRow.chosen = YES;
+    [picker rowTicked:nil];
+    LBCheck(@"searched, the Golf ticked: 1 selected", searched && [picker.countText isEqual:@"1 selected"], picker.countText);
+    /* LB_SCREENSHOT=file.png: the picker, beside it (macOS). */
+    if (getenv("LB_SCREENSHOT")) {
+        picker.searchField.stringValue = @"";
+        [picker search:picker.searchField];
+        LBSpin();
+        NSString *path = [[@(getenv("LB_SCREENSHOT")) stringByDeletingPathExtension] stringByAppendingString:@"-picker.png"];
+        system([NSString stringWithFormat:@"screencapture -x -o -l %ld '%@'", (long)window.windowNumber, path].UTF8String);
+    }
+    LBClick(picker.panel, @"pickerChoose");
+    LBCheck(@"Choose: the Golf chosen, the field says so, the lists and the calendar of it alone",
+            !window.attachedSheet && [maintenance.chosenAssets isEqualToArray:@[ golf ]] && [maintenance.chosenAssetsText isEqual:golf.lbTitle]
                 && [maintenance.calendar.assets isEqualToArray:@[ golf ]] && [maintenance.workOrders containsObject:order],
-            maintenance.workOrderAssetFilter.titleOfSelectedItem);
-    [maintenance menuNeedsUpdate:menu];
-    LBCheck(@"its item checked", golfItem && [menu itemAtIndex:[menu indexOfItemWithRepresentedObject:golf]].state == NSControlStateValueOn, nil);
-    [maintenance chooseAssetFilter:[menu itemAtIndex:1]];
-    LBCheck(@"All Assets: all again", !maintenance.chosenAssets && [maintenance.workOrderAssetFilter.titleOfSelectedItem isEqual:@"All Assets"],
-            maintenance.workOrderAssetFilter.titleOfSelectedItem);
+            maintenance.chosenAssetsText);
+    LBClick(window, @"workOrderAssetFilterChoose");
+    picker = maintenance.assetPicker;
+    LBCheck(@"chosen again: the Golf ticked", [[picker chosenObjects] isEqualToArray:@[ golf ]], [picker chosenObjects]);
+    LBClick(picker.panel, @"pickerClear");
+    LBClick(picker.panel, @"pickerChoose");
+    LBCheck(@"Clear, Choose: all again", !maintenance.chosenAssets && [maintenance.chosenAssetsText isEqual:@"All assets"],
+            maintenance.chosenAssetsText);
 
     /* The calendar: the work order on its day. */
     LBMenuCommand(window, @selector(showMaintenanceCalendar:));

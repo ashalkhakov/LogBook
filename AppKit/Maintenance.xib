@@ -14,9 +14,6 @@
 <outlet property="assetsTable" destination="assetsTable" id="assetsTableOutlet"/>
 <outlet property="workOrdersTable" destination="workOrdersTable" id="workOrdersTableOutlet"/>
 <outlet property="schedulesTable" destination="schedulesTable" id="schedulesTableOutlet"/>
-<outlet property="workOrderAssetFilter" destination="workOrderAssetFilter" id="workOrderAssetFilterOutlet"/>
-<outlet property="scheduleAssetFilter" destination="scheduleAssetFilter" id="scheduleAssetFilterOutlet"/>
-<outlet property="calendarAssetFilter" destination="calendarAssetFilter" id="calendarAssetFilterOutlet"/>
 <outlet property="calendar" destination="maintenanceCalendar" id="calendarOutlet"/>
 <outlet property="indicatorsArea" destination="indicatorsArea" id="indicatorsAreaOutlet"/>
 <outlet property="workOrderPanel" destination="workOrderPanel" id="workOrderPanelOutlet"/>
@@ -194,22 +191,33 @@
 <rect key="frame" x="0" y="0" width="900" height="600"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
 <subviews>
-<popUpButton toolTip="The assets shown: one, several or all" verticalHuggingPriority="750" identifier="workOrderAssetFilter" id="workOrderAssetFilter">
-<rect key="frame" x="8" y="565" width="200" height="25"/>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="workOrderAssetFilterLabel">
+<rect key="frame" x="8" y="569" width="52" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-<popUpButtonCell key="cell" type="push" title="All Assets" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" pullsDown="YES" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="workOrderAssetFilterCell">
-<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
-<menu key="menu" id="workOrderAssetFilterMenu">
-<items>
-<menuItem title="All Assets" hidden="YES" id="workOrderAssetFilterTitle"/>
-<menuItem title="All Assets" id="workOrderAssetFilterAll"><connections><action selector="chooseAssetFilter:" target="-2" id="workOrderAssetFilterAllAction"/></connections></menuItem>
-<menuItem isSeparatorItem="YES" id="workOrderAssetFilterSeparator"/>
-</items>
-</menu>
-</popUpButtonCell>
-</popUpButton>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Assets:" id="workOrderAssetFilterLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="workOrderAssetFilter" id="workOrderAssetFilter">
+<rect key="frame" x="64" y="566" width="170" height="22"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="truncatingTail" selectable="YES" borderStyle="bezel" drawsBackground="YES" id="workOrderAssetFilterCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="chosenAssetsText" id="workOrderAssetFilterValue"/></connections>
+</textField>
+<button toolTip="Choose the assets shown: one, several or all" verticalHuggingPriority="750" identifier="workOrderAssetFilterChoose" id="workOrderAssetFilterChoose">
+<rect key="frame" x="238" y="561" width="96" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="workOrderAssetFilterChooseCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="chooseAssets:" target="-2" id="workOrderAssetFilterChooseAction"/>
+</connections>
+</button>
 <segmentedControl verticalHuggingPriority="750" identifier="workOrderState" id="workOrderState">
-<rect key="frame" x="216" y="566" width="182" height="24"/>
+<rect key="frame" x="350" y="566" width="182" height="24"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <segmentedCell key="cell" borderStyle="border" alignment="left" style="rounded" trackingMode="selectOne" id="workOrderStateCell">
 <font key="font" metaFont="system"/>
@@ -338,20 +346,31 @@
 <rect key="frame" x="0" y="0" width="900" height="600"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
 <subviews>
-<popUpButton toolTip="The assets shown: one, several or all" verticalHuggingPriority="750" identifier="scheduleAssetFilter" id="scheduleAssetFilter">
-<rect key="frame" x="8" y="565" width="200" height="25"/>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="scheduleAssetFilterLabel">
+<rect key="frame" x="8" y="569" width="52" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-<popUpButtonCell key="cell" type="push" title="All Assets" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" pullsDown="YES" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="scheduleAssetFilterCell">
-<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
-<menu key="menu" id="scheduleAssetFilterMenu">
-<items>
-<menuItem title="All Assets" hidden="YES" id="scheduleAssetFilterTitle"/>
-<menuItem title="All Assets" id="scheduleAssetFilterAll"><connections><action selector="chooseAssetFilter:" target="-2" id="scheduleAssetFilterAllAction"/></connections></menuItem>
-<menuItem isSeparatorItem="YES" id="scheduleAssetFilterSeparator"/>
-</items>
-</menu>
-</popUpButtonCell>
-</popUpButton>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Assets:" id="scheduleAssetFilterLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="scheduleAssetFilter" id="scheduleAssetFilter">
+<rect key="frame" x="64" y="566" width="170" height="22"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="truncatingTail" selectable="YES" borderStyle="bezel" drawsBackground="YES" id="scheduleAssetFilterCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="chosenAssetsText" id="scheduleAssetFilterValue"/></connections>
+</textField>
+<button toolTip="Choose the assets shown: one, several or all" verticalHuggingPriority="750" identifier="scheduleAssetFilterChoose" id="scheduleAssetFilterChoose">
+<rect key="frame" x="238" y="561" width="96" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="scheduleAssetFilterChooseCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="chooseAssets:" target="-2" id="scheduleAssetFilterChooseAction"/>
+</connections>
+</button>
 <searchField wantsLayer="YES" verticalHuggingPriority="750" identifier="scheduleSearch" id="scheduleSearch">
 <rect key="frame" x="630" y="566" width="260" height="22"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
@@ -472,27 +491,38 @@
 <segments><segment label="Day" width="56"/><segment label="Week" width="56" tag="1"/><segment label="Month" width="56" selected="YES" tag="2"/></segments></segmentedCell>
 <connections><action selector="modeChosen:" target="maintenanceCalendar" id="maintenanceCalendarModeAction"/></connections></segmentedControl>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="maintenanceCalendarTitle" id="maintenanceCalendarTitle">
-<rect key="frame" x="370" y="568" width="250" height="20"/>
+<rect key="frame" x="370" y="568" width="180" height="20"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Month" id="maintenanceCalendarTitleCell">
 <font key="font" metaFont="systemBold"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 <connections><binding destination="maintenanceCalendar" name="value" keyPath="rangeTitle" id="maintenanceCalendarTitleValue"/></connections>
 </textField>
-<popUpButton toolTip="The assets shown: one, several or all" verticalHuggingPriority="750" identifier="calendarAssetFilter" id="calendarAssetFilter">
-<rect key="frame" x="690" y="565" width="200" height="25"/>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="calendarAssetFilterLabel">
+<rect key="frame" x="560" y="569" width="52" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
-<popUpButtonCell key="cell" type="push" title="All Assets" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" pullsDown="YES" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="calendarAssetFilterCell">
-<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
-<menu key="menu" id="calendarAssetFilterMenu">
-<items>
-<menuItem title="All Assets" hidden="YES" id="calendarAssetFilterTitle"/>
-<menuItem title="All Assets" id="calendarAssetFilterAll"><connections><action selector="chooseAssetFilter:" target="-2" id="calendarAssetFilterAllAction"/></connections></menuItem>
-<menuItem isSeparatorItem="YES" id="calendarAssetFilterSeparator"/>
-</items>
-</menu>
-</popUpButtonCell>
-</popUpButton>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Assets:" id="calendarAssetFilterLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="calendarAssetFilter" id="calendarAssetFilter">
+<rect key="frame" x="616" y="566" width="170" height="22"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="truncatingTail" selectable="YES" borderStyle="bezel" drawsBackground="YES" id="calendarAssetFilterCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="chosenAssetsText" id="calendarAssetFilterValue"/></connections>
+</textField>
+<button toolTip="Choose the assets shown: one, several or all" verticalHuggingPriority="750" identifier="calendarAssetFilterChoose" id="calendarAssetFilterChoose">
+<rect key="frame" x="790" y="561" width="96" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="calendarAssetFilterChooseCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="chooseAssets:" target="-2" id="calendarAssetFilterChooseAction"/>
+</connections>
+</button>
 <customView identifier="maintenanceCalendarView" id="maintenanceCalendarView" customClass="UDCalendarView">
 <rect key="frame" x="6" y="170" width="888" height="386"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>

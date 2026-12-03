@@ -16,9 +16,9 @@
 //                           chosen (LBCalendarController)
 //   Indicators              the Maintenance report (EN 15341)
 //
-// The assets chosen (the Assets pop-up of Work Orders, Preventive
-// Maintenance and Calendar, one asset, several or all) are the same on
-// each. Each list's search narrows it by what its rows say; the inspector
+// The assets chosen (the Assets field of Work Orders, Preventive
+// Maintenance and Calendar, chosen in a picker: one asset, several or all)
+// are the same on each. Each list's search narrows it by what its rows say; the inspector
 // shows its chosen row.
 
 #import <AppKit/AppKit.h>
@@ -26,11 +26,11 @@
 #import <RDLKitUI/RDLKitUI.h>
 #import "LBScreen.h"
 
-@class LBMainWindowController, LBCalendarController, Asset, Service, Schedule, MaintenanceType;
+@class LBMainWindowController, LBCalendarController, LBPicker, Asset, Service, Schedule, MaintenanceType;
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface LBMaintenanceController : LBScreen <NSTabViewDelegate, NSTableViewDelegate, NSMenuDelegate, RDLReportDataSource>
+@interface LBMaintenanceController : LBScreen <NSTabViewDelegate, NSTableViewDelegate, RDLReportDataSource>
 
 - (instancetype)initWithLogbook:(LBMainWindowController *)logbook;
 
@@ -58,14 +58,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The assets chosen: nil, all of them. Set, every page of them shows them.
 @property (nonatomic, copy, nullable) NSArray<Asset *> *chosenAssets;
-// The Assets pop-ups (pull-downs): All Assets, then each asset, checked
-// where chosen; their title says which ("All Assets", "Golf", "3 Assets").
-@property (nonatomic, strong) IBOutlet NSPopUpButton *workOrderAssetFilter;
-@property (nonatomic, strong) IBOutlet NSPopUpButton *scheduleAssetFilter;
-@property (nonatomic, strong) IBOutlet NSPopUpButton *calendarAssetFilter;
-// An asset's item: it chosen, or no longer (the last let go: all). All
-// Assets': all.
-- (IBAction)chooseAssetFilter:(nullable id)sender;
+// What the Assets field of each page says of them: "All assets", "Golf",
+// "Golf, Damas", "12 assets".
+@property (nonatomic, readonly, copy) NSString *chosenAssetsText;
+// Choose…: the picker (LBPicker.h) of every asset (the model's query
+// Assets), the chosen ticked; Choose: those (none ticked: all).
+- (IBAction)chooseAssets:(nullable id)sender;
+// The picker while it is shown.
+@property (nonatomic, readonly, strong, nullable) LBPicker *assetPicker;
 
 @property (nonatomic, strong) IBOutlet LBCalendarController *calendar;
 @property (nonatomic, strong) IBOutlet NSView *indicatorsArea;

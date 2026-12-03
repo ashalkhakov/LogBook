@@ -9,6 +9,9 @@
 #import "LBCalendarController.h"
 #import "LBReportData.h"
 #import "LBWorkOrderWindowController.h"
+#import "LBPicker.h"
+#import "LogbookValidation.h"
+#import <ORMRuntime/ORMQueryInterpreter.h>
 #import "MaintenanceType+CoreDataClass.h"
 #import <RDLKitUI/RDLKitUI.h>
 
@@ -27,6 +30,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 @property (nonatomic, readwrite, copy) NSArray<Asset *> *assetChoices;
 @property (nonatomic, readwrite, copy) NSArray<MaintenanceType *> *maintenanceTypes;
 @property (nonatomic, readwrite, strong) RDLReportViewController *indicators;
+@property (nonatomic, readwrite, strong) LBPicker *assetPicker;
 @end
 
 @implementation LBMaintenanceController {
@@ -61,7 +65,6 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
         table.target = self;
         table.doubleAction = @selector(openChosen:);
     }
-    for (NSPopUpButton *filter in @[ _workOrderAssetFilter, _scheduleAssetFilter, _calendarAssetFilter ]) filter.menu.delegate = self;
     NSManagedObjectContext *context = _logbook.context;
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(logbookChanged:)
                                                  name:NSManagedObjectContextObjectsDidChangeNotification object:context];
@@ -119,7 +122,6 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     self.workOrders = [LBMaintenance workOrdersOfAssets:shown filter:(LBWorkOrderFilter)_workOrderState];
     self.schedules = [LBMaintenance schedulesOfAssets:shown];
     _calendar.assets = (NSArray<Vehicle *> *)shown;
-    [self titleFilters];
     if (_tabs.selectedTabViewItem) [self inspectorFollowTab:_tabs.selectedTabViewItem];
 }
 
@@ -158,45 +160,49 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [self reload];
 }
 
-/* Each pull-down's items as it opens: All Assets, then each asset,
-   checked where chosen (the first item is the pull-down's title). */
-- (void)menuNeedsUpdate:(NSMenu *)menu {
-    while (menu.numberOfItems > 3) [menu removeItemAtIndex:3];
-    NSArray<Asset *> *chosen = _chosenAssets;
-    [menu itemAtIndex:1].state = chosen ? NSControlStateValueOff : NSControlStateValueOn;
-    NSMenuItem *template = [menu itemAtIndex:1];
-    for (Asset *asset in [self allAssets]) {
-        NSMenuItem *item = [template copy];
-        item.title = asset.lbTitle ?: @"";
-        item.tag = 1;
-        item.representedObject = asset;
-        item.state = [chosen containsObject:asset] ? NSControlStateValueOn : NSControlStateValueOff;
-        [menu addItem:item];
-    }
+- (NSString *)chosenAssetsText {
+    NSArray<Asset *> *chosen = _chosenAssets ? [self shownAssets] : nil;
+    if (!chosen.count) return @"All assets";
+    if (chosen.count <= 2) return [[chosen valueForKey:@"lbTitle"] componentsJoinedByString:@", "];
+    return [NSString stringWithFormat:@"%lu assets", (unsigned long)chosen.count];
 }
 
-- (IBAction)chooseAssetFilter:(id)sender {
-    NSMenuItem *item = [sender isKindOfClass:[NSMenuItem class]] ? sender : [sender selectedItem];
-    Asset *asset = item.representedObject;
-    if (![asset isKindOfClass:[Asset class]]) {
-        self.chosenAssets = nil;
-        return;
-    }
-    NSMutableArray<Asset *> *chosen = [NSMutableArray arrayWithArray:_chosenAssets ?: @[]];
-    if ([chosen containsObject:asset]) [chosen removeObject:asset];
-    else [chosen addObject:asset];
-    self.chosenAssets = chosen;
++ (NSSet<NSString *> *)keyPathsForValuesAffectingChosenAssetsText {
+    return [NSSet setWithObject:@"chosenAssets"];
 }
 
-/* The pull-downs' title: "All Assets", the one chosen, or how many. */
-- (void)titleFilters {
-    NSArray<Asset *> *chosen = _chosenAssets;
-    NSString *title = !chosen ? @"All Assets" : chosen.count == 1 ? chosen.firstObject.lbTitle ?: @""
-                                                                    : [NSString stringWithFormat:@"%lu Assets", (unsigned long)chosen.count];
-    for (NSPopUpButton *filter in @[ _workOrderAssetFilter, _scheduleAssetFilter, _calendarAssetFilter ]) {
-        [filter itemAtIndex:0].title = title;
-        [filter synchronizeTitleAndSelectedItem];
+/* The assets the picker lists: the model's query Assets, those the user
+   has (owns, or drives), by name. */
+- (NSArray<Asset *> *)assetsToChoose {
+    NSError *error = nil;
+    ORMQueryResult *result = [LogbookQueries assetsInContext:_logbook.context error:&error];
+    NSSet *mine = [NSSet setWithArray:[self allAssets]];
+    NSMutableArray<Asset *> *assets = [NSMutableArray array];
+    for (id object in result.objects ?: @[]) {
+        if ([object isKindOfClass:[Asset class]] && [mine containsObject:object] && ![assets containsObject:object]) [assets addObject:object];
     }
+    if (!result) NSLog(@"Logbook: the assets not listed: %@", error.localizedDescription);
+    [assets sortUsingComparator:^NSComparisonResult(Asset *a, Asset *b) {
+        return [a.lbTitle localizedCaseInsensitiveCompare:b.lbTitle];
+    }];
+    return assets;
+}
+
+- (IBAction)chooseAssets:(id)sender {
+    if (_assetPicker || self.window.attachedSheet) return;
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (Asset *asset in [self assetsToChoose]) {
+        [rows addObject:[LBPickerRow rowOf:asset columns:@[ asset.lbTitle ?: @"", asset.lbKindText, asset.lbStateText, asset.lbCriticalityText ]]];
+    }
+    _assetPicker = [[LBPicker alloc] initWithTitle:@"Choose Assets" columns:@[ @"Asset", @"Kind", @"State", @"Criticality" ] rows:rows
+                                            chosen:_chosenAssets ?: @[] several:YES];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen) controller.chosenAssets = chosen;
+    }];
 }
 
 #pragma mark Opening
