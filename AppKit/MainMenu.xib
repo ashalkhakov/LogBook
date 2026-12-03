@@ -72,6 +72,12 @@
                                     <action selector="newAsset:" target="-1" id="newVehicleItemAction"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="New Work Order…" keyEquivalent="n" id="newWorkOrderItem">
+                                <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
+                                <connections>
+                                    <action selector="newWorkOrder:" target="-1" id="newWorkOrderItemAction"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="New Catalog" keyEquivalent="n" id="newCatalogItem">
                                 <modifierMask key="keyEquivalentModifierMask" shift="YES" command="YES"/>
                                 <connections>
@@ -222,6 +228,31 @@
                             <menuItem title="Logbook" keyEquivalent="1" id="logbookItem">
                                 <connections>
                                     <action selector="showLogbook:" target="appController" id="logbookItemAction"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Assets" id="assetsItem">
+                                <connections>
+                                    <action selector="showAssets:" target="appController" id="assetsItemAction"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Work Orders" keyEquivalent="4" id="workOrdersItem">
+                                <connections>
+                                    <action selector="showWorkOrders:" target="appController" id="workOrdersItemAction"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Preventive Maintenance" id="preventiveItem">
+                                <connections>
+                                    <action selector="showPreventiveMaintenance:" target="appController" id="preventiveItemAction"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Maintenance Calendar" id="maintenanceCalendarItem">
+                                <connections>
+                                    <action selector="showMaintenanceCalendar:" target="appController" id="maintenanceCalendarItemAction"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Indicators" id="indicatorsItem">
+                                <connections>
+                                    <action selector="showIndicators:" target="appController" id="indicatorsItemAction"/>
                                 </connections>
                             </menuItem>
                             <menuItem title="Stock" keyEquivalent="2" id="stockItem">

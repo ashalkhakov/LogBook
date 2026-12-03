@@ -5,6 +5,8 @@
 #import "Event+CoreDataClass.h"
 #import "Schedule+CoreDataClass.h"
 #import "Reminder+CoreDataClass.h"
+#import "Service+CoreDataClass.h"
+#import "LBMaintenance.h"
 
 @interface LBCalendarEntry ()
 @property (nonatomic, readwrite) NSDate *day;
@@ -113,6 +115,15 @@ static NSInteger LBEntryOrder(id a, id b, void *context) {
                 entry.estimated = estimated;
                 [entries addObject:entry];
             }
+            continue;
+        }
+        /* A work order not done yet: on the day it is planned for (none
+           planned: not on the calendar). */
+        if ([record isKindOfClass:[Service class]] && ((Service *)record).lb_isOpenWorkOrder) {
+            Service *order = (Service *)record;
+            if (!order.plannedDate) continue;
+            [entries addObject:LBEntry(order.plannedDate, LBCalendarWorkOrder, @"Work order", order.lbOrderTitle,
+                                       LBJoined(@[ order.lbStateText, order.lbTypeText, order.lbAssigneeText ]), order)];
             continue;
         }
         NSDate *when = record.lbDate;

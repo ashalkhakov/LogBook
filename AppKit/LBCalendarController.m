@@ -38,6 +38,7 @@
     case LBCalendarOpen: return [NSColor colorWithCalibratedRed:0.15 green:0.40 blue:0.85 alpha:1];
     case LBCalendarOverdue: return [NSColor colorWithCalibratedRed:0.85 green:0.20 blue:0.20 alpha:1];
     case LBCalendarPlanned: return [NSColor colorWithCalibratedRed:0.45 green:0.65 blue:0.95 alpha:1];
+    case LBCalendarWorkOrder: return [NSColor colorWithCalibratedRed:0.85 green:0.50 blue:0.10 alpha:1];
     case LBCalendarRecord: return [NSColor textColor];
     }
     return [NSColor textColor];
@@ -78,6 +79,12 @@
     [self refresh];
 }
 
+- (void)setAssets:(NSArray<Vehicle *> *)assets {
+    if ([_assets isEqualToArray:assets] || _assets == assets) return;
+    _assets = [assets copy];
+    [self refresh];
+}
+
 - (void)refresh {
     [_calendarView reloadData];
     [self list];
@@ -102,8 +109,9 @@
 #pragma mark The view's data source and delegate
 
 - (NSArray<id<UDCalendarItem>> *)calendarView:(UDCalendarView *)view itemsFrom:(NSDate *)start to:(NSDate *)end {
-    NSArray *vehicles = _allVehicles ? _windowController.vehicles.arrangedObjects : nil;
-    Vehicle *chosen = [_windowController chosenVehicle];
+    BOOL saysVehicle = _assets || _allVehicles;
+    NSArray *vehicles = _assets ?: _allVehicles ? _windowController.vehicles.arrangedObjects : nil;
+    Vehicle *chosen = _assets ? nil : [_windowController chosenVehicle];
     /* The model's days around the range: a moment near midnight here may
        be another day there. */
     NSDate *from = [start dateByAddingTimeInterval:-24 * 60 * 60];
@@ -115,7 +123,7 @@
     for (LBCalendarEntry *entry in all) {
         LBCalendarItem *item = [[LBCalendarItem alloc] init];
         item.entry = entry;
-        item.saysVehicle = _allVehicles;
+        item.saysVehicle = saysVehicle;
         NSDate *day = [view dayOfItem:item];
         if ([day compare:start] == NSOrderedAscending || [day compare:end] != NSOrderedAscending) continue;
         [items addObject:item];

@@ -16,6 +16,7 @@
 #import "LBNewAssetSheet.h"
 #import "LBReviewController.h"
 #import "LBAssets.h"
+#import "LBMaintenanceController.h"
 
 /* The least the logbook's page is given: its forms' fields keep their
    widths (as MainWindow.xib draws them). */
@@ -50,6 +51,9 @@ static const CGFloat LBLogbookWidth = 780, LBLogbookHeight = 680;
 @end
 
 static __weak LBWorkspace *LBCurrentWorkspace;
+/* The Maintenance screen's pages, as the sidebar lists them. */
+#define LBMaintenancePages (@[ @[ @"assets", @"Assets" ], @[ @"workOrders", @"Work Orders" ], @[ @"preventive", @"Preventive Maintenance" ], \
+                               @[ @"calendar", @"Calendar" ], @[ @"indicators", @"Indicators" ] ])
 /* A catalog's tabs that are its settings' pages (LBCatalogSettingsWindowController). */
 #define LBSettingsPages (@[ @"warehouses", @"contacts", @"categories", @"settings" ])
 static void *LBVehiclesChanged = &LBVehiclesChanged;
@@ -60,6 +64,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     LBTasksWindowController *_tasks;
     LBReviewController *_review;
     LBListsController *_lists;
+    LBMaintenanceController *_maintenance;
     NSMutableArray<LBScreen *> *_kept;
     /* Back and Forward: each screen shown (NSNull: the logbook's page)
        with the sidebar's place it was shown for (NSNull: none). */
@@ -136,6 +141,7 @@ static void *LBScreenTitled = &LBScreenTitled;
                                                                  name:LBLocalStoreDidSyncNotification object:store.local];
     [_windowController.vehicles addObserver:self forKeyPath:@"arrangedObjects" options:0 context:LBVehiclesChanged];
     _sidebar.target = self;
+    _sidebar.action = @selector(sidebarClicked:);
     [self reloadSidebar];
     for (LBSidebarItem *group in _groups) [_sidebar expandItem:group expandChildren:YES];
     [_history addObject:@[ [NSNull null], [NSNull null] ]];
@@ -205,12 +211,19 @@ static void *LBScreenTitled = &LBScreenTitled;
 
 - (void)reloadSidebar {
     if (!_loaded) return;
-    NSMutableArray<LBSidebarItem *> *vehicles = [NSMutableArray array];
+    /* Each asset's page has a place (Back comes back to it), not a row:
+       the Maintenance screen's Assets lists them, its row chosen while one
+       is shown. */
     for (Vehicle *vehicle in _windowController.vehicles.arrangedObjects) {
         if (vehicle.isDeleted) continue;
         LBSidebarItem *item = [self item:[self keyOfVehicle:vehicle] title:vehicle.lbTitle.length ? vehicle.lbTitle : @"New Asset"];
         item.object = vehicle;
-        [vehicles addObject:item];
+    }
+    NSMutableArray<LBSidebarItem *> *maintenance = [NSMutableArray array];
+    for (NSArray<NSString *> *page in LBMaintenancePages) {
+        LBSidebarItem *item = [self item:[@"maintenance " stringByAppendingString:page[0]] title:page[1]];
+        item.tab = page[0];
+        [maintenance addObject:item];
     }
     NSMutableArray<LBSidebarItem *> *catalogs = [NSMutableArray array];
     NSArray<NSArray<NSString *> *> *tabs = @[ @[ @"overview", @"Overview" ], @[ @"items", @"Items" ], @[ @"purchaseOrders", @"Purchases" ],
@@ -243,7 +256,7 @@ static void *LBScreenTitled = &LBScreenTitled;
         item.tab = list[0];
         [lists addObject:item];
     }
-    _groups = @[ [self group:@"vehicles" title:@"Assets" children:vehicles], [self group:@"stock" title:@"Stock" children:catalogs],
+    _groups = @[ [self group:@"maintenance" title:@"Maintenance" children:maintenance], [self group:@"stock" title:@"Stock" children:catalogs],
                  [self group:@"work" title:@"Work" children:work], [self group:@"lists" title:@"Lists" children:lists] ];
     _choosing = YES;
     [_sidebar reloadData];
@@ -255,7 +268,8 @@ static void *LBScreenTitled = &LBScreenTitled;
 
 /* The place shown chosen in the sidebar; none, where it is none of its. */
 - (void)showPlaceChosen {
-    LBSidebarItem *item = [self itemOfKey:_place];
+    /* An asset's page: the assets' row. */
+    LBSidebarItem *item = [self itemOfKey:[_place hasPrefix:@"vehicle "] ? @"maintenance assets" : _place];
     BOOL was = _choosing;
     _choosing = YES;
     /* A catalog's tab: the catalog opened, so that its row is there. */
@@ -319,6 +333,23 @@ static void *LBScreenTitled = &LBScreenTitled;
     return YES;
 }
 
+/* A click on the row already chosen (Assets, while an asset's page is
+   shown): its place, where that is not the one shown. */
+- (IBAction)sidebarClicked:(id)sender {
+    [self goToRow:_sidebar.clickedRow];
+}
+
+- (BOOL)goToRow:(NSInteger)row {
+    LBSidebarItem *item = row >= 0 ? [_sidebar itemAtRow:row] : nil;
+    if (!item || item.group || [item.key isEqualToString:_place]) return NO;
+    if (![self go:item recording:YES]) {
+        [self showPlaceChosen];
+        return NO;
+    }
+    [self validateButtons];
+    return YES;
+}
+
 - (void)outlineViewSelectionDidChange:(NSNotification *)note {
     if (_choosing) return;
     LBTimingNote(@"the sidebar's choice changed: row %ld", (long)_sidebar.selectedRow);
@@ -355,6 +386,15 @@ static void *LBScreenTitled = &LBScreenTitled;
         _navigating = NO;
         return [self present:stock place:key recording:recording asking:NO];
     }
+    if ([key hasPrefix:@"maintenance "]) {
+        LBMaintenanceController *maintenance = self.maintenance;
+        if (![self mayLeaveFor:maintenance]) return NO;
+        [maintenance view];
+        _navigating = YES;
+        [maintenance.tabs selectTabViewItemWithIdentifier:item.tab];
+        _navigating = NO;
+        return [self present:maintenance place:key recording:recording asking:NO];
+    }
     if ([key isEqualToString:@"tasks"]) return [self present:self.tasks place:key recording:recording asking:YES];
     if ([key isEqualToString:@"review"]) return [self present:self.review place:key recording:recording asking:YES];
     if ([key hasPrefix:@"list "]) {
@@ -380,6 +420,21 @@ static void *LBScreenTitled = &LBScreenTitled;
 - (LBTasksWindowController *)tasks {
     if (!_tasks) _tasks = [[LBTasksWindowController alloc] initWithStore:_windowController.store];
     return _tasks;
+}
+
+- (LBMaintenanceController *)maintenance {
+    if (!_maintenance) _maintenance = [[LBMaintenanceController alloc] initWithLogbook:_windowController];
+    return _maintenance;
+}
+
+- (BOOL)showMaintenanceTab:(NSString *)tab {
+    LBMaintenanceController *maintenance = self.maintenance;
+    if (![self mayLeaveFor:maintenance]) return NO;
+    [maintenance view];
+    _navigating = YES;
+    [maintenance.tabs selectTabViewItemWithIdentifier:tab];
+    _navigating = NO;
+    return [self present:maintenance place:[@"maintenance " stringByAppendingString:tab] recording:YES asking:NO];
 }
 
 - (LBReviewController *)review {
@@ -443,6 +498,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     if (screen == _stock) return [self placeOfStock];
     if (screen == _tasks) return @"tasks";
     if (screen == _review) return @"review";
+    if (screen == _maintenance) return [@"maintenance " stringByAppendingString:_maintenance.tabs.selectedTabViewItem.identifier ?: @"assets"];
     if (screen == _lists) return [@"list " stringByAppendingString:_lists.tabs.selectedTabViewItem.identifier ?: @""];
     if ([screen isKindOfClass:[LBCatalogSettingsWindowController class]]) {
         LBCatalogSettingsWindowController *settings = (LBCatalogSettingsWindowController *)screen;
@@ -509,8 +565,8 @@ static void *LBScreenTitled = &LBScreenTitled;
 }
 
 - (void)screenChangedPlace:(LBScreen *)screen {
-    if (_navigating || screen != _shownScreen || screen != _stock) return;
-    NSString *place = [self placeOfStock];
+    if (_navigating || screen != _shownScreen || (screen != _stock && screen != _maintenance)) return;
+    NSString *place = [self placeOfScreen:screen];
     if (!place || [place isEqualToString:_place]) return;
     _place = place;
     [self notePlaceLeft];
@@ -568,6 +624,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     if (screen == _tasks) _tasks = nil;
     if (screen == _review) _review = nil;
     if (screen == _lists) _lists = nil;
+    if (screen == _maintenance) _maintenance = nil;
     if (shown) {
         NSArray *entry = _history[(NSUInteger)_at];
         [self present:entry[0] == [NSNull null] ? nil : entry[0] place:entry[1] == [NSNull null] ? nil : entry[1] recording:NO asking:NO];
@@ -611,6 +668,10 @@ static void *LBScreenTitled = &LBScreenTitled;
         _navigating = NO;
     } else if (item && screen == _lists && item.tab) {
         [_lists.tabs selectTabViewItemWithIdentifier:item.tab];
+    } else if (item && screen == _maintenance && item.tab) {
+        _navigating = YES;
+        [_maintenance.tabs selectTabViewItemWithIdentifier:item.tab];
+        _navigating = NO;
     } else if (item && [screen isKindOfClass:[LBCatalogSettingsWindowController class]] && item.tab) {
         [((LBCatalogSettingsWindowController *)screen).tabs selectTabViewItemWithIdentifier:item.tab];
     }

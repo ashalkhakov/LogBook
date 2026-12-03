@@ -5,6 +5,7 @@
 #import "LBMainWindowController.h"
 #import "LBTiming.h"
 #import "LBWorkspace.h"
+#import "LBMaintenanceController.h"
 #import "LBScreen.h"
 #import "LBCurrencies.h"
 #import "LBStore.h"
@@ -1174,6 +1175,12 @@ static CGFloat LBUsedHeight(NSView *view) {
 
 - (IBAction)newAsset:(id)sender {
     [_workspace newAsset:sender];
+}
+
+/* File > New Work Order…: the work orders shown, the sheet over them. */
+- (IBAction)newWorkOrder:(id)sender {
+    if (![_workspace showMaintenanceTab:@"workOrders"]) return;
+    [_workspace.maintenance newWorkOrder:sender];
 }
 
 - (IBAction)newCatalog:(id)sender {

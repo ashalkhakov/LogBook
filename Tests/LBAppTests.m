@@ -60,6 +60,8 @@
 #import "LBRemindersController.h"
 #import "LBListsController.h"
 #import "LBWorkspace.h"
+#import "LBMaintenance.h"
+#import "LBMaintenanceController.h"
 #import "UDPaneSplitController.h"
 #import "LBScreen.h"
 #import "LBAnswersController.h"
@@ -3893,22 +3895,176 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     [card close];
 }
 
+/* The maintenance pages (Maintenance.xib), as a CMMS shows them: the
+   sidebar's Maintenance (no asset's row); Assets lists the Golf, Open shows
+   its page with Assets chosen, Back comes back; New Work Order… of the
+   Golf, created a draft, its screen shown with Plan's sheet, planned for
+   tomorrow; listed open in Work Orders, searched, its row in the
+   inspector; on the Calendar on its day; the Assets pop-up narrowing the
+   lists to the Golf and back to all; Preventive Maintenance and
+   Indicators shown. */
+static void LBMaintenanceSteps(LBMainWindowController *controller, Vehicle *kept) {
+    NSWindow *window = controller.window;
+    LBWorkspace *workspace = controller.workspace;
+    NSFetchRequest *mine = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Vehicle class])];
+    mine.predicate = [NSPredicate predicateWithFormat:@"id == %@", kept.id];
+    Vehicle *golf = [[controller.context executeFetchRequest:mine error:NULL] firstObject];
+    LBCheck(@"the Golf, in the window's context", golf != nil, kept.id);
+    if (!golf) return;
+    [workspace reloadSidebar];
+    LBSpin();
+    NSArray *pages = @[ @"Assets", @"Work Orders", @"Preventive Maintenance", @"Calendar", @"Indicators" ];
+    NSMutableArray *missing = [NSMutableArray array];
+    for (NSString *page in pages) if (LBSidebarRow(page) < 0) [missing addObject:page];
+    LBCheck(@"the sidebar's Maintenance: its five pages, no asset's row", missing.count == 0 && LBSidebarRow(@"Maintenance") >= 0
+                && LBSidebarRow(golf.lbTitle) < 0,
+            missing);
+    NSInteger row = LBSidebarRow(@"Assets");
+    if (row < 0) return;
+    /* The Golf's page is shown, Assets chosen for it: Assets clicked. */
+    LBCheck(@"the Golf's page shown, Assets chosen in the sidebar", workspace.shownScreen == nil && workspace.sidebar.selectedRow == row,
+            workspace.shownScreen);
+    [workspace goToRow:row];
+    LBSpin();
+    LBMaintenanceController *maintenance = workspace.maintenance;
+    LBCheck(@"Assets shown (Maintenance.xib loaded, connected): its lists, pop-ups, calendar, indicators' area and sheet",
+            workspace.shownScreen == maintenance && [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"assets"] && maintenance.assetsTable
+                && maintenance.workOrdersTable && maintenance.schedulesTable && maintenance.workOrderAssetFilter && maintenance.scheduleAssetFilter
+                && maintenance.calendarAssetFilter && maintenance.calendar.calendarView && maintenance.indicatorsArea && maintenance.workOrderPanel
+                && maintenance.assetsTable.dataSource == nil && [maintenance.assetsList.arrangedObjects containsObject:golf],
+            ([NSString stringWithFormat:@"shown %@, row %ld of %ld, tab %@, loaded %d, rows %@", workspace.shownScreen,
+                                        (long)workspace.sidebar.selectedRow, (long)row, maintenance.tabs.selectedTabViewItem.identifier,
+                                        maintenance.isViewLoaded, [maintenance.assetRows valueForKey:@"vehicleName"]]));
+
+    /* An asset opened: its page, Assets still chosen; Back to the list. */
+    maintenance.assetsList.selectedObjects = @[ golf ];
+    LBSpin();
+    LBClick(window, @"openAsset");
+    LBCheck(@"Open: the Golf's page, Assets chosen in the sidebar", workspace.shownScreen == nil && controller.chosenVehicle == golf
+                && workspace.sidebar.selectedRow == LBSidebarRow(@"Assets"),
+            workspace.shownScreen);
+    LBMenuCommand(window, @selector(goBack:));
+    LBCheck(@"Back: the assets again", workspace.shownScreen == maintenance, workspace.shownScreen);
+
+    /* New Work Order…, as File > New Work Order… asks for it. */
+    LBMenuCommand(window, @selector(newWorkOrder:));
+    LBSpin();
+    LBCheck(@"File > New Work Order…: Work Orders shown, its sheet of the Golf, corrective deferred",
+            [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"workOrders"] && window.attachedSheet == maintenance.workOrderPanel
+                && maintenance.orderAsset == golf && [maintenance.orderType.name isEqual:LBCorrectiveDeferred],
+            maintenance.orderAsset.vehicleName);
+    LBClick(maintenance.workOrderPanel, @"createWorkOrder");
+    LBCheck(@"nothing said of the work: not made, the sheet still there", window.attachedSheet == maintenance.workOrderPanel, nil);
+    LBType(maintenance.workOrderPanel, @"orderTitle", @"Wipers smear");
+    LBClick(maintenance.workOrderPanel, @"createWorkOrder");
+    LBSpin();
+    Service *order = nil;
+    for (Service *each in [LBMaintenance workOrdersOfAssets:@[ golf ] filter:LBWorkOrdersAll]) {
+        if ([each.title isEqual:@"Wipers smear"]) order = each;
+    }
+    Service *there = order ? LBServerOf(order) : nil;
+    LBWorkOrderWindowController *planning = (LBWorkOrderWindowController *)workspace.shownScreen;
+    LBCheck(@"Create: a draft at the server; its screen shown, Plan's sheet over it", [there.workState isEqual:LBWorkDraft]
+                && [planning isKindOfClass:[LBWorkOrderWindowController class]] && planning.service.id && [planning.service.id isEqual:order.id]
+                && window.attachedSheet == planning.planPanel,
+            controller.lastError ?: there.workState);
+    if (![planning isKindOfClass:[LBWorkOrderWindowController class]] || window.attachedSheet != planning.planPanel) return;
+    planning.quiet = YES;
+    NSDate *tomorrow = LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], nil);
+    [planning.planForm setValue:tomorrow forKey:@"plannedDate"];
+    LBChoose(planning.planPanel, @"planAssignee", controller.store.user.lbTitle);
+    LBChoose(planning.planPanel, @"planState", @"Planned");
+    LBClick(planning.planPanel, @"submitPlan");
+    there = LBServerOf(order);
+    LBCheck(@"planned for tomorrow, at the server", [there.workState isEqual:@"Planned"] && there.plannedDate && !window.attachedSheet,
+            planning.lastError ?: there.workState);
+    [planning close];
+    [controller readAgain];
+    LBMenuCommand(window, @selector(showWorkOrders:));
+    LBSpin();
+    order = [[maintenance.workOrders filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"id == %@", order.id]] firstObject];
+    LBCheck(@"Go > Work Orders: it listed open, planned, assigned", workspace.shownScreen == maintenance && order
+                && [order.lbStateText isEqual:@"Planned"] && order.lbPlannedText.length && [order.lbAssigneeText isEqual:controller.store.user.lbTitle],
+            [maintenance.workOrders valueForKey:@"lbOrderTitle"]);
+    maintenance.workOrderState = 1;
+    LBCheck(@"Done: not listed", ![maintenance.workOrders containsObject:order], nil);
+    maintenance.workOrderState = 0;
+    NSSearchField *search = (NSSearchField *)LBControl(window.contentView, @"workOrderSearch");
+    search.stringValue = @"wipers";
+    [maintenance search:search];
+    BOOL found = [maintenance.workOrdersList.arrangedObjects isEqualToArray:@[ order ]];
+    search.stringValue = @"zzz";
+    [maintenance search:search];
+    BOOL none = [maintenance.workOrdersList.arrangedObjects count] == 0;
+    search.stringValue = @"";
+    [maintenance search:search];
+    LBCheck(@"searched: \"wipers\" finds it alone, \"zzz\" nothing", found && none, nil);
+    maintenance.workOrdersList.selectedObjects = @[ order ];
+    LBSpin();
+    NSTextField *said = (NSTextField *)LBControl(workspace.inspectorPane, @"rowworkOrdersTable0");
+    LBCheck(@"its row in the inspector: Wipers smear", [said.stringValue isEqual:@"Wipers smear"], said.stringValue);
+
+    /* The Assets pop-up: the Golf alone, then all again. */
+    NSMenu *menu = maintenance.workOrderAssetFilter.menu;
+    [maintenance menuNeedsUpdate:menu];
+    NSMenuItem *golfItem = nil;
+    for (NSMenuItem *item in menu.itemArray) if (item.representedObject == golf) golfItem = item;
+    [maintenance chooseAssetFilter:golfItem];
+    LBCheck(@"the Golf chosen: its title, the lists and the calendar of it alone",
+            [maintenance.chosenAssets isEqualToArray:@[ golf ]] && [maintenance.workOrderAssetFilter.titleOfSelectedItem isEqual:golf.lbTitle]
+                && [maintenance.calendar.assets isEqualToArray:@[ golf ]] && [maintenance.workOrders containsObject:order],
+            maintenance.workOrderAssetFilter.titleOfSelectedItem);
+    [maintenance menuNeedsUpdate:menu];
+    LBCheck(@"its item checked", golfItem && [menu itemAtIndex:[menu indexOfItemWithRepresentedObject:golf]].state == NSControlStateValueOn, nil);
+    [maintenance chooseAssetFilter:[menu itemAtIndex:1]];
+    LBCheck(@"All Assets: all again", !maintenance.chosenAssets && [maintenance.workOrderAssetFilter.titleOfSelectedItem isEqual:@"All Assets"],
+            maintenance.workOrderAssetFilter.titleOfSelectedItem);
+
+    /* The calendar: the work order on its day. */
+    LBMenuCommand(window, @selector(showMaintenanceCalendar:));
+    LBSpin();
+    NSArray<LBCalendarEntry *> *entries = [LBCalendar entriesOfVehicles:maintenance.calendar.assets from:LBDay([NSDate date])
+                                                                    to:[tomorrow dateByAddingTimeInterval:2 * 86400] asOf:[NSDate date]];
+    LBCalendarEntry *planned = nil;
+    for (LBCalendarEntry *entry in entries) if (entry.object == order) planned = entry;
+    LBCheck(@"Go > Maintenance Calendar: the work order on its planned day", [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"calendar"]
+                && planned.kind == LBCalendarWorkOrder && [planned.day isEqual:LBDay(order.plannedDate)] && [planned.title isEqual:@"Wipers smear"],
+            [entries valueForKey:@"title"]);
+    LBMenuCommand(window, @selector(showPreventiveMaintenance:));
+    LBCheck(@"Go > Preventive Maintenance: the schedules in force", [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"preventive"]
+                && [maintenance.schedules isEqualToArray:[LBMaintenance schedulesOfAssets:controller.vehicles.arrangedObjects]],
+            [maintenance.schedules valueForKey:@"lbWork"]);
+    LBMenuCommand(window, @selector(showIndicators:));
+    LBSpin();
+    LBCheck(@"Go > Indicators: the Maintenance report", maintenance.indicators.report != nil, nil);
+    /* LB_SCREENSHOT=file.png: the work orders, beside it (macOS). */
+    if (getenv("LB_SCREENSHOT")) {
+        [workspace showMaintenanceTab:@"workOrders"];
+        LBSpin();
+        NSString *path = [[@(getenv("LB_SCREENSHOT")) stringByDeletingPathExtension] stringByAppendingString:@"-work-orders.png"];
+        system([NSString stringWithFormat:@"screencapture -x -o -l %ld '%@'", (long)window.windowNumber, path].UTF8String);
+    }
+}
+
 /* LB_STEPS=timing (with LB_TIMING=1): MainTrack's bicycles imported, then
-   each vehicle chosen in the list as a click selects it, twice over, and
-   how long each took to the window settled, as LBTiming.h writes it. */
+   each vehicle opened from Maintenance > Assets as a double click opens
+   it, twice over, and how long each took to the window settled, as
+   LBTiming.h writes it. */
 static void LBTimingSteps(LBMainWindowController *controller) {
     LBMainTrackSteps(controller);
     LBSpin();
-    /* The sidebar: Vehicles' heading, then each vehicle. */
-    NSOutlineView *table = (NSOutlineView *)LBControl(controller.window.contentView, @"sidebar");
+    LBWorkspace *workspace = controller.workspace;
     NSInteger count = (NSInteger)[controller.vehicles.arrangedObjects count];
     LBTimingNote(@"vehicles: %ld", (long)count);
     for (int pass = 0; pass < 2; pass++) {
-        for (NSInteger row = 1; row <= count; row++) {
-            LBTimingNote(@"--- choose row %ld, %@", (long)row,
-                         [[controller.vehicles.arrangedObjects objectAtIndex:(NSUInteger)row - 1] valueForKey:@"vehicleName"]);
-            LBTimed(@"chosen, drawn and settled", ^{
-                [table selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+        for (NSInteger row = 0; row < count; row++) {
+            Asset *asset = [controller.vehicles.arrangedObjects objectAtIndex:(NSUInteger)row];
+            LBTimingNote(@"--- open row %ld, %@", (long)row, asset.vehicleName);
+            [workspace showMaintenanceTab:@"assets"];
+            LBMaintenanceController *maintenance = workspace.maintenance;
+            LBTimed(@"opened, drawn and settled", ^{
+                maintenance.assetsList.selectedObjects = @[ asset ];
+                [maintenance openChosen:nil];
                 [controller.window displayIfNeeded];
                 [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
             });
@@ -3929,11 +4085,12 @@ static void LBMenuSteps(LBMainWindowController *controller) {
     }
     LBCheck(@"the menus: File, Edit, View, Go, Window, Help, in that order", at == expected.count, titles);
     NSDictionary<NSString *, NSArray<NSString *> *> *items = @{
-        @"File": @[ @"newAsset:", @"newCatalog:", @"performClose:", @"save:", @"revertChanges:" ],
+        @"File": @[ @"newAsset:", @"newWorkOrder:", @"newCatalog:", @"performClose:", @"save:", @"revertChanges:" ],
         @"Edit": @[ @"undo:", @"redo:", @"cut:", @"copy:", @"paste:", @"delete:", @"selectAll:", @"findInScreen:" ],
         @"View": @[ @"toggleToolbarShown:", @"runToolbarCustomizationPalette:", @"toggleSidebarPane:", @"toggleInspectorPane:",
                     @"toggleFullScreen:" ],
-        @"Go": @[ @"goBack:", @"goForward:", @"showLogbook:", @"showStock:", @"showTasks:", @"showExpenseKinds:", @"showChecklists:",
+        @"Go": @[ @"goBack:", @"goForward:", @"showLogbook:", @"showAssets:", @"showWorkOrders:", @"showPreventiveMaintenance:",
+                  @"showMaintenanceCalendar:", @"showIndicators:", @"showStock:", @"showTasks:", @"showExpenseKinds:", @"showChecklists:",
                   @"showExchangeRates:" ],
         @"Window": @[ @"performMiniaturize:", @"performZoom:", @"arrangeInFront:" ],
         @"Help": @[ @"showHelp:" ],
@@ -4296,6 +4453,10 @@ static NSString *LBAppsUnitOfReading(NSUUID *uuid) {
 
 - (void)testWorkOrders {
     LBWorkOrderSteps(self.controller, [self addGolf]);
+}
+
+- (void)testMaintenance {
+    LBMaintenanceSteps(self.controller, [self addGolf]);
 }
 
 - (void)testMainTrack {

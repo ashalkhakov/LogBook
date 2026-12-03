@@ -208,6 +208,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)toggleSidebarPane:(nullable id)sender;
 - (IBAction)toggleInspectorPane:(nullable id)sender;
 - (IBAction)newAsset:(nullable id)sender;
+// File > New Work Order…: Work Orders shown, its New Work Order… sheet.
+- (IBAction)newWorkOrder:(nullable id)sender;
 - (IBAction)newCatalog:(nullable id)sender;
 // File's Save and Revert to Saved, Edit's Delete and Find, and the
 // workspace's commands enabled as they apply now.
