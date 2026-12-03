@@ -581,12 +581,38 @@ static char LBSyncedStoreKey;
 }
 
 - (BOOL)reschedule:(Reminder *)reminder toDate:(NSDate *)day mileage:(NSDecimalNumber *)mileage note:(NSString *)note
-          problems:(NSArray<NSString *> **)problems {
-    NSError *error = nil;
+  ignoringWarnings:(BOOL)ignoring problems:(NSArray<NSString *> **)problems warnings:(NSArray<NSString *> **)warnings {
     LBLocalStore *store = _phone.store;
-    BOOL done = [reminder lb_rescheduleToDate:day mileage:mileage unit:mileage ? reminder.dueMileageDistanceUnit : nil note:note
-                                           by:store.user at:LBNow() error:&error]
-                && [store save:&error];
+    return [self change:^BOOL(NSError **error) {
+        return [reminder lb_rescheduleToDate:day mileage:mileage unit:mileage ? reminder.dueMileageDistanceUnit : nil note:note
+                                          by:store.user at:LBNow() error:error];
+    } ignoringWarnings:ignoring problems:problems warnings:warnings];
+}
+
+- (BOOL)cancel:(Reminder *)reminder ignoringWarnings:(BOOL)ignoring problems:(NSArray<NSString *> **)problems
+      warnings:(NSArray<NSString *> **)warnings {
+    LBLocalStore *store = _phone.store;
+    return [self change:^BOOL(NSError **error) {
+        return [reminder lb_cancelOn:nil replacementDueDate:nil mileage:nil unit:nil by:store.user at:LBNow() replacement:NULL error:error];
+    } ignoringWarnings:ignoring problems:problems warnings:warnings];
+}
+
+/* The change made, then saved, as a record's form saves: what the rules
+   advise against said first (warnings), nothing kept, unless ignored. */
+- (BOOL)change:(BOOL (^)(NSError **error))change ignoringWarnings:(BOOL)ignoring problems:(NSArray<NSString *> **)problems
+      warnings:(NSArray<NSString *> **)warnings {
+    LBLocalStore *store = _phone.store;
+    NSError *error = nil;
+    BOOL done = change(&error);
+    NSArray<NSError *> *said = done ? [store warnings] : @[];
+    if (done && said.count && !ignoring) {
+        [store.context rollback];
+        if (warnings) *warnings = [said valueForKey:NSStringFromSelector(@selector(localizedDescription))];
+        [self reload];
+        return NO;
+    }
+    if (done) [store acceptWarnings:said];
+    done = done && [store save:&error];
     if (!done) {
         [store.context rollback];
         if (problems) *problems = [LBLocalStore sentencesOfError:error];
@@ -595,18 +621,33 @@ static char LBSyncedStoreKey;
     return done;
 }
 
-- (BOOL)cancel:(Reminder *)reminder problems:(NSArray<NSString *> **)problems {
-    NSError *error = nil;
-    LBLocalStore *store = _phone.store;
-    BOOL done = [reminder lb_cancelOn:nil replacementDueDate:nil mileage:nil unit:nil by:store.user at:LBNow() replacement:NULL
-                                error:&error]
-                && [store save:&error];
-    if (!done) {
-        [store.context rollback];
-        if (problems) *problems = [LBLocalStore sentencesOfError:error];
+/* Moved or cancelled, as -change: has it; warned of first ("Before You
+   Save": Go Back, Save Anyway), else refused, said over the screen. */
+- (void)tryChange:(BOOL (^)(BOOL ignoring, NSArray **problems, NSArray **warnings))change notDone:(NSString *)title
+             over:(UIViewController *)screen then:(void (^)(void))then {
+    NSArray *problems = nil, *warnings = nil;
+    if (change(NO, &problems, &warnings)) {
+        if (then) then();
+        return;
     }
-    [self reload];
-    return done;
+    if (!warnings.count) {
+        LBTell(screen, title, problems ?: @[]);
+        return;
+    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Before You Save"
+                                                                   message:[warnings componentsJoinedByString:@"\n\n"]
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    __weak UIViewController *weakScreen = screen;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Go Back" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Save Anyway" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSArray *refused = nil;
+        if (change(YES, &refused, NULL)) {
+            if (then) then();
+        } else if (weakScreen) {
+            LBTell(weakScreen, title, refused ?: @[]);
+        }
+    }]];
+    [screen presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -628,8 +669,10 @@ static char LBSyncedStoreKey;
     /* Cancelling is the owner's. */
     if ([_phone ownsVehicle]) {
         [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel Reminder" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
-            NSArray *problems = nil;
-            if (![weakSelf cancel:reminder problems:&problems]) LBTell(weakSelf, @"Not Cancelled", problems ?: @[]);
+            LBRemindersViewController *list = weakSelf;
+            [list tryChange:^BOOL(BOOL ignoring, NSArray **problems, NSArray **warnings) {
+                return [list cancel:reminder ignoringWarnings:ignoring problems:problems warnings:warnings];
+            } notDone:@"Not Cancelled" over:list then:nil];
         }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
@@ -644,12 +687,12 @@ static char LBSyncedStoreKey;
     __weak LBRemindersViewController *weakSelf = self;
     __weak LBRescheduleViewController *weakMove = move;
     move.done = ^(NSDate *day, NSString *note) {
-        NSArray *problems = nil;
-        if ([weakSelf reschedule:reminder toDate:day mileage:nil note:note problems:&problems]) {
-            [weakSelf.navigationController popViewControllerAnimated:YES];
-        } else {
-            LBTell(weakMove, @"Not Moved", problems ?: @[]);
-        }
+        LBRemindersViewController *list = weakSelf;
+        [list tryChange:^BOOL(BOOL ignoring, NSArray **problems, NSArray **warnings) {
+            return [list reschedule:reminder toDate:day mileage:nil note:note ignoringWarnings:ignoring problems:problems warnings:warnings];
+        } notDone:@"Not Moved" over:weakMove then:^{
+            [list.navigationController popViewControllerAnimated:YES];
+        }];
     };
     [self.navigationController pushViewController:move animated:YES];
 }

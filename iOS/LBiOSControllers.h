@@ -101,11 +101,16 @@ FOUNDATION_EXPORT NSNotificationName const LBPhoneVehicleDidChangeNotification;
 - (NSArray<Reminder *> *)shownReminders;
 // "Oil change — Overdue", as each row says it.
 - (NSArray<NSString *> *)shownRows;
-// Moved to the day (or the distance), with why; NO and the rule's words.
+// Moved to the day (or the distance), with why; NO and the rule's words
+// (problems). What the rules advise against (a reminder of the maker's
+// plan moved): NO, nothing changed, and their words (warnings), unless
+// ignoring them, as Save Anyway does.
 - (BOOL)reschedule:(Reminder *)reminder toDate:(nullable NSDate *)day mileage:(nullable NSDecimalNumber *)mileage
-              note:(nullable NSString *)note problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
-// Cancelled today (the owner's).
-- (BOOL)cancel:(Reminder *)reminder problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
+              note:(nullable NSString *)note ignoringWarnings:(BOOL)ignoring
+          problems:(NSArray<NSString *> *_Nullable *_Nullable)problems warnings:(NSArray<NSString *> *_Nullable *_Nullable)warnings;
+// Cancelled today (the owner's), as moving is.
+- (BOOL)cancel:(Reminder *)reminder ignoringWarnings:(BOOL)ignoring problems:(NSArray<NSString *> *_Nullable *_Nullable)problems
+      warnings:(NSArray<NSString *> *_Nullable *_Nullable)warnings;
 @end
 
 // What signing out with changes waiting does, as the warning offers.

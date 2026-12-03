@@ -8,6 +8,9 @@
 #import "FillUp+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
 #import "Schedule+CoreDataClass.h"
+#import "PlanTask+CoreDataClass.h"
+#import "StockUnit+CoreDataClass.h"
+#import "Reminder+CoreDataClass.h"
 #import "DistanceUnit+CoreDataClass.h"
 #import "Attachment+CoreDataClass.h"
 
@@ -852,10 +855,48 @@ static BOOL const LBSyncSendsCycles = NO;
     NSArray *problems = nil;
     Reminder *open = [reminders shownReminders].firstObject;
     NSDate *later = [open.dueDate dateByAddingTimeInterval:30 * 86400];
-    LBSay([reminders reschedule:open toDate:later mileage:nil note:@"away" problems:&problems] && [open.dueDate isEqual:later],
+    LBSay([reminders reschedule:open toDate:later mileage:nil note:@"away" ignoringWarnings:NO problems:&problems warnings:NULL] && [open.dueDate isEqual:later],
           [NSString stringWithFormat:@"a reminder moved (%@)", [problems componentsJoinedByString:@"; "]]);
 
     (void)vehicleTab;
+}
+
+/* A reminder of the maker's plan moved, then cancelled: warned of before it is saved (Go Back keeps it as it
+   was), saved with Save Anyway. */
+- (void)testPlanReminderWarned {
+    LBiOSAppDelegate *app = self.app;
+    LBMainViewController *main = [self signedIn];
+    LBLocalStore *store = app.store;
+    Vehicle *golf = [self addGolf];
+    PlanTask *check = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([PlanTask class]) inManagedObjectContext:store.context];
+    check.id = [NSUUID UUID];
+    check.stockItem = golf.stockUnit.stockItem;
+    check.task = @"Brake check";
+    check.duration = 6;
+    NSError *error = nil;
+    LBSay(check.stockItem && [store save:&error], [NSString stringWithFormat:@"the maker's plan: a brake check every 6 months (%@)", error.localizedDescription]);
+    Reminder *due = nil;
+    for (Schedule *schedule in check.schedules) {
+        if (schedule.vehicle == golf && !schedule.endedOn) due = schedule.lb_openReminder;
+    }
+    LBSay(due != nil, @"the Golf follows it: its reminder open");
+    LBRemindersViewController *reminders = (LBRemindersViewController *)((UINavigationController *)main.viewControllers[1]).topViewController;
+    main.selectedIndex = 1;
+    LBSpin(0.5);
+    NSDate *was = due.dueDate;
+    NSDate *later = [was dateByAddingTimeInterval:30 * 86400];
+    NSArray *problems = nil, *warnings = nil;
+    BOOL moved = [reminders reschedule:due toDate:later mileage:nil note:@"away" ignoringWarnings:NO problems:&problems warnings:&warnings];
+    LBSay(!moved && warnings.count && !problems.count && [due.dueDate isEqual:was] && !store.context.hasChanges,
+          [NSString stringWithFormat:@"moved: warned of first, nothing changed (%@)", [warnings componentsJoinedByString:@"; "]]);
+    moved = [reminders reschedule:due toDate:later mileage:nil note:@"away" ignoringWarnings:YES problems:&problems warnings:NULL];
+    LBSay(moved && [due.dueDate isEqual:later] && !store.context.hasChanges,
+          [NSString stringWithFormat:@"Save Anyway: moved, saved (%@)", [problems componentsJoinedByString:@"; "]]);
+    warnings = nil;
+    BOOL cancelled = [reminders cancel:due ignoringWarnings:NO problems:&problems warnings:&warnings];
+    LBSay(!cancelled && warnings.count && due.lb_isOpen, [NSString stringWithFormat:@"cancelled: warned of first, still open (%@)", [warnings componentsJoinedByString:@"; "]]);
+    cancelled = [reminders cancel:due ignoringWarnings:YES problems:&problems warnings:NULL];
+    LBSay(cancelled && !due.lb_isOpen, [NSString stringWithFormat:@"Save Anyway: cancelled (%@)", [problems componentsJoinedByString:@"; "]]);
 }
 
 /* A record changed here and at the server, each way of settling the conflict. */
