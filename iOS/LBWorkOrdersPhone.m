@@ -138,6 +138,30 @@ static NSString *LBAssetsTitle(LBPhone *phone) {
     return shown.count == 1 ? [shown.firstObject lbTitle] : [NSString stringWithFormat:@"%lu Assets", (unsigned long)shown.count];
 }
 
+/* A list's header laid out as wide as its rows: the middle view between
+   the buttons at its ends (where it has them). */
+static void LBLayOutHeader(UITableView *table, UIView *middle, UIView *left, UIView *right) {
+    UIView *header = table.tableHeaderView;
+    CGFloat width = CGRectGetWidth(table.bounds);
+    if (!header || width <= 0) return;
+    CGFloat inset = MAX(table.layoutMargins.left, 16), height = 44;
+    CGFloat from = inset, to = width - inset;
+    if (left) {
+        left.frame = CGRectMake(from, 0, 44, height);
+        from += 44;
+    }
+    if (right) {
+        right.frame = CGRectMake(to - 44, 0, 44, height);
+        to -= 44;
+    }
+    CGFloat middleHeight = [middle isKindOfClass:[UISegmentedControl class]] ? 32 : height;
+    middle.frame = CGRectMake(from, (height - middleHeight) / 2, MAX(to - from, 0), middleHeight);
+    if (CGRectGetWidth(header.frame) != width) {
+        header.frame = CGRectMake(0, 0, width, height);
+        table.tableHeaderView = header;
+    }
+}
+
 #pragma mark - Work Orders
 
 @implementation LBWorkOrdersViewController {
@@ -171,9 +195,7 @@ static NSString *LBAssetsTitle(LBPhone *phone) {
     _states = [[UISegmentedControl alloc] initWithItems:@[ @"Open", @"Done", @"All" ]];
     _states.selectedSegmentIndex = _state;
     [_states addTarget:self action:@selector(stateChosen:) forControlEvents:UIControlEventValueChanged];
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 44)];
-    _states.frame = CGRectMake(16, 6, 288, 32);
-    _states.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(self.tableView.bounds), 44)];
     [header addSubview:_states];
     self.tableView.tableHeaderView = header;
     self.refreshControl = [[UIRefreshControl alloc] init];
@@ -184,6 +206,12 @@ static NSString *LBAssetsTitle(LBPhone *phone) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self reload];
+}
+
+/* The segments as wide as the rows beneath them. */
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    LBLayOutHeader(self.tableView, _states, nil, nil);
 }
 
 - (void)changed:(NSNotification *)note {
@@ -828,6 +856,8 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
 
 @implementation LBMaintenanceCalendarViewController {
     LBPhone *_phone;
+    UIButton *_back, *_forward;
+    UILabel *_monthLabel;
     NSArray<NSDate *> *_days;
     NSDictionary<NSDate *, NSArray<LBCalendarEntry *> *> *_byDay;
 }
@@ -859,23 +889,38 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    UIBarButtonItem *back = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"chevron.left"] style:UIBarButtonItemStylePlain
-                                                            target:self action:@selector(previous:)];
-    back.accessibilityLabel = @"Previous Month";
-    UIBarButtonItem *forward = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"] style:UIBarButtonItemStylePlain
-                                                               target:self action:@selector(next:)];
-    forward.accessibilityLabel = @"Next Month";
-    UIBarButtonItem *today = [[UIBarButtonItem alloc] initWithTitle:@"Today" style:UIBarButtonItemStylePlain target:self action:@selector(today:)];
-    self.navigationItem.rightBarButtonItems = @[ forward, back ];
-    self.navigationItem.leftBarButtonItems = @[ [[UIBarButtonItem alloc] initWithTitle:LBAssetsTitle(_phone) style:UIBarButtonItemStylePlain
-                                                                                 target:self action:@selector(chooseAssets:)],
-                                                today ];
+    self.navigationItem.title = @"Calendar";
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Today" style:UIBarButtonItemStylePlain target:self
+                                                                             action:@selector(today:)];
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:LBAssetsTitle(_phone) style:UIBarButtonItemStylePlain
+                                                                            target:self action:@selector(chooseAssets:)];
+    /* The month, between the one before and the one after. */
+    _back = [UIButton buttonWithType:UIButtonTypeSystem];
+    [_back setImage:[UIImage systemImageNamed:@"chevron.left"] forState:UIControlStateNormal];
+    _back.accessibilityLabel = @"Previous Month";
+    [_back addTarget:self action:@selector(previous:) forControlEvents:UIControlEventTouchUpInside];
+    _forward = [UIButton buttonWithType:UIButtonTypeSystem];
+    [_forward setImage:[UIImage systemImageNamed:@"chevron.right"] forState:UIControlStateNormal];
+    _forward.accessibilityLabel = @"Next Month";
+    [_forward addTarget:self action:@selector(next:) forControlEvents:UIControlEventTouchUpInside];
+    _monthLabel = [[UILabel alloc] init];
+    _monthLabel.textAlignment = NSTextAlignmentCenter;
+    _monthLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    _monthLabel.adjustsFontSizeToFitWidth = YES;
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(self.tableView.bounds), 44)];
+    for (UIView *view in @[ _back, _monthLabel, _forward ]) [header addSubview:view];
+    self.tableView.tableHeaderView = header;
     [self reload];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self reload];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    LBLayOutHeader(self.tableView, _monthLabel, _back, _forward);
 }
 
 - (void)changed:(NSNotification *)note {
@@ -923,8 +968,8 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
     _byDay = byDay;
     NSDateFormatter *title = [[NSDateFormatter alloc] init];
     [title setLocalizedDateFormatFromTemplate:@"MMMMyyyy"];
-    self.navigationItem.title = [title stringFromDate:_month];
-    self.navigationItem.leftBarButtonItems.firstObject.title = LBAssetsTitle(_phone);
+    _monthLabel.text = [title stringFromDate:_month];
+    self.navigationItem.leftBarButtonItem.title = LBAssetsTitle(_phone);
     if (self.isViewLoaded) [self.tableView reloadData];
 }
 

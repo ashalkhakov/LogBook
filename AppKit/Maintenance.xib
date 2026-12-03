@@ -20,6 +20,7 @@
 <outlet property="calendar" destination="maintenanceCalendar" id="calendarOutlet"/>
 <outlet property="indicatorsArea" destination="indicatorsArea" id="indicatorsAreaOutlet"/>
 <outlet property="workOrderPanel" destination="workOrderPanel" id="workOrderPanelOutlet"/>
+<outlet property="workOrderStateControl" destination="workOrderState" id="workOrderStateControlOutlet"/>
 </connections>
 </customObject>
 <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
@@ -214,7 +215,7 @@
 <font key="font" metaFont="system"/>
 <segments><segment label="Open" width="56" selected="YES"/><segment label="Done" width="56" tag="1"/><segment label="All" width="56" tag="2"/></segments>
 </segmentedCell>
-<connections><binding destination="-2" name="selectedIndex" keyPath="workOrderState" id="workOrderStateValue"/></connections>
+<connections><action selector="workOrderStateChosen:" target="-2" id="workOrderStateAction"/></connections>
 </segmentedControl>
 <searchField wantsLayer="YES" verticalHuggingPriority="750" identifier="workOrderSearch" id="workOrderSearch">
 <rect key="frame" x="630" y="566" width="260" height="22"/>
@@ -618,7 +619,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowassetsTable0Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="assetsList" name="value" keyPath="selection.lbTitle" id="rowassetsTable0Value"/></connections>
+<connections><binding destination="assetsList" name="value" keyPath="selection.lbTitle" id="rowassetsTable0Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowassetsTable1Label">
 <rect key="frame" x="4" y="267" width="96" height="17"/>
@@ -633,7 +636,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowassetsTable1Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="assetsList" name="value" keyPath="selection.lbKindText" id="rowassetsTable1Value"/></connections>
+<connections><binding destination="assetsList" name="value" keyPath="selection.lbKindText" id="rowassetsTable1Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowassetsTable2Label">
 <rect key="frame" x="4" y="224" width="96" height="17"/>
@@ -648,7 +653,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowassetsTable2Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="assetsList" name="value" keyPath="selection.lbStateText" id="rowassetsTable2Value"/></connections>
+<connections><binding destination="assetsList" name="value" keyPath="selection.lbStateText" id="rowassetsTable2Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowassetsTable3Label">
 <rect key="frame" x="4" y="181" width="96" height="17"/>
@@ -663,7 +670,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowassetsTable3Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="assetsList" name="value" keyPath="selection.lbCriticalityText" id="rowassetsTable3Value"/></connections>
+<connections><binding destination="assetsList" name="value" keyPath="selection.lbCriticalityText" id="rowassetsTable3Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowassetsTable4Label">
 <rect key="frame" x="4" y="138" width="96" height="17"/>
@@ -678,7 +687,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowassetsTable4Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="assetsList" name="value" keyPath="selection.lbReadingText" id="rowassetsTable4Value"/></connections>
+<connections><binding destination="assetsList" name="value" keyPath="selection.lbReadingText" id="rowassetsTable4Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowassetsTable5Label">
 <rect key="frame" x="4" y="95" width="96" height="17"/>
@@ -693,7 +704,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowassetsTable5Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="assetsList" name="value" keyPath="selection.lbNextDueText" id="rowassetsTable5Value"/></connections>
+<connections><binding destination="assetsList" name="value" keyPath="selection.lbNextDueText" id="rowassetsTable5Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowassetsTable6Label">
 <rect key="frame" x="4" y="52" width="96" height="17"/>
@@ -708,7 +721,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowassetsTable6Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="assetsList" name="value" keyPath="selection.lbOpenWorkOrderCount" id="rowassetsTable6Value"/></connections>
+<connections><binding destination="assetsList" name="value" keyPath="selection.lbOpenWorkOrderCount" id="rowassetsTable6Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 </subviews>
 </view>
@@ -731,7 +746,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowworkOrdersTable0Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbOrderTitle" id="rowworkOrdersTable0Value"/></connections>
+<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbOrderTitle" id="rowworkOrdersTable0Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowworkOrdersTable1Label">
 <rect key="frame" x="4" y="267" width="96" height="17"/>
@@ -746,7 +763,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowworkOrdersTable1Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbAssetText" id="rowworkOrdersTable1Value"/></connections>
+<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbAssetText" id="rowworkOrdersTable1Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowworkOrdersTable2Label">
 <rect key="frame" x="4" y="224" width="96" height="17"/>
@@ -761,7 +780,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowworkOrdersTable2Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbTypeText" id="rowworkOrdersTable2Value"/></connections>
+<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbTypeText" id="rowworkOrdersTable2Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowworkOrdersTable3Label">
 <rect key="frame" x="4" y="181" width="96" height="17"/>
@@ -776,7 +797,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowworkOrdersTable3Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbStateText" id="rowworkOrdersTable3Value"/></connections>
+<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbStateText" id="rowworkOrdersTable3Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowworkOrdersTable4Label">
 <rect key="frame" x="4" y="138" width="96" height="17"/>
@@ -791,7 +814,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowworkOrdersTable4Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbPlannedText" id="rowworkOrdersTable4Value"/></connections>
+<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbPlannedText" id="rowworkOrdersTable4Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowworkOrdersTable5Label">
 <rect key="frame" x="4" y="95" width="96" height="17"/>
@@ -806,7 +831,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowworkOrdersTable5Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbAssigneeText" id="rowworkOrdersTable5Value"/></connections>
+<connections><binding destination="workOrdersList" name="value" keyPath="selection.lbAssigneeText" id="rowworkOrdersTable5Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 </subviews>
 </view>
@@ -829,7 +856,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowschedulesTable0Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="schedulesList" name="value" keyPath="selection.lbAssetText" id="rowschedulesTable0Value"/></connections>
+<connections><binding destination="schedulesList" name="value" keyPath="selection.lbAssetText" id="rowschedulesTable0Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowschedulesTable1Label">
 <rect key="frame" x="4" y="267" width="96" height="17"/>
@@ -844,7 +873,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowschedulesTable1Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="schedulesList" name="value" keyPath="selection.lbWork" id="rowschedulesTable1Value"/></connections>
+<connections><binding destination="schedulesList" name="value" keyPath="selection.lbWork" id="rowschedulesTable1Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowschedulesTable2Label">
 <rect key="frame" x="4" y="224" width="96" height="17"/>
@@ -859,7 +890,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowschedulesTable2Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="schedulesList" name="value" keyPath="selection.lbEvery" id="rowschedulesTable2Value"/></connections>
+<connections><binding destination="schedulesList" name="value" keyPath="selection.lbEvery" id="rowschedulesTable2Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowschedulesTable3Label">
 <rect key="frame" x="4" y="181" width="96" height="17"/>
@@ -874,7 +907,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowschedulesTable3Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="schedulesList" name="value" keyPath="selection.lbPlanText" id="rowschedulesTable3Value"/></connections>
+<connections><binding destination="schedulesList" name="value" keyPath="selection.lbPlanText" id="rowschedulesTable3Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowschedulesTable4Label">
 <rect key="frame" x="4" y="138" width="96" height="17"/>
@@ -889,7 +924,9 @@
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowschedulesTable4Cell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="schedulesList" name="value" keyPath="selection.lbNextDue" id="rowschedulesTable4Value"/></connections>
+<connections><binding destination="schedulesList" name="value" keyPath="selection.lbNextDue" id="rowschedulesTable4Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
 </textField>
 </subviews>
 </view>

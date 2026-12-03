@@ -123,8 +123,13 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     if (_tabs.selectedTabViewItem) [self inspectorFollowTab:_tabs.selectedTabViewItem];
 }
 
+- (IBAction)workOrderStateChosen:(id)sender {
+    self.workOrderState = _workOrderStateControl.selectedSegment;
+}
+
 - (void)setWorkOrderState:(NSInteger)workOrderState {
     _workOrderState = workOrderState;
+    if (_workOrderStateControl.selectedSegment != workOrderState) _workOrderStateControl.selectedSegment = workOrderState;
     self.workOrders = [LBMaintenance workOrdersOfAssets:[self shownAssets] filter:(LBWorkOrderFilter)workOrderState];
 }
 

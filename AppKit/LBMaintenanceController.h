@@ -46,6 +46,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSArray<Service *> *workOrders;
 @property (nonatomic, readonly, copy) NSArray<Schedule *> *schedules;
 @property (nonatomic) NSInteger workOrderState;
+// Open, Done, All: chosen, the list's workOrderState set; kept as it says.
+@property (nonatomic, strong) IBOutlet NSSegmentedControl *workOrderStateControl;
+- (IBAction)workOrderStateChosen:(nullable id)sender;
 @property (nonatomic, strong) IBOutlet NSArrayController *assetsList;
 @property (nonatomic, strong) IBOutlet NSArrayController *workOrdersList;
 @property (nonatomic, strong) IBOutlet NSArrayController *schedulesList;

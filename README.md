@@ -18,10 +18,12 @@ by email: everyone logs, the owner decides.
 
 | macOS | Linux (GNUstep) | iOS |
 |:---:|:---:|:---:|
-| ![The records of a car on macOS: a service and its items](docs/images/macos-records.png) | ![The records of a car on Linux](docs/images/linux-records.png) | ![The timeline on iOS](docs/images/ios-timeline.png) |
-| ![A generator's failure and its repair, on macOS](docs/images/macos-asset-records.png) | ![The reminders on Linux](docs/images/linux-reminders.png) | ![The reminders on iOS](docs/images/ios-reminders.png) |
-| ![The maintenance indicators, a report, on macOS](docs/images/macos-report-maintenance.png) | ![A work order to plan, in Tasks, on Linux](docs/images/linux-tasks.png) | ![A car at a glance on iOS](docs/images/ios-vehicle.png) |
-| ![The calendar, every asset, on macOS](docs/images/macos-calendar.png) | ![The fuel report on Linux](docs/images/linux-report-fuel.png) | |
+| ![The work orders, on macOS](docs/images/macos-work-orders.png) | ![The work orders, on Linux](docs/images/linux-work-orders.png) | ![The work orders on iOS](docs/images/ios-work-orders.png) |
+| ![Every asset: its state, reading and what is due, on macOS](docs/images/macos-assets.png) | ![The records of a car on Linux](docs/images/linux-records.png) | ![The calendar of the work planned, on iOS](docs/images/ios-calendar.png) |
+| ![The records of a car on macOS: a service and its items](docs/images/macos-records.png) | ![The reminders on Linux](docs/images/linux-reminders.png) | ![The timeline on iOS](docs/images/ios-timeline.png) |
+| ![A generator's failure and its repair, on macOS](docs/images/macos-asset-records.png) | ![A work order to plan, in Tasks, on Linux](docs/images/linux-tasks.png) | ![The reminders on iOS](docs/images/ios-reminders.png) |
+| ![The maintenance indicators, a report, on macOS](docs/images/macos-report-maintenance.png) | ![The fuel report on Linux](docs/images/linux-report-fuel.png) | ![A car at a glance on iOS](docs/images/ios-vehicle.png) |
+| ![The calendar, every asset, on macOS](docs/images/macos-calendar.png) | | |
 
 ## Get it
 
