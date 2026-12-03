@@ -289,7 +289,8 @@ static void LBEndServer(NSURL *root) {
         if ([vehicle.vehicleName isEqualToString:@"Family Golf"]) phone.vehicle = vehicle;
     }
     LBSay([phone.vehicle.vehicleName isEqualToString:@"Family Golf"], @"the Family Golf chosen");
-    NSArray<NSString *> *names = @[ @"timeline", @"reminders", @"vehicle" ];
+    NSArray<NSString *> *names = @[ @"timeline", @"reminders", @"vehicle", @"work-orders", @"calendar" ];
+    ((LBWorkOrdersViewController *)((UINavigationController *)main.viewControllers[3]).topViewController).state = 2;
     for (NSUInteger i = 0; i < names.count; i++) {
         main.selectedIndex = i;
         LBSpin(2);

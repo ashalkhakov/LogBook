@@ -3120,6 +3120,24 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     if (tasks.openTasks.count) [tasks.table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
     LBSpin();
     LBSnapshot(shownIn, @"tasks");
+    /* Maintenance: every asset; the work orders, the first chosen; the
+       calendar of every asset. */
+    LBWorkspace *workspace = [LBWorkspace current];
+    [workspace showMaintenanceTab:@"assets"];
+    LBSpin();
+    LBMaintenanceController *maintenance = workspace.maintenance;
+    if ([maintenance.assetsList.arrangedObjects count]) [maintenance.assetsTable selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    LBSpin();
+    LBSnapshot(window, @"assets");
+    [workspace showMaintenanceTab:@"workOrders"];
+    maintenance.workOrderState = 2;
+    LBSpin();
+    if ([maintenance.workOrdersList.arrangedObjects count]) [maintenance.workOrdersTable selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    LBSpin();
+    LBSnapshot(window, @"work-orders");
+    [workspace showMaintenanceTab:@"calendar"];
+    LBSpin();
+    LBSnapshot(window, @"maintenance-calendar");
 }
 
 

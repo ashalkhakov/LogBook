@@ -182,7 +182,7 @@
 </buttonCell>
 <connections>
 <action selector="openChosen:" target="-2" id="openAssetAction"/>
-<binding destination="assetsList" name="enabled" keyPath="canRemove" id="openAssetEnabled"/>
+<binding destination="assetsList" name="enabled" keyPath="selectedObjects.@count" id="openAssetEnabled"/>
 </connections>
 </button>
 </subviews>
@@ -326,7 +326,7 @@
 </buttonCell>
 <connections>
 <action selector="openChosen:" target="-2" id="openWorkOrderAction"/>
-<binding destination="workOrdersList" name="enabled" keyPath="canRemove" id="openWorkOrderEnabled"/>
+<binding destination="workOrdersList" name="enabled" keyPath="selectedObjects.@count" id="openWorkOrderEnabled"/>
 </connections>
 </button>
 </subviews>
@@ -442,7 +442,7 @@
 </buttonCell>
 <connections>
 <action selector="openChosen:" target="-2" id="openScheduleAction"/>
-<binding destination="schedulesList" name="enabled" keyPath="canRemove" id="openScheduleEnabled"/>
+<binding destination="schedulesList" name="enabled" keyPath="selectedObjects.@count" id="openScheduleEnabled"/>
 </connections>
 </button>
 </subviews>
