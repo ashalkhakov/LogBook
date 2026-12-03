@@ -335,6 +335,32 @@ static LBPendingConflict *LBConflict(LBLocalStore *anna, LBLocalStore *tablet, N
     LBCheck(@"the tablet has the fill-up", LBThere(_tablet, [FillUp class], fillUp.id) != nil, nil);
 }
 
+/* More fill-ups than a page holds (the sync reads 100 at a time): the
+   tablet's delta and a new device's first read each come in pages, every
+   page after the first read after the last key sent. */
+- (void)testMoreThanAPage {
+    LBSyncEnded(_anna);
+    _anna.syncEnabled = NO;
+    NSMutableArray<FillUp *> *saved = [NSMutableArray arrayWithObject:_fillUp];
+    for (int i = 1; i <= 230; i++) {
+        [saved addObject:LBFillUp(_anna, _golf, [NSString stringWithFormat:@"%d", 148000 + i * 10])];
+    }
+    LBSave(_anna, @"230 fill-ups saved, sync off");
+    NSArray<NSUUID *> *ids = [saved valueForKey:@"id"];
+    _anna.syncEnabled = YES;
+    LBSync(_anna, @"and synced");
+    LBCheck(@"they went", [_anna pendingCount] == 0 && !_anna.issues.count, LBIssues(_anna));
+    NSFetchRequest *fillUps = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([FillUp class])];
+    fillUps.predicate = [NSPredicate predicateWithFormat:@"vehicle.id == %@", _golf.id];
+    LBSync(_tablet, @"the tablet's delta, in pages");
+    NSArray *there = [[_tablet.context executeFetchRequest:fillUps error:NULL] valueForKey:@"id"];
+    LBCheck(@"the tablet has every fill-up", [[NSSet setWithArray:there] isEqualToSet:[NSSet setWithArray:ids]], @(there.count));
+    LBLocalStore *phone = LBDevice(@"anna@example.org");
+    LBSync(phone, @"a new device's first read, in pages");
+    NSArray *read = [[phone.context executeFetchRequest:fillUps error:NULL] valueForKey:@"id"];
+    LBCheck(@"it has every fill-up", [[NSSet setWithArray:read] isEqualToSet:[NSSet setWithArray:ids]], @(read.count));
+}
+
 /* A reading the other way, as another device enters one: its unit comes
    down with it, a vehicle metered in miles read in km. */
 - (void)testReadingFromTheOtherDevice {
