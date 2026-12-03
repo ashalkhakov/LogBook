@@ -9,8 +9,9 @@
 // (Shared/LBLocalStore.h), as SimpleNotes' iOS app is over its own:
 //
 //   LBSignInViewController   the server's address and who you are
-//   LBMainViewController     a tab bar (Timeline, Reminders, Vehicle) and
-//                            the + over it, which logs a record
+//   LBMainViewController     a tab bar (Timeline, Reminders, Asset, Work
+//                            Orders, Calendar: LBWorkOrdersPhone.h) and the
+//                            + over the first three, which logs a record
 //   LBTimelineViewController the chosen vehicle's records, newest first,
 //                            by month
 //   LBRemindersViewController its reminders: open and overdue first
@@ -35,8 +36,10 @@ FOUNDATION_EXPORT NSString * const LBServerDefaultsKey;    // @"LBServer"
 FOUNDATION_EXPORT NSString * const LBEmailDefaultsKey;     // @"LBEmail"
 FOUNDATION_EXPORT NSString * const LBVehicleDefaultsKey;   // @"LBVehicle"
 
-// Something the controllers share: the store, the vehicle chosen.
+// Something the controllers share: the store, the vehicle chosen, the
+// assets chosen for Work Orders and the Calendar.
 FOUNDATION_EXPORT NSNotificationName const LBPhoneVehicleDidChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const LBPhoneAssetsChosenNotification;
 
 @interface LBPhone : NSObject
 - (instancetype)initWithStore:(LBLocalStore *)store NS_DESIGNATED_INITIALIZER;
@@ -48,6 +51,10 @@ FOUNDATION_EXPORT NSNotificationName const LBPhoneVehicleDidChangeNotification;
 @property (nonatomic, strong, nullable) Vehicle *vehicle;
 // Whether the user owns it: who shares it, cancels its reminders.
 - (BOOL)ownsVehicle;
+// The assets the Work Orders and Calendar tabs show (LBWorkOrdersPhone.h):
+// nil, all of them. Those still there of the ones chosen, else all.
+@property (nonatomic, copy, nullable) NSArray<Vehicle *> *chosenAssets;
+- (NSArray<Vehicle *> *)shownAssets;
 @end
 
 @class LBSignInViewController;

@@ -242,6 +242,10 @@
 			isa = PBXBuildFile;
 			fileRef = A3417EE9EC39BE87936D3D2D /* LBFormValues.m */;
 		};
+		2C9C858690A867E0A446705D /* LBWorkOrdersPhone.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 6020EA09F17B5029376D71F4 /* LBWorkOrdersPhone.m */;
+		};
 		2DD4CF70516645E24827F845 /* HTTPServerKit.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = 7702BA6BAA271DD442048BC6 /* HTTPServerKit.xcframework */;
@@ -493,6 +497,10 @@
 		69D7392C369CC87D8182114D /* LBTiming.m */ = {
 			isa = PBXBuildFile;
 			fileRef = 4EC3D6008DF36665D482D905 /* LBTiming.m */;
+		};
+		6C5B34A806395B8E3483DCF7 /* LBWorkOrderSteps.m */ = {
+			isa = PBXBuildFile;
+			fileRef = B04F1B99E108F8B659A47FE8 /* LBWorkOrderSteps.m */;
 		};
 		6D50CFF456AFAB3055360376 /* ORMRuntime.xcframework */ = {
 			isa = PBXBuildFile;
@@ -1059,6 +1067,10 @@
 			isa = PBXBuildFile;
 			fileRef = B10D9EDC0257288986A6E48A /* WorkOrder.xib */;
 		};
+		DBB594D75C37CCC07DB655B9 /* LBWorkOrderSteps.m */ = {
+			isa = PBXBuildFile;
+			fileRef = B04F1B99E108F8B659A47FE8 /* LBWorkOrderSteps.m */;
+		};
 		DC79AEB69715D4E647C7EF21 /* Sparkle.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = DCD36BEFF925FD84E6C7A1B9 /* Sparkle.xcframework */;
@@ -1189,6 +1201,10 @@
 		F9356E42A276A84634661374 /* ODataSync.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = A9CDAEE04C05AAE17704B10B /* ODataSync.xcframework */;
+		};
+		F99AB4291B4090B6099937B9 /* LBWorkOrderSteps.m */ = {
+			isa = PBXBuildFile;
+			fileRef = B04F1B99E108F8B659A47FE8 /* LBWorkOrderSteps.m */;
 		};
 		F9CCF7411FAEB452FA65A48A /* StockWindow.xib */ = {
 			isa = PBXBuildFile;
@@ -1770,12 +1786,24 @@
 			path = .deps/RDLKitUI.xcframework;
 			sourceTree = SOURCE_ROOT;
 		};
+		58A1B50EAE3C6FDDF42580CB /* LBWorkOrderSteps.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBWorkOrderSteps.h;
+			sourceTree = "<group>";
+		};
 		58BD8C65782308E96828422B /* LogbookTests.xctest */ = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.cfbundle;
 			includeInIndex = 0;
 			path = LogbookTests.xctest;
 			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		5A9F15E0A1D8567A784B9F7B /* LBWorkOrdersPhone.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBWorkOrdersPhone.h;
+			sourceTree = "<group>";
 		};
 		5B728CF15A8BCE330257348A /* Logbook.app */ = {
 			isa = PBXFileReference;
@@ -1812,6 +1840,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
 			path = LBSelectors.h;
+			sourceTree = "<group>";
+		};
+		6020EA09F17B5029376D71F4 /* LBWorkOrdersPhone.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBWorkOrdersPhone.m;
 			sourceTree = "<group>";
 		};
 		629B5816603A0B12D55AECA8 /* LBStockPhone.m */ = {
@@ -2153,6 +2187,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = net.daringfireball.markdown;
 			path = docs/SERVER.md;
+			sourceTree = "<group>";
+		};
+		B04F1B99E108F8B659A47FE8 /* LBWorkOrderSteps.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBWorkOrderSteps.m;
 			sourceTree = "<group>";
 		};
 		B10D9EDC0257288986A6E48A /* WorkOrder.xib */ = {
@@ -2702,6 +2742,8 @@
 				EF1B04C35E7635514A3AA07B /* LBStockPhone.h */,
 				629B5816603A0B12D55AECA8 /* LBStockPhone.m */,
 				5F9B6D9A7D4B579962C82FD2 /* LBSyncStatus.h */,
+				5A9F15E0A1D8567A784B9F7B /* LBWorkOrdersPhone.h */,
+				6020EA09F17B5029376D71F4 /* LBWorkOrdersPhone.m */,
 				CCE2C3C58F1E04519BAA59B1 /* LBiOSApp.h */,
 				2BF486C62A308B2388CCDA61 /* LBiOSControllers.h */,
 				DBCAEB84C9CA0A46A31C8CE9 /* LBiOSControllers.m */,
@@ -2923,6 +2965,8 @@
 				8FC45B632A24D9228887208B /* LBTasks.m */,
 				26F487F740C91D09AAF7869C /* LBVehicleSummary.h */,
 				DA69776518CC1CE3869BB9FD /* LBVehicleSummary.m */,
+				58A1B50EAE3C6FDDF42580CB /* LBWorkOrderSteps.h */,
+				B04F1B99E108F8B659A47FE8 /* LBWorkOrderSteps.m */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -3342,6 +3386,7 @@
 				9D562C5CB95412CC453E24F6 /* LBStore.m */,
 				7F75CB1874A1E2B32C669BFF /* LBTasks.m */,
 				AE8BE8892233EA4882582A2A /* LBVehicleSummary.m */,
+				DBB594D75C37CCC07DB655B9 /* LBWorkOrderSteps.m */,
 				D7B4BA7B0AFB8EB8C4F0A67D /* LBTestCase.m */,
 				1C3BFB979C94DC35F96E0E05 /* LBAppTests.m */,
 				95E83403E3F84DDECC3ADF31 /* LogbookModel.m */,
@@ -3379,6 +3424,7 @@
 				49FFF4D6C3A4AD8EF59C7DE1 /* LBRecordForm.m */,
 				C84DC34E113C7F7313C34038 /* LBStockControllers.m */,
 				649ED8F26B5FBF618A78A5F0 /* LBStockPhone.m */,
+				2C9C858690A867E0A446705D /* LBWorkOrdersPhone.m */,
 				AC922E927BD3F0B59D483ADE /* LBiOSControllers.m */,
 				FE433AA3AAE8A451111E0982 /* main.m */,
 				9702E8799FE21A6131A21C3D /* LBCalendar.m */,
@@ -3397,6 +3443,7 @@
 				83BAF198A28BAB6D44A6A1F0 /* LBStockProcedures.m */,
 				77BB04CE684AAFB4A4C3BA94 /* LBTasks.m */,
 				7BBA7D3B23EBBC1300884F80 /* LBVehicleSummary.m */,
+				6C5B34A806395B8E3483DCF7 /* LBWorkOrderSteps.m */,
 				2AFDF0CC8E4E5805C4B5CF3E /* LogbookModel.m */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3456,6 +3503,7 @@
 				12D8AFDE0C7991FFC2934006 /* LBStore.m */,
 				7CB886D8AA00770B7C05C2FD /* LBTasks.m */,
 				271A1993FD12E92D99FCB018 /* LBVehicleSummary.m */,
+				F99AB4291B4090B6099937B9 /* LBWorkOrderSteps.m */,
 				48FC739A5FC9FF1A95FB5497 /* LogbookModel.m */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

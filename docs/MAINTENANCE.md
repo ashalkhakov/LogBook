@@ -24,13 +24,38 @@ Stock, the product has none on hand, and its **Units** tab lists the
 asset as its unit, "In service: Damas '21"; double-clicking it shows the
 asset's page.
 
-The sidebar's **Assets** lists every asset the user owns or shares; the
-**Asset** tab is the chosen one's page. Its **class** (Generator, Power
+**Maintenance > Assets** lists every asset the user owns or shares (below);
+opening one shows its page, whose **Asset** tab is its details. Its **class** (Generator, Power
 station; a vehicle's kind is its class) groups like assets for the
 indicators. Its **criticality** (high, medium, low) says how much depends
 on it. Its **state** is worked out, never set: in service; out of service
 while a downtime lasts; in stock while its unit is on a shelf; disposed
 of once sold or scrapped.
+
+## The maintenance pages
+
+The sidebar's **Maintenance** has the pages a CMMS shows, each also in
+the Go menu:
+
+- **Assets**: every asset, its kind, state, criticality, latest reading,
+  the reminder due first and its open work orders. **+** is New Asset…;
+  **Open** (or a double click) shows the asset's page, with Assets still
+  chosen in the sidebar.
+- **Work Orders**: the work orders of the assets chosen, Open, Done or
+  All. **+** is New Work Order… (also File > New Work Order… and the
+  sidebar's +); **Open** shows the work order.
+- **Preventive Maintenance**: every schedule in force, the maker's plans'
+  and the owner's own, the one due soonest first. **Open** shows the
+  asset's reminders, where schedules are kept.
+- **Calendar**: a day, a week or a month of the reminders (done, open,
+  overdue, planned) and of the work orders not done yet, each on its
+  planned day.
+- **Indicators**: the Maintenance report (below).
+
+The **Assets** pop-up of Work Orders, Preventive Maintenance and the
+Calendar chooses the assets they show: all, one, or several (each
+checked). The choice is the same on all three. Each list has a search
+field, and the inspector shows its chosen row.
 
 ## Meters
 
@@ -88,9 +113,24 @@ as a Draft starts a maintenance order (`Model/MaintenanceOrder.bpmn`):
 3. Done, the order is closed by its process, and its parts leave the
    shelf.
 
+**New Work Order…** asks for the asset, what the work is for and its
+type (corrective, deferred, unless said), saves it as a draft, which
+starts its order, and shows it with Plan the work's sheet over it.
 **Go > Tasks** (the sidebar's **Work > Tasks**) lists the open steps; Open
-shows the work order in its own window, its step's sheet over it. An
-order can be cancelled at either step.
+shows the work order, its step's sheet over it. An order can be
+cancelled at either step.
+
+### On the phone
+
+The phone's **Work Orders** tab lists the work orders of the assets
+chosen (**Assets**, at its top left), Open, Done or All; **+** makes one,
+then plans it. A work order's page offers **Plan…** (when, for whom, its
+type; planned or cancelled) and **Do the Work…** (when, at what reading,
+the tasks done and their costs; done or cancelled), as its state allows.
+Each step is submitted to its task; without a connection it waits, and
+goes after the next sync. The **Calendar** tab shows a month of the
+chosen assets' reminders and work orders; a work order's row opens it.
+Plans, schedules and the assets' data are the desktop's.
 
 A **work request** asks for work on an asset: what is wanted, how
 urgently. Inspections raise them (below); an order may say the request it

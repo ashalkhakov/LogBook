@@ -1,6 +1,8 @@
 #import "LBAssets.h"
 #import "Event+CoreDataClass.h"
 #import "LBiOSApp.h"
+#import "LBWorkOrdersPhone.h"
+#import "LBMaintenance.h"
 #import "LBTestCase.h"
 #import "LBDisplay.h"
 #import "LBProcedures.h"
@@ -410,7 +412,7 @@ static void LBEndServer(NSURL *root) {
     LBSay([now isEqualToString:theirs], [NSString stringWithFormat:@"the server's %@ stands (%@)", title, now]);
     NSArray<LBPendingConflict *> *pending = [app.store pendingConflicts];
     LBSay(pending.count == 1, [NSString stringWithFormat:@"a pending conflict (%lu)", (unsigned long)pending.count]);
-    LBSay([app.mainController.viewControllers.lastObject.tabBarItem.badgeValue isEqualToString:@"1"], @"the Vehicle tab's badge says so");
+    LBSay([app.mainController.viewControllers[2].tabBarItem.badgeValue isEqualToString:@"1"], @"the Asset tab's badge says so");
     LBConflictsViewController *conflicts = [[LBConflictsViewController alloc] initWithPhone:app.phone];
     NSString *expected = [NSString stringWithFormat:@"Fill-up: %@ — mine %@, theirs %@", wire.lowercaseString, mine, theirs];
     LBSay([[conflicts shownRows] containsObject:expected],
@@ -676,13 +678,17 @@ static BOOL const LBSyncSendsCycles = NO;
        floating over the tab bar); the lists' sync status is their refresh
        control's title, the prompt only for a failed sync. */
     BOOL plusOnEach = YES;
-    for (UINavigationController *tab in main.viewControllers) {
+    for (UINavigationController *tab in [main.viewControllers subarrayWithRange:NSMakeRange(0, 3)]) {
         UIBarButtonItem *add = tab.viewControllers.firstObject.navigationItem.rightBarButtonItem;
         plusOnEach = plusOnEach && add && add.target == main && [NSStringFromSelector(add.action) isEqualToString:@"log:"];
     }
+    UIViewController *ordersTab = ((UINavigationController *)main.viewControllers[3]).viewControllers.firstObject;
+    [ordersTab loadViewIfNeeded];
+    UIBarButtonItem *newOrder = ordersTab.navigationItem.rightBarButtonItem;
     BOOL floating = NO;
     for (UIView *view in main.view.subviews) floating = floating || ([view isKindOfClass:[UIButton class]] && !view.isHidden);
-    LBSay(plusOnEach && !floating, @"Log is the navigation bar's + on each tab, nothing floating over the tab bar");
+    LBSay(plusOnEach && !floating && [NSStringFromSelector(newOrder.action) isEqualToString:@"newWorkOrder:"],
+          @"Log is the navigation bar's + on the asset's tabs, New Work Order Work Orders' +, nothing floating over the tab bar");
     LBLocalStore *store = app.store;
     LBSettle(store);
     LBSync(store, @"the first sync");
@@ -897,6 +903,79 @@ static BOOL const LBSyncSendsCycles = NO;
     LBSay(!cancelled && warnings.count && due.lb_isOpen, [NSString stringWithFormat:@"cancelled: warned of first, still open (%@)", [warnings componentsJoinedByString:@"; "]]);
     cancelled = [reminders cancel:due ignoringWarnings:YES problems:&problems warnings:NULL];
     LBSay(cancelled && !due.lb_isOpen, [NSString stringWithFormat:@"Save Anyway: cancelled (%@)", [problems componentsJoinedByString:@"; "]]);
+}
+
+/* Work orders on the phone: the Work Orders and Calendar tabs; one made of the Golf, planned for tomorrow and done
+   at 30000 km with its task, each step submitted to its open task, the server's process going on to close it; on the
+   calendar on its planned day while open; the Assets chosen narrowing both tabs. */
+- (void)testWorkOrders {
+    LBiOSAppDelegate *app = self.app;
+    LBMainViewController *main = [self signedIn];
+    LBLocalStore *store = app.store;
+    Vehicle *golf = [self addGolf];
+    NSArray *titles = [main.viewControllers valueForKeyPath:@"tabBarItem.title"];
+    LBSay([titles isEqualToArray:@[ @"Timeline", @"Reminders", @"Asset", @"Work Orders", @"Calendar" ]],
+          [NSString stringWithFormat:@"the tabs, Work Orders and Calendar after the asset's (%@)", [titles componentsJoinedByString:@", "]]);
+    LBWorkOrdersViewController *orders = (LBWorkOrdersViewController *)((UINavigationController *)main.viewControllers[3]).topViewController;
+    LBMaintenanceCalendarViewController *calendar =
+        (LBMaintenanceCalendarViewController *)((UINavigationController *)main.viewControllers[4]).topViewController;
+    main.selectedIndex = 3;
+    LBSpin(0.5);
+    NSArray *problems = nil;
+    Service *nothing = [orders createWorkOrderOfAsset:golf title:@"  " type:nil problems:&problems];
+    LBSay(!nothing && [[problems componentsJoinedByString:@" "] containsString:@"Say what the work is for"],
+          [NSString stringWithFormat:@"nothing said of the work: not made (%@)", [problems componentsJoinedByString:@"; "]]);
+    Service *order = [orders createWorkOrderOfAsset:golf title:@"Wipers smear" type:nil problems:&problems];
+    LBSay(order && [order.workState isEqual:LBWorkDraft] && [[orders shownRows].firstObject hasPrefix:@"Wipers smear — "],
+          [NSString stringWithFormat:@"made, a draft, listed open (%@; %@)", [orders shownRows], [problems componentsJoinedByString:@"; "]]);
+    if (!order) return;
+    LBWorkOrderViewController *page = (LBWorkOrderViewController *)[orders showOrder:order];
+    LBSpin(0.5);
+    NSArray *rows = [page shownRows];
+    LBSay([rows containsObject:@"State: Draft"] && [rows containsObject:@"Plan…"] && ![rows containsObject:@"Do the Work…"],
+          [NSString stringWithFormat:@"its page: a draft, Plan… offered, not Do (%@)", rows]);
+    LBPlanWorkOrderViewController *plan = (LBPlanWorkOrderViewController *)[page plan:nil];
+    NSDate *tomorrow = LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], [NSTimeZone localTimeZone].name);
+    plan.plannedDay = tomorrow;
+    BOOL waiting = YES;
+    LBSay([plan submitWithProblems:&problems waiting:&waiting] && !waiting,
+          [NSString stringWithFormat:@"Plan the work submitted to its task (%@)", [problems componentsJoinedByString:@"; "]]);
+    NSDictionary *there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(order.id)]);
+    NSDateFormatter *iso = [[NSDateFormatter alloc] init];
+    iso.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    iso.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    iso.dateFormat = @"yyyy-MM-dd";
+    LBSay([there[@"WorkState"] isEqual:@"Planned"] && [there[@"PlannedDate"] hasPrefix:[iso stringFromDate:tomorrow]],
+          [NSString stringWithFormat:@"the server has it planned for tomorrow (%@, %@)", there[@"WorkState"], there[@"PlannedDate"]]);
+    calendar.month = tomorrow;
+    LBSay([[calendar shownRows] containsObject:[NSString stringWithFormat:@"%@ %@: Wipers smear (Work order)", LBDayText(tomorrow), golf.lbTitle]],
+          [NSString stringWithFormat:@"on the calendar on its planned day (%@)", [calendar shownRows]]);
+    LBSay([[page shownRows] containsObject:@"Do the Work…"], [NSString stringWithFormat:@"planned: Do offered (%@)", [page shownRows]]);
+    LBDoWorkOrderViewController *doing = (LBDoWorkOrderViewController *)[page doWork:nil];
+    doing.reading = @"30000";
+    doing.tasks = @[ @"New wiper blades" ];
+    doing.costs = @[ @"25" ];
+    LBSay([doing submitWithProblems:&problems waiting:&waiting] && !waiting,
+          [NSString stringWithFormat:@"Do the work submitted to its task (%@)", [problems componentsJoinedByString:@"; "]]);
+    for (int i = 0; i < 40; i++) {
+        there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(order.id)]);
+        if ([there[@"WorkState"] isEqual:@"Closed"]) break;
+        LBSpin(0.25);
+    }
+    LBSay([there[@"WorkState"] isEqual:@"Closed"] && [[there[@"MileageQuantity"] description] hasPrefix:@"30000"],
+          [NSString stringWithFormat:@"done at 30000: closed by its process, at the server (%@, %@)", there[@"WorkState"], there[@"MileageQuantity"]]);
+    LBSettle(store);
+    orders.state = 0;
+    BOOL gone = ![orders.orders containsObject:order];
+    orders.state = 1;
+    LBSay(gone && [orders.orders containsObject:order], @"no longer open; listed as done");
+
+    /* The assets chosen: none of another's. */
+    app.phone.chosenAssets = @[ golf ];
+    LBSay([[app.phone shownAssets] isEqualToArray:@[ golf ]] && [orders.orders containsObject:order], @"the Golf chosen: its work orders");
+    app.phone.chosenAssets = nil;
+    LBSay([app.phone shownAssets].count == [app.phone vehicles].count, @"All Assets: all again");
+    (void)store;
 }
 
 /* A record changed here and at the server, each way of settling the conflict. */

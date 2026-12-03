@@ -66,11 +66,13 @@ Details: [docs/BUILDING.md](docs/BUILDING.md).
 - **The maker's plans**: a product's maintenance plan is followed by
   every asset of it; the owner adds schedules of their own beside it, and
   moving one of the plan's reminders is recorded and warned of.
-- **Work orders**: a service saved as a draft is planned (when, by whom,
-  the parts it reserves from stock), done (at what reading, the tasks, the
-  labour, the failures it repaired) and closed, each step a task in
-  Go > Tasks. An inspection's answer out of its limits raises a work
-  request.
+- **Work orders**: made with New Work Order… (or on the phone), planned
+  (when, by whom, the parts it reserves from stock), done (at what reading,
+  the tasks, the labour, the failures it repaired) and closed, each step a
+  task in Go > Tasks. Maintenance's pages list the assets, the work
+  orders, the preventive maintenance and a calendar of the work planned,
+  narrowed to the assets chosen. An inspection's answer out of its limits
+  raises a work request.
 - **Schedules and reminders**: every 15,000 km or 12 months, from the last
   time it was done. The service that does the work closes the reminder and
   makes the next, whichever device logs it; a reminder can be moved,

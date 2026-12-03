@@ -15,7 +15,8 @@ and every minute; with sync off (a switch), what is saved waits.
   when, cost; tap one to edit it.
 - **Reminders:** open and overdue first (the model's queries), then done
   (by what) and cancelled; move one to another day, or, the owner, cancel
-  it.
+  it. Moving or cancelling one of the maker's plan is warned of first
+  (Before You Save: Go Back, or Save Anyway).
 - **Asset:** choose one; its details (a vehicle's year and registration,
   any asset's kind or class, serial and meter); consumption at full tanks,
   what this month cost, what is due next; Add an Asset… adds a vehicle, or
@@ -25,7 +26,14 @@ and every minute; with sync off (a switch), what is saved waits.
   phone's logbook: with changes waiting (or conflicts not settled), it
   says how many would be lost first: Sync Now (then signs out, if that
   leaves nothing to lose), Sign Out Anyway, or Cancel.
-- **+**, over the tabs: a fill-up first (now, odometer, volume, cost, full
+- **Work Orders:** the work orders of the assets chosen (Assets: all,
+  one or several), Open, Done or All; + makes one (the asset, what it is
+  for, its type) and plans it; a work order's page offers Plan… and Do
+  the Work… as its state allows, each submitted to its task, or waiting
+  for a sync while offline ([MAINTENANCE.md](MAINTENANCE.md#on-the-phone)).
+- **Calendar:** a month of the chosen assets' reminders and work orders,
+  by day; a work order's row opens it.
+- **+**, over the asset's tabs: a fill-up first (now, odometer, volume, cost, full
   tank, station, in the user's units and currency), a service and its
   items, an expense, a trip, a meter reading, an inspection (its
   checklist's questions), a failure, a downtime; each with photos of

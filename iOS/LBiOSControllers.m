@@ -1,4 +1,6 @@
 #import "LBiOSControllers.h"
+#import "LBWorkOrdersPhone.h"
+#import "LBTasks.h"
 #import "LBSyncStatus.h"
 #import <objc/runtime.h>
 #import "LBDisplay.h"
@@ -15,6 +17,7 @@ NSString * const LBServerDefaultsKey = @"LBServer";
 NSString * const LBEmailDefaultsKey = @"LBEmail";
 NSString * const LBVehicleDefaultsKey = @"LBVehicle";
 NSNotificationName const LBPhoneVehicleDidChangeNotification = @"LBPhoneVehicleDidChangeNotification";
+NSNotificationName const LBPhoneAssetsChosenNotification = @"LBPhoneAssetsChosenNotification";
 
 static void LBTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:[lines componentsJoinedByString:@"\n\n"]
@@ -58,6 +61,21 @@ static NSComparisonResult LBByName(Vehicle *a, Vehicle *b, void *unused) {
         if (sharing.vehicle && !sharing.isDeleted && !sharing.vehicle.isDeleted) [vehicles addObject:sharing.vehicle];
     }
     return [vehicles.allObjects sortedArrayUsingFunction:LBByName context:NULL];
+}
+
+- (void)setChosenAssets:(NSArray<Vehicle *> *)chosenAssets {
+    _chosenAssets = chosenAssets.count ? [chosenAssets copy] : nil;
+    [[NSNotificationCenter defaultCenter] postNotificationName:LBPhoneAssetsChosenNotification object:self];
+}
+
+- (NSArray<Vehicle *> *)shownAssets {
+    NSArray<Vehicle *> *all = [self vehicles];
+    if (!_chosenAssets) return all;
+    NSMutableArray<Vehicle *> *chosen = [NSMutableArray array];
+    for (Vehicle *vehicle in all) {
+        if ([_chosenAssets containsObject:vehicle]) [chosen addObject:vehicle];
+    }
+    return chosen.count ? chosen : all;
 }
 
 - (Vehicle *)vehicle {
@@ -291,7 +309,9 @@ static char LBSyncedStoreKey;
 
 #pragma mark - The tabs and the +
 
-@implementation LBMainViewController
+@implementation LBMainViewController {
+    BOOL _submittingWaiting;
+}
 
 + (NSArray<NSString *> *)loggedKinds {
     return @[ @"FillUp", @"Service", @"Expense", @"Trip", @"MeterReading", @"Inspection", @"Failure", @"Downtime" ];
@@ -306,10 +326,15 @@ static char LBSyncedStoreKey;
         reminders.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Reminders" image:[UIImage systemImageNamed:@"bell"] tag:1];
         UINavigationController *vehicle = [[UINavigationController alloc] initWithRootViewController:[[LBVehicleViewController alloc] initWithPhone:phone]];
         vehicle.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Asset" image:[UIImage systemImageNamed:@"wrench.and.screwdriver"] tag:2];
-        self.viewControllers = @[ timeline, reminders, vehicle ];
+        UINavigationController *orders = [[UINavigationController alloc] initWithRootViewController:[[LBWorkOrdersViewController alloc] initWithPhone:phone]];
+        orders.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Work Orders" image:[UIImage systemImageNamed:@"hammer"] tag:3];
+        UINavigationController *calendar =
+            [[UINavigationController alloc] initWithRootViewController:[[LBMaintenanceCalendarViewController alloc] initWithPhone:phone]];
+        calendar.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Calendar" image:[UIImage systemImageNamed:@"calendar"] tag:4];
+        self.viewControllers = @[ timeline, reminders, vehicle, orders, calendar ];
         /* Log a record: the navigation bar's +, as iOS has Add (HIG), on
-           each tab. */
-        for (UINavigationController *tab in self.viewControllers) {
+           each of the asset's tabs (Work Orders' + makes a work order). */
+        for (UINavigationController *tab in @[ timeline, reminders, vehicle ]) {
             UIBarButtonItem *add = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self
                                                                                   action:@selector(log:)];
             add.accessibilityLabel = @"Log";
@@ -317,8 +342,27 @@ static char LBSyncedStoreKey;
         }
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(changed:) name:LBLocalStoreDidChangeNotification
                                                    object:phone.store];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(synced:) name:LBLocalStoreDidSyncNotification
+                                                   object:phone.store];
     }
     return self;
+}
+
+/* A work order's step kept while offline (LBWorkOrderSteps.h): submitted
+   once a sync has said it is done. */
+- (void)synced:(NSNotification *)notification {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(submitWaiting) object:nil];
+    [self performSelector:@selector(submitWaiting) withObject:nil afterDelay:0];
+}
+
+- (void)submitWaiting {
+    LBLocalStore *store = _phone.store;
+    if (_submittingWaiting || !store.appState.pendingSubmissions.count || !store.serviceRoot) return;
+    _submittingWaiting = YES;
+    LBTasks *tasks = [[LBTasks alloc] initWithServiceRoot:store.serviceRoot signIn:store.signIn];
+    [tasks submitWaitingIn:store.appState];
+    _submittingWaiting = NO;
+    [store statusChanged];
 }
 
 - (void)dealloc {
@@ -332,7 +376,7 @@ static char LBSyncedStoreKey;
 
 - (void)changed:(NSNotification *)notification {
     NSUInteger conflicts = [_phone.store pendingConflicts].count;
-    self.viewControllers.lastObject.tabBarItem.badgeValue = conflicts ? [NSString stringWithFormat:@"%lu", (unsigned long)conflicts] : nil;
+    self.viewControllers[2].tabBarItem.badgeValue = conflicts ? [NSString stringWithFormat:@"%lu", (unsigned long)conflicts] : nil;
 }
 
 - (UIViewController *)logKind:(NSString *)entityName {
