@@ -58,11 +58,11 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 @end
 
 @interface LBMaintenance : NSObject
-// The assets' work orders the filter lets through (of the model's query
-// WorkOrders): the open ones by the day they are planned for (none planned
+// The assets' saved work orders the filter lets through (of the model's
+// query WorkOrders; not one New Work Order is still making): the open ones by the day they are planned for (none planned
 // last), then the latest first.
 + (NSArray<Service *> *)workOrdersOfAssets:(NSArray<Asset *> *)assets filter:(LBWorkOrderFilter)filter;
-// The assets' schedules in force (the model's query PreventiveMaintenance:
+// The assets' saved schedules in force (the model's query PreventiveMaintenance:
 // not ended, not carried on by another): by when they are next due, the
 // soonest first, then by asset and work.
 + (NSArray<Schedule *> *)schedulesOfAssets:(NSArray<Asset *> *)assets;

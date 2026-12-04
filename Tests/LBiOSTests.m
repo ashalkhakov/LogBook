@@ -279,7 +279,8 @@ static void LBEndServer(NSURL *root) {
 /* The README's pictures, over a server Tests/sample-logbook.py filled (as
    Tests/ios-pictures.sh runs this test, by name: LB_SERVICE_ROOT): signed
    in as its user, the Family Golf chosen, each tab shown and its picture
-   taken by the simulator (the pool's /pictures). Nothing is changed. */
+   taken by the simulator (the pool's /pictures); then the asset picker and
+   New Work Order's form. Nothing is changed. */
 - (void)picturesOfTheSample {
     LBMainViewController *main = [self signInAs:@"alex@example.org"];
     LBSay(main != nil, @"signed in to the sample logbook");
@@ -295,6 +296,37 @@ static void LBEndServer(NSURL *root) {
         main.selectedIndex = i;
         LBSpin(2);
         LBSay(LBTakePicture(names[i]), [NSString stringWithFormat:@"the %@ tab's picture taken", names[i]]);
+    }
+    /* Work Orders' Assets: the picker, the Golf and the generator ticked;
+       Cancel. Then +: New Work Order's form, of the Golf; Cancel. */
+    main.selectedIndex = 3;
+    LBSpin(1);
+    LBWorkOrdersViewController *orders = (LBWorkOrdersViewController *)((UINavigationController *)main.viewControllers[3]).topViewController;
+    [orders chooseAssets:nil];
+    LBSpin(1.5);
+    LBAssetFilterViewController *picker =
+        (LBAssetFilterViewController *)((UINavigationController *)orders.presentedViewController).topViewController;
+    LBSay([picker isKindOfClass:[LBAssetFilterViewController class]], @"the asset picker shown");
+    if ([picker isKindOfClass:[LBAssetFilterViewController class]]) {
+        for (Vehicle *asset in [phone vehicles]) {
+            if ([asset.vehicleName isEqualToString:@"Family Golf"] || [asset.vehicleName isEqualToString:@"Garage generator"]) [picker tick:asset];
+        }
+        LBSpin(1);
+        LBSay(LBTakePicture(@"asset-picker"), @"the asset picker's picture taken");
+        [picker cancel:nil];
+        LBSpin(1.5);
+    }
+    [orders newWorkOrder:nil];
+    LBSpin(1.5);
+    UIViewController *form = ((UINavigationController *)orders.presentedViewController).topViewController;
+    LBSay([form isKindOfClass:[LBNewWorkOrderViewController class]], @"New Work Order's form shown");
+    if ([form isKindOfClass:[LBNewWorkOrderViewController class]]) {
+        ((LBNewWorkOrderViewController *)form).workText = @"Coolant drips under the car";
+        [((LBNewWorkOrderViewController *)form).tableView reloadData];
+        LBSpin(1);
+        LBSay(LBTakePicture(@"new-work-order"), @"New Work Order's picture taken");
+        [orders dismissViewControllerAnimated:NO completion:nil];
+        LBSpin(1);
     }
 }
 

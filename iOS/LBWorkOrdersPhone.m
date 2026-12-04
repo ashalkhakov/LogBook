@@ -432,13 +432,16 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     [self tick:_shown[(NSUInteger)indexPath.row]];
-    [tableView reloadRowsAtIndexPaths:@[ indexPath ] withRowAnimation:UITableViewRowAnimationNone];
 }
 
 - (void)tick:(Vehicle *)asset {
     if ([_ticked containsObject:asset]) [_ticked removeObject:asset];
     else [_ticked addObject:asset];
     [self countTicked];
+    NSUInteger row = [_shown indexOfObject:asset];
+    if (row != NSNotFound && self.isViewLoaded)
+        [self.tableView reloadRowsAtIndexPaths:@[ [NSIndexPath indexPathForRow:(NSInteger)row inSection:0] ]
+                              withRowAnimation:UITableViewRowAnimationNone];
 }
 
 - (NSArray<Vehicle *> *)ticked {

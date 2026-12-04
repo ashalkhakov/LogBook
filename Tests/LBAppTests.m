@@ -3029,8 +3029,9 @@ static void LBConnectSteps(void) {
 /* LB_STEPS=pictures, over a server Tests/sample-logbook.py filled (as
    Tests/pictures.sh runs it): the main window's tabs, the Family Golf
    chosen; the garage generator's page and its failure, the maintenance
-   indicators; Go > Tasks, the Golf's work order to plan. Each written
-   where LB_SNAPSHOTS says. Nothing is changed. */
+   indicators; Go > Tasks, the Golf's work order to plan; Maintenance's
+   pages, the asset picker and New Work Order's sheet. Each written where
+   LB_SNAPSHOTS says. Nothing is changed. */
 static void LBPictureSteps(LBMainWindowController *controller) {
     NSWindow *window = controller.window;
     NSTabView *tabs = (NSTabView *)LBControl(window.contentView, @"tabs");
@@ -3136,9 +3137,41 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     if ([maintenance.workOrdersList.arrangedObjects count]) [maintenance.workOrdersTable selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
     LBSpin();
     LBSnapshot(window, @"work-orders");
+    /* The Assets field's Choose…: the picker, two assets ticked; Cancel. */
+    LBClick(window, @"workOrderAssetFilterChoose");
+    LBPicker *picker = maintenance.assetPicker;
+    LBCheck(@"the asset picker shown", picker != nil, nil);
+    if (picker) {
+        for (LBPickerRow *row in picker.rows) {
+            if (row.object == golf || row.object == generator) row.chosen = YES;
+        }
+        [picker rowTicked:nil];
+        LBSpin();
+        LBSnapshot(picker.panel, @"asset-picker");
+        LBClick(picker.panel, @"pickerCancel");
+    }
+    /* File > New Work Order…: its sheet, what it is for typed; dismissed. */
+    LBMenuCommand(window, @selector(newWorkOrder:));
+    LBSpin();
+    LBCheck(@"New Work Order's sheet", window.attachedSheet == maintenance.workOrderPanel, window.attachedSheet);
+    if (window.attachedSheet == maintenance.workOrderPanel) {
+        LBType(maintenance.workOrderPanel, @"orderTitle", @"Coolant drips under the car");
+        LBSpin();
+        LBSnapshot(maintenance.workOrderPanel, @"new-work-order");
+        [maintenance dismissWorkOrderPanel:nil];
+        LBSpin();
+    }
+    [workspace showMaintenanceTab:@"preventive"];
+    LBSpin();
+    if ([maintenance.schedulesList.arrangedObjects count]) [maintenance.schedulesTable selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    LBSpin();
+    LBSnapshot(window, @"preventive-maintenance");
     [workspace showMaintenanceTab:@"calendar"];
     LBSpin();
     LBSnapshot(window, @"maintenance-calendar");
+    [workspace showMaintenanceTab:@"indicators"];
+    for (int i = 0; i < 10; i++) LBSpin();
+    LBSnapshot(window, @"indicators");
 }
 
 
@@ -3974,6 +4007,11 @@ static void LBMaintenanceSteps(LBMainWindowController *controller, Vehicle *kept
                 && [[[maintenance.raiseForm valueForKey:@"maintenanceType"] name] isEqual:LBCorrectiveDeferred]
                 && [maintenance.raiseAssetChoices.arrangedObjects containsObject:golf],
             [[maintenance.raiseForm valueForKey:@"vehicle"] vehicleName]);
+    [maintenance reload];
+    LBCheck(@"the draft the sheet is making not listed before Create",
+            maintenance.raiseForm.object && ![maintenance.workOrders containsObject:maintenance.raiseForm.object]
+                && ![maintenance.workOrdersList.arrangedObjects containsObject:maintenance.raiseForm.object],
+            [maintenance.workOrders valueForKey:@"title"]);
     /* Its asset's Choose…: the picker of one, the Golf ticked. */
     LBClick(maintenance.workOrderPanel, @"chooseOrderAsset");
     LBCheck(@"the asset's Choose…: a picker of the form's choices, the Golf ticked",

@@ -129,7 +129,7 @@ static NSArray *LBQueried(ORMQueryResult *result, NSError *error, NSString *name
     NSMutableArray *objects = [NSMutableArray array];
     NSMutableSet *seen = [NSMutableSet set];
     for (id object in result.objects ?: @[]) {
-        if (![object isKindOfClass:cls] || [object isDeleted] || [seen containsObject:object]) continue;
+        if (![object isKindOfClass:cls] || [object isDeleted] || [object isInserted] || [seen containsObject:object]) continue;
         if (![of containsObject:[object valueForKey:@"vehicle"]]) continue;
         [seen addObject:object];
         [objects addObject:object];

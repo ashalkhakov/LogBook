@@ -19,11 +19,14 @@ by email: everyone logs, the owner decides.
 | macOS | Linux (GNUstep) | iOS |
 |:---:|:---:|:---:|
 | ![The work orders, on macOS](docs/images/macos-work-orders.png) | ![The work orders, on Linux](docs/images/linux-work-orders.png) | ![The work orders on iOS](docs/images/ios-work-orders.png) |
+| ![Choosing assets in a picker, on macOS](docs/images/macos-asset-picker.png) | ![Choosing assets in a picker, on Linux](docs/images/linux-asset-picker.png) | ![Choosing assets in a picker, on iOS](docs/images/ios-asset-picker.png) |
+| ![A new work order, on macOS](docs/images/macos-new-work-order.png) | ![A new work order, on Linux](docs/images/linux-new-work-order.png) | ![A new work order, on iOS](docs/images/ios-new-work-order.png) |
 | ![Every asset: its state, reading and what is due, on macOS](docs/images/macos-assets.png) | ![The records of a car on Linux](docs/images/linux-records.png) | ![The calendar of the work planned, on iOS](docs/images/ios-calendar.png) |
 | ![The records of a car on macOS: a service and its items](docs/images/macos-records.png) | ![The reminders on Linux](docs/images/linux-reminders.png) | ![The timeline on iOS](docs/images/ios-timeline.png) |
 | ![A generator's failure and its repair, on macOS](docs/images/macos-asset-records.png) | ![A work order to plan, in Tasks, on Linux](docs/images/linux-tasks.png) | ![The reminders on iOS](docs/images/ios-reminders.png) |
-| ![The maintenance indicators, a report, on macOS](docs/images/macos-report-maintenance.png) | ![The fuel report on Linux](docs/images/linux-report-fuel.png) | ![A car at a glance on iOS](docs/images/ios-vehicle.png) |
-| ![The calendar, every asset, on macOS](docs/images/macos-calendar.png) | | |
+| ![The maintenance indicators, from and to dates, on macOS](docs/images/macos-indicators.png) | ![The maintenance indicators on Linux](docs/images/linux-indicators.png) | ![A car at a glance on iOS](docs/images/ios-vehicle.png) |
+| ![Preventive maintenance: every schedule, by when it is next due, on macOS](docs/images/macos-preventive-maintenance.png) | ![The fuel report on Linux](docs/images/linux-report-fuel.png) | |
+| ![The calendar of the work planned, every asset, on macOS](docs/images/macos-calendar.png) | | |
 
 ## Get it
 
