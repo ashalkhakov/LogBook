@@ -1,0 +1,459 @@
+#import "LBMaintenanceController.h"
+#import "LBMainWindowController.h"
+#import "LBWorkspace.h"
+#import "LBStore.h"
+#import "LBLocalStore.h"
+#import "LBDisplay.h"
+#import "LBMaintenance.h"
+#import "LBProcedures.h"
+#import "LBCalendarController.h"
+#import "LBCalendar.h"
+#import "LBRemindersController.h"
+#import "Reminder+CoreDataClass.h"
+#import "Schedule+CoreDataClass.h"
+#import "LBReportData.h"
+#import "LBWorkOrderWindowController.h"
+#import "LBPicker.h"
+#import "LBFormValues.h"
+#import "User+CoreDataClass.h"
+#import <ORMRuntime/ORMForm.h>
+#import <ORMRuntime/ORMFormSession.h>
+#import <ORMRuntime/ORMFlowSession.h>
+#import "LogbookValidation.h"
+#import <ORMRuntime/ORMQueryInterpreter.h>
+#import "MaintenanceType+CoreDataClass.h"
+#import <RDLKitUI/RDLKitUI.h>
+
+/* What each list's search looks in. */
+static NSString *const LBAssetsSearched = @"vehicleName CONTAINS[cd] $s OR lbKindText CONTAINS[cd] $s OR lbStateText CONTAINS[cd] $s "
+                                          @"OR lbCriticalityText CONTAINS[cd] $s OR lbNextDueText CONTAINS[cd] $s";
+static NSString *const LBWorkOrdersSearched = @"lbOrderTitle CONTAINS[cd] $s OR lbAssetText CONTAINS[cd] $s OR lbTypeText CONTAINS[cd] $s "
+                                              @"OR lbStateText CONTAINS[cd] $s OR lbAssigneeText CONTAINS[cd] $s";
+static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lbWork CONTAINS[cd] $s OR lbPlanText CONTAINS[cd] $s "
+                                             @"OR lbEvery CONTAINS[cd] $s";
+
+@interface LBMaintenanceController ()
+@property (nonatomic, readwrite, copy) NSArray<Asset *> *assetRows;
+@property (nonatomic, readwrite, copy) NSArray<Service *> *workOrders;
+@property (nonatomic, readwrite, copy) NSArray<Schedule *> *schedules;
+@property (nonatomic, readwrite, strong) LBFormValues *raiseForm;
+@property (nonatomic, readwrite, strong) RDLReportViewController *indicators;
+@property (nonatomic, readwrite, strong) LBPicker *assetPicker;
+@end
+
+@implementation LBMaintenanceController {
+    LBMainWindowController *_logbook;
+    ORMFlowSession *_flow;
+    /* The indicators are behind: worked out again as their page is shown
+       (laying the report out takes a while). */
+    BOOL _indicatorsStale;
+}
+
+- (instancetype)initWithLogbook:(LBMainWindowController *)logbook {
+    if ((self = [super initWithNibName:@"Maintenance" bundle:[NSBundle bundleForClass:[LBMaintenanceController class]]])) {
+        _logbook = logbook;
+        _assetRows = @[];
+        _workOrders = @[];
+        _schedules = @[];
+        _indicatorsStale = YES;
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = @"Maintenance";
+    _calendar.windowController = _logbook;
+    for (NSTableView *table in @[ _assetsTable, _workOrdersTable, _schedulesTable, _calendarEntriesTable ]) {
+        table.target = self;
+        table.doubleAction = @selector(openChosen:);
+    }
+    NSManagedObjectContext *context = _logbook.context;
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(logbookChanged:)
+                                                 name:NSManagedObjectContextObjectsDidChangeNotification object:context];
+    LBLocalStore *local = _logbook.store.local;
+    if (local) [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(logbookChanged:) name:LBLocalStoreDidSyncNotification
+                                                          object:local];
+    [self reload];
+    if (_tabs.selectedTabViewItem) [self inspectorFollowTab:_tabs.selectedTabViewItem];
+}
+
+- (void)logbookChanged:(NSNotification *)note {
+    /* Once for changes close together, after the change itself. */
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(reload) object:nil];
+    [self performSelector:@selector(reload) withObject:nil afterDelay:0];
+    _indicatorsStale = YES;
+}
+
+- (void)screenDidShow {
+    [super screenDidShow];
+    [self reload];
+    [self tabShown];
+}
+
+- (void)showTab:(NSString *)identifier {
+    [self view];
+    [_tabs selectTabViewItemWithIdentifier:identifier];
+}
+
+#pragma mark The lists
+
+/* The user's assets, as the window lists them, not removed. */
+- (NSArray<Asset *> *)allAssets {
+    NSMutableArray<Asset *> *assets = [NSMutableArray array];
+    for (Asset *asset in _logbook.vehicles.arrangedObjects) {
+        if (!asset.isDeleted) [assets addObject:asset];
+    }
+    return assets;
+}
+
+/* The assets chosen, as they are: those still there; all where none is. */
+- (NSArray<Asset *> *)shownAssets {
+    NSArray<Asset *> *all = [self allAssets];
+    if (!_chosenAssets) return all;
+    NSMutableArray<Asset *> *chosen = [NSMutableArray array];
+    for (Asset *asset in all) {
+        if ([_chosenAssets containsObject:asset]) [chosen addObject:asset];
+    }
+    return chosen.count ? chosen : all;
+}
+
+- (void)reload {
+    if (!self.isViewLoaded) return;
+    NSArray<Asset *> *shown = [self shownAssets];
+    self.assetRows = [self assetsToChoose];
+    self.workOrders = [LBMaintenance workOrdersOfAssets:shown filter:(LBWorkOrderFilter)_workOrderState];
+    self.schedules = [LBMaintenance schedulesOfAssets:shown];
+    if ([_calendar.assets isEqualToArray:shown]) [_calendar refresh];
+    else _calendar.assets = (NSArray<Vehicle *> *)shown;
+    if (_tabs.selectedTabViewItem) [self inspectorFollowTab:_tabs.selectedTabViewItem];
+}
+
+- (IBAction)workOrderStateChosen:(id)sender {
+    self.workOrderState = _workOrderStateControl.selectedSegment;
+}
+
+- (void)setWorkOrderState:(NSInteger)workOrderState {
+    _workOrderState = workOrderState;
+    if (_workOrderStateControl.selectedSegment != workOrderState) _workOrderStateControl.selectedSegment = workOrderState;
+    self.workOrders = [LBMaintenance workOrdersOfAssets:[self shownAssets] filter:(LBWorkOrderFilter)workOrderState];
+}
+
+- (IBAction)search:(id)sender {
+    NSSearchField *field = sender;
+    NSString *text = [field.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSArrayController *list = nil;
+    NSString *searched = nil;
+    if ([field.identifier isEqualToString:@"assetSearch"]) {
+        list = _assetsList;
+        searched = LBAssetsSearched;
+    } else if ([field.identifier isEqualToString:@"workOrderSearch"]) {
+        list = _workOrdersList;
+        searched = LBWorkOrdersSearched;
+    } else if ([field.identifier isEqualToString:@"scheduleSearch"]) {
+        list = _schedulesList;
+        searched = LBSchedulesSearched;
+    }
+    list.filterPredicate = text.length ? [[NSPredicate predicateWithFormat:searched] predicateWithSubstitutionVariables:@{ @"s": text }] : nil;
+}
+
+#pragma mark The assets chosen
+
+- (void)setChosenAssets:(NSArray<Asset *> *)chosenAssets {
+    _chosenAssets = chosenAssets.count ? [chosenAssets copy] : nil;
+    [self reload];
+}
+
+- (NSString *)chosenAssetsText {
+    NSArray<Asset *> *chosen = _chosenAssets ? [self shownAssets] : nil;
+    if (!chosen.count) return @"All assets";
+    if (chosen.count <= 2) return [[chosen valueForKey:@"lbTitle"] componentsJoinedByString:@", "];
+    return [NSString stringWithFormat:@"%lu assets", (unsigned long)chosen.count];
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingChosenAssetsText {
+    return [NSSet setWithObject:@"chosenAssets"];
+}
+
+/* The assets the picker lists: the model's query Assets, those the user
+   has (owns, or drives), by name. */
+- (NSArray<Asset *> *)assetsToChoose {
+    NSError *error = nil;
+    ORMQueryResult *result = [LogbookQueries assetsInContext:_logbook.context error:&error];
+    NSSet *mine = [NSSet setWithArray:[self allAssets]];
+    NSMutableArray<Asset *> *assets = [NSMutableArray array];
+    for (id object in result.objects ?: @[]) {
+        if ([object isKindOfClass:[Asset class]] && [mine containsObject:object] && ![assets containsObject:object]) [assets addObject:object];
+    }
+    if (!result) NSLog(@"Logbook: the assets not listed: %@", error.localizedDescription);
+    [assets sortUsingComparator:^NSComparisonResult(Asset *a, Asset *b) {
+        return [a.lbTitle localizedCaseInsensitiveCompare:b.lbTitle];
+    }];
+    return assets;
+}
+
+- (IBAction)chooseAssets:(id)sender {
+    if (_assetPicker || self.window.attachedSheet) return;
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (Asset *asset in [self assetsToChoose]) {
+        [rows addObject:[LBPickerRow rowOf:asset columns:@[ asset.lbTitle ?: @"", asset.lbKindText, asset.lbStateText, asset.lbCriticalityText ]]];
+    }
+    _assetPicker = [[LBPicker alloc] initWithTitle:@"Choose Assets" columns:@[ @"Asset", @"Kind", @"State", @"Criticality" ] rows:rows
+                                            chosen:_chosenAssets ?: @[] several:YES];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen) controller.chosenAssets = chosen;
+    }];
+}
+
+#pragma mark Opening
+
+- (id)chosenIn:(NSArrayController *)list {
+    NSArray *chosen = list.selectedObjects;
+    return chosen.count == 1 ? chosen.firstObject : nil;
+}
+
+- (IBAction)openChosen:(id)sender {
+    NSString *tab = _tabs.selectedTabViewItem.identifier;
+    LBWorkspace *workspace = [LBWorkspace current];
+    if ([tab isEqualToString:@"assets"]) {
+        Asset *asset = [self chosenIn:_assetsList];
+        if (asset && [workspace showAsset:asset]) [_logbook showVehicleTab];
+    } else if ([tab isEqualToString:@"workOrders"]) {
+        Service *order = [self chosenIn:_workOrdersList];
+        if (order) [self openWorkOrder:order planning:NO];
+    } else if ([tab isEqualToString:@"preventive"]) {
+        Schedule *schedule = [self chosenIn:_schedulesList];
+        if (schedule) [self openSchedule:schedule reminder:nil];
+    } else if ([tab isEqualToString:@"calendar"]) {
+        LBCalendarEntry *entry = _calendarEntriesList.selectedObjects.firstObject;
+        if (entry) [self openEntry:entry];
+    }
+}
+
+- (BOOL)openEntry:(LBCalendarEntry *)entry {
+    id object = entry.object;
+    if ([object isKindOfClass:[Service class]]) {
+        [self openWorkOrder:object planning:NO];
+        return YES;
+    }
+    if (entry.schedule) return [self openSchedule:entry.schedule reminder:[object isKindOfClass:[Reminder class]] ? object : nil];
+    if ([object isKindOfClass:[Record class]]) return [_logbook showRecord:object];
+    return NO;
+}
+
+/* The schedule's asset's reminders, the schedule chosen, and the reminder
+   where one is given. */
+- (BOOL)openSchedule:(Schedule *)schedule reminder:(Reminder *)reminder {
+    if (!schedule.vehicle || ![[LBWorkspace current] showAsset:schedule.vehicle]) return NO;
+    [_logbook showRemindersTab];
+    LBRemindersController *reminders = _logbook.remindersController;
+    if ([reminders.schedules.arrangedObjects containsObject:schedule]) [reminders.schedules setSelectedObjects:@[ schedule ]];
+    if (reminder && [reminders.reminders.arrangedObjects containsObject:reminder]) [reminders.reminders setSelectedObjects:@[ reminder ]];
+    return YES;
+}
+
+- (void)openWorkOrder:(Service *)order planning:(BOOL)planning {
+    LBWorkOrderWindowController *screen = [[LBWorkOrderWindowController alloc] initWithStore:_logbook.store service:order];
+    screen.quiet = _logbook.quiet;
+    [screen showWindow:nil];
+    if (planning && screen.isShown) [screen planWork:nil];
+}
+
+- (IBAction)newAsset:(id)sender {
+    [[LBWorkspace current] newAsset:sender];
+}
+
+#pragma mark New Work Order…
+
+/* The model's form opened on the object, saved as the store saves (as a
+   stock window's forms are, LBStockEditor). */
+- (LBFormValues *)valuesOfForm:(NSString *)name given:(NSDictionary *)given object:(NSManagedObject *)object error:(NSError **)error {
+    ORMForm *form = [ORMForm formNamed:name error:error];
+    ORMFormSession *session = form ? [[ORMFormSession alloc] initWithForm:form given:given] : nil;
+    if (!session) return nil;
+    LBStore *store = _logbook.store;
+    [LBFormValues session:session useContext:_logbook.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+        return [store saveContext:context error:failure];
+    }];
+    session.key = [[object valueForKey:@"id"] UUIDString];
+    if (![session open:error]) return nil;
+    return [[LBFormValues alloc] initWithSession:session object:object];
+}
+
+- (IBAction)newWorkOrder:(id)sender {
+    if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return;
+    NSArray<Asset *> *assets = [self allAssets];
+    if (!assets.count) return [self refuse:@"Add an asset first: a work order is work on one."];
+    NSError *error = nil;
+    if (!_flow) _flow = [ORMFlowSession flowNamed:@"Maintenance" error:&error];
+    ORMFlowStep *step = [_flow beginAt:@"WorkOrders" key:nil error:&error];
+    ORMFlowWay *way = step ? [_flow wayOn:@"Trigger" control:@"newWorkOrder"] : nil;
+    step = way ? [_flow take:way row:nil result:nil values:@{}] : nil;
+    if (![step.formName isEqualToString:@"RaiseWorkOrder"]) return [_logbook reportError:error ?: [self refusal:@"The flow has no New Work Order."]];
+    Asset *chosen = _chosenAssets.count == 1 ? _chosenAssets.firstObject : nil;
+    if (!chosen) chosen = [[self chosenIn:_workOrdersList] vehicle] ?: [[self chosenIn:_schedulesList] vehicle] ?: [self chosenIn:_assetsList];
+    if (![assets containsObject:chosen]) chosen = assets.firstObject;
+    User *user = _logbook.store.user;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:_logbook.context];
+    order.id = [NSUUID UUID];
+    order.vehicle = (Vehicle *)chosen;
+    order.enteredBy = user;
+    order.currency = chosen.owner.lbCurrency ?: user.lbCurrency;
+    order.workState = LBWorkDraft;
+    order.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
+    NSMutableDictionary *given = [@{ @"workState": LBWorkDraft, @"enteredBy": user.email ?: @"", @"currency": order.currency ?: @"" } mutableCopy];
+    [given addEntriesFromDictionary:step.given];
+    LBFormValues *values = [self valuesOfForm:step.formName given:given object:order error:&error];
+    if (!values) {
+        [_logbook.context rollback];
+        return [_logbook reportError:error];
+    }
+    self.raiseForm = values;
+    [self.window beginSheet:_workOrderPanel completionHandler:nil];
+}
+
+- (IBAction)chooseOrderAsset:(id)sender {
+    if (!_raiseForm || _assetPicker) return;
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (Asset *asset in _raiseAssetChoices.arrangedObjects) {
+        [rows addObject:[LBPickerRow rowOf:asset columns:@[ asset.lbTitle ?: @"", asset.lbKindText, asset.lbStateText, asset.lbCriticalityText ]]];
+    }
+    Asset *now = [_raiseForm valueForKeyPath:@"vehicle"];
+    _assetPicker = [[LBPicker alloc] initWithTitle:@"Choose the Asset" columns:@[ @"Asset", @"Kind", @"State", @"Criticality" ] rows:rows
+                                            chosen:now ? @[ now ] : @[] several:NO];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:_workOrderPanel completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen.count) [controller.raiseForm setValue:chosen.firstObject forKeyPath:@"vehicle"];
+    }];
+}
+
+- (void)endWorkOrderPanel {
+    [self.window endSheet:_workOrderPanel];
+    [_workOrderPanel orderOut:nil];
+    self.raiseForm = nil;
+}
+
+- (IBAction)dismissWorkOrderPanel:(id)sender {
+    [_logbook.context rollback];
+    [self endWorkOrderPanel];
+}
+
+/* Create: the form saved (its rules said under it where it refuses);
+   the flow on to Plan the work, on the order saved. */
+- (IBAction)createWorkOrder:(id)sender {
+    if (![_workOrderPanel makeFirstResponder:nil] || !_raiseForm) return;
+    ORMFormSession *session = _raiseForm.session;
+    Service *order = (Service *)_raiseForm.object;
+    NSError *error = nil;
+    if (![session save:&error]) {
+        NSError *failure = error ?: [LBFormValues saveFailureOf:session];
+        NSMutableArray *said = [NSMutableArray array];
+        [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
+            [said addObject:message];
+        }];
+        if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = @"The work order cannot be made.";
+        alert.informativeText = [said componentsJoinedByString:@"\n"];
+        _lastRefusal = alert.informativeText;
+        if (!_logbook.quiet) [alert beginSheetModalForWindow:_workOrderPanel completionHandler:nil];
+        return;
+    }
+    _lastRefusal = nil;
+    NSString *saved = session.savedKey ?: order.id.UUIDString;
+    ORMFlowWay *way = [_flow wayOn:@"SubmitDone" control:nil];
+    ORMFlowStep *next = way ? [_flow take:way row:nil result:saved values:session.values] : nil;
+    [self endWorkOrderPanel];
+    if (_workOrderState == 1) self.workOrderState = 0;
+    [self reload];
+    [_workOrdersList setSelectedObjects:@[ order ]];
+    [self openWorkOrder:order planning:[next.formName isEqualToString:@"PlanWorkOrder"]];
+}
+
+/* What cannot be done, said as the logbook says it. */
+- (NSError *)refusal:(NSString *)why {
+    return [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused userInfo:@{ NSLocalizedDescriptionKey: why }];
+}
+
+- (void)refuse:(NSString *)why {
+    [_logbook reportError:[self refusal:why]];
+}
+
+- (void)cancelOperation:(id)sender {
+    if (self.window.attachedSheet == _workOrderPanel) [self dismissWorkOrderPanel:sender];
+}
+
+#pragma mark The inspector
+
+- (BOOL)inspectorHasChoice {
+    NSString *tab = _tabs.selectedTabViewItem.identifier;
+    if ([tab isEqualToString:@"assets"]) return _assetsList.selectedObjects.count == 1;
+    if ([tab isEqualToString:@"workOrders"]) return _workOrdersList.selectedObjects.count == 1;
+    if ([tab isEqualToString:@"preventive"]) return _schedulesList.selectedObjects.count == 1;
+    return NO;
+}
+
+- (void)tabView:(NSTabView *)tabView didSelectTabViewItem:(NSTabViewItem *)item {
+    if (tabView != _tabs) return;
+    [self inspectorFollowTab:item];
+    [[LBWorkspace current] screenChangedPlace:self];
+    [self tabShown];
+}
+
+#pragma mark Indicators
+
+/* The Maintenance report, worked out as its page is shown. */
+- (void)tabShown {
+    if (![_tabs.selectedTabViewItem.identifier isEqualToString:@"indicators"] || !_indicatorsArea.window) return;
+    if (!_indicators) {
+        NSURL *url = [[NSBundle bundleForClass:[LBMaintenanceController class]] URLForResource:@"Maintenance" withExtension:@"rdl"];
+        RDLReportViewController *viewer = [[RDLReportViewController alloc] init];
+        viewer.dataSource = self;
+        NSView *view = viewer.view;
+        view.frame = _indicatorsArea.bounds;
+        view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        [_indicatorsArea addSubview:view];
+        NSError *error = nil;
+        if (!url || ![viewer loadURL:url error:&error]) {
+            NSLog(@"Logbook: the Maintenance report not read: %@", error.localizedDescription);
+            return;
+        }
+        self.indicators = viewer;
+        _indicatorsStale = NO;
+        return;
+    }
+    if (_indicatorsStale) {
+        _indicatorsStale = NO;
+        [_indicators reloadData];
+    }
+}
+
+- (id)rowsForDataSet:(NSString *)dataSetName inReport:(RDLReport *)report parameters:(NSDictionary<NSString *, id> *)parameters {
+    LBReportData *data = [[LBReportData alloc] initWithContext:_logbook.context];
+    id from = parameters[@"From"], to = parameters[@"To"];
+    NSDate *start = [from isKindOfClass:[NSDate class]] ? from : nil, *end = [to isKindOfClass:[NSDate class]] ? to : nil;
+    if ([dataSetName isEqualToString:@"Assets"]) return [data indicatorsOfAssetsFrom:start to:end] ?: @[];
+    if ([dataSetName isEqualToString:@"Classes"]) return [data indicatorsOfClassesFrom:start to:end] ?: @[];
+    if ([dataSetName isEqualToString:@"Failures"]) return [data failuresFrom:start to:end] ?: @[];
+    return nil;
+}
+
+#pragma mark Leaving
+
+- (BOOL)shouldLeave {
+    if (!self.isViewLoaded) return YES;
+    return self.window.attachedSheet != _workOrderPanel && [self.window makeFirstResponder:nil];
+}
+
+@end

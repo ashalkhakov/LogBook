@@ -33,6 +33,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)showStock:(nullable id)sender;
 // Go > Tasks: the processes' open tasks (LBTasksWindowController.h).
 - (IBAction)showTasks:(nullable id)sender;
+// Go > Assets, Work Orders, Preventive Maintenance, Maintenance Calendar,
+// Indicators: the Maintenance screen at that page (LBMaintenanceController.h).
+- (IBAction)showAssets:(nullable id)sender;
+- (IBAction)showWorkOrders:(nullable id)sender;
+- (IBAction)showPreventiveMaintenance:(nullable id)sender;
+- (IBAction)showMaintenanceCalendar:(nullable id)sender;
+- (IBAction)showIndicators:(nullable id)sender;
 // Go > Logbook: the logbook's page, at the vehicle chosen.
 - (IBAction)showLogbook:(nullable id)sender;
 // Help > Logbook Help: the project's page, its README (no help book yet).

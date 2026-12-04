@@ -112,6 +112,26 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
     [_window.workspace showTasks];
 }
 
+- (IBAction)showAssets:(id)sender {
+    [_window.workspace showMaintenanceTab:@"assets"];
+}
+
+- (IBAction)showWorkOrders:(id)sender {
+    [_window.workspace showMaintenanceTab:@"workOrders"];
+}
+
+- (IBAction)showPreventiveMaintenance:(id)sender {
+    [_window.workspace showMaintenanceTab:@"preventive"];
+}
+
+- (IBAction)showMaintenanceCalendar:(id)sender {
+    [_window.workspace showMaintenanceTab:@"calendar"];
+}
+
+- (IBAction)showIndicators:(id)sender {
+    [_window.workspace showMaintenanceTab:@"indicators"];
+}
+
 - (IBAction)showLogbook:(id)sender {
     if (!_window) return;
     [_window showWindow:sender];
@@ -135,7 +155,10 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
     if (LBSameSelector(action, @selector(checkForUpdates:))) return _updater.canCheckForUpdates;
     BOOL needsLogbook = LBSameSelector(action, @selector(showPreferences:)) || LBSameSelector(action, @selector(showExpenseKinds:)) || LBSameSelector(action, @selector(showChecklists:))
                         || LBSameSelector(action, @selector(showExchangeRates:)) || LBSameSelector(action, @selector(showStock:))
-                        || LBSameSelector(action, @selector(showTasks:)) || LBSameSelector(action, @selector(showLogbook:));
+                        || LBSameSelector(action, @selector(showTasks:)) || LBSameSelector(action, @selector(showLogbook:))
+                        || LBSameSelector(action, @selector(showAssets:)) || LBSameSelector(action, @selector(showWorkOrders:))
+                        || LBSameSelector(action, @selector(showPreventiveMaintenance:))
+                        || LBSameSelector(action, @selector(showMaintenanceCalendar:)) || LBSameSelector(action, @selector(showIndicators:));
     return !needsLogbook || _window != nil;
 }
 

@@ -8,10 +8,14 @@ back from today, so it is never stale.
 The Golf: a fill-up every twelve days or so, an oil change and its
 schedule (and the brake fluid's, and the yearly inspection's, which come
 due soon), a one-off reminder of the winter tyres, parking, a car wash,
-its insurance, a trip, and Sam driving it too, and a work order for its
-brakes waiting to be planned; the Octavia: a few fill-ups of diesel; the
-garage's generator, metered in hours: serviced by its maker's plan,
-then failed to start, down until its repair. A server with no sign-in
+its insurance, a trip, and Sam driving it too, a work order for its
+brakes waiting to be planned and its wipers planned for the coming days;
+the Octavia: a few fill-ups of diesel, its oil's schedule and an
+inspection planned; the garage's generator, metered in hours: serviced
+by its maker's plan, then failed to start, down until its repair; its
+oil every 50 h, its next service planned. Their spare parts in stock, on
+shelves of the Main warehouse: an order of them partly received, a sale
+shipped, a count one short, a reorder drafted. A server with no sign-in
 takes the email as the user's.
 """
 import datetime
@@ -178,4 +182,115 @@ request("POST", "ServiceItems", {"Id": str(uuid.uuid4()), "Task": "Spark plug re
 request("POST", "Labours", {"Id": str(uuid.uuid4()), "WorkTime": 0.75, "Worker@odata.bind": "Users('%s')" % email,
                             "Service@odata.bind": "Records(%s)" % repair})
 
-print("a sample logbook: Family Golf, Work Octavia and Garage generator, for %s" % email)
+# Work planned for the coming days, each assigned to the user (the
+# calendars show them on their days), and the schedules the maintenance
+# pages list.
+def planned(asset, title, in_days, kind="Preventive, predetermined"):
+    record(asset, "Service", Title=title, WorkState="Planned", Currency="EUR", PlannedDate=day(-in_days),
+           **{"MaintenanceType@odata.bind": "MaintenanceTypes('%s')" % kind, "Assignee@odata.bind": "Users('%s')" % email})
+
+
+planned(golf, "Wiper blades", 3, "Corrective, deferred")
+planned(octavia, "Inspection", 9)
+planned(generator, "Oil and filter", 5)
+for asset, task, months, every, unit, last_days, last in ((octavia, "Oil change", 12, 15000, "km", 80, 88900),
+                                                          (generator, "Oil change", 12, 50, "h", 120, 48)):
+    schedule = record(asset, "Schedule", Task=task, Duration=months, IntervalQuantity=every,
+                      **{"IntervalDistanceUnit@odata.bind": "DistanceUnits('%s')" % unit})
+    request("POST", "Records(%s)/Default.Start" % schedule,
+            {"LastDoneAt": moment(last_days, 10), "LastDoneMileage": last, "LastDoneMileageUnit": unit})
+
+# The stock: the spare parts of the catalog the assets are in (My assets,
+# its Main warehouse), in categories, on shelves, from a supplier; what was
+# on the shelves to begin with; an order of parts, partly received; a sale
+# to a neighbour, shipped; a count of the cabinet, one plug short; and the
+# reorder rules, whose run drafts an order of what fell short.
+def one(path):
+    return request("GET", path)["value"][0]["Id"].lower()
+
+
+def made(path, body):
+    body = dict(body, Id=str(uuid.uuid4()))
+    request("POST", path, body)
+    return body["Id"]
+
+
+def action(path, name, body):
+    return request("POST", "%s/Default.%s" % (path, name), body)
+
+
+catalog = one("Catalogs")
+in_catalog = {"Catalog@odata.bind": "Catalogs(%s)" % catalog}
+warehouse = one("Warehouses")
+shelves = {name: made("Locations", {"LocationName": name, "Warehouse@odata.bind": "Warehouses(%s)" % warehouse})
+           for name in ("Shelf A", "Shelf B", "Cabinet")}
+categories = {name: made("Categories", dict(in_catalog, CategoryName=name))
+              for name in ("Filters", "Fluids", "Wear parts", "Ignition")}
+weber = made("Contacts", dict(in_catalog, ContactName="Autoteile Weber", IsACompany=True,
+                              EmailAddress="orders@weber.example", PhoneNumber="+49 30 5550 1234"))
+supplier = made("Suppliers", dict(in_catalog, **{"Contact@odata.bind": "Contacts(%s)" % weber}))
+parts = {}
+numbered = len(request("GET", "StockItems")["value"])
+# name, maker, its number, category, unit cost, price, where, on hand at first, reorder below and up to
+for name, maker, mpn, category, cost, price, shelf, on_hand, point, level in (
+        ("Engine oil 5W-30, 5 L", "Castrol", "EDGE 5W-30 LL", "Fluids", 32, 45, "Shelf A", 3, 2, 6),
+        ("Oil filter, Golf VII", "Mann", "W 712/95", "Filters", 7.5, 12, "Shelf A", 1, 1, 3),
+        ("Oil filter, Octavia", "Mann", "HU 7020 z", "Filters", 9, 14, "Shelf A", 1, 2, 4),
+        ("Air filter, Golf VII", "Mann", "C 27 009", "Filters", 14, 22, "Shelf A", 2, 1, 2),
+        ("Wiper blades, 600/450 mm", "Bosch", "A 863 S", "Wear parts", 19, 29, "Shelf B", 0, 1, 2),
+        ("Brake pads, front, Golf VII", "ATE", "13.0460-2799.2", "Wear parts", 38, 55, "Shelf B", 1, 1, 2),
+        ("Spark plug", "NGK", "BKR6E", "Ignition", 3.2, 5, "Cabinet", 12, 4, 12),
+        ("Generator oil 10W-30, 0.6 L", "Honda", "08221-888-061", "Fluids", 6.5, 9, "Cabinet", 3, 2, 4),
+        ("AdBlue, 10 L", "BASF", "AdBlue 10", "Fluids", 12, 18, "Shelf B", 2, 1, 3)):
+    numbered += 1
+    item = made("StockItems", dict(in_catalog, ItemName=name, Sku="SKU-%05d" % numbered, Manufacturer=maker, Mpn=mpn,
+                                   Created=moment(60),
+                                   UnitCostAmount=cost, UnitCostCurrency="EUR", PriceAmount=price, PriceCurrency="EUR",
+                                   **{"Category@odata.bind": "Categories(%s)" % categories[category]}))
+    bought = made("SupplierItems", {"SupplierCostAmount": cost, "SupplierCostCurrency": "EUR", "LeadDays": 3,
+                                    "StockItem@odata.bind": "StockItems(%s)" % item,
+                                    "Supplier@odata.bind": "Suppliers(%s)" % supplier})
+    request("PATCH", "StockItems(%s)" % item, {"PreferredSupplierItem@odata.bind": "SupplierItems(%s)" % bought})
+    made("ReorderRules", {"ReorderPoint": point, "ReorderLevel": level, "StockItem@odata.bind": "StockItems(%s)" % item,
+                          "Warehouse@odata.bind": "Warehouses(%s)" % warehouse})
+    if on_hand:
+        action("StockItems(%s)" % item, "Adjust", {"Quantity": on_hand, "At": {"@odata.id": "Locations(%s)" % shelves[shelf]},
+                                                     "Reason": "Opening"})
+    parts[name] = item
+
+# Ordered ten days ago, confirmed; the oil and the filters came five days
+# ago, the wiper blades are still to come.
+order = made("PurchaseOrders", dict(in_catalog, RunningNumber=2, Ordered=moment(10), OrderState="Confirmed",
+                                    SupplierReference="AW-88213", **{"Supplier@odata.bind": "Suppliers(%s)" % supplier}))
+lines = {name: made("PurchaseLines", {"Quantity": quantity, "LineUnitCostAmount": cost, "LineUnitCostCurrency": "EUR",
+                                      "PurchaseOrder@odata.bind": "PurchaseOrders(%s)" % order,
+                                      "StockItem@odata.bind": "StockItems(%s)" % parts[name]})
+         for name, quantity, cost in (("Engine oil 5W-30, 5 L", 2, 32), ("Oil filter, Golf VII", 2, 7.5),
+                                      ("Wiper blades, 600/450 mm", 2, 19))}
+action("PurchaseOrders(%s)" % order, "Receive",
+       {"Lines": {lines["Engine oil 5W-30, 5 L"]: 2, lines["Oil filter, Golf VII"]: 2},
+        "At": {"@odata.id": "Locations(%s)" % shelves["Shelf A"]}, "Day": moment(5)})
+
+# Four spark plugs sold to a neighbour, shipped from the cabinet.
+jamie = made("Contacts", dict(in_catalog, ContactName="Jamie Lee", PhoneNumber="+49 30 5550 9876"))
+customer = made("Customers", dict(in_catalog, **{"Contact@odata.bind": "Contacts(%s)" % jamie}))
+sale = made("SaleOrders", dict(in_catalog, RunningNumber=1, SaleOrdered=moment(4), OrderState="Confirmed",
+                               **{"Customer@odata.bind": "Customers(%s)" % customer}))
+plugs = made("SaleLines", {"Quantity": 4, "LinePriceAmount": 5, "LinePriceCurrency": "EUR",
+                           "SaleOrder@odata.bind": "SaleOrders(%s)" % sale,
+                           "StockItem@odata.bind": "StockItems(%s)" % parts["Spark plug"]})
+action("SaleOrders(%s)" % sale, "Ship", {"Lines": {plugs: 4}, "From": {"@odata.id": "Locations(%s)" % shelves["Cabinet"]},
+                                         "Day": moment(3)})
+
+# The cabinet counted yesterday: 7 spark plugs found of the 8 there should
+# be; the generator oil as it should.
+action("Warehouses(%s)" % warehouse, "Count",
+       {"Location": {"@odata.id": "Locations(%s)" % shelves["Cabinet"]}, "Day": moment(1),
+        "Found": [{"Item": parts["Spark plug"], "Location": shelves["Cabinet"], "Quantity": 7},
+                  {"Item": parts["Generator oil 10W-30, 0.6 L"], "Location": shelves["Cabinet"], "Quantity": 3}]})
+
+# What fell below its reorder point (the Octavia's oil filter) drafted
+# onto an order: its process waits for it to be confirmed.
+action("Warehouses(%s)" % warehouse, "Reorder", {"Day": moment(0)})
+
+print("a sample logbook: Family Golf, Work Octavia and Garage generator, and their spare parts, for %s" % email)

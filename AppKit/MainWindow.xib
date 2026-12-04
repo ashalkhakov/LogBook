@@ -341,7 +341,7 @@
                                             <autoresizingMask key="autoresizingMask"/>
                                         </scroller>
                                     </scrollView>
-                                    <popUpButton toolTip="Add an asset or a catalog" verticalHuggingPriority="750" identifier="sidebarAdd" id="sidebarAdd">
+                                    <popUpButton toolTip="Add an asset, a work order or a catalog" verticalHuggingPriority="750" identifier="sidebarAdd" id="sidebarAdd">
                                         <rect key="frame" x="4" y="2" width="36" height="24"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                         <popUpButtonCell key="cell" type="smallSquare" bezelStyle="smallSquare" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" pullsDown="YES" arrowPosition="arrowAtBottom" id="sidebarAddCell">
@@ -353,6 +353,11 @@
                                                     <menuItem title="New Asset…" id="sidebarNewVehicle">
                                                         <connections>
                                                             <action selector="newAsset:" target="workspace" id="sidebarNewVehicleAction"/>
+                                                        </connections>
+                                                    </menuItem>
+                                                    <menuItem title="New Work Order…" id="sidebarNewWorkOrder">
+                                                        <connections>
+                                                            <action selector="newWorkOrder:" target="-2" id="sidebarNewWorkOrderAction"/>
                                                         </connections>
                                                     </menuItem>
                                                     <menuItem title="New Catalog" id="sidebarNewCatalog">

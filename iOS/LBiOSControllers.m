@@ -1,4 +1,6 @@
 #import "LBiOSControllers.h"
+#import "LBWorkOrdersPhone.h"
+#import "LBTasks.h"
 #import "LBSyncStatus.h"
 #import <objc/runtime.h>
 #import "LBDisplay.h"
@@ -15,6 +17,7 @@ NSString * const LBServerDefaultsKey = @"LBServer";
 NSString * const LBEmailDefaultsKey = @"LBEmail";
 NSString * const LBVehicleDefaultsKey = @"LBVehicle";
 NSNotificationName const LBPhoneVehicleDidChangeNotification = @"LBPhoneVehicleDidChangeNotification";
+NSNotificationName const LBPhoneAssetsChosenNotification = @"LBPhoneAssetsChosenNotification";
 
 static void LBTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:[lines componentsJoinedByString:@"\n\n"]
@@ -58,6 +61,21 @@ static NSComparisonResult LBByName(Vehicle *a, Vehicle *b, void *unused) {
         if (sharing.vehicle && !sharing.isDeleted && !sharing.vehicle.isDeleted) [vehicles addObject:sharing.vehicle];
     }
     return [vehicles.allObjects sortedArrayUsingFunction:LBByName context:NULL];
+}
+
+- (void)setChosenAssets:(NSArray<Vehicle *> *)chosenAssets {
+    _chosenAssets = chosenAssets.count ? [chosenAssets copy] : nil;
+    [[NSNotificationCenter defaultCenter] postNotificationName:LBPhoneAssetsChosenNotification object:self];
+}
+
+- (NSArray<Vehicle *> *)shownAssets {
+    NSArray<Vehicle *> *all = [self vehicles];
+    if (!_chosenAssets) return all;
+    NSMutableArray<Vehicle *> *chosen = [NSMutableArray array];
+    for (Vehicle *vehicle in all) {
+        if ([_chosenAssets containsObject:vehicle]) [chosen addObject:vehicle];
+    }
+    return chosen.count ? chosen : all;
 }
 
 - (Vehicle *)vehicle {
@@ -291,7 +309,9 @@ static char LBSyncedStoreKey;
 
 #pragma mark - The tabs and the +
 
-@implementation LBMainViewController
+@implementation LBMainViewController {
+    BOOL _submittingWaiting;
+}
 
 + (NSArray<NSString *> *)loggedKinds {
     return @[ @"FillUp", @"Service", @"Expense", @"Trip", @"MeterReading", @"Inspection", @"Failure", @"Downtime" ];
@@ -306,10 +326,15 @@ static char LBSyncedStoreKey;
         reminders.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Reminders" image:[UIImage systemImageNamed:@"bell"] tag:1];
         UINavigationController *vehicle = [[UINavigationController alloc] initWithRootViewController:[[LBVehicleViewController alloc] initWithPhone:phone]];
         vehicle.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Asset" image:[UIImage systemImageNamed:@"wrench.and.screwdriver"] tag:2];
-        self.viewControllers = @[ timeline, reminders, vehicle ];
+        UINavigationController *orders = [[UINavigationController alloc] initWithRootViewController:[[LBWorkOrdersViewController alloc] initWithPhone:phone]];
+        orders.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Work Orders" image:[UIImage systemImageNamed:@"hammer"] tag:3];
+        UINavigationController *calendar =
+            [[UINavigationController alloc] initWithRootViewController:[[LBMaintenanceCalendarViewController alloc] initWithPhone:phone]];
+        calendar.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Calendar" image:[UIImage systemImageNamed:@"calendar"] tag:4];
+        self.viewControllers = @[ timeline, reminders, vehicle, orders, calendar ];
         /* Log a record: the navigation bar's +, as iOS has Add (HIG), on
-           each tab. */
-        for (UINavigationController *tab in self.viewControllers) {
+           each of the asset's tabs (Work Orders' + makes a work order). */
+        for (UINavigationController *tab in @[ timeline, reminders, vehicle ]) {
             UIBarButtonItem *add = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self
                                                                                   action:@selector(log:)];
             add.accessibilityLabel = @"Log";
@@ -317,8 +342,27 @@ static char LBSyncedStoreKey;
         }
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(changed:) name:LBLocalStoreDidChangeNotification
                                                    object:phone.store];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(synced:) name:LBLocalStoreDidSyncNotification
+                                                   object:phone.store];
     }
     return self;
+}
+
+/* A work order's step kept while offline (LBWorkOrderSteps.h): submitted
+   once a sync has said it is done. */
+- (void)synced:(NSNotification *)notification {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(submitWaiting) object:nil];
+    [self performSelector:@selector(submitWaiting) withObject:nil afterDelay:0];
+}
+
+- (void)submitWaiting {
+    LBLocalStore *store = _phone.store;
+    if (_submittingWaiting || !store.appState.pendingSubmissions.count || !store.serviceRoot) return;
+    _submittingWaiting = YES;
+    LBTasks *tasks = [[LBTasks alloc] initWithServiceRoot:store.serviceRoot signIn:store.signIn];
+    [tasks submitWaitingIn:store.appState];
+    _submittingWaiting = NO;
+    [store statusChanged];
 }
 
 - (void)dealloc {
@@ -332,7 +376,7 @@ static char LBSyncedStoreKey;
 
 - (void)changed:(NSNotification *)notification {
     NSUInteger conflicts = [_phone.store pendingConflicts].count;
-    self.viewControllers.lastObject.tabBarItem.badgeValue = conflicts ? [NSString stringWithFormat:@"%lu", (unsigned long)conflicts] : nil;
+    self.viewControllers[2].tabBarItem.badgeValue = conflicts ? [NSString stringWithFormat:@"%lu", (unsigned long)conflicts] : nil;
 }
 
 - (UIViewController *)logKind:(NSString *)entityName {
@@ -581,12 +625,38 @@ static char LBSyncedStoreKey;
 }
 
 - (BOOL)reschedule:(Reminder *)reminder toDate:(NSDate *)day mileage:(NSDecimalNumber *)mileage note:(NSString *)note
-          problems:(NSArray<NSString *> **)problems {
-    NSError *error = nil;
+  ignoringWarnings:(BOOL)ignoring problems:(NSArray<NSString *> **)problems warnings:(NSArray<NSString *> **)warnings {
     LBLocalStore *store = _phone.store;
-    BOOL done = [reminder lb_rescheduleToDate:day mileage:mileage unit:mileage ? reminder.dueMileageDistanceUnit : nil note:note
-                                           by:store.user at:LBNow() error:&error]
-                && [store save:&error];
+    return [self change:^BOOL(NSError **error) {
+        return [reminder lb_rescheduleToDate:day mileage:mileage unit:mileage ? reminder.dueMileageDistanceUnit : nil note:note
+                                          by:store.user at:LBNow() error:error];
+    } ignoringWarnings:ignoring problems:problems warnings:warnings];
+}
+
+- (BOOL)cancel:(Reminder *)reminder ignoringWarnings:(BOOL)ignoring problems:(NSArray<NSString *> **)problems
+      warnings:(NSArray<NSString *> **)warnings {
+    LBLocalStore *store = _phone.store;
+    return [self change:^BOOL(NSError **error) {
+        return [reminder lb_cancelOn:nil replacementDueDate:nil mileage:nil unit:nil by:store.user at:LBNow() replacement:NULL error:error];
+    } ignoringWarnings:ignoring problems:problems warnings:warnings];
+}
+
+/* The change made, then saved, as a record's form saves: what the rules
+   advise against said first (warnings), nothing kept, unless ignored. */
+- (BOOL)change:(BOOL (^)(NSError **error))change ignoringWarnings:(BOOL)ignoring problems:(NSArray<NSString *> **)problems
+      warnings:(NSArray<NSString *> **)warnings {
+    LBLocalStore *store = _phone.store;
+    NSError *error = nil;
+    BOOL done = change(&error);
+    NSArray<NSError *> *said = done ? [store warnings] : @[];
+    if (done && said.count && !ignoring) {
+        [store.context rollback];
+        if (warnings) *warnings = [said valueForKey:NSStringFromSelector(@selector(localizedDescription))];
+        [self reload];
+        return NO;
+    }
+    if (done) [store acceptWarnings:said];
+    done = done && [store save:&error];
     if (!done) {
         [store.context rollback];
         if (problems) *problems = [LBLocalStore sentencesOfError:error];
@@ -595,18 +665,33 @@ static char LBSyncedStoreKey;
     return done;
 }
 
-- (BOOL)cancel:(Reminder *)reminder problems:(NSArray<NSString *> **)problems {
-    NSError *error = nil;
-    LBLocalStore *store = _phone.store;
-    BOOL done = [reminder lb_cancelOn:nil replacementDueDate:nil mileage:nil unit:nil by:store.user at:LBNow() replacement:NULL
-                                error:&error]
-                && [store save:&error];
-    if (!done) {
-        [store.context rollback];
-        if (problems) *problems = [LBLocalStore sentencesOfError:error];
+/* Moved or cancelled, as -change: has it; warned of first ("Before You
+   Save": Go Back, Save Anyway), else refused, said over the screen. */
+- (void)tryChange:(BOOL (^)(BOOL ignoring, NSArray **problems, NSArray **warnings))change notDone:(NSString *)title
+             over:(UIViewController *)screen then:(void (^)(void))then {
+    NSArray *problems = nil, *warnings = nil;
+    if (change(NO, &problems, &warnings)) {
+        if (then) then();
+        return;
     }
-    [self reload];
-    return done;
+    if (!warnings.count) {
+        LBTell(screen, title, problems ?: @[]);
+        return;
+    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Before You Save"
+                                                                   message:[warnings componentsJoinedByString:@"\n\n"]
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    __weak UIViewController *weakScreen = screen;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Go Back" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Save Anyway" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSArray *refused = nil;
+        if (change(YES, &refused, NULL)) {
+            if (then) then();
+        } else if (weakScreen) {
+            LBTell(weakScreen, title, refused ?: @[]);
+        }
+    }]];
+    [screen presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -628,8 +713,10 @@ static char LBSyncedStoreKey;
     /* Cancelling is the owner's. */
     if ([_phone ownsVehicle]) {
         [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel Reminder" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
-            NSArray *problems = nil;
-            if (![weakSelf cancel:reminder problems:&problems]) LBTell(weakSelf, @"Not Cancelled", problems ?: @[]);
+            LBRemindersViewController *list = weakSelf;
+            [list tryChange:^BOOL(BOOL ignoring, NSArray **problems, NSArray **warnings) {
+                return [list cancel:reminder ignoringWarnings:ignoring problems:problems warnings:warnings];
+            } notDone:@"Not Cancelled" over:list then:nil];
         }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
@@ -644,12 +731,12 @@ static char LBSyncedStoreKey;
     __weak LBRemindersViewController *weakSelf = self;
     __weak LBRescheduleViewController *weakMove = move;
     move.done = ^(NSDate *day, NSString *note) {
-        NSArray *problems = nil;
-        if ([weakSelf reschedule:reminder toDate:day mileage:nil note:note problems:&problems]) {
-            [weakSelf.navigationController popViewControllerAnimated:YES];
-        } else {
-            LBTell(weakMove, @"Not Moved", problems ?: @[]);
-        }
+        LBRemindersViewController *list = weakSelf;
+        [list tryChange:^BOOL(BOOL ignoring, NSArray **problems, NSArray **warnings) {
+            return [list reschedule:reminder toDate:day mileage:nil note:note ignoringWarnings:ignoring problems:problems warnings:warnings];
+        } notDone:@"Not Moved" over:weakMove then:^{
+            [list.navigationController popViewControllerAnimated:YES];
+        }];
     };
     [self.navigationController pushViewController:move animated:YES];
 }

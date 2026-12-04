@@ -72,7 +72,8 @@ Tests/ios-check.sh build/logbook-server build/ios/iphonesimulator/Logbook.app bu
 
 `Tests/sample-logbook.py` fills a server with a logbook to look at (two
 cars, their last four months, dated back from today; a generator with a
-failure and its repair; a work order waiting to be planned); the apps'
+failure and its repair; a work order waiting to be planned; their spare
+parts in stock, an order of them partly received, a sale, a count); the apps'
 picture suites (`LBPictureTests`, run by name) show it, tab by tab, and
 save each, named by what they show (the README's are those names, `macos-`, `linux-` or
 `ios-` before them):

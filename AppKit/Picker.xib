@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="24127" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" customObjectInstantitationMethod="direct">
+<dependencies><deployment identifier="macosx"/><plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="24127"/></dependencies>
+<objects>
+<customObject id="-2" userLabel="File's Owner" customClass="LBPicker">
+<connections>
+<outlet property="panel" destination="pickerPanel" id="panelOutlet"/>
+<outlet property="table" destination="pickerTable" id="tableOutlet"/>
+<outlet property="list" destination="pickerList" id="listOutlet"/>
+<outlet property="searchField" destination="pickerSearch" id="searchFieldOutlet"/>
+</connections>
+</customObject>
+<customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
+<customObject id="-3" userLabel="Application" customClass="NSObject"/>
+<arrayController objectClassName="LBPickerRow" userLabel="Rows" id="pickerList">
+<connections><binding destination="-2" name="contentArray" keyPath="rows" id="pickerListContent"/></connections>
+</arrayController>
+<window title="Choose" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="pickerPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES" resizable="YES"/>
+<rect key="contentRect" x="200" y="200" width="640" height="460"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="pickerContent">
+<rect key="frame" x="0" y="0" width="640" height="460"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="pickerTitle" id="pickerTitle">
+<rect key="frame" x="20" y="424" width="380" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Choose" id="pickerTitleCell">
+<font key="font" metaFont="systemBold"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="title" id="pickerTitleValue"/></connections>
+</textField>
+<searchField wantsLayer="YES" verticalHuggingPriority="750" identifier="pickerSearch" id="pickerSearch">
+<rect key="frame" x="380" y="422" width="240" height="22"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<searchFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" borderStyle="bezel" usesSingleLineMode="YES" bezelStyle="round" sendsSearchStringImmediately="YES" id="pickerSearchCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</searchFieldCell>
+<connections><action selector="search:" target="-2" id="pickerSearchAction"/></connections>
+</searchField>
+<scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="pickerTableScroll">
+<rect key="frame" x="20" y="60" width="600" height="350"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<clipView key="contentView" id="pickerTableClip">
+<rect key="frame" x="1" y="1" width="598" height="348"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="pickerTableHeader" identifier="pickerTable" id="pickerTable">
+<rect key="frame" x="0" y="0" width="598" height="325"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<size key="intercellSpacing" width="3" height="2"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+<tableColumns>
+<tableColumn identifier="chosen" width="24" minWidth="24" maxWidth="24" id="pickerChosenColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<buttonCell key="dataCell" type="check" bezelStyle="regularSquare" imagePosition="only" alignment="center" inset="2" id="pickerChosenCell">
+<behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<binding destination="pickerList" name="value" keyPath="arrangedObjects.chosen" id="pickerChosenValue"/>
+</connections>
+</tableColumn>
+<tableColumn identifier="column0" width="200" minWidth="40" maxWidth="4000" editable="NO" id="pickerColumn0">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Column 0">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="pickerColumn0Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="pickerList" name="value" keyPath="arrangedObjects.column0" id="pickerColumn0Value"/></connections>
+</tableColumn>
+<tableColumn identifier="column1" width="130" minWidth="40" maxWidth="4000" editable="NO" id="pickerColumn1">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Column 1">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="pickerColumn1Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="pickerList" name="value" keyPath="arrangedObjects.column1" id="pickerColumn1Value"/></connections>
+</tableColumn>
+<tableColumn identifier="column2" width="110" minWidth="40" maxWidth="4000" editable="NO" id="pickerColumn2">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Column 2">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="pickerColumn2Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="pickerList" name="value" keyPath="arrangedObjects.column2" id="pickerColumn2Value"/></connections>
+</tableColumn>
+<tableColumn identifier="column3" width="110" minWidth="40" maxWidth="4000" editable="NO" id="pickerColumn3">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Column 3">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="pickerColumn3Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="pickerList" name="value" keyPath="arrangedObjects.column3" id="pickerColumn3Value"/></connections>
+</tableColumn>
+</tableColumns>
+<connections>
+<action selector="rowTicked:" target="-2" id="pickerTableAction"/>
+<outlet property="delegate" destination="-2" id="pickerTableDelegate"/>
+</connections>
+</tableView>
+</subviews>
+</clipView>
+<scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="pickerTableHScroller"><rect key="frame" x="1" y="334" width="598" height="15"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/></scroller>
+<scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="pickerTableVScroller"><rect key="frame" x="584" y="1" width="15" height="348"/><autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/></scroller>
+<tableHeaderView key="headerView" wantsLayer="YES" id="pickerTableHeader"><rect key="frame" x="0" y="0" width="598" height="23"/><autoresizingMask key="autoresizingMask" widthSizable="YES"/></tableHeaderView>
+</scrollView>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="pickerCount" id="pickerCount">
+<rect key="frame" x="20" y="24" width="200" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="" id="pickerCountCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="countText" id="pickerCountValue"/></connections>
+</textField>
+<button verticalHuggingPriority="750" identifier="pickerClear" id="pickerClear">
+<rect key="frame" x="220" y="14" width="90" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Clear" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="pickerClearCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="clear:" target="-2" id="pickerClearAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="pickerCancel" id="pickerCancel">
+<rect key="frame" x="420" y="14" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="pickerCancelCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="cancel:" target="-2" id="pickerCancelAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="pickerChoose" id="pickerChoose">
+<rect key="frame" x="524" y="14" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Choose" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="pickerChooseCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="choose:" target="-2" id="pickerChooseAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
+</objects>
+</document>

@@ -1,4 +1,5 @@
-// The Calendar tab (MainWindow.xib): a UDCalendarView of the chosen vehicle,
+// The Calendar tab (MainWindow.xib), and the Maintenance screen's Calendar
+// (Maintenance.xib, of the assets chosen there): a UDCalendarView of the chosen vehicle,
 // or with All Vehicles of every vehicle listed (those the user owns and
 // drives, each entry said with its vehicle), a day, a week or a month at a
 // time; its data source and delegate. Beneath it, the entries
@@ -9,7 +10,7 @@
 #import <AppKit/AppKit.h>
 #import "UDCalendarView.h"
 
-@class LBMainWindowController, LBCalendarEntry;
+@class LBMainWindowController, LBCalendarEntry, Vehicle;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -27,6 +28,9 @@ NS_ASSUME_NONNULL_BEGIN
 // All the vehicles listed, each entry said with its vehicle; else the
 // chosen one's.
 @property (nonatomic) BOOL allVehicles;
+// These assets' entries, each said with its asset, whatever the window
+// has chosen (the Maintenance screen's Calendar); nil, as allVehicles says.
+@property (nonatomic, copy, nullable) NSArray<Vehicle *> *assets;
 
 - (IBAction)previous:(nullable id)sender;
 - (IBAction)next:(nullable id)sender;

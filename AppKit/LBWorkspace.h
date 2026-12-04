@@ -4,8 +4,10 @@
 // Forward through the screens shown; the sync's state in the toolbar.
 //
 // The sidebar:
-//   Vehicles   each vehicle: the logbook's page (MainWindow.xib's tabs:
-//              Vehicle, Records, Reminders, Calendar, Reports)
+//   Maintenance  Assets, Work Orders, Preventive Maintenance, Calendar,
+//              Indicators (LBMaintenanceController); an asset opened from
+//              Assets: its page (MainWindow.xib's tabs: Vehicle, Records,
+//              Reminders, Calendar, Reports), Assets chosen meanwhile
 //   Stock      each catalog: Overview, Items, Purchases, Sales, Counts,
 //              Changelog (the stock's screen, LBStockWindowController),
 //              Warehouses, Contacts, Categories, Settings (its settings'
@@ -24,7 +26,7 @@
 
 #import <AppKit/AppKit.h>
 
-@class Asset, LBNewAssetSheet, LBReviewController, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
+@class Asset, LBNewAssetSheet, LBReviewController, LBMaintenanceController, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
     UDPaneSplitController, Catalog;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -85,6 +87,11 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 // (overview, items, purchaseOrders, saleOrders, counts, changes); nil, as
 // it is (the first catalog at first).
 - (BOOL)showStockTab:(nullable NSString *)tab ofCatalog:(nullable Catalog *)catalog;
+// The Maintenance screen, made the first time it is asked for; shown at
+// its page of that identifier (assets, workOrders, preventive, calendar,
+// indicators).
+@property (nonatomic, readonly, strong) LBMaintenanceController *maintenance;
+- (BOOL)showMaintenanceTab:(NSString *)tab;
 // The tasks' screen, shown.
 @property (nonatomic, readonly, strong) LBTasksWindowController *tasks;
 - (BOOL)showTasks;
@@ -105,6 +112,12 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 // renamed, removed).
 - (void)reloadSidebar;
 
+// A click in the sidebar: the clicked row's place, as -goToRow: has it.
+- (IBAction)sidebarClicked:(nullable id)sender;
+// The place of the sidebar's row shown, where it is not the one shown
+// already (the row chosen clicked again while an asset's page is shown
+// under Assets); NO: nothing to go to, or the screen shown may not be left.
+- (BOOL)goToRow:(NSInteger)row;
 - (IBAction)goBack:(nullable id)sender;
 - (IBAction)goForward:(nullable id)sender;
 - (IBAction)toggleSidebarPane:(nullable id)sender;

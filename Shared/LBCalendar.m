@@ -5,6 +5,8 @@
 #import "Event+CoreDataClass.h"
 #import "Schedule+CoreDataClass.h"
 #import "Reminder+CoreDataClass.h"
+#import "Service+CoreDataClass.h"
+#import "LBMaintenance.h"
 
 @interface LBCalendarEntry ()
 @property (nonatomic, readwrite) NSDate *day;
@@ -15,6 +17,7 @@
 @property (nonatomic, readwrite) NSString *detail;
 @property (nonatomic, readwrite) BOOL estimated;
 @property (nonatomic, readwrite, nullable) id object;
+@property (nonatomic, readwrite, nullable) Schedule *schedule;
 @property (nonatomic, readwrite) Vehicle *vehicle;
 @end
 
@@ -36,6 +39,7 @@ static LBCalendarEntry *LBEntry(NSDate *day, LBCalendarKind kind, NSString *kind
     entry.title = title ?: @"";
     entry.detail = detail ?: @"";
     entry.object = object;
+    if ([object isKindOfClass:[Reminder class]]) entry.schedule = ((Reminder *)object).schedule;
     return entry;
 }
 
@@ -115,6 +119,15 @@ static NSInteger LBEntryOrder(id a, id b, void *context) {
             }
             continue;
         }
+        /* A work order not done yet: on the day it is planned for (none
+           planned: not on the calendar). */
+        if ([record isKindOfClass:[Service class]] && ((Service *)record).lb_isOpenWorkOrder) {
+            Service *order = (Service *)record;
+            if (!order.plannedDate) continue;
+            [entries addObject:LBEntry(order.plannedDate, LBCalendarWorkOrder, @"Work order", order.lbOrderTitle,
+                                       LBJoined(@[ order.lbStateText, order.lbTypeText, order.lbAssigneeText ]), order)];
+            continue;
+        }
         NSDate *when = record.lbDate;
         if (!when) continue;
         NSString *driver = [record isKindOfClass:[Event class]] ? ((Event *)record).driver.lbTitle : nil;
@@ -136,6 +149,7 @@ static NSInteger LBEntryOrder(id a, id b, void *context) {
                                              LBJoined(@[ due.length ? [@"at " stringByAppendingString:due] : @"",
                                                          planned.estimated ? @"day estimated" : @"" ]),
                                              nil);
+            entry.schedule = schedule;
             entry.estimated = planned.estimated;
             [entries addObject:entry];
         }
