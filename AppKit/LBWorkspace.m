@@ -52,8 +52,9 @@ static const CGFloat LBLogbookWidth = 780, LBLogbookHeight = 680;
 
 static __weak LBWorkspace *LBCurrentWorkspace;
 /* The Maintenance screen's pages, as the sidebar lists them. */
-#define LBMaintenancePages (@[ @[ @"assets", @"Assets" ], @[ @"workOrders", @"Work Orders" ], @[ @"preventive", @"Preventive Maintenance" ], \
-                               @[ @"calendar", @"Calendar" ], @[ @"indicators", @"Indicators" ] ])
+#define LBMaintenancePages (@[ @[ @"assets", @"Assets" ], @[ @"locations", @"Locations" ], @[ @"workOrders", @"Work Orders" ], \
+                               @[ @"preventive", @"Preventive Maintenance" ], @[ @"calendar", @"Calendar" ], @[ @"crews", @"Crews" ], \
+                               @[ @"indicators", @"Indicators" ] ])
 /* A catalog's tabs that are its settings' pages (LBCatalogSettingsWindowController). */
 #define LBSettingsPages (@[ @"warehouses", @"contacts", @"categories", @"settings" ])
 static void *LBVehiclesChanged = &LBVehiclesChanged;

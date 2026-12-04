@@ -263,6 +263,11 @@
                 <binding destination="-2" name="contentObject" keyPath="chosenRecords.Downtime" id="DowntimeFormContent"/>
             </connections>
         </objectController>
+        <objectController objectClassName="Installation" userLabel="Installation Form" id="InstallationForm">
+            <connections>
+                <binding destination="-2" name="contentObject" keyPath="chosenRecords.Installation" id="InstallationFormContent"/>
+            </connections>
+        </objectController>
         <customObject id="currencies" userLabel="Currencies" customClass="LBCurrencies"/>
         <customObject id="distanceUnitsSource" userLabel="DistanceUnitsSource" customClass="UDKeyPathUnits">
             <userDefinedRuntimeAttributes>
@@ -5067,6 +5072,93 @@
                                                                                                 </textFieldCell>
                                                                                                 <connections>
                                                                                                     <binding destination="DowntimeForm" name="value" keyPath="selection.note" id="DowntimeNoteValue">
+                                                                                                        <dictionary key="options">
+                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
+                                                                                                        </dictionary>
+                                                                                                    </binding>
+                                                                                                </connections>
+                                                                                            </textField>
+                                                                                        </subviews>
+                                                                                    </view>
+                                                                                </tabViewItem>
+                                                                                <tabViewItem label="Installation" identifier="Installation" id="InstallationItem">
+                                                                                    <view key="view" id="InstallationItemView">
+                                                                                        <rect key="frame" x="0" y="0" width="300" height="941"/>
+                                                                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                                        <subviews>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InstallationTimestampLabel">
+                                                                                                <rect key="frame" x="4" y="911.5" width="96" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="When:" id="InstallationTimestampLabelCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                            </textField>
+                                                                                            <textField verticalHuggingPriority="750" identifier="InstallationTimestamp" id="InstallationTimestamp">
+                                                                                                <rect key="frame" x="106" y="909" width="172" height="22"/>
+                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="InstallationTimestampCell">
+                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="InstallationTimestampFormatter"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="InstallationForm" name="value" keyPath="selection.timestamp" id="InstallationTimestampValue">
+                                                                                                        <dictionary key="options">
+                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
+                                                                                                        </dictionary>
+                                                                                                    </binding>
+                                                                                                </connections>
+                                                                                            </textField>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InstallationPlaceLabel">
+                                                                                                <rect key="frame" x="4" y="879.5" width="96" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="At:" id="InstallationPlaceLabelCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                            </textField>
+                                                                                            <popUpButton verticalHuggingPriority="750" identifier="InstallationPlace" id="InstallationPlace">
+                                                                                                <rect key="frame" x="104" y="877" width="176" height="26"/>
+                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                                                                <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="InstallationPlaceCell">
+                                                                                                    <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <menu key="menu" id="InstallationPlaceMenu"/>
+                                                                                                </popUpButtonCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="InstallationForm" name="content" keyPath="selection.choices.installedAt" id="InstallationPlaceContent"><dictionary key="options"><string key="NSNullPlaceholder">Nowhere: taken away</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+                                                                                                    <binding destination="InstallationForm" name="contentValues" keyPath="selection.choices.installedAt.lbPath" previousBinding="InstallationPlaceContent" id="InstallationPlaceValues">
+                                                                                                        <dictionary key="options">
+                                                                                                            <bool key="NSInsertsNullPlaceholder" value="YES"/>
+                                                                                                            <string key="NSNullPlaceholder">None</string>
+                                                                                                        </dictionary>
+                                                                                                    </binding>
+                                                                                                    <binding destination="InstallationForm" name="selectedObject" keyPath="selection.installedAt" previousBinding="InstallationPlaceValues" id="InstallationPlaceChosen"><dictionary key="options"><string key="NSNullPlaceholder">Nowhere: taken away</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+                                                                                                </connections>
+                                                                                            </popUpButton>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InstallationNoteLabel">
+                                                                                                <rect key="frame" x="4" y="847.5" width="96" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Note:" id="InstallationNoteLabelCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                            </textField>
+                                                                                            <textField verticalHuggingPriority="750" identifier="InstallationNote" id="InstallationNote">
+                                                                                                <rect key="frame" x="106" y="845" width="172" height="22"/>
+                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="InstallationNoteCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="InstallationForm" name="value" keyPath="selection.note" id="InstallationNoteValue">
                                                                                                         <dictionary key="options">
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>

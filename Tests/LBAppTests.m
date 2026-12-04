@@ -37,6 +37,12 @@
 #import "StockUnit+CoreDataClass.h"
 #import "StockItem+CoreDataClass.h"
 #import "PurchaseOrder+CoreDataClass.h"
+#import "LBPlaceLists.h"
+#import "CrewCoverage+CoreDataClass.h"
+#import "Installation+CoreDataClass.h"
+#import "CrewMembership+CoreDataClass.h"
+#import "Crew+CoreDataClass.h"
+#import "FunctionalLocation+CoreDataClass.h"
 #import "Category+CoreDataClass.h"
 #import "Catalog+CoreDataClass.h"
 #include <sqlite3.h>
@@ -4007,6 +4013,161 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     [card close];
 }
 
+/* Maintenance's Locations and Crews, as a user: a site, then an area
+   within it, each in the model's form SetUpPlace; the Golf installed in
+   the area (InstallAsset), in it and in the site, and among its records
+   (RecordInstallation); a crew (SetUpCrew), the user a member from today
+   (AddCrewMember), covering the site (the picker): the area's crews say
+   so. The Golf taken away; the area, then the site, removed. Each at the
+   server. */
+static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
+    NSWindow *window = controller.window;
+    NSFetchRequest *mine = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Vehicle class])];
+    mine.predicate = [NSPredicate predicateWithFormat:@"id == %@", kept.id];
+    Vehicle *golf = [[controller.context executeFetchRequest:mine error:NULL] firstObject];
+    LBCheck(@"the Golf, in the window's context", golf != nil, kept.id);
+    if (!golf) return;
+    LBWorkspace *workspace = controller.workspace;
+    User *user = controller.store.user;
+    LBMenuCommand(window, @selector(showLocations:));
+    LBSpin();
+    LBMaintenanceController *maintenance = workspace.maintenance;
+    LBCheck(@"Go > Locations: Maintenance's Locations, the sidebar's row chosen",
+            [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"locations"] && workspace.sidebar.selectedRow == LBSidebarRow(@"Locations")
+                && maintenance.placesTable && maintenance.placeAssetsTable && maintenance.placePanel && maintenance.installPanel,
+            maintenance.tabs.selectedTabViewItem.identifier);
+
+    LBClick(window, @"newPlace");
+    LBCheck(@"New Place…: the sheet, the form SetUpPlace, a site", window.attachedSheet == maintenance.placePanel
+                && [maintenance.placeForm.session.form.name isEqual:@"SetUpPlace"]
+                && [[maintenance.placeForm valueForKey:@"placeKind"] isEqual:@"Site"],
+            [maintenance.placeForm valueForKey:@"placeKind"]);
+    LBType(maintenance.placePanel, @"placeName", @"Leipzig yard");
+    LBClick(maintenance.placePanel, @"savePlace");
+    FunctionalLocation *yard = maintenance.placesList.selectedObjects.firstObject;
+    LBCheck(@"saved: the yard listed and chosen, a site, the user's; at the server",
+            !window.attachedSheet && [yard.placeName isEqual:@"Leipzig yard"] && [yard.placeKind isEqual:@"Site"] && yard.keeper == user
+                && [LBServerObjects([FunctionalLocation class], [NSPredicate predicateWithFormat:@"placeName == 'Leipzig yard'"]) count] == 1,
+            maintenance.lastRefusal ?: yard.placeName);
+    if (!yard) return;
+
+    LBClick(window, @"newPlace");
+    LBCheck(@"New Place… with the yard chosen: an area within it", [[maintenance.placeForm valueForKey:@"placeKind"] isEqual:@"Area"]
+                && [maintenance.placeForm valueForKey:@"container"] == yard,
+            [maintenance.placeForm valueForKey:@"placeKind"]);
+    LBType(maintenance.placePanel, @"placeName", @"Generator room");
+    LBClick(maintenance.placePanel, @"savePlace");
+    FunctionalLocation *room = maintenance.placesList.selectedObjects.firstObject;
+    LBCheck(@"the room within the yard, listed after it, indented",
+            room.container == yard && [maintenance.placeRows isEqualToArray:(@[ yard, room ])] && [room.lbTreeTitle hasPrefix:@" "]
+                && [room.lbPath isEqual:@"Leipzig yard / Generator room"],
+            [maintenance.placeRows valueForKey:@"lbTreeTitle"]);
+    if (room.container != yard) return;
+
+    LBClick(window, @"installAsset");
+    LBCheck(@"Install…: the sheet, the form InstallAsset, the Golf at the room",
+            window.attachedSheet == maintenance.installPanel && [maintenance.installForm.session.form.name isEqual:@"InstallAsset"]
+                && [maintenance.installForm valueForKey:@"vehicle"] == golf && [maintenance.installForm valueForKey:@"installedAt"] == room,
+            maintenance.installForm.session.form.name);
+    Installation *installation = (Installation *)maintenance.installForm.object;
+    LBClick(maintenance.installPanel, @"saveInstall");
+    LBCheck(@"installed: the Golf in the room, and in the yard; the server's says so", !window.attachedSheet && golf.installedAt == room
+                && [room.lbAssets containsObject:golf] && [yard.lbAssets containsObject:golf]
+                && [[LBServerOf(golf) valueForKeyPath:@"installedAt.placeName"] isEqual:@"Generator room"],
+            maintenance.lastRefusal ?: golf.lbPlaceText);
+    LBChooseRecord(controller, installation);
+    LBFormValues *record = controller.chosenRecords[NSStringFromClass([Installation class])];
+    LBCheck(@"the installation among the Golf's records: its tab the model's RecordInstallation, at the room",
+            [controller.recordForms.selectedTabViewItem.identifier isEqual:@"Installation"]
+                && [record.session.form.name isEqual:@"RecordInstallation"] && [record valueForKey:@"installedAt"] == room,
+            record.session.form.name);
+    [maintenance.placesList setSelectedObjects:@[ yard ]];
+    LBSpin();
+    LBCheck(@"the yard chosen: the Golf under it, installed at the room",
+            [maintenance.placeAssetsList.arrangedObjects containsObject:golf] && [golf.lbPlaceText isEqual:@"Leipzig yard / Generator room"],
+            [maintenance.placeAssetsList.arrangedObjects valueForKey:@"vehicleName"]);
+
+    /* The asset picker's Area: every place, the room narrowing it to the
+       Golf, the yard too (the room is within it). */
+    LBMenuCommand(window, @selector(showWorkOrders:));
+    LBSpin();
+    LBClick(window, @"workOrderAssetFilterChoose");
+    LBPicker *assets = maintenance.assetPicker;
+    LBCheck(@"the asset picker: an Area column, the Golf's the room; Area: all, the yard, the room",
+            assets && !assets.scopeButton.hidden && [[assets.table tableColumnWithIdentifier:@"column2"].headerCell.stringValue isEqual:@"Area"]
+                && [assets.scopeButton.itemTitles isEqualToArray:(@[ @"All areas", yard.lbTreeTitle, room.lbTreeTitle ])]
+                && [[[assets.rows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"object == %@", golf]].firstObject column2]
+                    isEqual:@"Leipzig yard / Generator room"],
+            assets.scopeButton.itemTitles);
+    for (NSUInteger scope = 1; scope <= 2; scope++) {
+        [assets.scopeButton selectItemAtIndex:(NSInteger)scope];
+        [assets search:assets.scopeButton];
+        LBCheck([NSString stringWithFormat:@"Area: %@, the Golf alone", assets.scopeButton.titleOfSelectedItem],
+                [[assets.list.arrangedObjects valueForKey:@"object"] isEqualToArray:@[ golf ]],
+                [assets.list.arrangedObjects valueForKey:@"column0"]);
+    }
+    LBClick(assets.panel, @"pickerCancel");
+
+    LBMenuCommand(window, @selector(showCrews:));
+    LBSpin();
+    LBClick(window, @"newCrew");
+    LBCheck(@"New Crew…: the sheet, the form SetUpCrew", window.attachedSheet == maintenance.crewPanel
+                && [maintenance.crewForm.session.form.name isEqual:@"SetUpCrew"],
+            maintenance.crewForm.session.form.name);
+    LBType(maintenance.crewPanel, @"crewName", @"Leipzig crew");
+    LBClick(maintenance.crewPanel, @"saveCrew");
+    Crew *crew = maintenance.crewsList.selectedObjects.firstObject;
+    LBCheck(@"saved: the crew listed and chosen, the user's", !window.attachedSheet && [crew.crewName isEqual:@"Leipzig crew"] && crew.keeper == user,
+            maintenance.lastRefusal ?: crew.crewName);
+    if (!crew) return;
+    LBClick(window, @"addCrewMember");
+    LBCheck(@"+ under Members: the sheet, the form AddCrewMember, from today", window.attachedSheet == maintenance.memberPanel
+                && [maintenance.memberForm.session.form.name isEqual:@"AddCrewMember"]
+                && [[maintenance.memberForm valueForKey:@"fromDate"] isEqual:LBDay([NSDate date])],
+            [maintenance.memberForm valueForKey:@"fromDate"]);
+    LBChoose(maintenance.memberPanel, @"memberUser", user.lbTitle);
+    LBClick(maintenance.memberPanel, @"saveMember");
+    CrewMembership *membership = crew.lbMemberships.firstObject;
+    LBCheck(@"the user a member, in force", !window.attachedSheet && membership.member == user && [membership.lbStandingText isEqual:@"In force"]
+                && [crew.lbMembersText isEqual:user.lbTitle],
+            maintenance.lastRefusal ?: membership.lbStandingText);
+
+    LBClick(window, @"coverPlace");
+    LBPicker *picker = maintenance.assetPicker;
+    LBPickerRow *yardRow = nil;
+    for (LBPickerRow *row in picker.rows) if (row.object == yard) yardRow = row;
+    LBCheck(@"+ under Covers: the picker of the places", picker && window.attachedSheet == picker.panel && yardRow, [picker.rows valueForKey:@"column0"]);
+    if (!yardRow) return;
+    yardRow.chosen = YES;
+    [picker rowTicked:nil];
+    LBClick(picker.panel, @"pickerChoose");
+    LBCheck(@"the yard covered: the crew covers it, the room's crews say so; at the server",
+            [crew.lbPlaces isEqualToArray:@[ yard ]] && [room.lbCrewsText isEqual:@"Leipzig crew"]
+                && [LBServerObjects([CrewCoverage class], [NSPredicate predicateWithFormat:@"crew.crewName == 'Leipzig crew'"]) count] == 1,
+            crew.lbPlacesText);
+
+    LBMenuCommand(window, @selector(showLocations:));
+    [maintenance.placesList setSelectedObjects:@[ room ]];
+    LBSpin();
+    [maintenance.placeAssetsList setSelectedObjects:@[ golf ]];
+    LBClick(window, @"takeAwayAsset");
+    LBCheck(@"Take Away…: the Golf's installation, at no place", window.attachedSheet == maintenance.installPanel
+                && [maintenance.installForm valueForKey:@"vehicle"] == golf && ![maintenance.installForm valueForKey:@"installedAt"],
+            [maintenance.installForm valueForKey:@"installedAt"]);
+    LBClick(maintenance.installPanel, @"saveInstall");
+    LBCheck(@"taken away: the Golf nowhere, in neither place", !golf.installedAt && ![room.lbAssets containsObject:golf]
+                && ![yard.lbAssets containsObject:golf],
+            maintenance.lastRefusal ?: golf.lbPlaceText);
+
+    [maintenance.placesList setSelectedObjects:@[ room ]];
+    LBClick(window, @"removePlace");
+    [maintenance.placesList setSelectedObjects:@[ yard ]];
+    LBClick(window, @"removePlace");
+    LBCheck(@"the room removed, then the yard: none left, here or at the server", maintenance.placeRows.count == 0
+                && [LBServerObjects([FunctionalLocation class], nil) count] == 0,
+            [maintenance.placeRows valueForKey:@"placeName"]);
+}
+
 /* The maintenance pages (Maintenance.xib), as a CMMS shows them: the
    sidebar's Maintenance (no asset's row); Assets lists the Golf, Open shows
    its page with Assets chosen, Back comes back; New Work Order… of the
@@ -4133,8 +4294,9 @@ static void LBMaintenanceSteps(LBMainWindowController *controller, Vehicle *kept
     LBPickerRow *golfRow = nil;
     for (LBPickerRow *row in picker.rows) if (row.object == golf) golfRow = row;
     LBCheck(@"Choose…: the picker (Picker.xib loaded, connected) over the window, the Golf listed, its kind and state said",
-            picker && window.attachedSheet == picker.panel && picker.table && picker.list && picker.searchField && golfRow
-                && [golfRow.column1 isEqual:golf.lbKindText] && [golfRow.column2 isEqual:@"In service"]
+            picker && window.attachedSheet == picker.panel && picker.table && picker.list && picker.searchField && picker.scopeButton
+                && picker.scopeLabel && picker.scopeButton.hidden && golfRow
+                && [golfRow.column1 isEqual:golf.lbKindText] && [golfRow.column3 isEqual:@"In service"]
                 && [[picker.table tableColumnWithIdentifier:@"column0"].headerCell.stringValue isEqual:@"Asset"],
             [picker.rows valueForKey:@"column0"]);
     if (!picker || !golfRow) return;
@@ -4288,8 +4450,8 @@ static void LBMenuSteps(LBMainWindowController *controller) {
         @"Edit": @[ @"undo:", @"redo:", @"cut:", @"copy:", @"paste:", @"delete:", @"selectAll:", @"findInScreen:" ],
         @"View": @[ @"toggleToolbarShown:", @"runToolbarCustomizationPalette:", @"toggleSidebarPane:", @"toggleInspectorPane:",
                     @"toggleFullScreen:" ],
-        @"Go": @[ @"goBack:", @"goForward:", @"showLogbook:", @"showAssets:", @"showWorkOrders:", @"showPreventiveMaintenance:",
-                  @"showMaintenanceCalendar:", @"showIndicators:", @"showStock:", @"showTasks:", @"showExpenseKinds:", @"showChecklists:",
+        @"Go": @[ @"goBack:", @"goForward:", @"showLogbook:", @"showAssets:", @"showLocations:", @"showWorkOrders:",
+                  @"showPreventiveMaintenance:", @"showMaintenanceCalendar:", @"showCrews:", @"showIndicators:", @"showStock:", @"showTasks:", @"showExpenseKinds:", @"showChecklists:",
                   @"showExchangeRates:" ],
         @"Window": @[ @"performMiniaturize:", @"performZoom:", @"arrangeInFront:" ],
         @"Help": @[ @"showHelp:" ],
@@ -4656,6 +4818,10 @@ static NSString *LBAppsUnitOfReading(NSUUID *uuid) {
 
 - (void)testMaintenance {
     LBMaintenanceSteps(self.controller, [self addGolf]);
+}
+
+- (void)testPlacesAndCrews {
+    LBPlacesSteps(self.controller, [self addGolf]);
 }
 
 - (void)testMainTrack {
