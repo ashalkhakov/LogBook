@@ -214,7 +214,9 @@ that does not fit. What it says:
 - whoever shares an asset closes and moves its reminders; its owner
   starts its schedules, cancels its reminders and discards its records;
 - a work order's Plan the work is the asset's owner's task, its Do the
-  work the owner's or its assignee's (`Model/MaintenanceOrder.bpmn`).
+  work the owner's or its assignee's (`Model/MaintenanceOrder.bpmn`); a
+  job's Plan the job is the task of whoever raised it
+  (`Model/MaintenanceJob.bpmn`).
 
 A request that names no one holds nothing the file limits (with
 `-AllowAnonymous NO`, it is refused outright). Without a sign-in (no

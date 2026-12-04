@@ -118,6 +118,21 @@ NS_ASSUME_NONNULL_BEGIN
 // it is not shown. Its asset choices, as the picker lists them.
 @property (nonatomic, readonly, strong, nullable) LBFormValues *raiseForm;
 @property (nonatomic, strong) IBOutlet NSArrayController *raiseAssetChoices;
+// New Job… (Work Orders): the same work on several assets (docs/CSDP.md, A
+// job), the model's form RaiseJob on a new job in a sheet, its assets those
+// the Assets field has chosen, or chosen with Choose… (several). Create
+// saves the job and an order of each asset (RaiseJobOrder: a draft, the
+// job's title and type), and opens the job's screen with Plan's sheet over
+// it.
+- (IBAction)newJob:(nullable id)sender;
+- (IBAction)chooseJobAssets:(nullable id)sender;
+- (IBAction)createJob:(nullable id)sender;
+- (IBAction)dismissJobPanel:(nullable id)sender;
+@property (nonatomic, strong) IBOutlet NSWindow *jobPanel;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *jobForm;
+@property (nonatomic, readonly, copy) NSArray<Asset *> *jobAssets;
+// "Golf, Yard 1 and 18 more", as the sheet says them.
+@property (nonatomic, readonly, copy) NSString *jobAssetsText;
 // What Create was refused for last, as its alert said it; nil once made.
 @property (nonatomic, readonly, copy, nullable) NSString *lastRefusal;
 

@@ -272,7 +272,7 @@ $(APP_TESTS): $(MODEL)/.made $(APP_SOURCES) Tests/LBTestCase.m Tests/LBTestCase.
 
 check: all
 	for f in Model/*.flow; do $(ORMTOOL) flow Model/Logbook.orm $$f || exit 1; done
-	python3 Tests/contract-check.py $(MODEL)/Forms AppKit/MainWindow.xib AppKit/StockPurchase.xib AppKit/StockSale.xib AppKit/StockCount.xib AppKit/StockItem.xib AppKit/WorkOrder.xib AppKit/Maintenance.xib
+	python3 Tests/contract-check.py $(MODEL)/Forms AppKit/MainWindow.xib AppKit/StockPurchase.xib AppKit/StockSale.xib AppKit/StockCount.xib AppKit/StockItem.xib AppKit/WorkOrder.xib AppKit/Maintenance.xib AppKit/Job.xib
 	python3 Tests/hig-check.py AppKit/*.xib
 	xcrun xctest -XCTest $(subst $(space),$(comma),$(LOCAL_SUITES)) $(TESTS)
 	Tests/form-check.sh $(BUILD)/logbook-server xcrun xctest -XCTest LBFormServiceTests $(TESTS)

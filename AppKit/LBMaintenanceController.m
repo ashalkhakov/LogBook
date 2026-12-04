@@ -29,6 +29,9 @@
 #import "CrewMembership+CoreDataClass.h"
 #import "CrewCoverage+CoreDataClass.h"
 #import "Installation+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
+#import "LBJobLists.h"
+#import "LBJobWindowController.h"
 
 /* What each list's search looks in. */
 static NSString *const LBAssetsSearched = @"vehicleName CONTAINS[cd] $s OR lbKindText CONTAINS[cd] $s OR lbStateText CONTAINS[cd] $s "
@@ -51,6 +54,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 @property (nonatomic, readwrite, strong) LBFormValues *crewForm;
 @property (nonatomic, readwrite, strong) LBFormValues *memberForm;
 @property (nonatomic, readwrite, strong) LBFormValues *installForm;
+@property (nonatomic, readwrite, strong) LBFormValues *jobForm;
+@property (nonatomic, readwrite, copy) NSArray<Asset *> *jobAssets;
 @end
 
 @implementation LBMaintenanceController {
@@ -416,6 +421,110 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [self openWorkOrder:order planning:[next.formName isEqualToString:@"PlanWorkOrder"]];
 }
 
+#pragma mark New Job…
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingJobAssetsText {
+    return [NSSet setWithObject:@"jobAssets"];
+}
+
+- (NSString *)jobAssetsText {
+    NSArray<Asset *> *assets = _jobAssets ?: @[];
+    if (!assets.count) return @"None: choose them";
+    if (assets.count <= 2) return [[assets valueForKey:@"lbTitle"] componentsJoinedByString:@" and "];
+    return [NSString stringWithFormat:@"%@, %@ and %lu more", assets[0].lbTitle, assets[1].lbTitle, (unsigned long)(assets.count - 2)];
+}
+
+- (IBAction)newJob:(id)sender {
+    if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return;
+    if (![self allAssets].count) return [self refuse:@"Add an asset first: a job is work on several."];
+    User *user = _logbook.store.user;
+    Job *job = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Job class]) inManagedObjectContext:_logbook.context];
+    job.id = [NSUUID UUID];
+    job.enteredBy = user;
+    job.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
+    self.jobAssets = _chosenAssets ?: @[];
+    self.jobForm = [self beginForm:@"RaiseJob" object:job given:@{ @"enteredBy": user.email ?: @"" } panel:_jobPanel];
+    if (_jobForm) [self.window beginSheet:_jobPanel completionHandler:nil];
+}
+
+- (IBAction)chooseJobAssets:(id)sender {
+    if (!_jobForm || _assetPicker) return;
+    _assetPicker = [self assetPickerTitled:@"Choose the Job's Assets" of:[self assetsToChoose] chosen:_jobAssets ?: @[] several:YES];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:_jobPanel completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen) controller.jobAssets = chosen;
+    }];
+}
+
+- (IBAction)dismissJobPanel:(id)sender {
+    [self dismissSheet:_jobPanel];
+}
+
+/* What a save refused, said over the sheet. */
+- (void)refuseOver:(NSWindow *)panel what:(NSString *)what session:(ORMFormSession *)session error:(NSError *)error {
+    NSError *failure = error ?: [LBFormValues saveFailureOf:session];
+    NSMutableArray *said = [NSMutableArray array];
+    [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
+        [said addObject:message];
+    }];
+    if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.messageText = what;
+    alert.informativeText = [said componentsJoinedByString:@"\n"];
+    _lastRefusal = alert.informativeText;
+    if (!_logbook.quiet) [alert beginSheetModalForWindow:panel completionHandler:nil];
+}
+
+- (IBAction)createJob:(id)sender {
+    if (![_jobPanel makeFirstResponder:nil] || !_jobForm) return;
+    if (!_jobAssets.count) {
+        _lastRefusal = @"Choose its assets: a job is the same work on each of them.";
+        if (!_logbook.quiet) {
+            NSAlert *alert = [[NSAlert alloc] init];
+            alert.messageText = @"The job cannot be made.";
+            alert.informativeText = _lastRefusal;
+            [alert beginSheetModalForWindow:_jobPanel completionHandler:nil];
+        }
+        return;
+    }
+    ORMFormSession *session = _jobForm.session;
+    Job *job = (Job *)_jobForm.object;
+    NSError *error = nil;
+    if (![session save:&error]) return [self refuseOver:_jobPanel what:@"The job cannot be made." session:session error:error];
+    User *user = _logbook.store.user;
+    for (Asset *asset in _jobAssets) {
+        Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class])
+                                                       inManagedObjectContext:_logbook.context];
+        order.id = [NSUUID UUID];
+        order.vehicle = (Vehicle *)asset;
+        order.job = job;
+        order.enteredBy = user;
+        order.currency = asset.owner.lbCurrency ?: user.lbCurrency;
+        order.workState = LBWorkDraft;
+        order.title = job.title;
+        order.maintenanceType = job.maintenanceType;
+        NSDictionary *given = @{ @"vehicle": asset.id.UUIDString ?: @"", @"job": job.id.UUIDString ?: @"", @"title": job.title ?: @"",
+                                 @"maintenanceType": job.maintenanceType.name ?: @"", @"workState": LBWorkDraft,
+                                 @"enteredBy": user.email ?: @"", @"currency": order.currency ?: @"" };
+        LBFormValues *values = [self valuesOfForm:@"RaiseJobOrder" given:given object:order error:&error];
+        if (!values || ![values.session save:&error]) {
+            if (values) return [self refuseOver:_jobPanel what:@"The job's orders cannot be made." session:values.session error:error];
+            [_logbook.context rollback];
+            return [_logbook reportError:error];
+        }
+    }
+    _lastRefusal = nil;
+    [self endSheet:_jobPanel];
+    [self reload];
+    LBJobWindowController *screen = [[LBJobWindowController alloc] initWithStore:_logbook.store job:job];
+    screen.quiet = _logbook.quiet;
+    [screen showWindow:nil];
+    if (screen.isShown) [screen planJob:nil];
+}
+
 /* What cannot be done, said as the logbook says it. */
 - (NSError *)refusal:(NSString *)why {
     return [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused userInfo:@{ NSLocalizedDescriptionKey: why }];
@@ -432,6 +541,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     else if (sheet == _crewPanel) [self dismissCrewPanel:sender];
     else if (sheet == _memberPanel) [self dismissMemberPanel:sender];
     else if (sheet == _installPanel) [self dismissInstallPanel:sender];
+    else if (sheet == _jobPanel) [self dismissJobPanel:sender];
 }
 
 #pragma mark Locations and crews
@@ -494,6 +604,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     if (panel == _crewPanel) self.crewForm = nil;
     if (panel == _memberPanel) self.memberForm = nil;
     if (panel == _installPanel) self.installForm = nil;
+    if (panel == _jobPanel) self.jobForm = nil;
 }
 
 - (void)dismissSheet:(NSWindow *)panel {

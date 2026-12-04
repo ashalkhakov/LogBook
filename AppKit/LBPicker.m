@@ -111,13 +111,14 @@
     [_scopeButton removeAllItems];
     [_scopeButton addItemsWithTitles:titles];
     [_scopeButton selectItemAtIndex:0];
-    _scopeLabel.hidden = _scopeButton.hidden = NO;
+    _scopeLabel.hidden = NO;
+    _scopeButton.hidden = NO;
     [self search:nil];
 }
 
 - (IBAction)search:(id)sender {
     NSMutableArray<NSPredicate *> *narrowing = [NSMutableArray array];
-    NSInteger scope = _scopeButton.hidden ? -1 : _scopeButton.indexOfSelectedItem;
+    NSInteger scope = [_scopeButton isHidden] ? -1 : _scopeButton.indexOfSelectedItem;
     if (scope >= 0 && scope < (NSInteger)_scopes.count) [narrowing addObject:_scopes[(NSUInteger)scope]];
     NSString *text = [_searchField.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
     if (text.length) {

@@ -1,0 +1,30 @@
+// A job as the desktop and the phone show it (docs/CSDP.md, A job): its
+// state, worked out from its orders, and its orders by asset.
+
+#pragma once
+#import <Foundation/Foundation.h>
+#import "Job+CoreDataClass.h"
+#import "Service+CoreDataClass.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+FOUNDATION_EXPORT NSString * const LBJobDraft;    // @"Draft": no date yet
+FOUNDATION_EXPORT NSString * const LBJobPlanned;  // @"Planned": a date, an order of it not done
+FOUNDATION_EXPORT NSString * const LBJobDone;     // @"Done": each of its orders done or cancelled
+
+@interface Job (LBJobLists)
+@property (nonatomic, readonly) NSString *lbTitle;
+@property (nonatomic, readonly) NSString *lbStateText;
+// Its orders, by their assets' names; how many there are and how many are
+// done ("3 of 20 done").
+@property (nonatomic, readonly) NSArray<Service *> *lbOrders;
+@property (nonatomic, readonly) NSString *lbProgressText;
+@end
+
+@interface Service (LBJobLists)
+// Its asset's name, and where the asset is (as the picker's Area says it).
+@property (nonatomic, readonly) NSString *lbAssetText;
+@property (nonatomic, readonly) NSString *lbAreaText;
+@end
+
+NS_ASSUME_NONNULL_END

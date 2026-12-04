@@ -41,9 +41,12 @@ the Go menu:
   the reminder due first and its open work orders. **+** is New Asset…;
   **Open** (or a double click) shows the asset's page, with Assets still
   chosen in the sidebar.
+- **Locations**: the places (below), as a tree, each with the assets in
+  it and the crews covering it.
 - **Work Orders**: the work orders of the assets chosen, Open, Done or
   All. **+** is New Work Order… (also File > New Work Order… and the
-  sidebar's +); **Open** shows the work order.
+  sidebar's +); **New Job…** is the same work on several assets (below);
+  **Open** shows the work order.
 - **Preventive Maintenance**: every schedule in force, the maker's plans'
   and the owner's own, the one due soonest first. **Open** shows the
   asset's reminders, where schedules are kept.
@@ -52,13 +55,54 @@ the Go menu:
   planned day. **Open** (or a double click) on a row of the list beneath
   shows its work order, or its schedule and reminder among the asset's
   reminders.
+- **Crews**: the crews (below), each with its members and the places it
+  covers.
 - **Indicators**: the Maintenance report (below).
 
 The **Assets** field of Work Orders, Preventive Maintenance and the
 Calendar says the assets they show; its **Choose…** opens a picker of
 every asset, searched, each with a box to tick: all (none ticked), one,
-or several. The choice is the same on all three. Each list has a search
+or several. Its **Area** column says where each asset is, and its **Area**
+pop-up narrows it to a place, the places within it included. The choice
+is the same on all three. Each list has a search
 field, and the inspector shows its chosen row.
+
+## Places and crews
+
+A **place** is a site, an area within a site, or a system within an area
+(ISO 14224's levels 3 to 5): the Leipzig yard, its generator room. Places
+are their own tree, apart from stock's locations; a warehouse may be at a
+site.
+
+On **Locations**, **New Place…** adds a site, or an area within the place
+chosen. **Install…** puts an asset at the place chosen, and **Take
+Away…** takes the asset chosen away from it. Each is an installation,
+kept among the asset's records with its moment and a note, so the asset's
+page says where it was and when. An asset lies in the place it is
+installed at and in every place that is within. A place with assets or
+places in it is not removed.
+
+A **crew** keeps the places it covers. On **Crews**, **New Crew…** adds
+one; **+** under Members adds a member from a day, until a day or for
+good; **+** under Covers picks the places it covers. A membership is in
+force from its first day to its last. While it is in force, the member
+sees the assets in the crew's places, those within them too, and records
+on them; the work orders assigned to them are theirs to do. Before it starts and after it ends, the member
+sees none of it. Whoever **oversees** a place sees the same, and changes
+nothing.
+
+## Jobs
+
+A **job** is the same work on several assets, often identical units: the
+oil service of twenty generators. **New Job…** (Work Orders) asks for its
+assets (those the Assets field has chosen, or Choose…), its title and
+type, and makes the job and a work order of each asset. The job's page
+lists its orders, and **Plan…** plans the job once (`Model/MaintenanceJob.bpmn`,
+**Plan the job**, the task of whoever raised it): its date, crew, person
+and type become each order's, and each order is planned, its own Plan the
+work done. Each order is then done on its own, at its own reading, with
+its own parts and failures, so that each asset's history and indicators
+are its own. A job is done once each of its orders is done or cancelled.
 
 ## Meters
 

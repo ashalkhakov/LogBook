@@ -8,6 +8,7 @@
 #import "Catalog+CoreDataClass.h"
 #import "Warehouse+CoreDataClass.h"
 #import "WarehouseStaff+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
 
 static NSError *LBWorkflowError(NSString *message) {
     return [NSError errorWithDomain:@"LBWorkflow" code:1 userInfo:@{ NSLocalizedDescriptionKey : message }];
@@ -76,8 +77,9 @@ static NSError *LBWorkflowError(NSString *message) {
    their claims manager and keeper, which the processes' candidate groups
    name (manager:<catalog>); and the warehouses they keep (its Keeper or
    Manager, or its catalog's owner), keeperAt (keeperAt:<warehouse>); the
-   assets they own, owner (owner:<asset>), and the work orders assigned to
-   them, assignee (assignee:<service>). The task list is the logbook's to give:
+   assets they own, owner (owner:<asset>), the work orders assigned to
+   them, assignee (assignee:<service>), and the jobs they raised, planner
+   (planner:<job>). The task list is the logbook's to give:
    whoever is signed in may work theirs (Tasks.Work); which tasks are
    theirs, the claims say. */
 @interface LBRolesAuthenticator : NSObject <HSAuthenticator>
@@ -127,6 +129,7 @@ static NSError *LBWorkflowError(NSString *message) {
     NSMutableOrderedSet *managed = [NSMutableOrderedSet orderedSet], *kept = [NSMutableOrderedSet orderedSet];
     NSMutableOrderedSet *keptAt = [NSMutableOrderedSet orderedSet];
     NSMutableOrderedSet *assetsOwned = [NSMutableOrderedSet orderedSet], *assigned = [NSMutableOrderedSet orderedSet];
+    NSMutableOrderedSet *planned = [NSMutableOrderedSet orderedSet];
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
     context.persistentStoreCoordinator = _coordinator;
     [context performBlockAndWait:^{
@@ -150,6 +153,11 @@ static NSError *LBWorkflowError(NSString *message) {
         for (Service *order in [context executeFetchRequest:orders error:NULL]) {
             if (order.id) [assigned addObject:order.id.UUIDString];
         }
+        NSFetchRequest *jobs = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Job class])];
+        jobs.predicate = [NSPredicate predicateWithFormat:@"enteredBy.email == %@", who];
+        for (Job *job in [context executeFetchRequest:jobs error:NULL]) {
+            if (job.id) [planned addObject:job.id.UUIDString];
+        }
         NSFetchRequest *staff = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([WarehouseStaff class])];
         staff.predicate = [NSPredicate predicateWithFormat:@"user.email == %@", who];
         for (WarehouseStaff *member in [context executeFetchRequest:staff error:NULL]) {
@@ -167,6 +175,7 @@ static NSError *LBWorkflowError(NSString *message) {
     claims[@"keeperAt"] = keptAt.array;
     claims[@"owner"] = assetsOwned.array;
     claims[@"assignee"] = assigned.array;
+    claims[@"planner"] = planned.array;
     NSMutableSet *scopes = [principal.scopes mutableCopy];
     [scopes addObject:WFODataScopeWork];
     [claims removeObjectForKey:@"scp"];
@@ -315,6 +324,12 @@ static WFStore *LBWorkflowStore(HSConfiguration *c, NSPersistentStore *logbook, 
             }
             continue;
         }
+        /* A job raised, not planned yet: planned by whoever raised it. */
+        if ([object isKindOfClass:[Job class]]) {
+            Job *job = (Job *)object;
+            if (job.id && !job.plannedDate) [drafted addObject:@[ @"maintenanceJob", @"job", job.id.UUIDString ]];
+            continue;
+        }
         /* A work order not done yet (a draft, planned): planned by the
            asset's owner, done by them or whoever it is assigned to. One
            entered done (after the fact) has no process. */
@@ -343,9 +358,29 @@ static WFStore *LBWorkflowStore(HSConfiguration *c, NSPersistentStore *logbook, 
             NSError *error = nil;
             /* Its catalog, whose managers and keepers its tasks are offered to. */
             if (![self->_engine.runtimeService startProcessInstanceByKey:each[0] businessKey:orderId
-                                                               variables:@{ each[1] : orderId, (each.count > 4 ? each[4] : @"catalog") : each[3] }
+                                                               variables:each.count > 3 ? @{ each[1] : orderId, (each.count > 4 ? each[4] : @"catalog") : each[3] }
+                                                                                        : @{ each[1] : orderId }
                                                                    error:&error]) {
                 NSLog(@"Logbook: %@ not started for %@: %@", each[0], orderId, error.localizedDescription);
+            }
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [[NSNotificationCenter defaultCenter] postNotificationName:LBWorkflowDidSettleNotification object:self];
+        });
+    });
+}
+
+/* The orders' Plan the work done, planned, on the engine's queue once the
+   step that planned them is over. */
+- (void)planOrders:(NSArray<NSString *> *)orders {
+    dispatch_async(_queue, ^{
+        for (NSString *order in orders) {
+            WFTaskQuery *query = [[[WFTaskQuery query] businessKey:order] taskDefinitionKey:@"plan"];
+            NSError *error = nil;
+            for (WFWorkItem *task in [self->_engine.taskService tasksMatching:query first:0 max:NSUIntegerMax error:&error]) {
+                if (![self->_engine.taskService completeTask:task.taskId variables:@{ @"workState" : LBWorkPlanned } error:&error]) {
+                    NSLog(@"Logbook: %@'s Plan the work not done with its job: %@", order, error.localizedDescription);
+                }
             }
         }
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -392,6 +427,29 @@ static WFStore *LBWorkflowStore(HSConfiguration *c, NSPersistentStore *logbook, 
         return YES;
     };
     [_engine registerDelegate:closeWork forName:@"closeWorkOrder"];
+    /* A job planned: its date, crew, person and type each of its orders'
+       not planned yet, which are planned; then, after this step, their own
+       Plan the work done, as their planner would. */
+    LBOrderTask *planJob = [[LBOrderTask alloc] init];
+    planJob.coordinator = _coordinator;
+    planJob.orderClass = [Job class];
+    planJob.variable = @"job";
+    __weak LBWorkflow *weakSelf = self;
+    planJob.work = ^BOOL(Job *job, WFDelegateExecution *execution, NSError **error) {
+        NSMutableArray<NSString *> *orders = [NSMutableArray array];
+        for (Service *order in job.services) {
+            if (![order.workState isEqualToString:LBWorkDraft]) continue;
+            order.plannedDate = job.plannedDate;
+            order.crew = job.crew;
+            order.assignee = job.assignee;
+            order.maintenanceType = job.maintenanceType;
+            order.workState = LBWorkPlanned;
+            if (order.id) [orders addObject:order.id.UUIDString];
+        }
+        if (orders.count) [weakSelf planOrders:orders];
+        return YES;
+    };
+    [_engine registerDelegate:planJob forName:@"planJobOrders"];
 }
 
 - (ODataService *)serviceAtRoot:(NSURL *)root signedIn:(BOOL)signedIn {

@@ -65,6 +65,15 @@
 //
 //   closeWorkOrder  the order closed (WorkState Closed)
 //
+// Maintenance job (Model/MaintenanceJob.bpmn): each job saved not planned
+// yet starts it, its variable job the job's id. Plan the job is whoever
+// raised it's (planner:<job>), done with the flow Jobs (Model/Jobs.flow:
+// Plan, its PlanJob). Its service task:
+//
+//   planJobOrders   its date, crew, person and type each of its draft
+//                   orders', planned; then each order's Plan the work
+//                   done (workState Planned)
+//
 // Settings: Workflow, the engine's store: a SQLite file (default
 // Workflow.sqlite beside a SQLite logbook; Temporary, in memory, and with
 // a temporary logbook), or a database's URL; WorkflowStoreType, its kind
