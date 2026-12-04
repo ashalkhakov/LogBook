@@ -1106,6 +1106,10 @@ what, for the service and the apps to enforce:
   orders assigned to their crews, or to them, through their states.
 - Whoever oversees a place sees the same, and changes nothing.
 - An asset's owner, and whoever it is shared with, see it wherever it is.
+- Who may add a record is checked as it is added. A record stays as it
+  was when its entrant, or the driver of its event, no longer uses the
+  asset: a vehicle no longer shared with them, a membership ended, the
+  asset moved away.
 
 So every record says who entered it:
 
@@ -2218,8 +2222,10 @@ Facts worked out from others by rules, not arithmetic:
    cost in one list, for the reports. Incomes are not costs, and have
    kinds of their own.
 2. **Who uses an asset** (`User uses Asset`): the users it is shared
-   with, and its owner. *Partly derived*: the sharing is stored, and the
-   owner is derived. A vehicle's are its drivers.
+   with, its owner, and the members of the crews that cover a place it
+   lies in, while their membership is in force. *Partly derived*: the
+   sharing is stored; the owner and the crews' members are derived
+   (`OwnerDrives`). A vehicle's are its drivers.
 3. **Who an asset is shared with:** its users other than its owner.
 4. **A reminder's work** (a task, a kind of expense or a checklist): its
    own, or its schedule's. Its note likewise.
@@ -2288,9 +2294,14 @@ Facts worked out from others by rules, not arithmetic:
     done once each of its services is done or cancelled. Worked out, not
     stored.
 20. **What a crew covers:** the places it covers and everything within
-    them, at any depth; and only through its members' memberships in force
-    (on or after the first day, not after the last). The permissions say
-    it (Permissions, above); nothing of it is stored.
+    them, down to a site's systems; and only through its members'
+    memberships in force (on or after the first day, not after the last).
+    The places an asset lies in (`Asset lies in FunctionalLocation`: where
+    it is, and what that is within) are derived and stored, so a work
+    order may be assigned to the crews' members, and the forms offer them;
+    a membership's standing ('Coming', 'Member', 'Former') is stored,
+    worked out from its days when it is saved and each day after, so the
+    server's permissions reach its crew's places (Permissions, above).
 
 ## Step 6: value, set-comparison and subtype constraints
 
@@ -2501,9 +2512,12 @@ change is; in Core Data Record's subentity, as the others.
   is not checked against the repairs already saved. And a failure is
   repaired after it happened
   (`FailureBeforeItsRepair`);
-- *Event was by User* and *Record was entered by User* only for a user
-  who uses the record's asset; *Service is assigned to User* the same (a
-  join subset through *User uses Asset*);
+- *Service is assigned to User* only for a user who uses the service's
+  asset (a join subset through *User uses Asset*). Who enters a record,
+  and who an event was by, is not such a rule: it is who may add one, the
+  server's permissions', checked as it is entered (Permissions), and the
+  record stays as it was once they no longer use the asset (no longer
+  shared, a membership ended, the asset moved);
 - *Inspection went through Checklist* only for a checklist kept by the
   asset's owner;
 - an inspection's answers only to questions of its checklist, and an

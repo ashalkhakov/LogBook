@@ -55,6 +55,16 @@ Anna owns a vehicle and shares it with Ben; Cid is no one to it.
   counts in the garage, but orders nothing and changes no move; Dee orders
   (numbered, given none) and confirms, reorders, and corrects a move;
   the actions refuse in the procedures' words.
+- places and crews (docs/CSDP.md, Permissions): Anna's yard and its
+  generator room are hers, whatever the request says; Ben makes no place
+  within them. A generator installed in the room is seen by no one else
+  until the Leipzig crew covers the yard: then by Cid, a member since
+  yesterday, who records on it but changes neither the place nor the
+  crew; not by Ben, a member from tomorrow, nor Dee, one until two days
+  ago; by Eve, who oversees the yard, who records nothing. Taken away
+  (installed nowhere), the crew no longer sees it, and Cid's record on it
+  stays. Anna stops sharing her Golf with Ben, though he has records on
+  it: he no longer sees it, and his records stay.
 
 The procedures, as the server's actions (Server/LBActions.h), with no one
 signed in: a schedule started (its first reminder named by it, due from
@@ -661,6 +671,105 @@ def who_may():
     check("nor the model's kinds", status == 403, (status, body))
     procedures_who_may(anna, ben, cid, vehicle)
     stock_who_may(anna, ben, cid, "dee@example.org")
+    places_who_may(anna, ben, cid, "dee@example.org")
+    no_longer_shared(anna, ben, vehicle)
+
+
+def day(days):
+    """A day from today, as OData writes a date."""
+    return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)).strftime("%Y-%m-%d")
+
+
+def no_longer_shared(anna, ben, vehicle):
+    status, body = request("GET", "VehicleDrivers?$expand=User($select=Email),Vehicle($select=Id)", user=anna)
+    sharing = [d["Id"] for d in body.get("value", []) if d.get("User", {}).get("Email") == ben
+               and d.get("Vehicle", {}).get("Id", "").lower() == vehicle] if status == 200 else []
+    check("Anna's Golf is shared with Ben", len(sharing) == 1, (status, body))
+    if not sharing:
+        return
+    status, body = request("DELETE", "VehicleDrivers(%s)" % sharing[0], user=anna)
+    check("she stops sharing it, though he has records on it", status == 204, (status, body))
+    status, body = request("GET", "Assets(%s)" % vehicle, user=ben)
+    check("he no longer sees it", status == 404, (status, body))
+    status, body = request("GET", "Records?$filter=EnteredBy/Email%%20eq%%20'%s'" % ben, user=anna)
+    check("and his records are hers still", status == 200 and len(body.get("value", [])) > 0, (status, body))
+
+
+def places_who_may(anna, ben, cid, dee):
+    eve = "eve@example.org"
+    check("Eve adds herself", request("POST", "Users", {"Email": eve, "PersonName": "Eve"}, user=eve)[0] == 201)
+    yard = {"Id": str(uuid.uuid4()), "PlaceName": "Leipzig yard", "PlaceKind": "Site",
+            "Keeper@odata.bind": "Users('%s')" % ben}
+    status, body = request("POST", "FunctionalLocations", yard, user=anna)
+    check("Anna's yard, a site", status == 201, (status, body))
+    status, keeper = request("GET", "FunctionalLocations(%s)/Keeper" % yard["Id"], user=anna)
+    check("hers, though the request names Ben", status == 200 and keeper.get("Email") == anna, (status, keeper))
+    room = {"Id": str(uuid.uuid4()), "PlaceName": "Generator room", "PlaceKind": "Area",
+            "Container@odata.bind": "FunctionalLocations(%s)" % yard["Id"]}
+    status, body = request("POST", "FunctionalLocations", room, user=anna)
+    check("its generator room", status == 201, (status, body))
+    status, body = request("POST", "FunctionalLocations", dict(room, Id=str(uuid.uuid4()), PlaceName="Ben's shed"), user=ben)
+    check("Ben makes no place within her yard", status in (400, 403, 404), (status, body))
+
+    status, body, generator = make_vehicle(anna, user=anna, name="Yard 1")
+    check("Anna's generator", status == 201, body)
+    def install(place, hours):
+        body = {"@odata.type": "#Default.Installation", "Id": str(uuid.uuid4()), "Timestamp": now(hours),
+                "Driver@odata.bind": "Users('%s')" % anna, "Vehicle@odata.bind": "Assets(%s)" % generator}
+        if place:
+            body["InstalledAt@odata.bind"] = "FunctionalLocations(%s)" % place
+        return request("POST", "Records", body, user=anna)
+    status, body = install(room["Id"], -2)
+    check("installed in the generator room", status == 201, (status, body))
+    status, at = request("GET", "Assets(%s)/InstalledAt" % generator, user=anna)
+    check("where it is now: the room", status == 200 and at.get("Id", "").lower() == room["Id"], (status, at))
+    status, body = request("GET", "Assets(%s)" % generator, user=cid)
+    check("Cid, of no crew, does not see it", status == 404, (status, body))
+
+    crew = {"Id": str(uuid.uuid4()), "CrewName": "Leipzig crew"}
+    status, body = request("POST", "Crews", crew, user=anna)
+    check("Anna's crew", status == 201, (status, body))
+    for user, first, last in ((cid, -1, None), (ben, 1, None), (dee, -10, -2)):
+        member = {"Id": str(uuid.uuid4()), "FromDate": day(first), "Member@odata.bind": "Users('%s')" % user,
+                  "Crew@odata.bind": "Crews(%s)" % crew["Id"]}
+        if last is not None:
+            member["UntilDate"] = day(last)
+        status, body = request("POST", "CrewMemberships", member, user=anna)
+        check("%s a member, from %s" % (user, member["FromDate"]), status == 201, (status, body))
+    status, body = request("POST", "CrewMemberships", {"Id": str(uuid.uuid4()), "FromDate": day(0), "Member@odata.bind": "Users('%s')" % eve,
+                                                       "Crew@odata.bind": "Crews(%s)" % crew["Id"]}, user=cid)
+    check("Cid adds no one to the crew", status in (400, 403, 404), (status, body))
+    status, body = request("GET", "Assets(%s)" % generator, user=cid)
+    check("before the crew covers the yard, Cid still does not see it", status == 404, (status, body))
+    status, body = request("POST", "CrewCoverages", {"Id": str(uuid.uuid4()), "Crew@odata.bind": "Crews(%s)" % crew["Id"],
+                                                     "FunctionalLocation@odata.bind": "FunctionalLocations(%s)" % yard["Id"]}, user=anna)
+    check("the crew covers the yard", status == 201, (status, body))
+    status, body = request("GET", "Assets(%s)" % generator, user=cid)
+    check("Cid, a member, sees the generator in the room within it", status == 200, (status, body))
+    status, body = request("POST", "Records", expense(generator, "Tolls", now(-1), cid), user=cid)
+    check("and records on it", status == 201, (status, body))
+    status, body = request("GET", "Records?$filter=Vehicle/Id%%20eq%%20%s" % generator, user=cid)
+    check("and sees its records", status == 200 and len(body.get("value", [])) >= 2, (status, body))
+    status, body = request("PATCH", "FunctionalLocations(%s)" % room["Id"], {"PlaceName": "Cid's room"}, user=cid)
+    check("but changes no place", status in (403, 404), (status, body))
+    status, body = request("PATCH", "Crews(%s)" % crew["Id"], {"CrewName": "Cid's crew"}, user=cid)
+    check("nor the crew", status in (403, 404), (status, body))
+    for user, why in ((ben, "a member only from tomorrow"), (dee, "a member until two days ago")):
+        status, body = request("GET", "Assets(%s)" % generator, user=user)
+        check("%s, %s, does not see it" % (user, why), status == 404, (status, body))
+
+    status, body = request("POST", "PlaceOversights", {"Id": str(uuid.uuid4()), "User@odata.bind": "Users('%s')" % eve,
+                                                       "FunctionalLocation@odata.bind": "FunctionalLocations(%s)" % yard["Id"]}, user=anna)
+    check("Eve oversees the yard", status == 201, (status, body))
+    status, body = request("GET", "Assets(%s)" % generator, user=eve)
+    check("she sees the generator", status == 200, (status, body))
+    status, body = request("POST", "Records", expense(generator, "Tolls", now(-1), eve), user=eve)
+    check("and records nothing on it", status in (400, 403, 404), (status, body))
+
+    status, body = install(None, -1)
+    check("taken away: installed nowhere", status == 201, (status, body))
+    status, body = request("GET", "Assets(%s)" % generator, user=cid)
+    check("the crew no longer sees it", status == 404, (status, body))
 
 
 def procedures_who_may(anna, ben, cid, vehicle):

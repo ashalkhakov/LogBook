@@ -130,7 +130,7 @@ $(GENERATED)/LogbookClasses.inc: $(GENERATED)/.made
 	for m in $(GENERATED)/*.m; do echo "#include \"$$(basename $$m)\""; done > $@
 
 SERVER = Server/LBServer.m Server/LBPermissions.m Server/LBActions.m Server/LBStockActions.m Server/LBWorkflow.m Shared/LBProcedures.m \
-	Shared/LBStockProcedures.m $(MODEL)/Constraints/LogbookValidation.m
+	Shared/LBStockProcedures.m Shared/LBPlaces.m $(MODEL)/Constraints/LogbookValidation.m
 # WorkflowKit's engine and its API (LBWorkflow.h): its XCFrameworks in .deps,
 # or WORKFLOWKIT_DIRS other macOS slices of them; its wf-build, which builds
 # the processes, WFBUILD.
@@ -150,7 +150,7 @@ $(BUILD)/Logbook.wfdeployment: Model/Logbook.orm $(wildcard Model/*.flow) $(wild
 	$(WFBUILD) -name Logbook -o $@ $(BUILD)/processes
 
 # The procedures checked over a store of the model's own.
-PROCEDURES = Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m $(MODEL)/Constraints/LogbookValidation.m
+PROCEDURES = Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBPlaces.m $(MODEL)/Constraints/LogbookValidation.m
 
 
 # The suites: one XCTest bundle (Tests/LBTestCase.h), the model, its

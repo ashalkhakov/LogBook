@@ -80,7 +80,7 @@ logbook-import_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS)
 logbook-import_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
 logbook-import_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lsqlite3
 logbook-server_OBJC_FILES = Server/LBServer.m Server/LBPermissions.m Server/LBActions.m Server/LBStockActions.m Server/LBWorkflow.m \
-	Shared/LBProcedures.m Shared/LBStockProcedures.m \
+	Shared/LBProcedures.m Shared/LBStockProcedures.m Shared/LBPlaces.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 logbook-server_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
 # Vehicle+CoreDataClass and the rest, generated from the model as it builds,
@@ -102,7 +102,7 @@ endif
 BUNDLE_NAME = LogbookTests
 LogbookTests_OBJC_FILES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBStockTests.m Tests/LBFormTests.m \
 	Tests/LBImportTests.m Tests/LBSyncTests.m \
-	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m \
+	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBPlaces.m \
 	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 LogbookTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld

@@ -37,6 +37,11 @@
   Tuples = {
     WarehouseStaff = { object = warehouse; relation = staffRole; user = "user.email"; };
     VehicleDriver  = { object = vehicle; relationName = Driver; user = "user.email"; };
+    // A crew's member while the membership is in force: its standing
+    // ('Member', the relation; 'Coming' and 'Former' grant nothing), worked
+    // out each day by the server, so a delta link from before is refused.
+    CrewMembership = { object = crew; relation = standing; user = "member.email"; };
+    PlaceOversight = { object = functionalLocation; relationName = Overseer; user = "user.email"; };
   };
 
   Entities = {
@@ -45,8 +50,14 @@
     Asset = {
       owner  = ( { where = "owner.email IN $user"; } );
       Driver = ( { direct = YES; } );
-      driver = ( { relation = owner; }, { relation = Driver; } );
-      read   = ( { relation = driver; } );
+      // Who records on it: its owner, its drivers, and the members of the
+      // crews of the places it lies in (where it is installed, and what
+      // that is within: functionalLocations, derived and stored), one step
+      // to any of them.
+      driver = ( { relation = owner; }, { relation = Driver; }, { relation = crew; from = functionalLocations; } );
+      // Who sees it: those, and whoever oversees a place it lies in.
+      viewer = ( { relation = driver; }, { relation = Overseer; from = functionalLocations; } );
+      read   = ( { relation = viewer; } );
       // Anyone signed in makes one, theirs (the handler names them owner).
       insert = ( { where = "$user.@count > 0"; } );
       update = ( { relation = owner; } );
@@ -76,7 +87,7 @@
     Record = {
       owner  = ( { relation = owner; from = vehicle; } );
       driver = ( { relation = driver; from = vehicle; } );
-      read   = ( { relation = driver; } );
+      read   = ( { relation = viewer; from = vehicle; } );
       insert = ( { relation = driver; } );
       update = ( { relation = owner; } );
       delete = ( { relation = owner; } );
@@ -89,6 +100,12 @@
       "call.Discard"    = ( { relation = owner; } );
       "call.Complete"   = ( { relation = driver; } );
       "call.Reschedule" = ( { relation = driver; } );
+    };
+    // An asset put at a place, or taken away: its owner's to record.
+    Installation = {
+      insert = ( { relation = owner; from = vehicle; } );
+      update = ( { relation = owner; from = vehicle; } );
+      delete = ( { relation = owner; from = vehicle; } );
     };
     ServiceItem = {
       read   = ( { relation = read; from = service; } );
@@ -162,6 +179,73 @@
     EquipmentClass     = { insert = ( { where = "$user.@count > 0"; } ); update = ( { where = "$user.@count > 0"; } ); delete = ( ); };
     FailureMode        = { insert = ( { where = "$user.@count > 0"; } ); update = ( { where = "$user.@count > 0"; } ); delete = ( ); };
     ClassAttributeUnit = { insert = ( { where = "$user.@count > 0"; } ); update = ( ); delete = ( ); };
+
+    // Places (docs/CSDP.md, Places; Permissions): a place is its keeper's,
+    // made within one of theirs or at the top. Its workers are its keeper
+    // and the members of the crews that cover it or what it is within;
+    // its viewers, them and whoever oversees it or what it is within. A
+    // place is at most two below a site (ISO 14224's levels 3 to 5), so
+    // the place, its container and theirs are named, not recursed.
+    FunctionalLocation = {
+      keeper   = ( { where = "keeper.email IN $user"; } );
+      Overseer = ( { direct = YES; } );
+      crew     = ( { relation = member; from = crewCoverages; } );
+      crewUp   = ( { relation = crew; }, { relation = crew; from = container; } );
+      worker   = ( { relation = keeper; }, { relation = crewUp; }, { relation = crewUp; from = container; } );
+      overseen = ( { relation = Overseer; }, { relation = Overseer; from = container; } );
+      viewer   = ( { relation = worker; }, { relation = overseen; }, { relation = overseen; from = container; } );
+      read     = ( { relation = viewer; } );
+      // Anyone signed in makes one at the top, theirs (the handler names
+      // them keeper); within a place, only its keeper.
+      insert   = ( { where = "container == nil AND $user.@count > 0"; }, { relation = keeper; from = container; } );
+      update   = ( { all = ( { relation = keeper; }, { where = "container == nil"; } ); },
+                   { all = ( { relation = keeper; }, { relation = keeper; from = container; } ); } );
+      delete   = ( { relation = keeper; } );
+    };
+    // A crew is its keeper's; its members are those whose membership is in
+    // force. Seen by them, and by whoever sees a place it covers.
+    Crew = {
+      keeper = ( { where = "keeper.email IN $user"; } );
+      Member = ( { direct = YES; } );
+      member = ( { relation = Member; } );
+      read   = ( { relation = keeper; }, { relation = member; }, { relation = viewer; from = crewCoverages; } );
+      // Anyone signed in makes one, theirs (the handler names them keeper).
+      insert = ( { where = "$user.@count > 0"; } );
+      update = ( { relation = keeper; } );
+      delete = ( { relation = keeper; } );
+    };
+    CrewMembership = {
+      read   = ( { relation = read; from = crew; } );
+      insert = ( { relation = keeper; from = crew; } );
+      update = ( { relation = keeper; from = crew; } );
+      delete = ( { relation = keeper; from = crew; } );
+    };
+    // A crew covering a place: its members work there. Made by who keeps
+    // both.
+    CrewCoverage = {
+      member = ( { relation = member; from = crew; } );
+      viewer = ( { relation = viewer; from = functionalLocation; } );
+      read   = ( { relation = read; from = crew; }, { relation = read; from = functionalLocation; } );
+      insert = ( { all = ( { relation = keeper; from = crew; }, { relation = keeper; from = functionalLocation; } ); } );
+      update = ( { all = ( { relation = keeper; from = crew; }, { relation = keeper; from = functionalLocation; } ); } );
+      delete = ( { all = ( { relation = keeper; from = crew; }, { relation = keeper; from = functionalLocation; } ); } );
+    };
+    PlaceOversight = {
+      read   = ( { relation = keeper; from = functionalLocation; }, { where = "user.email IN $user"; } );
+      insert = ( { relation = keeper; from = functionalLocation; } );
+      update = ( { relation = keeper; from = functionalLocation; } );
+      delete = ( { relation = keeper; from = functionalLocation; } );
+    };
+    // A job is who entered it's, seen by its crew's members and by
+    // whoever sees one of its work orders.
+    Job = {
+      owner  = ( { where = "enteredBy.email IN $user"; } );
+      read   = ( { relation = owner; }, { relation = member; from = crew; }, { relation = read; from = services; } );
+      // Anyone signed in makes one, entered by them (the handler's).
+      insert = ( { where = "$user.@count > 0"; } );
+      update = ( { relation = owner; } );
+      delete = ( { relation = owner; } );
+    };
 
     Catalog = {
       owner   = ( { where = "catalogOwner.email IN $user"; } );

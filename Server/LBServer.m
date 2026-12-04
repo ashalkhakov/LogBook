@@ -61,6 +61,7 @@
 #import "LBActions.h"
 #import "LBProcedures.h"
 #import "LBStockProcedures.h"
+#import "LBPlaces.h"
 #import "LBWorkflow.h"
 #include <dlfcn.h>
 #include <stdlib.h>
@@ -90,6 +91,8 @@
 @property (nonatomic, strong) ODataSyncService *histories;
 @property (nonatomic, strong) LBWorkflow *workflow;
 @property (nonatomic, strong) ODataService *workflowService;
+// The crews' memberships stood again each hour, as days pass (LBPlaces.h).
+@property (nonatomic, strong) NSTimer *standings;
 @end
 
 @implementation LBServer
@@ -254,11 +257,13 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
                                                 || [c setting:@"IntrospectionEndpoint"]];
     _service.allowsAnonymousRequests = [c flag:@"AllowAnonymous" otherwise:YES];
     _service.allowsAnonymousMetadata = YES;
-    /* Before each save of what clients write: the reminders the events in
-       it do the work of closed (automatic completion, LBProcedures.h),
-       whichever device sent them; then the model's rules. */
+    /* Before each save of what clients write: the crews' memberships
+       stood (LBPlaces.h); the reminders the events in it do the work of
+       closed (automatic completion, LBProcedures.h), whichever device sent
+       them; then the model's rules. */
     _service.willSave = ^BOOL(NSManagedObjectContext *context, NSError **refused) {
         NSError *why = nil;
+        [context lb_standChangedMemberships];
         if (![context lb_completeRemindersOfChangedEvents:&why] || ![context lb_shipPartsOfChangedEvents:&why]
             || ![context lb_confirmChangedOrders:&why] || ![context lb_completeShippedMoves:&why] || ![context lb_postChangedCounts:&why] || ![context lb_moveChangedTransfers:&why] || ![context lb_returnChangedReturns:&why] || ![context lb_holdMovedItems:&why]) {
             /* A procedure's refusal, as its action answers it: the
@@ -307,6 +312,21 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
 
 - (BOOL)prepare:(NSError **)error {
     if (!_service && ![self makeService:error]) return NO;
+    /* A membership starts on its first day and ends after its last: each
+       hour, and now, those whose day has come stood again and saved, so
+       that the crews' places are seen as the days say. */
+    NSPersistentStoreCoordinator *coordinator = _service.coordinator;
+    void (^restand)(NSTimer *) = ^(NSTimer *timer) {
+        NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+        context.persistentStoreCoordinator = coordinator;
+        [context performBlockAndWait:^{
+            NSError *failure = nil;
+            if ([context lb_restandMembershipsAsOf:[NSDate date]] && ![context save:&failure])
+                NSLog(@"the crews' memberships not stood again: %@", failure.localizedDescription);
+        }];
+    };
+    restand(nil);
+    self.standings = [NSTimer scheduledTimerWithTimeInterval:3600 repeats:YES block:restand];
     /* Signed in: who is asking, with their roles as the logbook's
        permissions make them, for the processes' tasks (LBWorkflow.h). */
     ((LBServerConfiguration *)self.configuration).workflow = _workflow;
