@@ -22,7 +22,7 @@ Desktops do the planning and the bulk of the data work. Phones do the
 work in the yard and the stockroom, offline if need be: make and finish a
 work order, receive and ship, count a shelf, log a fill-up at the pump.
 
-| macOS | Linux (GNUstep) | iOS |
+| Maintenance, macOS | Linux (GNUstep) | iOS |
 |:---:|:---:|:---:|
 | ![The work orders, on macOS](docs/images/macos-work-orders.png) | ![The work orders, on Linux](docs/images/linux-work-orders.png) | ![The work orders on iOS](docs/images/ios-work-orders.png) |
 | ![Choosing assets in a picker, on macOS](docs/images/macos-asset-picker.png) | ![Choosing assets in a picker, on Linux](docs/images/linux-asset-picker.png) | ![Choosing assets in a picker, on iOS](docs/images/ios-asset-picker.png) |
@@ -33,6 +33,13 @@ work order, receive and ship, count a shelf, log a fill-up at the pump.
 | ![The maintenance indicators, from and to dates, on macOS](docs/images/macos-indicators.png) | ![The maintenance indicators on Linux](docs/images/linux-indicators.png) | ![A car at a glance on iOS](docs/images/ios-vehicle.png) |
 | ![Preventive maintenance: every schedule, by when it is next due, on macOS](docs/images/macos-preventive-maintenance.png) | ![The fuel report on Linux](docs/images/linux-report-fuel.png) | |
 | ![The calendar of the work planned, every asset, on macOS](docs/images/macos-calendar.png) | | |
+
+| Stock, macOS | Linux (GNUstep) | iOS |
+|:---:|:---:|:---:|
+| ![The spare parts: on hand, available, incoming, due for reorder, on macOS](docs/images/macos-stock-items.png) | ![The spare parts on Linux](docs/images/linux-stock-items.png) | ![The spare parts on iOS](docs/images/ios-stock-items.png) |
+| ![A purchase order partly received, on macOS](docs/images/macos-stock-purchase.png) | ![A purchase order partly received, on Linux](docs/images/linux-stock-purchase.png) | ![A purchase order partly received, on iOS](docs/images/ios-stock-order.png) |
+| ![An item: where it is held, and its moves in, sold and counted, on macOS](docs/images/macos-stock-item.png) | ![The overview: figures, reorders due, open orders, on Linux](docs/images/linux-stock-overview.png) | ![An item on iOS](docs/images/ios-stock-item.png) |
+| ![The overview: figures, reorders due, open orders, on macOS](docs/images/macos-stock-overview.png) | | ![The overview on iOS](docs/images/ios-stock-overview.png) |
 
 ## Get it
 

@@ -154,7 +154,8 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
     return nil;
 }
 
-/* The label left of the field, on its row: the nearest. */
+/* The label left of the field, on its row: the nearest, of the fields that
+   show no value (a price's amount, left of its currency, is no label). */
 - (NSTextField *)labelOf:(NSView *)field {
     NSTextField *best = nil;
     NSRect frame = field.frame;
@@ -162,6 +163,7 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
         if (each == field || ![each isKindOfClass:[NSTextField class]]) continue;
         NSTextField *text = (NSTextField *)each;
         if (text.isEditable || text.isBezeled || objc_getAssociatedObject(field, &LBBadge) == text) continue;
+        if ([text infoForBinding:NSValueBinding]) continue;
         if (fabs(NSMidY(text.frame) - NSMidY(frame)) > 8 || NSMaxX(text.frame) > NSMinX(frame) + 4) continue;
         if (!best || NSMaxX(text.frame) > NSMaxX(best.frame)) best = text;
     }

@@ -12,6 +12,8 @@
 #import "Schedule+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
+#import "PurchaseOrder+CoreDataClass.h"
+#import "StockItem+CoreDataClass.h"
 #import "Reminder+CoreDataClass.h"
 #import "DistanceUnit+CoreDataClass.h"
 #import "Attachment+CoreDataClass.h"
@@ -280,7 +282,8 @@ static void LBEndServer(NSURL *root) {
    Tests/ios-pictures.sh runs this test, by name: LB_SERVICE_ROOT): signed
    in as its user, the Family Golf chosen, each tab shown and its picture
    taken by the simulator (the pool's /pictures); then the asset picker and
-   New Work Order's form. Nothing is changed. */
+   New Work Order's form; then Stock's tabs, an item and an order. Nothing
+   is changed. */
 - (void)picturesOfTheSample {
     LBMainViewController *main = [self signInAs:@"alex@example.org"];
     LBSay(main != nil, @"signed in to the sample logbook");
@@ -328,6 +331,43 @@ static void LBEndServer(NSURL *root) {
         [orders dismissViewControllerAnimated:NO completion:nil];
         LBSpin(1);
     }
+    /* Stock, its tabs in place of the logbook's: the items; the spark
+       plugs' page; the orders, and the one partly received; the overview.
+       Then the logbook again. */
+    LBiOSAppDelegate *app = self.app;
+    [app showStock:nil];
+    LBStockTabBarController *stock = app.stockController;
+    stock.phone.catalog = [stock.phone catalogs].firstObject;
+    stock.selectedIndex = 0;
+    LBSpin(2);
+    LBSay(LBTakePicture(@"stock-items"), @"Stock's Items' picture taken");
+    LBStockItemsViewController *items = [stock tabNamed:@"Items"];
+    StockItem *plugs = nil;
+    for (StockItem *item in [stock.phone itemsMatching:nil]) if ([item.itemName isEqualToString:@"Spark plug"]) plugs = item;
+    LBSay(plugs != nil, @"the sample's spark plugs");
+    if (plugs) {
+        [items openItem:plugs];
+        LBSpin(2);
+        LBSay(LBTakePicture(@"stock-item"), @"an item's picture taken");
+        [items.navigationController popToRootViewControllerAnimated:NO];
+    }
+    stock.selectedIndex = 1;
+    LBSpin(2);
+    LBStockOrdersViewController *stockOrders = [stock tabNamed:@"Orders"];
+    PurchaseOrder *partly = nil;
+    for (PurchaseOrder *order in [stock.phone purchaseOrders]) if (order.isPartlyReceived) partly = order;
+    LBSay(partly != nil, @"the sample's order partly received");
+    if (partly) {
+        [stockOrders openOrder:partly];
+        LBSpin(2);
+        LBSay(LBTakePicture(@"stock-order"), @"an order's picture taken");
+        [stockOrders.navigationController popToRootViewControllerAnimated:NO];
+    }
+    stock.selectedIndex = 2;
+    LBSpin(2);
+    LBSay(LBTakePicture(@"stock-overview"), @"Stock's Overview's picture taken");
+    [app showLogbook:nil];
+    LBSpin(1);
 }
 
 - (LBVehicleViewController *)vehicleTabOf:(LBMainViewController *)main {

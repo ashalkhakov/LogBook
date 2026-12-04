@@ -36,6 +36,7 @@
 #import "Location+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
 #import "StockItem+CoreDataClass.h"
+#import "PurchaseOrder+CoreDataClass.h"
 #import "Category+CoreDataClass.h"
 #import "Catalog+CoreDataClass.h"
 #include <sqlite3.h>
@@ -2163,6 +2164,21 @@ static void LBStockSteps(LBMainWindowController *controller) {
             [stock.itemList.arrangedObjects valueForKey:@"itemName"]);
     LBType(window, @"itemSearch", @"");
     [stock search:nil];
+    /* Each item chosen in turn: the inspector's price is its own, the
+       first's not kept. */
+    {
+        NSTextField *price = (NSTextField *)LBControl([LBWorkspace current].inspectorPane, @"ql-items-5");
+        NSMutableArray *wrong = [NSMutableArray array];
+        for (StockItem *each in stock.itemList.arrangedObjects) {
+            [stock.itemList setSelectedObjects:@[ each ]];
+            LBSpin();
+            NSString *shown = price.stringValue ?: @"";
+            NSString *its = each.priceAmount ? [price.formatter stringForObjectValue:each.priceAmount] : @"";
+            if (![shown isEqualToString:its]) [wrong addObject:[NSString stringWithFormat:@"%@: %@ for %@", each.itemName, shown, its]];
+        }
+        LBCheck(@"each item chosen: its own price in the inspector", price && [stock.itemList.arrangedObjects count] > 1 && !wrong.count,
+                wrong);
+    }
     LBSnapshot(window, @"stock-items");
     LBPartsSteps(controller, stock, bolt);
     [stock close];
@@ -3172,6 +3188,50 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     [workspace showMaintenanceTab:@"indicators"];
     for (int i = 0; i < 10; i++) LBSpin();
     LBSnapshot(window, @"indicators");
+    /* Stock: the items, the engine oil chosen; the spark plugs' card (its
+       holdings, and its moves: in, sold, counted); the purchases, the one
+       partly received chosen, then open; the counts; the overview. */
+    [workspace showStockTab:@"items" ofCatalog:nil];
+    LBSpin();
+    LBStockWindowController *stock = workspace.stock;
+    StockItem *oil = nil, *plugs = nil;
+    for (StockItem *item in stock.itemList.arrangedObjects) {
+        if ([item.itemName hasPrefix:@"Engine oil"]) oil = item;
+        if ([item.itemName isEqualToString:@"Spark plug"]) plugs = item;
+    }
+    LBCheck(@"the sample's spare parts", oil && plugs, [stock.itemList.arrangedObjects valueForKey:@"itemName"]);
+    if (!oil || !plugs) return;
+    [stock.itemList setSelectedObjects:@[ oil ]];
+    LBSpin();
+    LBSnapshot(window, @"stock-items");
+    [stock.itemList setSelectedObjects:@[ plugs ]];
+    [stock openItem:nil];
+    LBStockItemWindowController *card = LBOpened(stock, [LBStockItemWindowController class]);
+    for (int i = 0; i < 5; i++) LBSpin();
+    LBSnapshot(card.window, @"stock-item");
+    [card close];
+    [workspace showStockTab:@"purchaseOrders" ofCatalog:nil];
+    LBSpin();
+    PurchaseOrder *partly = nil;
+    for (PurchaseOrder *order in stock.purchaseList.arrangedObjects) if (order.isPartlyReceived) partly = order;
+    LBCheck(@"the sample's order partly received", partly != nil, [stock.purchaseList.arrangedObjects valueForKey:@"runningNumber"]);
+    if (!partly) return;
+    [stock.purchaseList setSelectedObjects:@[ partly ]];
+    LBSpin();
+    LBSnapshot(window, @"stock-purchases");
+    [stock openPurchase:nil];
+    LBStockOrderWindowController *purchase = LBOpened(stock, [LBStockOrderWindowController class]);
+    for (int i = 0; i < 5; i++) LBSpin();
+    LBSnapshot(purchase.window, @"stock-purchase");
+    [purchase close];
+    [workspace showStockTab:@"counts" ofCatalog:nil];
+    LBSpin();
+    if ([stock.countList.arrangedObjects count]) [stock.countList setSelectionIndex:0];
+    LBSpin();
+    LBSnapshot(window, @"stock-counts");
+    [workspace showStockTab:@"overview" ofCatalog:nil];
+    for (int i = 0; i < 5; i++) LBSpin();
+    LBSnapshot(window, @"stock-overview");
 }
 
 
