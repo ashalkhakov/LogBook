@@ -83,6 +83,8 @@ static void *LBRecordsChanged = &LBRecordsChanged;
     NSArray<NSString *> *_tripTitles;
     /* The chosen record as its model's form has it (Record<Kind>). */
     LBFormValues *_recordForm;
+    /* The chosen record was not saved yet as its form read it. */
+    BOOL _recordFormOfUnsaved;
 }
 
 - (instancetype)initWithStore:(LBStore *)store {
@@ -145,6 +147,8 @@ static void *LBRecordsChanged = &LBRecordsChanged;
     if (_store.local) [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(showSyncStatus)
                                                                    name:LBLocalStoreDidChangeNotification object:_store.local];
     [self showSyncStatus];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(contextDidSave:) name:NSManagedObjectContextDidSaveNotification
+                                               object:self.context];
     _vehicles.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(@selector(vehicleName)) ascending:YES
                                                                   selector:@selector(localizedCaseInsensitiveCompare:)] ];
     _records.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(@selector(lbDate)) ascending:NO] ];
@@ -407,13 +411,20 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 /* A record as the model's form of its kind, Record<Kind> (ORMKit's
-   docs/FORMS.md): its inputs the vehicle and who entered it, read from the
-   store's context as it is now, what is typed written through to the
+   docs/FORMS.md): its inputs the vehicle, who entered it and who drove,
+   read from the store's context as it is now, what is typed written
+   through to the
    record (the list shows it as it is typed), its choices the form's, and
    saved by the form (-saveChanges). What a save refused of a field is said
    under it, and gone once the field changes. nil, and why, where the app
    has no such form or it cannot read the record: its tab then shows none
    of it, never the record bound past its form. */
+/* Who the record says drove, where its kind has a driver: "" where not. */
+- (NSString *)driverOf:(Record *)record {
+    if (!record.entity.relationshipsByName[@"driver"]) return @"";
+    return [[record valueForKey:@"driver"] valueForKey:@"email"] ?: @"";
+}
+
 - (LBFormValues *)formOfRecord:(Record *)record error:(NSError **)error {
     /* One no longer in the store (deleted, or read again without it). */
     if (!record.managedObjectContext || !record.entity.name) return nil;
@@ -425,7 +436,8 @@ static CGFloat LBUsedHeight(NSView *view) {
     [_store identifyInserted];
     ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form
                                                              given:@{ @"vehicle" : (record.vehicle ?: [self chosenVehicle]).id.UUIDString ?: @"",
-                                                                      @"enteredBy" : record.enteredBy.email ?: _store.user.email ?: @"" }];
+                                                                      @"enteredBy" : record.enteredBy.email ?: _store.user.email ?: @"",
+                                                                      @"driver" : [self driverOf:record] }];
     LBStore *store = _store;
     [session useContext:self.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
         return [store save:failure];
@@ -440,6 +452,15 @@ static CGFloat LBUsedHeight(NSView *view) {
     return values;
 }
 
+/* A record chosen as it was made, by another screen (the list chooses what
+   comes into it: a place's installation), read before it was filled in:
+   its form read again once it is saved. */
+- (void)contextDidSave:(NSNotification *)note {
+    if (!_recordFormOfUnsaved || !_recordForm.object) return;
+    if (![note.userInfo[NSInsertedObjectsKey] containsObject:_recordForm.object]) return;
+    [self recordChosen];
+}
+
 /* The chosen record's form shown, given the record. */
 - (void)recordChosen {
     NSArray *chosen = _records.selectedObjects;
@@ -447,6 +468,7 @@ static CGFloat LBUsedHeight(NSView *view) {
     NSString *kind = record.entity.name;
     NSError *error = nil;
     _recordForm = record ? [self formOfRecord:record error:&error] : nil;
+    _recordFormOfUnsaved = record.isInserted;
     if (record.managedObjectContext && !_recordForm) {
         NSLog(@"Logbook: %@ not opened in its form: %@", kind, error.localizedDescription);
         if (!_quiet) [self reportError:error ?: [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadUnknownError

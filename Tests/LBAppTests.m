@@ -4083,7 +4083,8 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"the installation among the Golf's records: its tab the model's RecordInstallation, at the room",
             [controller.recordForms.selectedTabViewItem.identifier isEqual:@"Installation"]
                 && [record.session.form.name isEqual:@"RecordInstallation"] && [record valueForKey:@"installedAt"] == room,
-            record.session.form.name);
+            [NSString stringWithFormat:@"%@, tab %@, at %@", record.session.form.name, controller.recordForms.selectedTabViewItem.identifier,
+                                       [[record valueForKey:@"installedAt"] valueForKey:@"lbPath"]]);
     [maintenance.placesList setSelectedObjects:@[ yard ]];
     LBSpin();
     LBCheck(@"the yard chosen: the Golf under it, installed at the room",
