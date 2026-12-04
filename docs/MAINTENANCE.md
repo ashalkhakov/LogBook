@@ -49,12 +49,15 @@ the Go menu:
   asset's reminders, where schedules are kept.
 - **Calendar**: a day, a week or a month of the reminders (done, open,
   overdue, planned) and of the work orders not done yet, each on its
-  planned day.
+  planned day. **Open** (or a double click) on a row of the list beneath
+  shows its work order, or its schedule and reminder among the asset's
+  reminders.
 - **Indicators**: the Maintenance report (below).
 
-The **Assets** pop-up of Work Orders, Preventive Maintenance and the
-Calendar chooses the assets they show: all, one, or several (each
-checked). The choice is the same on all three. Each list has a search
+The **Assets** field of Work Orders, Preventive Maintenance and the
+Calendar says the assets they show; its **Choose…** opens a picker of
+every asset, searched, each with a box to tick: all (none ticked), one,
+or several. The choice is the same on all three. Each list has a search
 field, and the inspector shows its chosen row.
 
 ## Meters

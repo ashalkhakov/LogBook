@@ -17,6 +17,7 @@
 @property (nonatomic, readwrite) NSString *detail;
 @property (nonatomic, readwrite) BOOL estimated;
 @property (nonatomic, readwrite, nullable) id object;
+@property (nonatomic, readwrite, nullable) Schedule *schedule;
 @property (nonatomic, readwrite) Vehicle *vehicle;
 @end
 
@@ -38,6 +39,7 @@ static LBCalendarEntry *LBEntry(NSDate *day, LBCalendarKind kind, NSString *kind
     entry.title = title ?: @"";
     entry.detail = detail ?: @"";
     entry.object = object;
+    if ([object isKindOfClass:[Reminder class]]) entry.schedule = ((Reminder *)object).schedule;
     return entry;
 }
 
@@ -147,6 +149,7 @@ static NSInteger LBEntryOrder(id a, id b, void *context) {
                                              LBJoined(@[ due.length ? [@"at " stringByAppendingString:due] : @"",
                                                          planned.estimated ? @"day estimated" : @"" ]),
                                              nil);
+            entry.schedule = schedule;
             entry.estimated = planned.estimated;
             [entries addObject:entry];
         }

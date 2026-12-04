@@ -4115,6 +4115,60 @@ static void LBMaintenanceSteps(LBMainWindowController *controller, Vehicle *kept
     LBCheck(@"Go > Maintenance Calendar: the work order on its planned day", [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"calendar"]
                 && planned.kind == LBCalendarWorkOrder && [planned.day isEqual:LBDay(order.plannedDate)] && [planned.title isEqual:@"Wipers smear"],
             [entries valueForKey:@"title"]);
+    /* Its row in the list beneath, Open: the work order's screen. */
+    LBCalendarEntry *listed = nil;
+    for (int month = 0; month < 2 && !listed; month++) {
+        for (LBCalendarEntry *entry in maintenance.calendarEntriesList.arrangedObjects) if (entry.object == order) listed = entry;
+        if (!listed) [maintenance.calendar next:nil];
+        LBSpin();
+    }
+    if (listed) maintenance.calendarEntriesList.selectedObjects = @[ listed ];
+    LBSpin();
+    LBClick(window, @"openCalendarEntry");
+    LBSpin();
+    LBWorkOrderWindowController *opened = (LBWorkOrderWindowController *)workspace.shownScreen;
+    LBCheck(@"the work order's row chosen, Open: its screen", listed && [opened isKindOfClass:[LBWorkOrderWindowController class]]
+                && [opened.service.id isEqual:order.id],
+            [maintenance.calendar.listed valueForKey:@"title"]);
+    /* A schedule of the Golf's, every month: its reminder's row, opened
+       with a double click: the Golf's reminders, the schedule and the
+       reminder chosen. */
+    [workspace showAsset:golf];
+    NSTabView *assetTabs = (NSTabView *)LBControl(window.contentView, @"tabs");
+    [assetTabs selectTabViewItemWithIdentifier:@"reminders"];
+    LBSpin();
+    LBRemindersController *remindersTab = controller.remindersController;
+    LBClick(window, @"newSchedule");
+    LBType(window, @"scheduleTask", @"Wiper check");
+    LBType(window, @"scheduleMonths", @"1");
+    LBClick(window, @"scheduleSave");
+    LBSpin();
+    Schedule *monthly = nil;
+    for (Schedule *each in remindersTab.schedules.arrangedObjects) if ([each.task isEqual:@"Wiper check"]) monthly = each;
+    LBMenuCommand(window, @selector(showMaintenanceCalendar:));
+    LBSpin();
+    [maintenance.calendar today:nil];
+    LBCalendarEntry *due = nil;
+    for (int month = 0; month < 3 && !due; month++) {
+        for (LBCalendarEntry *entry in maintenance.calendarEntriesList.arrangedObjects) {
+            if (monthly && entry.schedule == monthly && [entry.object isKindOfClass:[Reminder class]]) due = entry;
+        }
+        if (!due) [maintenance.calendar next:nil];
+        LBSpin();
+    }
+    if (due) maintenance.calendarEntriesList.selectedObjects = @[ due ];
+    LBSpin();
+    [maintenance.calendarEntriesTable sendAction:maintenance.calendarEntriesTable.doubleAction to:maintenance.calendarEntriesTable.target];
+    LBSpin();
+    LBCheck(@"a reminder's row, double-clicked: its asset's reminders, its schedule and itself chosen",
+            monthly && due && workspace.shownScreen == nil && controller.chosenVehicle == golf
+                && [assetTabs.selectedTabViewItem.identifier isEqual:@"reminders"]
+                && [remindersTab.schedules.selectedObjects isEqualToArray:@[ monthly ]]
+                && [remindersTab.reminders.selectedObjects isEqualToArray:@[ due.object ]],
+            monthly ? (due ? remindersTab.schedules.selectedObjects : maintenance.calendarEntriesList.arrangedObjects)
+                    : remindersTab.schedules.arrangedObjects);
+    [workspace showMaintenanceTab:@"calendar"];
+    LBSpin();
     LBMenuCommand(window, @selector(showPreventiveMaintenance:));
     LBCheck(@"Go > Preventive Maintenance: the schedules in force", [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"preventive"]
                 && [maintenance.schedules isEqualToArray:[LBMaintenance schedulesOfAssets:controller.vehicles.arrangedObjects]],

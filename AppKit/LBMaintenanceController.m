@@ -7,6 +7,10 @@
 #import "LBMaintenance.h"
 #import "LBProcedures.h"
 #import "LBCalendarController.h"
+#import "LBCalendar.h"
+#import "LBRemindersController.h"
+#import "Reminder+CoreDataClass.h"
+#import "Schedule+CoreDataClass.h"
 #import "LBReportData.h"
 #import "LBWorkOrderWindowController.h"
 #import "LBPicker.h"
@@ -64,7 +68,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [super viewDidLoad];
     self.title = @"Maintenance";
     _calendar.windowController = _logbook;
-    for (NSTableView *table in @[ _assetsTable, _workOrdersTable, _schedulesTable ]) {
+    for (NSTableView *table in @[ _assetsTable, _workOrdersTable, _schedulesTable, _calendarEntriesTable ]) {
         table.target = self;
         table.doubleAction = @selector(openChosen:);
     }
@@ -124,7 +128,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     self.assetRows = [self assetsToChoose];
     self.workOrders = [LBMaintenance workOrdersOfAssets:shown filter:(LBWorkOrderFilter)_workOrderState];
     self.schedules = [LBMaintenance schedulesOfAssets:shown];
-    _calendar.assets = (NSArray<Vehicle *> *)shown;
+    if ([_calendar.assets isEqualToArray:shown]) [_calendar refresh];
+    else _calendar.assets = (NSArray<Vehicle *> *)shown;
     if (_tabs.selectedTabViewItem) [self inspectorFollowTab:_tabs.selectedTabViewItem];
 }
 
@@ -226,8 +231,33 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
         if (order) [self openWorkOrder:order planning:NO];
     } else if ([tab isEqualToString:@"preventive"]) {
         Schedule *schedule = [self chosenIn:_schedulesList];
-        if (schedule.vehicle && [workspace showAsset:schedule.vehicle]) [_logbook showRemindersTab];
+        if (schedule) [self openSchedule:schedule reminder:nil];
+    } else if ([tab isEqualToString:@"calendar"]) {
+        LBCalendarEntry *entry = _calendarEntriesList.selectedObjects.firstObject;
+        if (entry) [self openEntry:entry];
     }
+}
+
+- (BOOL)openEntry:(LBCalendarEntry *)entry {
+    id object = entry.object;
+    if ([object isKindOfClass:[Service class]]) {
+        [self openWorkOrder:object planning:NO];
+        return YES;
+    }
+    if (entry.schedule) return [self openSchedule:entry.schedule reminder:[object isKindOfClass:[Reminder class]] ? object : nil];
+    if ([object isKindOfClass:[Record class]]) return [_logbook showRecord:object];
+    return NO;
+}
+
+/* The schedule's asset's reminders, the schedule chosen, and the reminder
+   where one is given. */
+- (BOOL)openSchedule:(Schedule *)schedule reminder:(Reminder *)reminder {
+    if (!schedule.vehicle || ![[LBWorkspace current] showAsset:schedule.vehicle]) return NO;
+    [_logbook showRemindersTab];
+    LBRemindersController *reminders = _logbook.remindersController;
+    if ([reminders.schedules.arrangedObjects containsObject:schedule]) [reminders.schedules setSelectedObjects:@[ schedule ]];
+    if (reminder && [reminders.reminders.arrangedObjects containsObject:reminder]) [reminders.reminders setSelectedObjects:@[ reminder ]];
+    return YES;
 }
 
 - (void)openWorkOrder:(Service *)order planning:(BOOL)planning {

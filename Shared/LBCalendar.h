@@ -9,6 +9,8 @@
 #import <Foundation/Foundation.h>
 #import "Vehicle+CoreDataClass.h"
 
+@class Schedule;
+
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, LBCalendarKind) {
@@ -39,6 +41,8 @@ typedef NS_ENUM(NSInteger, LBCalendarKind) {
 @property (nonatomic, readonly) BOOL estimated;
 // The reminder or record; nil for one planned.
 @property (nonatomic, readonly, nullable) id object;
+// The schedule it is of: a reminder's, or the one that plans it.
+@property (nonatomic, readonly, nullable) Schedule *schedule;
 // Whose: the vehicle, and what it is called.
 @property (nonatomic, readonly) Vehicle *vehicle;
 @property (nonatomic, readonly) NSString *vehicleTitle;

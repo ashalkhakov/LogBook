@@ -14,6 +14,8 @@
 <outlet property="assetsTable" destination="assetsTable" id="assetsTableOutlet"/>
 <outlet property="workOrdersTable" destination="workOrdersTable" id="workOrdersTableOutlet"/>
 <outlet property="schedulesTable" destination="schedulesTable" id="schedulesTableOutlet"/>
+<outlet property="calendarEntriesTable" destination="maintenanceCalendarEntries" id="calendarEntriesTableOutlet"/>
+<outlet property="calendarEntriesList" destination="maintenanceCalendarListed" id="calendarEntriesListOutlet"/>
 <outlet property="calendar" destination="maintenanceCalendar" id="calendarOutlet"/>
 <outlet property="indicatorsArea" destination="indicatorsArea" id="indicatorsAreaOutlet"/>
 <outlet property="workOrderPanel" destination="workOrderPanel" id="workOrderPanelOutlet"/>
@@ -537,14 +539,14 @@
 <outlet property="delegate" destination="maintenanceCalendar" id="maintenanceCalendarViewDelegate"/></connections>
 </customView>
 <scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="maintenanceCalendarEntriesScroll">
-<rect key="frame" x="6" y="6" width="888" height="158"/>
+<rect key="frame" x="6" y="44" width="888" height="120"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
 <clipView key="contentView" id="maintenanceCalendarEntriesClip">
-<rect key="frame" x="1" y="1" width="886" height="156"/>
+<rect key="frame" x="1" y="1" width="886" height="118"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
 <subviews>
 <tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="maintenanceCalendarEntriesHeader" identifier="maintenanceCalendarEntries" id="maintenanceCalendarEntries">
-<rect key="frame" x="0" y="0" width="886" height="133"/>
+<rect key="frame" x="0" y="0" width="886" height="95"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
 <size key="intercellSpacing" width="3" height="2"/>
 <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
@@ -599,11 +601,11 @@
 </subviews>
 </clipView>
 <scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="maintenanceCalendarEntriesHScroller">
-<rect key="frame" x="1" y="142" width="886" height="15"/>
+<rect key="frame" x="1" y="104" width="886" height="15"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 </scroller>
 <scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="maintenanceCalendarEntriesVScroller">
-<rect key="frame" x="872" y="1" width="15" height="156"/>
+<rect key="frame" x="872" y="1" width="15" height="118"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
 </scroller>
 <tableHeaderView key="headerView" wantsLayer="YES" id="maintenanceCalendarEntriesHeader">
@@ -611,6 +613,17 @@
 <autoresizingMask key="autoresizingMask" widthSizable="YES"/>
 </tableHeaderView>
 </scrollView>
+<button verticalHuggingPriority="750" identifier="openCalendarEntry" id="openCalendarEntry">
+<rect key="frame" x="790" y="6" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Open" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="openCalendarEntryCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="openChosen:" target="-2" id="openCalendarEntryAction"/>
+<binding destination="maintenanceCalendarListed" name="enabled" keyPath="selectedObjects.@count" id="openCalendarEntryEnabled"/>
+</connections>
+</button>
 </subviews>
 </view>
 </tabViewItem>

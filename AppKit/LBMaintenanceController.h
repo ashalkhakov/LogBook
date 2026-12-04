@@ -13,7 +13,8 @@
 //                           soonest due first; Open: the asset's reminders
 //   Calendar                the work orders on their planned days and the
 //                           reminders on their due days, of the assets
-//                           chosen (LBCalendarController)
+//                           chosen (LBCalendarController); Open: an
+//                           entry's work order, or its schedule
 //   Indicators              the Maintenance report (EN 15341)
 //
 // The assets chosen (the Assets field of Work Orders, Preventive
@@ -26,7 +27,7 @@
 #import <RDLKitUI/RDLKitUI.h>
 #import "LBScreen.h"
 
-@class LBMainWindowController, LBCalendarController, LBPicker, LBFormValues, Asset, Service, Schedule, MaintenanceType;
+@class LBMainWindowController, LBCalendarController, LBCalendarEntry, LBPicker, LBFormValues, Asset, Service, Schedule, MaintenanceType;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -68,14 +69,23 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, strong, nullable) LBPicker *assetPicker;
 
 @property (nonatomic, strong) IBOutlet LBCalendarController *calendar;
+// The calendar's entries listed beneath it.
+@property (nonatomic, strong) IBOutlet NSArrayController *calendarEntriesList;
+@property (nonatomic, strong) IBOutlet NSTableView *calendarEntriesTable;
 @property (nonatomic, strong) IBOutlet NSView *indicatorsArea;
 @property (nonatomic, readonly, strong, nullable) RDLReportViewController *indicators;
 
 // A list's search field: the list narrowed by what its rows say.
 - (IBAction)search:(nullable id)sender;
 // The list's chosen row opened: an asset's page, a work order's screen, a
-// schedule's asset's reminders. A double click does it too.
+// schedule's asset's reminders (the schedule chosen there); the
+// calendar's entry, as -openEntry: does. A double click does it too.
 - (IBAction)openChosen:(nullable id)sender;
+// A calendar entry opened: a work order's screen (planned, or done: a
+// service); a reminder's, or a planned one's, schedule, at its asset's
+// reminders, chosen there, the reminder too; any other record at its
+// asset's records. NO where there is nothing to open.
+- (BOOL)openEntry:(LBCalendarEntry *)entry;
 - (IBAction)newAsset:(nullable id)sender;
 // New Work Order… (the + of Work Orders, the flow Maintenance's trigger
 // newWorkOrder): the flow's Raise, its form RaiseWorkOrder on a new draft
