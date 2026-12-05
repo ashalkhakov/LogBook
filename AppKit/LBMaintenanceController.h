@@ -118,6 +118,12 @@ NS_ASSUME_NONNULL_BEGIN
 // it is not shown. Its asset choices, as the picker lists them.
 @property (nonatomic, readonly, strong, nullable) LBFormValues *raiseForm;
 @property (nonatomic, strong) IBOutlet NSArrayController *raiseAssetChoices;
+// Print Labels… (Assets): the picker of the assets (those the Assets field
+// has chosen ticked), then a QR label of each one's tag (LBLabelsView.h),
+// a tag made and saved first for each that has none (LBTags.h), printed.
+// The labels last made, as printed; quiet (a test's), not printed.
+- (IBAction)printLabels:(nullable id)sender;
+@property (nonatomic, readonly, strong, nullable) NSView *lastLabels;
 // New Job… (Work Orders): the same work on several assets (docs/CSDP.md, A
 // job), the model's form RaiseJob on a new job in a sheet, its assets those
 // the Assets field has chosen, or chosen with Choose… (several). Create

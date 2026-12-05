@@ -104,6 +104,19 @@ work done. Each order is then done on its own, at its own reading, with
 its own parts and failures, so that each asset's history and indicators
 are its own. A job is done once each of its orders is done or cancelled.
 
+## Tags
+
+An asset's **tag** is on a label stuck to it, its QR code read by a
+phone's camera. It is the asset's unit's, and no other unit has it. The
+asset's page has it under **Tag**: one already on a label is typed there
+as it reads.
+
+**Print Labels…** (Assets) asks which assets, those the Assets field has
+chosen ticked, and prints a label of each: its tag's QR code, its name
+and its tag, on A4 sheets of 3 by 8 labels of 70 by 37 mm (as Avery
+3474's). An asset with no tag is given one first, made from its unit
+("LB-1A2B3C4D"), and saved.
+
 ## Meters
 
 Each asset has a meter in one unit: km or mi, hours, charge cycles, kWh;
@@ -178,6 +191,10 @@ Each step is submitted to its task; without a connection it waits, and
 goes after the next sync. The **Calendar** tab shows a month of the
 chosen assets' reminders and work orders; a work order's row opens it.
 Plans, schedules and the assets' data are the desktop's.
+
+Work Orders' **Areas** lists your areas, each with its assets and open
+work orders, and the open jobs. A job's page is its checklist of units;
+**Scan** reads a unit's label and opens its order in the job.
 
 A **work request** asks for work on an asset: what is wanted, how
 urgently. Inspections raise them (below); an order may say the request it

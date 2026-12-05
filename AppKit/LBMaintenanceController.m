@@ -32,6 +32,8 @@
 #import "Job+CoreDataClass.h"
 #import "LBJobLists.h"
 #import "LBJobWindowController.h"
+#import "LBTags.h"
+#import "LBLabelsView.h"
 
 /* What each list's search looks in. */
 static NSString *const LBAssetsSearched = @"vehicleName CONTAINS[cd] $s OR lbKindText CONTAINS[cd] $s OR lbStateText CONTAINS[cd] $s "
@@ -56,6 +58,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 @property (nonatomic, readwrite, strong) LBFormValues *installForm;
 @property (nonatomic, readwrite, strong) LBFormValues *jobForm;
 @property (nonatomic, readwrite, copy) NSArray<Asset *> *jobAssets;
+@property (nonatomic, readwrite, strong) NSView *lastLabels;
 @end
 
 @implementation LBMaintenanceController {
@@ -419,6 +422,43 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [self reload];
     [_workOrdersList setSelectedObjects:@[ order ]];
     [self openWorkOrder:order planning:[next.formName isEqualToString:@"PlanWorkOrder"]];
+}
+
+#pragma mark Print Labels…
+
+- (IBAction)printLabels:(id)sender {
+    if (_assetPicker || self.window.attachedSheet) return;
+    _assetPicker = [self assetPickerTitled:@"Print Labels" of:[self assetsToChoose] chosen:_chosenAssets ?: @[] several:YES];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen.count) [controller printLabelsOf:chosen];
+    }];
+}
+
+- (void)printLabelsOf:(NSArray<Asset *> *)assets {
+    NSMutableArray<LBLabel *> *labels = [NSMutableArray array];
+    for (Asset *asset in assets) {
+        NSString *tag = [asset lb_tagMadeIfNone];
+        if (tag) [labels addObject:[LBLabel labelTitled:asset.lbTitle ?: @"" tag:tag]];
+    }
+    if (_logbook.context.hasChanges && ![self saveChanges]) return;
+    if (!labels.count) return [self refuse:@"None of them is a unit in stock, which a tag is on."];
+    LBLabelsView *view = [[LBLabelsView alloc] initWithLabels:labels];
+    self.lastLabels = view;
+    if (_logbook.quiet) return;
+    NSPrintInfo *info = [[NSPrintInfo sharedPrintInfo] copy];
+    [info setTopMargin:0];
+    [info setBottomMargin:0];
+    [info setLeftMargin:0];
+    [info setRightMargin:0];
+    NSPrintOperation *operation = [NSPrintOperation printOperationWithView:view printInfo:info];
+#ifndef GNUSTEP
+    operation.jobTitle = @"Asset Labels";
+#endif
+    [operation runOperationModalForWindow:self.window delegate:nil didRunSelector:NULL contextInfo:NULL];
 }
 
 #pragma mark New Job…

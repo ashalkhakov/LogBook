@@ -5,6 +5,7 @@
 #import "User+CoreDataClass.h"
 #import "Installation+CoreDataClass.h"
 #import "CrewCoverage+CoreDataClass.h"
+#import "PlaceOversight+CoreDataClass.h"
 #import <ORMRuntime/ORMQueryInterpreter.h>
 
 static NSComparisonResult LBByTitle(id a, id b) {
@@ -203,6 +204,33 @@ static NSArray *LBObjectsOf(ORMQueryResult *result, NSError *error, NSString *na
     NSError *error = nil;
     NSArray *crews = LBObjectsOf([LogbookQueries crewsInContext:context error:&error], error, @"Crews", [Crew class]);
     return [crews sortedArrayUsingComparator:^NSComparisonResult(id a, id b) { return LBByTitle(a, b); }];
+}
+
++ (NSArray<FunctionalLocation *> *)placesOfUser:(User *)user inContext:(NSManagedObjectContext *)context {
+    if (!user) return @[];
+    NSMutableSet<FunctionalLocation *> *roots = [NSMutableSet set];
+    for (CrewMembership *membership in user.crewMembershipsAsMember) {
+        if (membership.isDeleted || ![membership.standing isEqualToString:LBStandingMember]) continue;
+        for (CrewCoverage *coverage in membership.crew.crewCoverages) {
+            if (!coverage.isDeleted && coverage.functionalLocation) [roots addObject:coverage.functionalLocation];
+        }
+    }
+    for (PlaceOversight *oversight in user.placeOversights) {
+        if (!oversight.isDeleted && oversight.functionalLocation) [roots addObject:oversight.functionalLocation];
+    }
+    NSMutableArray<FunctionalLocation *> *mine = [NSMutableArray array];
+    for (FunctionalLocation *place in [self placesInContext:context]) {
+        BOOL in = place.keeper == user;
+        for (FunctionalLocation *up = place; up && !in; up = up.container) in = [roots containsObject:up];
+        if (in) [mine addObject:place];
+    }
+    return mine;
+}
+
++ (NSArray<Asset *> *)assetsOfUser:(User *)user inContext:(NSManagedObjectContext *)context {
+    NSMutableSet<Asset *> *assets = [NSMutableSet set];
+    for (FunctionalLocation *place in [self placesOfUser:user inContext:context]) [assets addObjectsFromArray:place.lbAssets];
+    return [assets.allObjects sortedArrayUsingComparator:^NSComparisonResult(id a, id b) { return LBByTitle(a, b); }];
 }
 
 @end

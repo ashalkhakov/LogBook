@@ -755,8 +755,34 @@
                                                 <binding destination="vehicles" name="hidden" keyPath="selection.lb_hasNoMeter" id="meterUnitHidden"/>
                                             </connections>
                                         </popUpButton>
+                                        <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="tagLabel" id="tagLabel">
+                                            <rect key="frame" x="404" y="313" width="100" height="17"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Tag:" id="tagLabelCell">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                            </textField>
+                                        <textField verticalHuggingPriority="750" identifier="assetTag" id="assetTag">
+                                            <rect key="frame" x="512" y="310" width="200" height="22"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="assetTagCell">
+                                                
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                            <connections>
+                                                <binding destination="vehicles" name="value" keyPath="selection.lb_tag" id="assetTagValue">
+                                                    <dictionary key="options">
+                                                        <bool key="NSValidatesImmediately" value="YES"/>
+                                                    </dictionary>
+                                                </binding>
+                                            </connections>
+                                        </textField>
                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="driversLabel">
-                                            <rect key="frame" x="12" y="317" width="112" height="17"/>
+                                            <rect key="frame" x="12" y="285" width="112" height="17"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Shared with:" id="driversLabelCell">
                                                 <font key="font" metaFont="system"/>
@@ -765,7 +791,7 @@
                                             </textFieldCell>
                                         </textField>
                                         <scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="driversTableScroll">
-                                            <rect key="frame" x="132" y="196" width="580" height="138"/>
+                                            <rect key="frame" x="132" y="196" width="580" height="106"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <clipView key="contentView" id="driversTableClip">
                                                 <rect key="frame" x="1" y="1" width="578" height="168"/>

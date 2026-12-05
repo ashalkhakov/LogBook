@@ -45,7 +45,8 @@ FOUNDATION_EXPORT NSNotificationName const LBPhoneAssetsChosenNotification;
 - (instancetype)initWithStore:(LBLocalStore *)store NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 @property (nonatomic, readonly) LBLocalStore *store;
-// The vehicles the user drives (owns, or was shared), by name.
+// The vehicles the user drives (owns, or was shared), and those in their
+// areas (LBPlaceLists.h), by name.
 - (NSArray<Vehicle *> *)vehicles;
 // The one chosen (kept across launches); the first, when none is.
 @property (nonatomic, strong, nullable) Vehicle *vehicle;
@@ -80,6 +81,9 @@ FOUNDATION_EXPORT NSNotificationName const LBPhoneAssetsChosenNotification;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 @property (nonatomic, readonly) LBPhone *phone;
+// Work Orders shown, its Areas over it, where the user has areas
+// (LBAreasPhone.h): once, as it opens or first syncs. Whether it did now.
+- (BOOL)openOnAreas;
 // The + : what may be logged, fill-up first.
 + (NSArray<NSString *> *)loggedKinds;
 - (IBAction)log:(nullable id)sender;

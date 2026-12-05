@@ -43,6 +43,13 @@
 #import "Job+CoreDataClass.h"
 #import "LBJobLists.h"
 #import "LBJobWindowController.h"
+#import "LBTags.h"
+#import "LBLabelsView.h"
+#import "LBQRCode.h"
+#import "StockUnit+CoreDataClass.h"
+#ifndef GNUSTEP
+#import <CoreImage/CoreImage.h>
+#endif
 #import "CrewMembership+CoreDataClass.h"
 #import "Crew+CoreDataClass.h"
 #import "FunctionalLocation+CoreDataClass.h"
@@ -4172,6 +4179,71 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
             [maintenance.placeRows valueForKey:@"placeName"]);
 }
 
+/* The tags read back from the labels' QR codes: each page drawn as the
+   printer has it, the codes found in it (Core Image, on macOS). */
+static NSArray<NSString *> *LBReadLabels(LBLabelsView *view) {
+    NSMutableArray<NSString *> *read = [NSMutableArray array];
+#ifndef GNUSTEP
+    CIDetector *detector = [CIDetector detectorOfType:CIDetectorTypeQRCode context:nil options:@{ CIDetectorAccuracy: CIDetectorAccuracyHigh }];
+    for (NSUInteger i = 0; i < view.labels.count; i++) {
+        NSRect code = [view rectOfCodeAt:i];
+        NSBitmapImageRep *bitmap = [view bitmapImageRepForCachingDisplayInRect:code];
+        [view cacheDisplayInRect:code toBitmapImageRep:bitmap];
+        CIImage *image = [[CIImage alloc] initWithBitmapImageRep:bitmap];
+        for (CIQRCodeFeature *feature in [detector featuresInImage:image]) [read addObject:feature.messageString ?: @""];
+    }
+#endif
+    return read;
+}
+
+/* Tags, as a user labels the assets: the Golf's typed on its page (a label
+   already on it), saved; Print Labels… under Assets, the Golf and the Polo
+   ticked: a label each, the Polo's tag made from its unit and saved, each
+   label's QR code its tag. Each at the server. */
+static void LBTagSteps(LBMainWindowController *controller, Vehicle *kept, Vehicle *keptToo) {
+    NSWindow *window = controller.window;
+    NSFetchRequest *mine = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Vehicle class])];
+    mine.predicate = [NSPredicate predicateWithFormat:@"id == %@", kept.id];
+    Vehicle *golf = [[controller.context executeFetchRequest:mine error:NULL] firstObject];
+    mine.predicate = [NSPredicate predicateWithFormat:@"id == %@", keptToo.id];
+    Vehicle *polo = [[controller.context executeFetchRequest:mine error:NULL] firstObject];
+    LBCheck(@"the two cars, in the window's context", golf && polo && golf.stockUnit && polo.stockUnit, golf.stockUnit);
+    if (!golf.stockUnit || !polo.stockUnit) return;
+    [controller.workspace showAsset:golf];
+    LBSpin();
+    LBType(window, @"assetTag", @"GOLF-01");
+    LBMenuCommand(window, @selector(save:));
+    StockUnit *there = LBServerOf(golf.stockUnit);
+    LBCheck(@"the Golf's tag typed on its page, saved: the server's unit's", [golf.lb_tag isEqual:@"GOLF-01"] && [there.assetTag isEqual:@"GOLF-01"],
+            controller.lastError ?: there.assetTag);
+
+    LBMenuCommand(window, @selector(showAssets:));
+    LBSpin();
+    LBMaintenanceController *maintenance = controller.workspace.maintenance;
+    maintenance.chosenAssets = nil;
+    LBClick(window, @"printLabels");
+    LBPicker *picker = maintenance.assetPicker;
+    LBCheck(@"Print Labels…: the picker of the assets", picker && window.attachedSheet == picker.panel, picker);
+    if (!picker) return;
+    for (LBPickerRow *row in picker.rows) row.chosen = row.object == golf || row.object == polo;
+    [picker rowTicked:nil];
+    LBClick(picker.panel, @"pickerChoose");
+    LBLabelsView *labels = (LBLabelsView *)maintenance.lastLabels;
+    NSString *poloTag = polo.lb_tag;
+    NSArray *tags = [labels.labels valueForKey:@"tag"];
+    LBCheck(@"a label each: the Golf's tag as typed, the Polo's made from its unit (LB-…), saved; one page, codes of 21 modules",
+            [labels isKindOfClass:[LBLabelsView class]] && labels.labels.count == 2 && [tags containsObject:@"GOLF-01"]
+                && [poloTag hasPrefix:@"LB-"] && poloTag.length == 11 && [tags containsObject:poloTag]
+                && [[LBServerOf(polo.stockUnit) assetTag] isEqual:poloTag] && labels.pageCount == 1
+                && [[labels.labels valueForKeyPath:@"code.size"] isEqualToArray:(@[ @21, @21 ])],
+            [NSString stringWithFormat:@"%@ %@", tags, controller.lastError]);
+    LBCheck(@"the Polo found by its tag", [LBTags unitTagged:poloTag inContext:controller.context] == polo.stockUnit, poloTag);
+#ifndef GNUSTEP
+    NSArray *read = LBReadLabels(labels);
+    LBCheck(@"each label's QR code read back: its tag", [read isEqualToArray:tags], read);
+#endif
+}
+
 /* A job, as a user plans one (docs/CSDP.md, A job): New Job… under Work
    Orders, the Golf and a second car chosen in the picker, its title typed;
    Create makes the job and an order of each, the job's screen shown with
@@ -4912,6 +4984,15 @@ static NSString *LBAppsUnitOfReading(NSUUID *uuid) {
 
 - (void)testPlacesAndCrews {
     LBPlacesSteps(self.controller, [self addGolf]);
+}
+
+- (void)testTags {
+    Vehicle *golf = [self addGolf];
+    LBAddAsset(self.controller.window, @{ @"newAssetName": @"Pool Polo", @"newAssetMake": @"Volkswagen", @"newAssetModel": @"Polo",
+                                          @"newAssetYear": @"2019", @"newAssetFuel": @"Petrol" });
+    Vehicle *polo = LBVehicleNamed(@"Pool Polo");
+    LBCheck(@"the Polo added", polo != nil, nil);
+    if (polo) LBTagSteps(self.controller, golf, polo);
 }
 
 - (void)testJobs {

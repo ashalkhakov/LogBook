@@ -3,6 +3,7 @@
 #import "LBDisplay.h"
 #import "LBPlaceLists.h"
 #import "Asset+CoreDataClass.h"
+#import "StockUnit+CoreDataClass.h"
 
 NSString * const LBJobDraft = @"Draft";
 NSString * const LBJobPlanned = @"Planned";
@@ -32,6 +33,30 @@ static BOOL LBOrderFinished(Service *order) {
 - (NSArray<Service *> *)lbOrders {
     return [self.services.allObjects sortedArrayUsingComparator:^NSComparisonResult(Service *a, Service *b) {
         return [a.lbAssetText localizedStandardCompare:b.lbAssetText];
+    }];
+}
+
+- (Service *)lbOrderTagged:(NSString *)tag {
+    if (!tag.length) return nil;
+    for (Service *order in self.services) {
+        if (!order.isDeleted && [order.vehicle.stockUnit.assetTag isEqualToString:tag]) return order;
+    }
+    return nil;
+}
+
++ (NSArray<Job *> *)lbOpenJobsOfAssets:(NSArray *)assets {
+    NSMutableSet<Job *> *jobs = [NSMutableSet set];
+    for (Asset *asset in assets) {
+        for (Record *record in asset.records) {
+            if (![record isKindOfClass:[Service class]]) continue;
+            Job *job = ((Service *)record).job;
+            if (job && !job.isDeleted && ![job.lbStateText isEqualToString:LBJobDone]) [jobs addObject:job];
+        }
+    }
+    return [jobs.allObjects sortedArrayUsingComparator:^NSComparisonResult(Job *a, Job *b) {
+        if (a.plannedDate && b.plannedDate && ![a.plannedDate isEqualToDate:b.plannedDate]) return [a.plannedDate compare:b.plannedDate];
+        if (!a.plannedDate != !b.plannedDate) return a.plannedDate ? NSOrderedAscending : NSOrderedDescending;
+        return [a.lbTitle localizedStandardCompare:b.lbTitle];
     }];
 }
 

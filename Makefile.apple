@@ -158,7 +158,7 @@ PROCEDURES = Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shar
 # Xcode's xctest. Signed (ad hoc, or as CODE_SIGN_IDENTITY says): an
 # unsigned bundle's run can hang.
 XCTEST_DEV := $(shell xcrun --show-sdk-platform-path 2>/dev/null)/Developer
-XCTEST_LIBS = -F$(XCTEST_DEV)/Library/Frameworks -framework XCTest \
+XCTEST_LIBS = -F$(XCTEST_DEV)/Library/Frameworks -framework XCTest -framework CoreImage \
 	-Wl,-rpath,$(XCTEST_DEV)/Library/Frameworks -Wl,-rpath,$(XCTEST_DEV)/usr/lib
 CODE_SIGN_IDENTITY ?= -
 TESTS = $(BUILD)/LogbookTests.xctest
@@ -338,7 +338,7 @@ ios-app:
 	  iOS/Info.plist > $(IOS_APP)/Info.plist
 	xcrun -sdk $(SDK) clang -target $(call ios_target,$(SDK)) $(IOS_FLAGS) $(addprefix -F,$(IOS_FRAMEWORKS)) -F$(IOS_ORMRUNTIME) \
 	  $(IOS_SOURCES) $(GENERATED)/*.m -framework ORMRuntime $(foreach f,$(ODATAKIT),-framework $(f)) \
-	  -framework UIKit -framework CoreData -framework Foundation -framework Security -lsqlite3 \
+	  -framework UIKit -framework CoreData -framework Foundation -framework Security -framework AVFoundation -lsqlite3 \
 	  -Xlinker -rpath -Xlinker @executable_path/Frameworks -o $(IOS_APP)/Logbook
 	rm -rf $(IOS_BUILD)/$(SDK)/Logbook.app.dSYM && mv $(IOS_APP)/Logbook.dSYM $(IOS_BUILD)/$(SDK)/Logbook.app.dSYM
 	cp -R $(BUILD)/Logbook.momd $(MODEL)/Constraints/Logbook.ormplans $(MODEL)/Forms/*.ormform $(MODEL)/Forms/*.ormflow $(IOS_APP)/

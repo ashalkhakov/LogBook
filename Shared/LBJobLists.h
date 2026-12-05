@@ -19,6 +19,12 @@ FOUNDATION_EXPORT NSString * const LBJobDone;     // @"Done": each of its orders
 // done ("3 of 20 done").
 @property (nonatomic, readonly) NSArray<Service *> *lbOrders;
 @property (nonatomic, readonly) NSString *lbProgressText;
+// Its order of the asset whose unit is tagged so (a label scanned); nil,
+// none.
+- (nullable Service *)lbOrderTagged:(NSString *)tag;
+// The jobs not done with an order of one of the assets, the soonest
+// planned first (drafts last), by title.
++ (NSArray<Job *> *)lbOpenJobsOfAssets:(NSArray *)assets;
 @end
 
 @interface Service (LBJobLists)

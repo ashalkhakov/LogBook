@@ -2,6 +2,12 @@
 #import "Event+CoreDataClass.h"
 #import "LBiOSApp.h"
 #import "LBWorkOrdersPhone.h"
+#import "LBAreasPhone.h"
+#import "FunctionalLocation+CoreDataClass.h"
+#import "Installation+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
+#import "Vehicle+CoreDataClass.h"
+#import "User+CoreDataClass.h"
 #import "LBMaintenance.h"
 #import "LBTestCase.h"
 #import "LBDisplay.h"
@@ -1061,6 +1067,95 @@ static BOOL const LBSyncSendsCycles = NO;
     LBSay(ticked && !app.phone.chosenAssets && [app.phone shownAssets].count == [app.phone vehicles].count,
           @"the picker again: the Golf ticked; Clear, Choose: all again");
     (void)store;
+}
+
+/* A crew's work on the phone: a place of the user's (kept by them), the
+   Golf installed at it and tagged; a job with an order of the Golf. The app
+   opens on Areas: the place, its asset and open order, the job; the job's
+   checklist; its label scanned there and from Areas, the order shown; a
+   tag of no asset said; the place chosen, its assets' work orders. */
+- (void)testAreasAndJobs {
+    LBiOSAppDelegate *app = self.app;
+    LBMainViewController *main = [self signedIn];
+    LBLocalStore *store = app.store;
+    Vehicle *golf = [self addGolf];
+    NSManagedObjectContext *context = store.context;
+    User *user = store.user;
+    LBSay(golf.stockUnit != nil, @"the Golf is a unit in stock");
+    if (!golf.stockUnit) return;
+    FunctionalLocation *yard = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([FunctionalLocation class])
+                                                             inManagedObjectContext:context];
+    yard.id = [NSUUID UUID];
+    yard.placeName = @"Leipzig yard";
+    yard.placeKind = @"Site";
+    yard.keeper = user;
+    Installation *installation = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Installation class])
+                                                               inManagedObjectContext:context];
+    installation.id = [NSUUID UUID];
+    installation.vehicle = golf;
+    installation.installedAt = yard;
+    installation.timestamp = [NSDate dateWithTimeIntervalSinceNow:-60];
+    installation.driver = user;
+    installation.enteredBy = user;
+    golf.stockUnit.assetTag = @"GOLF-01";
+    Job *job = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Job class]) inManagedObjectContext:context];
+    job.id = [NSUUID UUID];
+    job.title = @"Oil service";
+    job.enteredBy = user;
+    job.maintenanceType = [LBMaintenance defaultTypeInContext:context];
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.vehicle = golf;
+    order.job = job;
+    order.title = @"Oil service";
+    order.maintenanceType = job.maintenanceType;
+    order.workState = LBWorkDraft;
+    order.enteredBy = user;
+    order.currency = @"EUR";
+    NSError *error = nil;
+    LBSay([store save:&error], [NSString stringWithFormat:@"the yard, the Golf installed and tagged, a job of it, saved (%@)", error.localizedDescription]);
+    LBSync(store, @"synced");
+    LBSay(golf.installedAt == yard && [golf.functionalLocations containsObject:yard], @"the Golf at the yard, and in it");
+
+    /* Opened on them once the sync brought the yard (else now). */
+    [main openOnAreas];
+    UINavigationController *ordersTab = (UINavigationController *)main.viewControllers[3];
+    LBAreasViewController *areas = (LBAreasViewController *)ordersTab.topViewController;
+    LBSpin(0.5);
+    LBSay(main.selectedIndex == 3 && [areas isKindOfClass:[LBAreasViewController class]] && ![main openOnAreas],
+          [NSString stringWithFormat:@"the app on the user's areas, once: Work Orders, Areas over it (%@)", ordersTab.topViewController]);
+    if (![areas isKindOfClass:[LBAreasViewController class]]) return;
+    [areas reload];
+    NSArray *rows = [areas shownRows];
+    LBSay([rows containsObject:@"Leipzig yard — 1 asset · 1 open order"] && [rows containsObject:@"Job: Oil service — Not planned · 0 of 1 done"],
+          [NSString stringWithFormat:@"Areas: the yard, its asset and open order; the job (%@)", rows]);
+    LBJobViewController *page = (LBJobViewController *)[areas showJob:job];
+    LBSpin(0.5);
+    rows = [page shownRows];
+    LBSay([rows containsObject:@"○ Golf — Leipzig yard · Draft"] && [rows containsObject:@"Done: 0 of 1 done"],
+          [NSString stringWithFormat:@"the job: its unit not done yet, the yard (%@)", rows]);
+    UIViewController *shown = [page scanned:@"GOLF-01"];
+    LBSpin(0.8);
+    LBSay([shown isKindOfClass:[LBWorkOrderViewController class]] && ordersTab.topViewController == shown,
+          [NSString stringWithFormat:@"the Golf's label scanned in the job: its order shown (%@)", shown]);
+    [ordersTab popViewControllerAnimated:NO];
+    LBSay(![page scanned:@"NOPE-9"] && [page.lastSaid isEqual:@"No asset has the tag NOPE-9."], page.lastSaid ?: @"a tag of no asset: said");
+    [ordersTab popToViewController:areas animated:NO];
+    shown = [areas scanned:@"GOLF-01"];
+    LBSpin(0.8);
+    LBSay([shown isKindOfClass:[LBWorkOrderViewController class]] && ordersTab.topViewController == shown
+              && [ordersTab.viewControllers[ordersTab.viewControllers.count - 2] isKindOfClass:[LBJobViewController class]],
+          @"scanned from Areas: the order of its open job shown, over the job's page");
+    [ordersTab popToViewController:areas animated:NO];
+    LBSpin(0.3);
+    [areas choosePlace:yard];
+    LBSpin(0.5);
+    LBWorkOrdersViewController *orders = (LBWorkOrdersViewController *)ordersTab.viewControllers.firstObject;
+    [orders reload];
+    LBSay([app.phone.chosenAssets isEqualToArray:@[ golf ]] && [orders.orders containsObject:order] && ordersTab.topViewController == orders,
+          [NSString stringWithFormat:@"the yard chosen: its asset chosen, its work orders shown (chosen %@, orders %@, top %@)",
+                                     [[app.phone.chosenAssets valueForKey:@"vehicleName"] componentsJoinedByString:@", "],
+                                     [[orders shownRows] componentsJoinedByString:@"; "], NSStringFromClass([ordersTab.topViewController class])]);
 }
 
 /* A record changed here and at the server, each way of settling the conflict. */

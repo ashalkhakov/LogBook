@@ -8,6 +8,7 @@
 #import "Crew+CoreDataClass.h"
 #import "CrewMembership+CoreDataClass.h"
 #import "Asset+CoreDataClass.h"
+#import "User+CoreDataClass.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -61,6 +62,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSArray<FunctionalLocation *> *)placesInContext:(NSManagedObjectContext *)context;
 // The crews the user sees (the model's query Crews), by name.
 + (NSArray<Crew *> *)crewsInContext:(NSManagedObjectContext *)context;
+// The user's areas: the places a crew of theirs covers while their
+// membership is in force, those they oversee and those they keep, each with
+// what is within it; a tree, read top down.
++ (NSArray<FunctionalLocation *> *)placesOfUser:(nullable User *)user inContext:(NSManagedObjectContext *)context;
+// The assets that lie in the user's areas, by name.
++ (NSArray<Asset *> *)assetsOfUser:(nullable User *)user inContext:(NSManagedObjectContext *)context;
 @end
 
 NS_ASSUME_NONNULL_END

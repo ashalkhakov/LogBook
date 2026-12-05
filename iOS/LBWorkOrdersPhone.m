@@ -1,4 +1,5 @@
 #import "LBWorkOrdersPhone.h"
+#import "LBAreasPhone.h"
 #import "LBMaintenance.h"
 #import "LBWorkOrderSteps.h"
 #import "LBCalendar.h"
@@ -192,8 +193,12 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self
                                                                                            action:@selector(newWorkOrder:)];
     self.navigationItem.rightBarButtonItem.accessibilityLabel = @"New Work Order";
-    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:LBAssetsTitle(_phone) style:UIBarButtonItemStylePlain
-                                                                            target:self action:@selector(chooseAssets:)];
+    UIBarButtonItem *assets = [[UIBarButtonItem alloc] initWithTitle:LBAssetsTitle(_phone) style:UIBarButtonItemStylePlain target:self
+                                                              action:@selector(chooseAssets:)];
+    UIBarButtonItem *areas = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"map"] style:UIBarButtonItemStylePlain
+                                                             target:self action:@selector(showAreas:)];
+    areas.accessibilityLabel = @"Areas";
+    self.navigationItem.leftBarButtonItems = @[ assets, areas ];
     _states = [[UISegmentedControl alloc] initWithItems:@[ @"Open", @"Done", @"All" ]];
     _states.selectedSegmentIndex = _state;
     [_states addTarget:self action:@selector(stateChosen:) forControlEvents:UIControlEventValueChanged];
@@ -287,6 +292,12 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
 
 - (IBAction)chooseAssets:(id)sender {
     LBPresentAssetPicker(self, _phone);
+}
+
+- (UIViewController *)showAreas:(id)sender {
+    LBAreasViewController *areas = [[LBAreasViewController alloc] initWithPhone:_phone];
+    [self.navigationController pushViewController:areas animated:sender != nil];
+    return areas;
 }
 
 - (IBAction)newWorkOrder:(id)sender {

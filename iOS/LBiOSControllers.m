@@ -1,4 +1,6 @@
 #import "LBiOSControllers.h"
+#import "LBPlaceLists.h"
+#import "LBAreasPhone.h"
 #import "LBWorkOrdersPhone.h"
 #import "LBTasks.h"
 #import "LBSyncStatus.h"
@@ -59,6 +61,10 @@ static NSComparisonResult LBByName(Vehicle *a, Vehicle *b, void *unused) {
     }
     for (VehicleDriver *sharing in user.vehicleDrivers) {
         if (sharing.vehicle && !sharing.isDeleted && !sharing.vehicle.isDeleted) [vehicles addObject:sharing.vehicle];
+    }
+    /* And those in the user's areas, which their crew works on. */
+    for (Asset *asset in [LBPlaceLists assetsOfUser:user inContext:_store.context]) {
+        if ([asset isKindOfClass:[Vehicle class]] && !asset.isDeleted) [vehicles addObject:asset];
     }
     return [vehicles.allObjects sortedArrayUsingFunction:LBByName context:NULL];
 }
@@ -311,6 +317,7 @@ static char LBSyncedStoreKey;
 
 @implementation LBMainViewController {
     BOOL _submittingWaiting;
+    BOOL _openedOnAreas;
 }
 
 + (NSArray<NSString *> *)loggedKinds {
@@ -344,13 +351,25 @@ static char LBSyncedStoreKey;
                                                    object:phone.store];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(synced:) name:LBLocalStoreDidSyncNotification
                                                    object:phone.store];
+        [self openOnAreas];
     }
     return self;
+}
+
+- (BOOL)openOnAreas {
+    if (_openedOnAreas || ![LBPlaceLists placesOfUser:_phone.store.user inContext:_phone.store.context].count) return NO;
+    _openedOnAreas = YES;
+    self.selectedIndex = 3;
+    UINavigationController *orders = (UINavigationController *)self.viewControllers[3];
+    [orders popToRootViewControllerAnimated:NO];
+    [(LBWorkOrdersViewController *)orders.viewControllers.firstObject showAreas:nil];
+    return YES;
 }
 
 /* A work order's step kept while offline (LBWorkOrderSteps.h): submitted
    once a sync has said it is done. */
 - (void)synced:(NSNotification *)notification {
+    [self openOnAreas];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(submitWaiting) object:nil];
     [self performSelector:@selector(submitWaiting) withObject:nil afterDelay:0];
 }
