@@ -91,6 +91,21 @@ on them; the work orders assigned to them are theirs to do. Before it starts and
 sees none of it. Whoever **oversees** a place sees the same, and changes
 nothing.
 
+## Work at a place
+
+A work order is on an asset or at a place, never both: cleaning the
+generator room is the room's, a generator's repair the generator's,
+wherever it stands. On **Locations**, **New Work Order…** makes one at the
+place chosen: what it is for and its type. Its process
+(`Model/PlaceWorkOrder.bpmn`) is an asset's work order's: **Plan the work**,
+the task of the place's keeper (or the keeper of what it is within), sets
+when, which crew and whom; **Do the work**, theirs or the assignee's, says
+when it was done, by whom, and the tasks; done, it is closed. It has no
+reading. Work Orders and the Calendar list it beside the assets' work, at
+its place, with every asset shown. Whoever works at the place sees it
+and records on it; whoever oversees the place sees it. A place's work
+counts in no asset's indicators, and a place with work is not removed.
+
 ## Jobs
 
 A **job** is the same work on several assets, often identical units: the
@@ -193,7 +208,7 @@ chosen assets' reminders and work orders; a work order's row opens it.
 Plans, schedules and the assets' data are the desktop's.
 
 Work Orders' **Areas** lists your areas, each with its assets and open
-work orders, and the open jobs. A job's page is its checklist of units;
+work orders, the open work at them, and the open jobs. A job's page is its checklist of units;
 **Scan** reads a unit's label and opens its order in the job.
 
 A **work request** asks for work on an asset: what is wanted, how

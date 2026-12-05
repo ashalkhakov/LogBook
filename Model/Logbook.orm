@@ -712,6 +712,7 @@ decimals are the platform's, in the user's language.</orm:Text>
 					<orm:SupertypeMetaRole ref="_1953A047-6D0C-46C1-9F07-0427CD265139" />
 					<orm:SupertypeMetaRole ref="_5FD5ADD5-BFF3-4ECC-BD4F-6A255D807C37" />
 					<orm:SupertypeMetaRole ref="_3D8C6C88-1FA5-491B-A60A-42EE9A0E075B" />
+					<orm:Role ref="_13E8BDF1-9247-4107-A6AA-998287CA1B57" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_91390991-41AB-4460-BAD7-E7374EBBF7E4" />
 			</orm:EntityType>
@@ -3813,6 +3814,7 @@ stock's locations; a warehouse may be at one.</orm:Text>
 					<orm:Role ref="_53ECBAAB-A220-4B5B-BFDC-D2546F54A541" />
 					<orm:Role ref="_A4C8D6D5-8040-4234-B367-1AAFEBEBB7A4" />
 					<orm:Role ref="_5E0AEE50-6376-47E9-A955-9556E899A2EB" />
+					<orm:Role ref="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_701E9843-2BE1-415F-B4BF-8DA117377321" />
 			</orm:EntityType>
@@ -5306,10 +5308,10 @@ crew's places changes on its first day and after its last.</orm:Text>
 			</orm:Fact>
 			<orm:Fact id="_B216F871-5305-45E0-86C0-0136D901CDC6" _Name="RecordIsOfAsset">
 				<orm:FactRoles>
-					<orm:Role id="_9E39171D-A1A8-4494-9AEF-2FBC80042310" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="Record">
+					<orm:Role id="_9E39171D-A1A8-4494-9AEF-2FBC80042310" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="Record">
 						<orm:RolePlayer ref="_DE5DEB2A-1873-4346-AF20-FEFB6DCA3E76" />
 					</orm:Role>
-					<orm:Role id="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="Vehicle">
+					<orm:Role id="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="Vehicle">
 						<orm:RolePlayer ref="_8BE7AB0A-78EE-492F-B5AA-A36E946701A9" />
 					</orm:Role>
 				</orm:FactRoles>
@@ -5330,8 +5332,7 @@ crew's places changes on its first day and after its last.</orm:Text>
 					</orm:ReadingOrder>
 				</orm:ReadingOrders>
 				<orm:InternalConstraints>
-					<orm:UniquenessConstraint ref="_318E4FE6-07F0-49AC-80EE-532F1A0B87E4" />
-					<orm:MandatoryConstraint ref="_BB131D80-88DA-4FE0-B3F9-1459BC703030" />
+					<orm:UniquenessConstraint ref="_D7DF0C2A-E3C5-4FE9-8C59-88C79C8CDBE5" />
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_A79546DB-541A-4C49-A4CA-164C3E7F5CDE" _Name="RecordWasEnteredByUser">
@@ -25904,6 +25905,41 @@ its site (docs/CSDP.md, What a crew covers).</orm:Text>
 					</orm:FactTypeDerivationPath>
 				</orm:DerivationRule>
 			</orm:Fact>
+			<orm:Fact id="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" _Name="RecordIsAtFunctionalLocation">
+				<orm:Notes>
+					<orm:Note id="_1B15C9A9-54DD-4940-8A4A-0A5A6212F92D">
+						<orm:Text>Work on a place, on no one asset (docs/CSDP.md, Work at a place): the
+generator room cleaned every month. Only a work order is at a place.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
+				<orm:FactRoles>
+					<orm:Role id="_13E8BDF1-9247-4107-A6AA-998287CA1B57" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_DE5DEB2A-1873-4346-AF20-FEFB6DCA3E76" />
+					</orm:Role>
+					<orm:Role id="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="WorkPlace">
+						<orm:RolePlayer ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_378E8D9D-5454-450D-8DC9-CBC5130E4CB0">
+						<orm:Readings>
+							<orm:Reading id="_26584381-34E0-4102-A03C-3DB881905088">
+								<orm:Data>{0} is at {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is at " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_13E8BDF1-9247-4107-A6AA-998287CA1B57" />
+							<orm:Role ref="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_865EE034-9369-41F4-8A6D-A54B72254E61" />
+				</orm:InternalConstraints>
+			</orm:Fact>
 		</orm:Facts>
 		<orm:Constraints>
 			<orm:UniquenessConstraint id="_1FEF91CF-70BC-4EDF-9E47-39016ED2922D" Name="InternalUniquenessConstraint1" IsInternal="true">
@@ -26488,16 +26524,6 @@ its site (docs/CSDP.md, What a crew covers).</orm:Text>
 					<orm:Role id="_254D3B0E-6F71-40FE-BB7C-6DDF9734A214" ref="_DEFF1D4A-2980-424F-961C-A2657FCEF5A1" />
 				</orm:RoleSequence>
 				<orm:ImpliedByObjectType ref="_4C82CD8D-59F6-4D1B-BBB4-CF0F50DF31C8" />
-			</orm:MandatoryConstraint>
-			<orm:UniquenessConstraint id="_318E4FE6-07F0-49AC-80EE-532F1A0B87E4" Name="InternalUniquenessConstraint52" IsInternal="true">
-				<orm:RoleSequence>
-					<orm:Role id="_D15DD657-75A2-4275-B726-62A7D5E96676" ref="_9E39171D-A1A8-4494-9AEF-2FBC80042310" />
-				</orm:RoleSequence>
-			</orm:UniquenessConstraint>
-			<orm:MandatoryConstraint id="_BB131D80-88DA-4FE0-B3F9-1459BC703030" Name="SimpleMandatoryConstraint24" IsSimple="true">
-				<orm:RoleSequence>
-					<orm:Role id="_30789F87-743A-4D14-9730-095703916292" ref="_9E39171D-A1A8-4494-9AEF-2FBC80042310" />
-				</orm:RoleSequence>
 			</orm:MandatoryConstraint>
 			<orm:UniquenessConstraint id="_D7F93783-4BC9-4D28-8F6B-58C4580EAC37" Name="InternalUniquenessConstraint53" IsInternal="true">
 				<orm:RoleSequence>
@@ -34724,6 +34750,16 @@ or a checklist.</orm:Text>
 					<orm:Role id="_7AF7E1CC-4FAC-4C9C-8EE5-2C3BCA049F7D" ref="_86FC1614-F8F2-428A-835C-B8E95FC74B3F" />
 				</orm:RoleSequence>
 			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_D7DF0C2A-E3C5-4FE9-8C59-88C79C8CDBE5" Name="InternalUniquenessConstraint735" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_F74C6C04-041D-4601-BC71-FF255972D7A0" ref="_9E39171D-A1A8-4494-9AEF-2FBC80042310" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_865EE034-9369-41F4-8A6D-A54B72254E61" Name="InternalUniquenessConstraint736" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_6459A10E-90F3-4EA6-8E18-05594E8B3FC9" ref="_13E8BDF1-9247-4107-A6AA-998287CA1B57" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
 		</orm:Constraints>
 		<orm:DataTypes>
 			<orm:UnspecifiedDataType id="_75EA85C2-1A83-415B-A49C-FCBB218BCD3B" />
@@ -42890,6 +42926,32 @@ or a checklist.</orm:Text>
 		</ormDiagram:Shapes>
 		<ormDiagram:Subject ref="_2C7E073F-10CB-4429-9D8F-D072A08D2C9F" />
 	</ormDiagram:ORMDiagram>
+	<ormDiagram:ORMDiagram id="_6E741E73-0577-44CB-A12E-32675159BBB2" IsCompleteView="false" Name="Work at a place" BaseFontName="Tahoma" BaseFontSize="0.0972222238779068">
+		<ormDiagram:Shapes>
+			<ormDiagram:ObjectTypeShape id="_84423BF3-37F5-45B6-9385-D5378F57A026" IsExpanded="true" AbsoluteBounds="2.7777777777777777, 0.5, 0.7250000000000001, 0.3590277777777778">
+				<ormDiagram:Subject ref="_DE5DEB2A-1873-4346-AF20-FEFB6DCA3E76" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:ObjectTypeShape id="_C833A362-D2EA-4A9C-8D16-5D6F8D96EE97" IsExpanded="true" AbsoluteBounds="0.5, 1.7777777777777777, 1.385, 0.3590277777777778">
+				<ormDiagram:Subject ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:FactTypeShape id="_178DE1B7-6E55-484C-9C57-A50AF6B2916C" IsExpanded="true" AbsoluteBounds="1.9861111111111112, 1.0694444444444444, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_878A58A1-FDE7-4658-ADB7-6F860CC9B4FA" IsExpanded="true" AbsoluteBounds="2.013888888888889, 1.3055555555555556, 1.55, 0.1295030266046524">
+						<ormDiagram:Subject ref="_378E8D9D-5454-450D-8DC9-CBC5130E4CB0" />
+					</ormDiagram:ReadingShape>
+					<ormDiagram:RoleNameShape id="_C1C28E09-A3FA-46E2-942A-9C7E744E8D0B" IsExpanded="true" AbsoluteBounds="2.0555555555555554, 0.9722222222222222, 0.05, 0.05">
+						<ormDiagram:Subject ref="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
+					</ormDiagram:RoleNameShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
+					<ormDiagram:Role ref="_13E8BDF1-9247-4107-A6AA-998287CA1B57" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+		</ormDiagram:Shapes>
+		<ormDiagram:Subject ref="_2C7E073F-10CB-4429-9D8F-D072A08D2C9F" />
+	</ormDiagram:ORMDiagram>
 	<ormcd:CoreDataMappings>
 		<ormcd:Mapping id="_3B61C307-8E6D-4A2B-BBF6-0C7D1C84F1E8" Name="Logbook" Path="Logbook.xcdatamodeld" Scope="Model" ValidationPath="Constraints" FlattenSubtypes="false" AbsorbIdentifierTypes="true" Sync="Both">
 			<ormcd:Override ref="_41C1A239-7FFC-4DB2-9E16-14C52E846C42" Name="DistanceUnit" />
@@ -46525,38 +46587,6 @@ parts', less its discount, in its currency.</ormq:Note>
 				<ormq:Value id="_7E0F84F5-C0E3-4A3A-8C7A-858FD197D7D8" ref="_12F44F5C-7BEC-4B7C-AE04-FF3736EC0C54" Name="Amount" Expression="subtract(add(add(coalesce(#_888CB8DD-879C-475E-A1D3-3C8A7235268D, 0), coalesce(#_9F27AF77-7B2F-4A3C-BA09-C080927B963D, 0)), coalesce(#_89691BF2-B077-40C1-A7B8-1D38737BDB85, 0)), coalesce(#_043234B5-8D11-4181-9650-6C6DFA2A0831, 0))" Projected="true" />
 			</ormq:Node>
 		</ormq:Query>
-		<ormq:Query id="_84A4B6C1-C998-4548-B60E-4BD6E9752AB6" Name="PlanWorkOrder" Kind="Form">
-			<ormq:Note>A work order's steps (MaintenanceOrder.bpmn, the flow Maintenance): its
-planning, by the asset's owner, planned or cancelled; and the work, by
-whoever it is assigned to, done or cancelled.</ormq:Note>
-			<ormq:Node id="_A70F5CEF-2BF2-4230-B86F-4B307803E647" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45">
-				<ormq:Step id="_2DD69AD2-DFB0-490D-B48F-20B1B3385523" ref="_B216F871-5305-45E0-86C0-0136D901CDC6" Role="_9E39171D-A1A8-4494-9AEF-2FBC80042310">
-					<ormq:Node id="_BDD0E2D0-173D-4EB5-84CE-0D572B638173" Role="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" Given="true" Label="1" />
-				</ormq:Step>
-				<ormq:Step id="_F52469F5-6C5A-4D77-B842-8C20A7D9B0C6" ref="_CF6701AD-CF3B-45CD-B9DF-6AF534879D91" Role="_861BD81C-EB06-4688-A892-20FDB935D5F3">
-					<ormq:Node id="_8F9D5A91-9E3F-424E-AC42-87CB1ED49893" Role="_2CFD7BF3-A1D0-45DB-8050-4A8781A40466" Part="Entered" />
-				</ormq:Step>
-				<ormq:Step id="_BA275841-8BE1-427B-9A96-11CD119508D3" ref="_FC658D74-E229-4F2D-A536-F6C133787907" Role="_253874EF-62FB-49CF-BD93-227F45641B82">
-					<ormq:Node id="_8FD4B44A-E645-4E63-8C78-CD4C28801218" Role="_E7D374D6-E8D6-4B16-BF34-4C0D411C5369" Part="Entered" />
-				</ormq:Step>
-				<ormq:Step id="_E33108CC-0069-4CC5-9DD2-623C1A3FBFF7" ref="_38EBEE55-0B6B-4263-90D6-E0E639AC1F54" Role="_2EA71EE3-03D1-4C25-BCA9-6E4C78932E4E">
-					<ormq:Node id="_45BF4152-EB73-4956-9D64-E59F254BA182" Role="_AA81C259-AC51-44B8-9380-D1625A03BF8D" Part="Entered" />
-				</ormq:Step>
-				<ormq:Step id="_AEDD8002-14AB-4F58-AB05-13F0B96E8C45" ref="_0B71F0BF-6D1C-4E42-98D6-4D3FDBE75AAF" Role="_2F88C1BA-A898-4761-99A5-0B7816FC5ADD">
-					<ormq:Node id="_CC56EFE8-0BDC-4655-AE17-C0C5A4253DC6" Role="_B4AFEC19-1E73-4735-83CE-645247F07DEF" Part="Entered" Label="1">
-						<ormq:Step id="_89D85F87-6F52-4056-8721-616BCA06606D" ref="_EBBE620E-37E7-49D4-9C21-A2CE7D5AEDF5" Role="_7C7024F3-ABFD-412A-B3F6-1026A5247ACF">
-							<ormq:Node id="_D1E6E379-FBAF-4FF5-BB90-23708FA8E7F3" Role="_6663B9CB-74F2-43B7-8EBD-FDF256E5F3B2" Label="1" />
-						</ormq:Step>
-					</ormq:Node>
-				</ormq:Step>
-				<ormq:Step id="_D297FD83-3EB3-4CDD-98D5-59A1C0A66E8D" ref="_3F834124-B7DC-496A-B42A-38CB540568CD" Role="_A21DADB5-771E-4035-AABF-D6F50D72A675">
-					<ormq:Node id="_A6A3975A-200F-48B8-8305-9D5AA1321466" Role="_E68B9445-EFE0-477A-8633-089079F7D006" Part="Entered" />
-				</ormq:Step>
-				<ormq:Step id="_DE5A9699-5630-4F84-B9F1-6E3059A77572" ref="_52B1E768-3A10-49BB-982C-F83540BA8665" Role="_8EAE9422-F79C-4FE2-8AC8-8B0356A6DC2E">
-					<ormq:Node id="_1BB388DB-8ECB-4AF4-85CA-03228C96F64F" Role="_037C8C25-2E1E-4B21-8A92-56862D767CB7" Part="Entered" />
-				</ormq:Step>
-			</ormq:Node>
-		</ormq:Query>
 		<ormq:Query id="_B98C0837-EDE1-4276-A44F-BEAB5ED6F4CB" Name="DoWorkOrder" Kind="Form">
 			<ormq:Node id="_6293CD3C-6B6B-40CF-B1F8-614891D343B1" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45">
 				<ormq:Step id="_9243C020-AC20-4475-84D6-5B102EC5E5E1" ref="_B216F871-5305-45E0-86C0-0136D901CDC6" Role="_9E39171D-A1A8-4494-9AEF-2FBC80042310">
@@ -47173,6 +47203,202 @@ date, crew, person and type then each of its orders'.</ormq:Note>
 				</ormq:Step>
 				<ormq:Step id="_83AEEA33-7EC6-4397-83A5-E5A36D70AB02" ref="_0B215721-7BB6-4368-8810-CD4C0C16A0F4" Role="_85793460-584B-40BD-BB70-A165A52B0699">
 					<ormq:Node id="_8EF2CB6E-E470-4B61-8304-9CA0C09F4B2D" Role="_A0297864-325E-483A-9C0D-507D56237700" Projected="true" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_F5DB7F1E-CE8D-49DD-9741-301DAA7B6900" Name="RecordsOfAnAsset" Kind="Constraint">
+			<ormq:Note>Every record but a work order is of an asset: a tyre set, a document,
+and every event but a service.</ormq:Note>
+			<ormq:Node id="_6A84314D-F7E6-4A16-8D70-08A4A84086FD" ref="_DE5DEB2A-1873-4346-AF20-FEFB6DCA3E76" Projected="true">
+				<ormq:Step id="_FAB80F57-A331-4D50-9BAA-5FCA16228602" ref="_B216F871-5305-45E0-86C0-0136D901CDC6" Role="_9E39171D-A1A8-4494-9AEF-2FBC80042310" Operator="Not">
+					<ormq:Node id="_1200CE51-8531-4FF7-8595-FEF492603D79" Role="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" />
+				</ormq:Step>
+				<ormq:Step id="_942B843B-ABBB-4B74-8029-55A71C8F5E77" ref="_91438FE4-8D6B-46B9-88B0-108182FCF9FE" Role="_A9366C8F-304C-4984-A137-0D71A63310AD" Operator="Not">
+					<ormq:Node id="_D9C872E5-62E7-42E5-91C3-CC811B912BB8" Role="_9EE052E5-C881-4AE1-A581-371DF6DF6907" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_2C286578-09F9-4981-81C3-35487C1A82D9" Name="EventsOfAnAsset" Kind="Constraint">
+			<ormq:Node id="_D070F709-B4E0-4BB5-9308-9F988D15A415" ref="_890D546C-1996-4726-98DB-4A4151CA6089" Projected="true">
+				<ormq:Step id="_7355D880-2047-404C-B69E-EB6F7990B737" ref="_B216F871-5305-45E0-86C0-0136D901CDC6" Role="_9E39171D-A1A8-4494-9AEF-2FBC80042310" Operator="Not">
+					<ormq:Node id="_9039B90E-46FC-4917-B54F-D04401149679" Role="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" />
+				</ormq:Step>
+				<ormq:Step id="_AD852A6D-BBCB-4449-AE73-DFF214889B87" ref="_1F042BAC-1835-484B-8E0A-1C11CD49EDF0" Role="_3D6243A1-2F4F-4176-97AD-C385F05229CB" Operator="Not">
+					<ormq:Node id="_45F3F0F4-6A46-4573-B9DD-22CBC56735E6" Role="_AA493DA4-4E73-43BA-893F-3CDCEAE2CBF4" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_C5FDB367-4509-4814-A342-D5D7E2D04FE4" Name="RecordsAtAPlace" Kind="Constraint">
+			<ormq:Note>Only a work order is at a place.</ormq:Note>
+			<ormq:Node id="_49D3673B-433B-4F4A-97F1-261E6F93BB8E" ref="_DE5DEB2A-1873-4346-AF20-FEFB6DCA3E76" Projected="true">
+				<ormq:Step id="_947FFCB6-9765-4D36-B0A8-9CD36C8047E6" ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" Role="_13E8BDF1-9247-4107-A6AA-998287CA1B57">
+					<ormq:Node id="_3B1F3A75-C9FB-44EE-80C4-20EA132E00F0" Role="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
+				</ormq:Step>
+				<ormq:Step id="_0C4DE6AF-AF38-4D2D-808C-7A9F956CB267" ref="_91438FE4-8D6B-46B9-88B0-108182FCF9FE" Role="_A9366C8F-304C-4984-A137-0D71A63310AD" Operator="Not">
+					<ormq:Node id="_8BC2567F-EFFB-4638-B34E-C1510DAEB8ED" Role="_9EE052E5-C881-4AE1-A581-371DF6DF6907" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_B73AAA04-5098-48CF-9F36-400AB6FFA922" Name="EventsAtAPlace" Kind="Constraint">
+			<ormq:Node id="_71371CAB-6CAE-42AF-A472-D54E5DF5443E" ref="_890D546C-1996-4726-98DB-4A4151CA6089" Projected="true">
+				<ormq:Step id="_9D6B6FC3-07B2-4D62-A145-C33FCBB57CB3" ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" Role="_13E8BDF1-9247-4107-A6AA-998287CA1B57">
+					<ormq:Node id="_A8656C71-BD7D-4DEF-A202-9F1D02E947F5" Role="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
+				</ormq:Step>
+				<ormq:Step id="_F2FD1043-6E67-437E-9CD6-D53BFD074102" ref="_1F042BAC-1835-484B-8E0A-1C11CD49EDF0" Role="_3D6243A1-2F4F-4176-97AD-C385F05229CB" Operator="Not">
+					<ormq:Node id="_2B80EE55-EE2D-4B15-9735-71EB9AF6CB60" Role="_AA493DA4-4E73-43BA-893F-3CDCEAE2CBF4" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_B28ED1D1-5847-45E4-8283-638E8EF5CDEF" Name="ServicesOfAnAssetOrAPlace" Kind="Constraint">
+			<ormq:Note>A work order is on an asset or at a place.</ormq:Note>
+			<ormq:Node id="_B1262A4B-9545-4833-B89C-1650C473C3AF" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" Projected="true">
+				<ormq:Step id="_E83E3A85-8F9C-4B2F-B842-49B9B7459887" ref="_B216F871-5305-45E0-86C0-0136D901CDC6" Role="_9E39171D-A1A8-4494-9AEF-2FBC80042310" Operator="Not">
+					<ormq:Node id="_3E8F0350-C911-4325-91A9-E5AF8CE45184" Role="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" />
+				</ormq:Step>
+				<ormq:Step id="_FFB1A917-812D-472B-BF81-A6155759885F" ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" Role="_13E8BDF1-9247-4107-A6AA-998287CA1B57" Operator="Not">
+					<ormq:Node id="_C66AD308-37F3-4D03-8DA8-B2F58001ACD3" Role="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_E9271C5B-CDE1-44E6-97CA-64168C194441" Name="ServicesNotOfBoth" Kind="Constraint">
+			<ormq:Note>Never both: a generator's repair is the generator's, wherever it stands.</ormq:Note>
+			<ormq:Node id="_3DFD8C67-41E5-4FD4-99A7-FD5A6C8A1FBB" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" Projected="true">
+				<ormq:Step id="_419E594E-16BA-4A38-A103-94D32F0EA718" ref="_B216F871-5305-45E0-86C0-0136D901CDC6" Role="_9E39171D-A1A8-4494-9AEF-2FBC80042310">
+					<ormq:Node id="_905DA57F-08D1-4D18-B5C9-7EB7A2F7A89F" Role="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" />
+				</ormq:Step>
+				<ormq:Step id="_7936D5FC-F74E-484B-AFEB-0367C44D1CFC" ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" Role="_13E8BDF1-9247-4107-A6AA-998287CA1B57">
+					<ormq:Node id="_1C407A36-0710-49EA-AF01-80A81E3A43E1" Role="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_C393196F-6E9D-48E7-A969-BBBEC5EC6C61" Name="RaisePlaceWorkOrder" Kind="Form">
+			<ormq:Note>A new work order at a place (New Work Order… on Locations): the place,
+what it is for and its type; a draft, entered by the user, in their
+currency. Saved, its process starts (Model/PlaceWorkOrder.bpmn).</ormq:Note>
+			<ormq:Node id="_97778620-D8DC-46AE-9AAB-74F4A04ED5F7" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45">
+				<ormq:Step id="_FECF207F-4EE6-42CB-BC36-72A379DF7D69" ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" Role="_13E8BDF1-9247-4107-A6AA-998287CA1B57">
+					<ormq:Node id="_040477F7-5076-4EDC-A048-ABE6BE8A2445" Role="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" Given="true" />
+				</ormq:Step>
+				<ormq:Step id="_9BCC0E7C-9645-48FC-9CE9-B611BD8A5444" ref="_CF6701AD-CF3B-45CD-B9DF-6AF534879D91" Role="_861BD81C-EB06-4688-A892-20FDB935D5F3">
+					<ormq:Node id="_B8E42436-B78A-4542-9837-E72D661948E1" Role="_2CFD7BF3-A1D0-45DB-8050-4A8781A40466" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_50C8AD57-8BF6-4A85-AB6A-25F56E1F28CB" ref="_FC658D74-E229-4F2D-A536-F6C133787907" Role="_253874EF-62FB-49CF-BD93-227F45641B82">
+					<ormq:Node id="_7D26A727-4F31-4448-864D-797951C9D430" Role="_E7D374D6-E8D6-4B16-BF34-4C0D411C5369" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_CEDA2C99-1028-4F56-BAE1-162DAF7507F8" ref="_3F834124-B7DC-496A-B42A-38CB540568CD" Role="_A21DADB5-771E-4035-AABF-D6F50D72A675">
+					<ormq:Node id="_AB5AFC2A-4DF4-4607-9FC2-4680A5677C3A" Role="_E68B9445-EFE0-477A-8633-089079F7D006" Given="true" />
+				</ormq:Step>
+				<ormq:Step id="_CC0443EB-95EC-4600-916A-29515EE57D50" ref="_A79546DB-541A-4C49-A4CA-164C3E7F5CDE" Role="_A017BBBE-71EE-4D4A-BD64-31D1619968CF">
+					<ormq:Node id="_E914C4BA-3F33-4BFE-8102-8256F40AAFEE" Role="_E7E119BF-4572-43E0-BC3A-CF470B74999A" Given="true" />
+				</ormq:Step>
+				<ormq:Step id="_77D0423F-DAF1-4190-B8FD-52135921E714" ref="_3BDB0246-76B7-476A-8632-63D2677E8B05" Role="_77E567ED-E4CF-4DE0-A104-01D836B63C90">
+					<ormq:Node id="_983E926B-E5C6-4A2A-9CC2-E87D5DAF4AF1" Role="_1705B15D-A920-4517-8AAB-81A7227A7864" Given="true" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_15C5029F-CF18-4F11-8040-744D9963647B" Name="PlanPlaceWorkOrder" Kind="Form">
+			<ormq:Note>A place's work order's steps (PlaceWorkOrder.bpmn, the flow PlaceWork):
+its planning, by the place's keeper, planned or cancelled; and the work,
+by whoever it is assigned to, done or cancelled.</ormq:Note>
+			<ormq:Node id="_22B4FEAC-1951-4B14-841E-8735FB4DA470" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45">
+				<ormq:Step id="_5CC662DF-B7C7-4756-A563-F84AF685D66F" ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" Role="_13E8BDF1-9247-4107-A6AA-998287CA1B57">
+					<ormq:Node id="_919CB8BF-235F-4E2A-A9E1-CD5293E84170" Role="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" Given="true" />
+				</ormq:Step>
+				<ormq:Step id="_01BE932D-8FC0-4919-9CCA-6766ACEBF3C6" ref="_CF6701AD-CF3B-45CD-B9DF-6AF534879D91" Role="_861BD81C-EB06-4688-A892-20FDB935D5F3">
+					<ormq:Node id="_62724627-EE71-42C7-934F-22640DFBEBC6" Role="_2CFD7BF3-A1D0-45DB-8050-4A8781A40466" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_47E1B2E9-910E-458E-9A00-9582235E6F9A" ref="_FC658D74-E229-4F2D-A536-F6C133787907" Role="_253874EF-62FB-49CF-BD93-227F45641B82">
+					<ormq:Node id="_957EC6BD-961C-4393-8D8B-F12CB58C9E5C" Role="_E7D374D6-E8D6-4B16-BF34-4C0D411C5369" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_55306D00-14E1-4D18-9E50-745FE58A3110" ref="_38EBEE55-0B6B-4263-90D6-E0E639AC1F54" Role="_2EA71EE3-03D1-4C25-BCA9-6E4C78932E4E">
+					<ormq:Node id="_5313008E-C901-4781-B484-5F0986D1CD33" Role="_AA81C259-AC51-44B8-9380-D1625A03BF8D" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_C3AB81A2-5E0E-4D51-A9A5-BA9544A41BC3" ref="_91E28DA4-1556-4120-8EF1-B59A33BDBD73" Role="_1D9DE4E6-C5D0-4A9E-9F65-BD54FC94EAE9">
+					<ormq:Node id="_3A1F3139-FC70-4572-8E00-4CC5C4699532" Role="_4F96BC8C-BC50-4AE9-BBED-C578896F5CDD" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_372412F4-E7BD-4304-BA8B-1C52B9F101D9" ref="_0B71F0BF-6D1C-4E42-98D6-4D3FDBE75AAF" Role="_2F88C1BA-A898-4761-99A5-0B7816FC5ADD">
+					<ormq:Node id="_0AC6065C-CF4E-47D6-A6C3-FEC68DBC57BB" Role="_B4AFEC19-1E73-4735-83CE-645247F07DEF" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_B7756594-0FE0-4C59-A275-C1C7850545A7" ref="_3F834124-B7DC-496A-B42A-38CB540568CD" Role="_A21DADB5-771E-4035-AABF-D6F50D72A675">
+					<ormq:Node id="_578B4F2E-62A1-4119-9E11-A59CA8080F1D" Role="_E68B9445-EFE0-477A-8633-089079F7D006" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_C8BF42C3-FB7A-4F47-92E1-98F8532F944A" ref="_52B1E768-3A10-49BB-982C-F83540BA8665" Role="_8EAE9422-F79C-4FE2-8AC8-8B0356A6DC2E">
+					<ormq:Node id="_CEE8EF34-9845-4DCF-8F4B-1C924CCB30FC" Role="_037C8C25-2E1E-4B21-8A92-56862D767CB7" Part="Entered" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_DF69B39A-CB88-464E-8773-3072899BE5A7" Name="PlanWorkOrder" Kind="Form">
+			<ormq:Note>A work order's steps (MaintenanceOrder.bpmn, the flow Maintenance): its
+planning, by the asset's owner, planned or cancelled; and the work, by
+whoever it is assigned to, done or cancelled.</ormq:Note>
+			<ormq:Node id="_7E7DEEFE-6C06-494B-85B6-FDD0D0E744CF" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45">
+				<ormq:Step id="_3E2F79D2-02A9-4C0A-9425-6206F07B7751" ref="_B216F871-5305-45E0-86C0-0136D901CDC6" Role="_9E39171D-A1A8-4494-9AEF-2FBC80042310">
+					<ormq:Node id="_F1D0ED2D-8803-4D59-9EB9-3754FDDC9D36" Role="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" Given="true" Label="1" />
+				</ormq:Step>
+				<ormq:Step id="_DDED8B67-0720-44C5-AEFB-B28E04F39D2A" ref="_CF6701AD-CF3B-45CD-B9DF-6AF534879D91" Role="_861BD81C-EB06-4688-A892-20FDB935D5F3">
+					<ormq:Node id="_8744ECCF-D35D-4555-9A94-EC69A8D58605" Role="_2CFD7BF3-A1D0-45DB-8050-4A8781A40466" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_5CEC5D68-B923-41E1-82C5-B96E54CDA7BE" ref="_FC658D74-E229-4F2D-A536-F6C133787907" Role="_253874EF-62FB-49CF-BD93-227F45641B82">
+					<ormq:Node id="_BB4E2BAB-666E-461D-9301-5E89A9DD26DE" Role="_E7D374D6-E8D6-4B16-BF34-4C0D411C5369" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_6A30B835-392E-4C50-82A4-F6ED699115B6" ref="_38EBEE55-0B6B-4263-90D6-E0E639AC1F54" Role="_2EA71EE3-03D1-4C25-BCA9-6E4C78932E4E">
+					<ormq:Node id="_D385D39C-4090-4406-8F55-CA396BAD4B48" Role="_AA81C259-AC51-44B8-9380-D1625A03BF8D" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_B7E8DA95-C2A7-4B84-A622-343502C5DF75" ref="_91E28DA4-1556-4120-8EF1-B59A33BDBD73" Role="_1D9DE4E6-C5D0-4A9E-9F65-BD54FC94EAE9">
+					<ormq:Node id="_CC095601-76BD-4CE6-87F7-B10A92CB711A" Role="_4F96BC8C-BC50-4AE9-BBED-C578896F5CDD" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_9AA22BDF-64FD-421B-B213-67ED91FBA800" ref="_0B71F0BF-6D1C-4E42-98D6-4D3FDBE75AAF" Role="_2F88C1BA-A898-4761-99A5-0B7816FC5ADD">
+					<ormq:Node id="_87909F03-B304-4C45-903F-39FF2379A41F" Role="_B4AFEC19-1E73-4735-83CE-645247F07DEF" Part="Entered" Label="1">
+						<ormq:Step id="_285BF94A-7C65-4328-8182-6AD2D34DD805" ref="_EBBE620E-37E7-49D4-9C21-A2CE7D5AEDF5" Role="_7C7024F3-ABFD-412A-B3F6-1026A5247ACF">
+							<ormq:Node id="_A38756A1-EE07-4072-AC2E-05D0E1C7802B" Role="_6663B9CB-74F2-43B7-8EBD-FDF256E5F3B2" Label="1" />
+						</ormq:Step>
+					</ormq:Node>
+				</ormq:Step>
+				<ormq:Step id="_2E14C0CE-295F-47F2-ACBA-B847CB67DA3F" ref="_3F834124-B7DC-496A-B42A-38CB540568CD" Role="_A21DADB5-771E-4035-AABF-D6F50D72A675">
+					<ormq:Node id="_550F5FDC-9405-4F16-A211-705E390F5C18" Role="_E68B9445-EFE0-477A-8633-089079F7D006" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_D5CAE27F-2E1E-4F00-8271-6CF1F8372D95" ref="_52B1E768-3A10-49BB-982C-F83540BA8665" Role="_8EAE9422-F79C-4FE2-8AC8-8B0356A6DC2E">
+					<ormq:Node id="_DC447294-FC33-4769-8455-947B0B12E2CC" Role="_037C8C25-2E1E-4B21-8A92-56862D767CB7" Part="Entered" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_E5C06758-AE9E-4955-91A9-54081F5D2F7F" Name="PlaceWork">
+			<ormq:Note>Every work order at a place: what, where, its state.</ormq:Note>
+			<ormq:Node id="_AE226F5C-4BF6-4AD0-A686-823DACCACE6C" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" Projected="true">
+				<ormq:Step id="_45FF6F47-6A16-4C96-9677-66E0C63DB9AA" ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" Role="_13E8BDF1-9247-4107-A6AA-998287CA1B57">
+					<ormq:Node id="_95640DCC-AAF5-4D0E-A124-F6D6A67778A7" Role="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" Projected="true" />
+				</ormq:Step>
+				<ormq:Step id="_398F7273-4FF7-479F-BD41-13EC286E692E" ref="_3F834124-B7DC-496A-B42A-38CB540568CD" Role="_A21DADB5-771E-4035-AABF-D6F50D72A675">
+					<ormq:Node id="_4E670485-5671-4973-93E2-5FF3BE27050F" Role="_E68B9445-EFE0-477A-8633-089079F7D006" Projected="true" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_F907D21E-A020-4954-985A-F8E676588172" Name="DoPlaceWorkOrder" Kind="Form">
+			<ormq:Node id="_A35081FC-6D7A-4B18-8EF1-C299A8B8C18D" ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45">
+				<ormq:Step id="_792E4052-6295-4AC4-BDDE-EF38F2187A7A" ref="_9519CA66-0E2C-4E00-B90B-7B164CDC90EF" Role="_13E8BDF1-9247-4107-A6AA-998287CA1B57">
+					<ormq:Node id="_7435B3A2-BCD9-4B09-A73F-A3A03CF5ACC2" Role="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" Given="true" />
+				</ormq:Step>
+				<ormq:Step id="_73BE4BF4-74EE-450E-8D82-B32E9A53B70B" ref="_FF7DA975-165E-41C5-9B8B-B07C20486CC8" Role="_4B6B8783-65C9-4D37-ADEA-C90CD70E116A">
+					<ormq:Node id="_5713189D-AF2D-47EF-887C-6095AD86CBC9" Role="_29AE2287-AC15-42D4-AA20-BE1C9F364295" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_F527EA25-BDA5-4465-BFFF-8CDEEAFDCE5F" ref="_FD2A35E6-742E-47D1-A756-EEAD42784D04" Role="_CBD49779-2E59-420B-BBD7-518AB55E6E7B">
+					<ormq:Node id="_00EB2077-E1C0-42C6-81CA-4523BF072347" Role="_2A70C8CB-45ED-4672-B0D8-1ADE420CF521" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_ED2AC5AB-D56D-41F5-B863-D5A382021379" ref="_3F834124-B7DC-496A-B42A-38CB540568CD" Role="_A21DADB5-771E-4035-AABF-D6F50D72A675">
+					<ormq:Node id="_D198E890-BBD9-4CE9-B01F-DCCD35AB8440" Role="_E68B9445-EFE0-477A-8633-089079F7D006" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_48B68386-2AF0-4343-89D3-DE56C634753F" ref="_52B1E768-3A10-49BB-982C-F83540BA8665" Role="_8EAE9422-F79C-4FE2-8AC8-8B0356A6DC2E">
+					<ormq:Node id="_891E692A-E127-430D-A7DC-A09C74258DCE" Role="_037C8C25-2E1E-4B21-8A92-56862D767CB7" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_4D724367-DFE3-4816-A257-D18C20122AE1" ref="_08710721-5929-417B-B1C7-D13E97597D7D" Role="_174E22D7-F26D-4DCB-A62D-1A6CEF83E075">
+					<ormq:Node id="_D88B0D26-BD15-43A4-9358-FAB4EDF38C88" Role="_75DEBF27-698E-4071-A4B3-482B2F26CCA3">
+						<ormq:Step id="_F6E7C570-CB12-4FA7-9112-10BA74652D41" ref="_A469F9F1-EE93-4C6F-864E-2A5C49452CD6" Role="_9B7348E6-758A-4962-9A77-8A0D63EC7B5D">
+							<ormq:Node id="_A121539F-0DB6-4D08-AFB4-4DE13CD2E6AC" Role="_7C7F5A1B-3D99-4318-B6BA-2368F91E7E39" Part="Entered" />
+						</ormq:Step>
+						<ormq:Step id="_3BF3B003-17E9-40E8-B97B-035148C81843" ref="_13E88952-E904-452B-98B0-2C4175D8D5BF" Role="_9FE717B6-0A35-4240-9871-C5555C79BA85">
+							<ormq:Node id="_97DF1328-981D-4CF8-83C2-7D2CB8FE4B4B" Role="_DC666F0B-18AA-4B94-8CC4-5C1B6E669C16" Part="Entered" Label="4" />
+						</ormq:Step>
+					</ormq:Node>
 				</ormq:Step>
 			</ormq:Node>
 		</ormq:Query>

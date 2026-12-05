@@ -118,6 +118,15 @@ NS_ASSUME_NONNULL_BEGIN
 // it is not shown. Its asset choices, as the picker lists them.
 @property (nonatomic, readonly, strong, nullable) LBFormValues *raiseForm;
 @property (nonatomic, strong) IBOutlet NSArrayController *raiseAssetChoices;
+// New Work Order… (Locations): work on the place chosen, on no one asset
+// (docs/CSDP.md, Work at a place): the model's form RaisePlaceWorkOrder on
+// a new draft at it, in a sheet; Create saves it, and its screen is shown
+// with Plan's sheet over it (the flow PlaceWork).
+- (IBAction)newPlaceWorkOrder:(nullable id)sender;
+- (IBAction)createPlaceWorkOrder:(nullable id)sender;
+- (IBAction)dismissPlaceWorkPanel:(nullable id)sender;
+@property (nonatomic, strong) IBOutlet NSWindow *placeWorkPanel;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *placeWorkForm;
 // Print Labels… (Assets): the picker of the assets (those the Assets field
 // has chosen ticked), then a QR label of each one's tag (LBLabelsView.h),
 // a tag made and saved first for each that has none (LBTags.h), printed.

@@ -3,6 +3,7 @@
 #import "LBiOSApp.h"
 #import "LBWorkOrdersPhone.h"
 #import "LBAreasPhone.h"
+#import "LBWorkOrderSteps.h"
 #import "FunctionalLocation+CoreDataClass.h"
 #import "Installation+CoreDataClass.h"
 #import "Job+CoreDataClass.h"
@@ -1156,6 +1157,45 @@ static BOOL const LBSyncSendsCycles = NO;
           [NSString stringWithFormat:@"the yard chosen: its asset chosen, its work orders shown (chosen %@, orders %@, top %@)",
                                      [[app.phone.chosenAssets valueForKey:@"vehicleName"] componentsJoinedByString:@", "],
                                      [[orders shownRows] componentsJoinedByString:@"; "], NSStringFromClass([ordersTab.topViewController class])]);
+
+    /* Work at the yard, on no one asset: raised here, listed in Areas,
+       planned, and done with no reading; closed by its process. */
+    error = nil;
+    Service *sweep = [LBWorkOrderSteps raiseWorkOrderAtPlace:yard title:@"Sweep the yard" type:nil store:store error:&error];
+    LBSay(sweep && sweep.workPlace == yard && !sweep.vehicle, [NSString stringWithFormat:@"work at the yard raised (%@)", error.localizedDescription]);
+    if (!sweep) return;
+    LBSync(store, @"synced");
+    areas = (LBAreasViewController *)[orders showAreas:nil];
+    LBSpin(0.5);
+    [areas reload];
+    rows = [areas shownRows];
+    LBSay([rows containsObject:@"Work: Sweep the yard — Leipzig yard · Draft"] && [rows containsObject:@"Leipzig yard — 1 asset · 2 open orders"],
+          [NSString stringWithFormat:@"Areas: the yard's work, counted with its asset's (%@)", [rows componentsJoinedByString:@"; "]]);
+    LBWorkOrderViewController *workPage = (LBWorkOrderViewController *)[areas showOrder:sweep];
+    LBSpin(0.5);
+    LBSay([[workPage shownRows] containsObject:@"At: Leipzig yard"] && [[workPage shownRows] containsObject:@"Plan…"],
+          [NSString stringWithFormat:@"its page: at the yard, Plan… offered (%@)", [[workPage shownRows] componentsJoinedByString:@"; "]]);
+    LBPlanWorkOrderViewController *plan = (LBPlanWorkOrderViewController *)[workPage plan:nil];
+    plan.plannedDay = LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], [NSTimeZone localTimeZone].name);
+    NSArray *problems = nil;
+    BOOL waiting = YES;
+    LBSay([plan submitWithProblems:&problems waiting:&waiting] && !waiting,
+          [NSString stringWithFormat:@"its Plan the work submitted (%@)", [problems componentsJoinedByString:@"; "]]);
+    NSDictionary *there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(sweep.id)]);
+    LBSay([there[@"WorkState"] isEqual:@"Planned"], [NSString stringWithFormat:@"planned at the server (%@)", there[@"WorkState"]]);
+    LBDoWorkOrderViewController *doing = (LBDoWorkOrderViewController *)[workPage doWork:nil];
+    [doing loadViewIfNeeded];
+    LBSay([doing.tableView numberOfRowsInSection:0] == 3, @"its Do the Work: no reading at a place");
+    doing.tasks = @[ @"Swept" ];
+    doing.costs = @[ @"" ];
+    LBSay([doing submitWithProblems:&problems waiting:&waiting] && !waiting,
+          [NSString stringWithFormat:@"its Do the work submitted (%@)", [problems componentsJoinedByString:@"; "]]);
+    for (int i = 0; i < 40; i++) {
+        there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(sweep.id)]);
+        if ([there[@"WorkState"] isEqual:@"Closed"]) break;
+        LBSpin(0.25);
+    }
+    LBSay([there[@"WorkState"] isEqual:@"Closed"], [NSString stringWithFormat:@"done: closed by its process (%@)", there[@"WorkState"]]);
 }
 
 /* A record changed here and at the server, each way of settling the conflict. */

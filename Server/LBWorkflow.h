@@ -65,6 +65,14 @@
 //
 //   closeWorkOrder  the order closed (WorkState Closed)
 //
+// Work order at a place (Model/PlaceWorkOrder.bpmn): each work order at a
+// place saved not yet done starts it instead, its variables service and
+// place. Plan the work is the place's keeper's (placeKeeper:<place>: the
+// keeper of it or of what it is within), Do the work theirs or the
+// assignee's, done with the flow PlaceWork (Model/PlaceWork.flow: Plan,
+// its PlanPlaceWorkOrder; Do, its DoPlaceWorkOrder); closed by
+// closeWorkOrder.
+//
 // Maintenance job (Model/MaintenanceJob.bpmn): each job saved not planned
 // yet starts it, its variable job the job's id. Plan the job is whoever
 // raised it's (planner:<job>), done with the flow Jobs (Model/Jobs.flow:

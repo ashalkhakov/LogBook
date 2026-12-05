@@ -16,8 +16,18 @@ static BOOL LBOrderFinished(Service *order) {
         || [order.workState isEqualToString:LBWorkCancelled];
 }
 
-static NSUInteger LBOpenOrders(NSArray<Asset *> *assets) {
-    return [LBMaintenance workOrdersOfAssets:assets filter:LBWorkOrdersOpen].count;
+/* The place and the places within it, of those listed. */
+static NSArray<FunctionalLocation *> *LBPlaceAndWithin(FunctionalLocation *place, NSArray<FunctionalLocation *> *places) {
+    NSMutableArray *found = [NSMutableArray array];
+    for (FunctionalLocation *each in places) {
+        for (FunctionalLocation *up = each; up; up = up.container) {
+            if (up == place) {
+                [found addObject:each];
+                break;
+            }
+        }
+    }
+    return found;
 }
 
 /* Said over the screen, as an alert, unless the app is under test. */
@@ -44,6 +54,7 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
 @interface LBAreasViewController ()
 @property (nonatomic, readwrite, copy) NSArray<FunctionalLocation *> *places;
 @property (nonatomic, readwrite, copy) NSArray<Job *> *jobs;
+@property (nonatomic, readwrite, copy) NSArray<Service *> *placeWork;
 @property (nonatomic, readwrite, copy) NSString *lastSaid;
 @end
 
@@ -56,6 +67,7 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
         _phone = phone;
         _places = @[];
         _jobs = @[];
+        _placeWork = @[];
         self.title = @"Areas";
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(changed:) name:LBLocalStoreDidChangeNotification object:phone.store];
     }
@@ -90,12 +102,17 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
     NSMutableSet *assets = [NSMutableSet setWithArray:[LBPlaceLists assetsOfUser:user inContext:context]];
     [assets addObjectsFromArray:[_phone vehicles]];
     self.jobs = [Job lbOpenJobsOfAssets:assets.allObjects];
+    self.placeWork = _places.count ? [LBMaintenance workOrdersAtPlaces:_places inContext:context filter:LBWorkOrdersOpen] : @[];
     if (self.isViewLoaded) [self.tableView reloadData];
 }
 
 - (NSString *)detailOfPlace:(FunctionalLocation *)place {
     NSArray *assets = place.lbAssets;
-    NSUInteger open = LBOpenOrders(assets);
+    NSUInteger open = [LBMaintenance workOrdersOfAssets:assets filter:LBWorkOrdersOpen].count;
+    NSArray *here = LBPlaceAndWithin(place, _places);
+    for (Service *work in _placeWork) {
+        if ([here containsObject:work.workPlace]) open++;
+    }
     return [NSString stringWithFormat:@"%lu %@ · %lu open %@", (unsigned long)assets.count, assets.count == 1 ? @"asset" : @"assets",
                                       (unsigned long)open, open == 1 ? @"order" : @"orders"];
 }
@@ -107,26 +124,30 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
 - (NSArray<NSString *> *)shownRows {
     NSMutableArray *rows = [NSMutableArray array];
     for (FunctionalLocation *place in _places) [rows addObject:[NSString stringWithFormat:@"%@ — %@", place.lbTitle, [self detailOfPlace:place]]];
+    for (Service *work in _placeWork) {
+        [rows addObject:[NSString stringWithFormat:@"Work: %@ — %@ · %@", work.lbOrderTitle, work.lbAssetText, work.lbStateText]];
+    }
     for (Job *job in _jobs) [rows addObject:[NSString stringWithFormat:@"Job: %@ — %@", job.lbTitle, [self detailOfJob:job]]];
     return rows;
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 2;
+    return 3;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section == 0 ? @"Your Areas" : @"Jobs";
+    return section == 0 ? @"Your Areas" : section == 1 ? @"Work at Places" : @"Jobs";
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section == 0 && !_places.count) return @"None: a crew's places are its members' while their membership is in force.";
-    if (section == 1 && !_jobs.count) return @"No open jobs.";
+    if (section == 1 && !_placeWork.count) return @"No open work at your places.";
+    if (section == 2 && !_jobs.count) return @"No open jobs.";
     return nil;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return (NSInteger)(section == 0 ? _places.count : _jobs.count);
+    return (NSInteger)(section == 0 ? _places.count : section == 1 ? _placeWork.count : _jobs.count);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -139,6 +160,12 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
         cell.detailTextLabel.text = [self detailOfPlace:place];
         cell.indentationLevel = (NSInteger)place.lbDepth;
         cell.imageView.image = [UIImage systemImageNamed:place.lbDepth == 0 ? @"building.2" : @"square.dashed"];
+    } else if (indexPath.section == 1) {
+        Service *work = _placeWork[(NSUInteger)indexPath.row];
+        cell.textLabel.text = work.lbOrderTitle;
+        cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ · %@", work.lbAssetText, work.lbStateText];
+        cell.indentationLevel = 0;
+        cell.imageView.image = [UIImage systemImageNamed:@"hammer"];
     } else {
         Job *job = _jobs[(NSUInteger)indexPath.row];
         cell.textLabel.text = job.lbTitle;
@@ -152,6 +179,7 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     if (indexPath.section == 0) [self choosePlace:_places[(NSUInteger)indexPath.row]];
+    else if (indexPath.section == 1) [self showOrder:_placeWork[(NSUInteger)indexPath.row]];
     else [self showJob:_jobs[(NSUInteger)indexPath.row]];
 }
 
@@ -162,6 +190,12 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
     }
     _phone.chosenAssets = assets;
     [self.navigationController popViewControllerAnimated:YES];
+}
+
+- (UIViewController *)showOrder:(Service *)order {
+    LBWorkOrderViewController *page = [[LBWorkOrderViewController alloc] initWithOrder:order phone:_phone];
+    [self.navigationController pushViewController:page animated:YES];
+    return page;
 }
 
 - (UIViewController *)showJob:(Job *)job {

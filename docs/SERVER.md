@@ -216,7 +216,10 @@ that does not fit. What it says:
 - a work order's Plan the work is the asset's owner's task, its Do the
   work the owner's or its assignee's (`Model/MaintenanceOrder.bpmn`); a
   job's Plan the job is the task of whoever raised it
-  (`Model/MaintenanceJob.bpmn`).
+  (`Model/MaintenanceJob.bpmn`); a work order at a place is the place's:
+  its keepers' (of it and of what it is within) to plan, recorded by
+  whoever works there, seen by whoever sees the place
+  (`Model/PlaceWorkOrder.bpmn`).
 
 A request that names no one holds nothing the file limits (with
 `-AllowAnonymous NO`, it is refused outright). Without a sign-in (no

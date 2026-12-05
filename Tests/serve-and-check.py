@@ -766,6 +766,37 @@ def places_who_may(anna, ben, cid, dee):
     status, body = request("POST", "Records", expense(generator, "Tolls", now(-1), eve), user=eve)
     check("and records nothing on it", status in (400, 403, 404), (status, body))
 
+    # Work at a place: on the room, on no one asset.
+    def place_work(place, title, user, asset=None):
+        body = {"@odata.type": "#Default.Service", "Id": str(uuid.uuid4()), "Title": title, "WorkState": "Draft", "Currency": "EUR",
+                "MaintenanceType@odata.bind": "MaintenanceTypes('Preventive, predetermined')",
+                "EnteredBy@odata.bind": "Users('%s')" % user, "WorkPlace@odata.bind": "FunctionalLocations(%s)" % place}
+        if asset:
+            body["Vehicle@odata.bind"] = "Assets(%s)" % asset
+        return body, request("POST", "Records", body, user=user)
+    cleaning, (status, body) = place_work(room["Id"], "Clean the generator room", cid)
+    check("Cid, of the crew covering the yard, raises work on the room: no asset", status == 201, (status, body))
+    status, body = request("GET", "Records(%s)" % cleaning["Id"], user=anna)
+    check("Anna, who keeps the yard, sees it", status == 200 and body.get("Title") == "Clean the generator room", (status, body))
+    status, body = request("PATCH", "Records(%s)" % cleaning["Id"], {"@odata.type": "#Default.Service", "PlannedDate": day(1)}, user=anna)
+    check("and plans it: the keeper of what the room is within", status in (200, 204), (status, body))
+    status, body = request("GET", "Records(%s)" % cleaning["Id"], user=eve)
+    check("Eve, who oversees the yard, sees it", status == 200, (status, body))
+    status, body = request("PATCH", "Records(%s)" % cleaning["Id"], {"@odata.type": "#Default.Service", "Title": "Eve's"}, user=eve)
+    check("and changes nothing of it", status in (403, 404), (status, body))
+    for user, why in ((ben, "a member only from tomorrow"), (dee, "a member until two days ago")):
+        status, body = request("GET", "Records(%s)" % cleaning["Id"], user=user)
+        check("%s, %s, does not see it" % (user, why), status == 404, (status, body))
+    _, (status, body) = place_work(room["Id"], "Ben's work", ben)
+    check("Ben raises no work there", status in (400, 403, 404), (status, body))
+    _, (status, body) = place_work(room["Id"], "Both", anna, asset=generator)
+    check("work on an asset and at a place at once is refused", status == 400 and "is of some Asset and is at some FunctionalLocation" in json.dumps(body),
+          (status, body))
+    status, body = request("POST", "Records", dict(expense(generator, "Tolls", now(-1), anna), **{"WorkPlace@odata.bind": "FunctionalLocations(%s)" % room["Id"]}),
+                           user=anna)
+    check("an expense at a place is refused: only a work order is", status == 400 and "that Event is a Service" in json.dumps(body),
+          (status, body))
+
     status, body = install(None, -1)
     check("taken away: installed nowhere", status == 201, (status, body))
     status, body = request("GET", "Assets(%s)" % generator, user=cid)

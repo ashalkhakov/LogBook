@@ -1,5 +1,6 @@
 #import "LBWorkOrdersPhone.h"
 #import "LBAreasPhone.h"
+#import "LBPlaceLists.h"
 #import "LBMaintenance.h"
 #import "LBWorkOrderSteps.h"
 #import "LBCalendar.h"
@@ -611,7 +612,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (NSArray<NSArray<NSString *> *> *)facts {
-    NSMutableArray *facts = [NSMutableArray arrayWithObjects:@[ @"Asset", _order.lbAssetText ], @[ @"Type", _order.lbTypeText ],
+    NSMutableArray *facts = [NSMutableArray arrayWithObjects:@[ _order.workPlace ? @"At" : @"Asset", _order.lbAssetText ], @[ @"Type", _order.lbTypeText ],
                                                              @[ @"State", _order.lbStateText ], nil];
     if (_order.lbPlannedText.length) [facts addObject:@[ @"Planned", _order.lbPlannedText ]];
     if (_order.lbAssigneeText.length) [facts addObject:@[ @"Assigned to", _order.lbAssigneeText ]];
@@ -756,7 +757,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
         if (problems) *problems = LBSentences(error);
         return NO;
     }
-    if (![LBWorkOrderSteps submitStep:LBPlanWorkOrderForm ofOrder:_order store:store waiting:waiting error:&error]) {
+    if (![LBWorkOrderSteps submitStep:[LBWorkOrderSteps planFormOfOrder:_order] ofOrder:_order store:store waiting:waiting error:&error]) {
         if (problems) *problems = LBSentences(error);
         return NO;
     }
@@ -819,6 +820,12 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     return unit.lbTitle ?: @"";
 }
 
+/* The first section's row as it is for an asset's order: a place's has
+   no reading. */
+- (NSInteger)fieldOfRow:(NSInteger)row {
+    return _order.workPlace && row >= 1 ? row + 1 : row;
+}
+
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
     return 2;
 }
@@ -828,12 +835,12 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? 4 : (NSInteger)_tasks.count * 2 + 1;
+    return section == 0 ? (_order.workPlace ? 3 : 4) : (NSInteger)_tasks.count * 2 + 1;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.section == 0) {
-        switch (indexPath.row) {
+        switch ([self fieldOfRow:indexPath.row]) {
         case 0: return LBDateCell(tableView, @"Done at", _doneAt, UIDatePickerModeDateAndTime, self, @selector(momentPicked:));
         case 1: return LBFieldCell(_order.vehicle.meterUnit ? [NSString stringWithFormat:@"Reading (%@)", [self unitText]] : @"Reading",
                                    _reading, @"", UIKeyboardTypeDecimalPad, 1, self);
@@ -874,7 +881,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     __weak LBDoWorkOrderViewController *weakSelf = self;
-    if (indexPath.section == 0 && indexPath.row == 2) {
+    if (indexPath.section == 0 && [self fieldOfRow:indexPath.row] == 2) {
         LBPick(self, @"State", @[ LBWorkDone, LBWorkCancelled ], _done ? 0 : 1, ^(NSInteger index) {
             weakSelf.done = index == 0;
             [weakSelf.tableView reloadData];
@@ -898,8 +905,8 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
 - (BOOL)submitWithProblems:(NSArray<NSString *> **)problems waiting:(BOOL *)waiting {
     LBLocalStore *store = _phone.store;
     NSManagedObjectContext *context = store.context;
-    NSDecimalNumber *reading = LBTypedNumber(_reading);
-    if (_reading.length && !reading) {
+    NSDecimalNumber *reading = _order.workPlace ? nil : LBTypedNumber(_reading);
+    if (!_order.workPlace && _reading.length && !reading) {
         if (problems) *problems = @[ [NSString stringWithFormat:@"“%@” is not a reading.", _reading] ];
         return NO;
     }
@@ -939,7 +946,7 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
         if (problems) *problems = LBSentences(error);
         return NO;
     }
-    if (![LBWorkOrderSteps submitStep:LBDoWorkOrderForm ofOrder:_order store:store waiting:waiting error:&error]) {
+    if (![LBWorkOrderSteps submitStep:[LBWorkOrderSteps doFormOfOrder:_order] ofOrder:_order store:store waiting:waiting error:&error]) {
         if (problems) *problems = LBSentences(error);
         return NO;
     }
@@ -1061,7 +1068,11 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
     NSDate *end = [calendar dateByAddingUnit:NSCalendarUnitMonth value:1 toDate:_month options:0];
     /* The model's days of the month: UTC days. */
     NSDate *from = LBPickedDay(_month), *to = LBPickedDay(end);
-    _entries = [LBCalendar entriesOfVehicles:[_phone shownAssets] from:from to:to asOf:[NSDate date]];
+    /* With every asset shown, the work at the user's places too. */
+    NSArray<Service *> *placeWork = _phone.chosenAssets ? @[]
+        : [LBMaintenance workOrdersAtPlaces:[LBPlaceLists placesOfUser:_phone.store.user inContext:_phone.store.context]
+                                  inContext:_phone.store.context filter:LBWorkOrdersOpen];
+    _entries = [LBCalendar entriesOfVehicles:[_phone shownAssets] placeWork:placeWork from:from to:to asOf:[NSDate date]];
     NSMutableArray<NSDate *> *days = [NSMutableArray array];
     NSMutableDictionary<NSDate *, NSMutableArray<LBCalendarEntry *> *> *byDay = [NSMutableDictionary dictionary];
     for (LBCalendarEntry *entry in _entries) {

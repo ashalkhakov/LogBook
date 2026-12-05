@@ -83,11 +83,13 @@
       update = ( { relation = owner; from = vehicle; } );
       delete = ( { relation = owner; from = vehicle; } );
     };
-    // Every record: events, schedules, reminders.
+    // Every record: events, schedules, reminders. A work order at a place
+    // (no asset) is the place's: its keepers', as an asset's records are its
+    // owner's; recorded by whoever works there, seen by whoever sees it.
     Record = {
-      owner  = ( { relation = owner; from = vehicle; } );
-      driver = ( { relation = driver; from = vehicle; } );
-      read   = ( { relation = viewer; from = vehicle; } );
+      owner  = ( { relation = owner; from = vehicle; }, { relation = keepers; from = workPlace; } );
+      driver = ( { relation = driver; from = vehicle; }, { relation = worker; from = workPlace; } );
+      read   = ( { relation = viewer; from = vehicle; }, { relation = viewer; from = workPlace; } );
       insert = ( { relation = driver; } );
       update = ( { relation = owner; } );
       delete = ( { relation = owner; } );
@@ -191,7 +193,10 @@
       Overseer = ( { direct = YES; } );
       crew     = ( { relation = member; from = crewCoverages; } );
       crewUp   = ( { relation = crew; }, { relation = crew; from = container; } );
-      worker   = ( { relation = keeper; }, { relation = crewUp; }, { relation = crewUp; from = container; } );
+      // Its keeper, or the keeper of what it is within (three levels).
+      keeperUp = ( { relation = keeper; }, { relation = keeper; from = container; } );
+      keepers  = ( { relation = keeperUp; }, { relation = keeperUp; from = container; } );
+      worker   = ( { relation = keepers; }, { relation = crewUp; }, { relation = crewUp; from = container; } );
       overseen = ( { relation = Overseer; }, { relation = Overseer; from = container; } );
       viewer   = ( { relation = worker; }, { relation = overseen; }, { relation = overseen; from = container; } );
       read     = ( { relation = viewer; } );

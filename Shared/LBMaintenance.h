@@ -11,7 +11,7 @@
 #import "Service+CoreDataClass.h"
 #import "Schedule+CoreDataClass.h"
 
-@class MaintenanceType, User;
+@class MaintenanceType, User, FunctionalLocation;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -29,7 +29,8 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 @property (nonatomic, readonly) BOOL lb_isOpenWorkOrder;
 // As a list says it: what (its title, else its items' tasks, else
 // "Service"); its state ("Done" where none is said); its type; the day it
-// is planned for; whom it is assigned to; its asset.
+// is planned for; whom it is assigned to; its asset, or the place it is at
+// (its path, "Leipzig yard / Generator room").
 @property (nonatomic, readonly) NSString *lbOrderTitle;
 @property (nonatomic, readonly) NSString *lbStateText;
 @property (nonatomic, readonly) NSString *lbTypeText;
@@ -62,6 +63,12 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 // query WorkOrders; not one New Work Order is still making): the open ones by the day they are planned for (none planned
 // last), then the latest first.
 + (NSArray<Service *> *)workOrdersOfAssets:(NSArray<Asset *> *)assets filter:(LBWorkOrderFilter)filter;
+// The saved work orders at the places (the model's query PlaceWork; nil:
+// at any place) the filter lets through, in the same order.
++ (NSArray<Service *> *)workOrdersAtPlaces:(nullable NSArray<FunctionalLocation *> *)places inContext:(NSManagedObjectContext *)context
+                                    filter:(LBWorkOrderFilter)filter;
+// The work orders of both, in the same order.
++ (NSArray<Service *> *)sortedWorkOrders:(NSArray<Service *> *)orders;
 // The assets' saved schedules in force (the model's query PreventiveMaintenance:
 // not ended, not carried on by another): by when they are next due, the
 // soonest first, then by asset and work.
@@ -71,6 +78,10 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 // the work), of what it is for and its type; in the asset's owner's
 // currency. Inserted, not saved; nil, and why, where it cannot be.
 + (nullable Service *)newWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(nullable MaintenanceType *)type
+                                       by:(User *)user error:(NSError **)error;
+// The same at a place (docs/CSDP.md, Work at a place): in the user's
+// currency.
++ (nullable Service *)newWorkOrderAtPlace:(FunctionalLocation *)place title:(NSString *)title type:(nullable MaintenanceType *)type
                                        by:(User *)user error:(NSError **)error;
 // The maintenance types (EN 13306), by name; the one a new work order is
 // of unless it says otherwise: corrective, deferred.

@@ -57,6 +57,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 @property (nonatomic, readwrite, strong) LBFormValues *memberForm;
 @property (nonatomic, readwrite, strong) LBFormValues *installForm;
 @property (nonatomic, readwrite, strong) LBFormValues *jobForm;
+@property (nonatomic, readwrite, strong) LBFormValues *placeWorkForm;
 @property (nonatomic, readwrite, copy) NSArray<Asset *> *jobAssets;
 @property (nonatomic, readwrite, strong) NSView *lastLabels;
 @end
@@ -144,13 +145,25 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     return chosen.count ? chosen : all;
 }
 
+/* The work orders of the assets shown; with every asset shown, those at
+   the places too. */
+- (NSArray<Service *> *)workOrdersShown:(LBWorkOrderFilter)filter {
+    NSArray<Service *> *ofAssets = [LBMaintenance workOrdersOfAssets:[self shownAssets] filter:filter];
+    if (_chosenAssets.count) return ofAssets;
+    NSArray<Service *> *atPlaces = [LBMaintenance workOrdersAtPlaces:nil inContext:_logbook.context filter:filter];
+    return atPlaces.count ? [LBMaintenance sortedWorkOrders:[ofAssets arrayByAddingObjectsFromArray:atPlaces]] : ofAssets;
+}
+
 - (void)reload {
     if (!self.isViewLoaded) return;
     NSArray<Asset *> *shown = [self shownAssets];
     self.assetRows = [self assetsToChoose];
-    self.workOrders = [LBMaintenance workOrdersOfAssets:shown filter:(LBWorkOrderFilter)_workOrderState];
+    self.workOrders = [self workOrdersShown:(LBWorkOrderFilter)_workOrderState];
     self.schedules = [LBMaintenance schedulesOfAssets:shown];
     [self reloadPlaces];
+    NSArray<Service *> *placeWork = _chosenAssets.count ? @[] : [LBMaintenance workOrdersAtPlaces:nil inContext:_logbook.context
+                                                                                          filter:LBWorkOrdersOpen];
+    if (![_calendar.placeWork isEqualToArray:placeWork]) _calendar.placeWork = placeWork;
     if ([_calendar.assets isEqualToArray:shown]) [_calendar refresh];
     else _calendar.assets = (NSArray<Vehicle *> *)shown;
     if (_tabs.selectedTabViewItem) [self inspectorFollowTab:_tabs.selectedTabViewItem];
@@ -163,7 +176,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 - (void)setWorkOrderState:(NSInteger)workOrderState {
     _workOrderState = workOrderState;
     if (_workOrderStateControl.selectedSegment != workOrderState) _workOrderStateControl.selectedSegment = workOrderState;
-    self.workOrders = [LBMaintenance workOrdersOfAssets:[self shownAssets] filter:(LBWorkOrderFilter)workOrderState];
+    self.workOrders = [self workOrdersShown:(LBWorkOrderFilter)workOrderState];
 }
 
 - (IBAction)search:(id)sender {
@@ -424,6 +437,35 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [self openWorkOrder:order planning:[next.formName isEqualToString:@"PlanWorkOrder"]];
 }
 
+#pragma mark New Work Order… at a place
+
+- (IBAction)newPlaceWorkOrder:(id)sender {
+    FunctionalLocation *place = [self chosenIn:_placesList];
+    if (!place) return [self refuse:@"Choose the place the work is at."];
+    User *user = _logbook.store.user;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:_logbook.context];
+    order.id = [NSUUID UUID];
+    order.workPlace = place;
+    order.enteredBy = user;
+    order.currency = user.lbCurrency;
+    order.workState = LBWorkDraft;
+    order.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
+    NSDictionary *given = @{ @"workPlace": place.id.UUIDString ?: @"", @"workState": LBWorkDraft, @"enteredBy": user.email ?: @"",
+                             @"currency": order.currency ?: @"" };
+    self.placeWorkForm = [self beginForm:@"RaisePlaceWorkOrder" object:order given:given panel:_placeWorkPanel];
+    if (_placeWorkForm) [self.window beginSheet:_placeWorkPanel completionHandler:nil];
+}
+
+- (IBAction)dismissPlaceWorkPanel:(id)sender {
+    [self dismissSheet:_placeWorkPanel];
+}
+
+- (IBAction)createPlaceWorkOrder:(id)sender {
+    Service *order = (Service *)_placeWorkForm.object;
+    if (![self saveForm:_placeWorkForm panel:_placeWorkPanel what:@"work order"]) return;
+    [self openWorkOrder:order planning:YES];
+}
+
 #pragma mark Print Labels…
 
 - (IBAction)printLabels:(id)sender {
@@ -582,6 +624,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     else if (sheet == _memberPanel) [self dismissMemberPanel:sender];
     else if (sheet == _installPanel) [self dismissInstallPanel:sender];
     else if (sheet == _jobPanel) [self dismissJobPanel:sender];
+    else if (sheet == _placeWorkPanel) [self dismissPlaceWorkPanel:sender];
 }
 
 #pragma mark Locations and crews
@@ -645,6 +688,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     if (panel == _memberPanel) self.memberForm = nil;
     if (panel == _installPanel) self.installForm = nil;
     if (panel == _jobPanel) self.jobForm = nil;
+    if (panel == _placeWorkPanel) self.placeWorkForm = nil;
 }
 
 - (void)dismissSheet:(NSWindow *)panel {
@@ -706,6 +750,9 @@ static NSString *LBKindWithin(FunctionalLocation *container) {
     if (!place) return;
     if (place.lbAssets.count || place.functionalLocationsAsContainer.count) {
         return [self refuse:[NSString stringWithFormat:@"%@ has assets in it, or places within it: take them away first.", place.lbTitle]];
+    }
+    if (place.recordsAsWorkPlace.count) {
+        return [self refuse:[NSString stringWithFormat:@"%@ has work orders: it is kept with them.", place.lbTitle]];
     }
     for (CrewCoverage *coverage in [place.crewCoverages copy]) [_logbook.context deleteObject:coverage];
     for (NSManagedObject *oversight in [place.placeOversights copy]) [_logbook.context deleteObject:oversight];

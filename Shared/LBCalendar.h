@@ -7,6 +7,7 @@
 
 #pragma once
 #import <Foundation/Foundation.h>
+#import "Service+CoreDataClass.h"
 #import "Vehicle+CoreDataClass.h"
 
 @class Schedule;
@@ -45,6 +46,7 @@ typedef NS_ENUM(NSInteger, LBCalendarKind) {
 @property (nonatomic, readonly, nullable) Schedule *schedule;
 // Whose: the vehicle, and what it is called.
 @property (nonatomic, readonly) Vehicle *vehicle;
+// Its vehicle's name; a work order at a place's, the place's path.
 @property (nonatomic, readonly) NSString *vehicleTitle;
 // The day said short, for a list: "2/28/27".
 @property (nonatomic, readonly) NSString *dayText;
@@ -58,6 +60,11 @@ typedef NS_ENUM(NSInteger, LBCalendarKind) {
 // Several vehicles' entries together, as one's are: by day, then by
 // vehicle on the same day.
 + (NSArray<LBCalendarEntry *> *)entriesOfVehicles:(NSArray<Vehicle *> *)vehicles from:(NSDate *)from to:(NSDate *)to asOf:(NSDate *)now;
+// Those and the work orders at places not done yet, each on the day it is
+// planned for, its place where an asset's name is (docs/CSDP.md, Work at a
+// place): together, as one's are.
++ (NSArray<LBCalendarEntry *> *)entriesOfVehicles:(NSArray<Vehicle *> *)vehicles placeWork:(NSArray<Service *> *)work from:(NSDate *)from
+                                               to:(NSDate *)to asOf:(NSDate *)now;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -3,9 +3,9 @@
 //
 //   LBAreasViewController  the user's areas (the places their crews cover,
 //                          those they oversee or keep), each with its assets
-//                          and open orders, and the open jobs of those
-//                          assets; a place chosen shows its assets' work
-//                          orders; Scan reads a label
+//                          and open orders; the open work at those places;
+//                          the open jobs of their assets; a place chosen
+//                          shows its assets' work orders; Scan reads a label
 //   LBJobViewController    a job: when, by whom, and its orders as a
 //                          checklist, each ticked once done; Scan opens the
 //                          order of the asset whose label it reads
@@ -29,11 +29,17 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
 @property (nonatomic, readonly, copy) NSArray<FunctionalLocation *> *places;
 @property (nonatomic, readonly, copy) NSArray<Job *> *jobs;
-// "Leipzig yard — 2 assets · 1 open order", then "Job: Oil service — 12/10/26 · 0 of 2 done".
+// The open work orders at the user's areas, on no one asset.
+@property (nonatomic, readonly, copy) NSArray<Service *> *placeWork;
+// "Leipzig yard — 2 assets · 1 open order" (its assets' orders and the work
+// at it and within it), then "Work: Sweep the yard — Leipzig yard ·
+// Planned", then "Job: Oil service — 12/10/26 · 0 of 2 done".
 - (NSArray<NSString *> *)shownRows;
 - (void)reload;
 // A place chosen (a row tapped): its assets chosen, Work Orders shown.
 - (void)choosePlace:(FunctionalLocation *)place;
+// A work order's page shown (a row of Work at Places tapped).
+- (UIViewController *)showOrder:(Service *)order;
 // A job's page shown (a row tapped).
 - (UIViewController *)showJob:(Job *)job;
 // Scan: the camera over the screen; what it reads, -scanned:.

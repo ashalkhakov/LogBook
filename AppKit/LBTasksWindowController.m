@@ -208,7 +208,7 @@
     /* A work order: its asset, and what it is. */
     if ([order isKindOfClass:[Service class]]) {
         Service *work = (Service *)order;
-        return [NSString stringWithFormat:@"%@: %@", work.vehicle.vehicleName ?: @"", work.title ?: work.maintenanceType.name ?: @""];
+        return [NSString stringWithFormat:@"%@: %@", work.lbAssetText, work.title ?: work.maintenanceType.name ?: @""];
     }
     if ([order isKindOfClass:[StockCount class]]) {
         StockCount *count = (StockCount *)order;

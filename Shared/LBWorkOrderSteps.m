@@ -1,4 +1,10 @@
 #import "LBWorkOrderSteps.h"
+#import "LBPlaces.h"
+#import "LBPlaceLists.h"
+#import "FunctionalLocation+CoreDataClass.h"
+#import "CrewCoverage+CoreDataClass.h"
+#import "CrewMembership+CoreDataClass.h"
+#import "Crew+CoreDataClass.h"
 #import "LBTasks.h"
 #import "LBConflicts.h"
 #import "LBDisplay.h"
@@ -14,6 +20,9 @@
 
 NSString * const LBPlanWorkOrderForm = @"PlanWorkOrder";
 NSString * const LBDoWorkOrderForm = @"DoWorkOrder";
+NSString * const LBPlanPlaceWorkOrderForm = @"PlanPlaceWorkOrder";
+NSString * const LBDoPlaceWorkOrderForm = @"DoPlaceWorkOrder";
+NSString * const LBRaisePlaceWorkOrderForm = @"RaisePlaceWorkOrder";
 NSString * const LBRaiseWorkOrderForm = @"RaiseWorkOrder";
 
 static BOOL LBRefused(NSError **error, NSString *why) {
@@ -60,7 +69,8 @@ static BOOL LBRefused(NSError **error, NSString *why) {
             return NO;
         }
         return LBRefused(error, [NSString stringWithFormat:@"“%@” has no step of %@ open for you: it was saved, and nothing more was done.",
-                                                           order.lbOrderTitle, [formName isEqualToString:LBPlanWorkOrderForm] ? @"planning" : @"work"]);
+                                                           order.lbOrderTitle,
+                                                           [formName hasPrefix:@"Plan"] ? @"planning" : @"work"]);
     }
     if (![tasks submitInstance:instance toTask:task error:&failure]) {
         if ([LBTasks isUnreachable:failure]) return [self keep:formName about:key instance:instance in:store waiting:waiting];
@@ -72,6 +82,38 @@ static BOOL LBRefused(NSError **error, NSString *why) {
     }
     [store statusChanged];
     return YES;
+}
+
++ (Service *)raiseWorkOrderAtPlace:(FunctionalLocation *)place title:(NSString *)title type:(MaintenanceType *)type store:(LBLocalStore *)store
+                              error:(NSError **)error {
+    NSError *refused = nil;
+    Service *order = [LBMaintenance newWorkOrderAtPlace:place title:title type:type by:store.user error:&refused];
+    if (!order) {
+        if (error) *error = refused;
+        return nil;
+    }
+    ORMFlowSession *flow = [ORMFlowSession flowNamed:@"PlaceWork" error:error];
+    ORMFlowStep *step = [flow beginAt:@"Raise" key:nil error:error];
+    ORMForm *form = [step.formName isEqualToString:LBRaisePlaceWorkOrderForm] ? [ORMForm formNamed:step.formName error:error] : nil;
+    if (!form) {
+        if (error && !*error) LBRefused(error, @"The flow PlaceWork has no Raise.");
+        [store.context rollback];
+        return nil;
+    }
+    NSDictionary *given = @{ @"workPlace": place.id.UUIDString ?: @"", @"workState": LBWorkDraft, @"enteredBy": store.user.email ?: @"",
+                             @"currency": order.currency ?: @"" };
+    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form given:given];
+    [session useContext:store.context saving:^BOOL(NSManagedObjectContext *saving, NSError **failure) {
+        return [store save:failure];
+    }];
+    session.key = order.id.UUIDString;
+    if (![session open:error] || ![session save:error]) {
+        [store.context rollback];
+        return nil;
+    }
+    ORMFlowWay *done = [flow wayOn:@"SubmitDone" control:nil];
+    if (done) [flow take:done row:nil result:session.savedKey ?: order.id.UUIDString values:session.values];
+    return order;
 }
 
 + (Service *)raiseWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(MaintenanceType *)type store:(LBLocalStore *)store
@@ -124,7 +166,40 @@ static BOOL LBRefused(NSError **error, NSString *why) {
     return YES;
 }
 
++ (NSString *)flowOfOrder:(Service *)order {
+    return order.workPlace ? @"PlaceWork" : @"Maintenance";
+}
+
++ (NSString *)planFormOfOrder:(Service *)order {
+    return order.workPlace ? LBPlanPlaceWorkOrderForm : LBPlanWorkOrderForm;
+}
+
++ (NSString *)doFormOfOrder:(Service *)order {
+    return order.workPlace ? LBDoPlaceWorkOrderForm : LBDoWorkOrderForm;
+}
+
++ (NSArray<User *> *)assigneesAtPlace:(FunctionalLocation *)place {
+    NSMutableArray<User *> *keepers = [NSMutableArray array];
+    NSMutableArray<User *> *members = [NSMutableArray array];
+    for (FunctionalLocation *up = place; up; up = up.container) {
+        if (up.keeper && ![keepers containsObject:up.keeper]) [keepers addObject:up.keeper];
+        for (CrewCoverage *coverage in up.crewCoverages) {
+            for (CrewMembership *membership in coverage.crew.crewMemberships) {
+                User *member = membership.member;
+                if (!membership.isDeleted && member && [membership.standing isEqualToString:LBStandingMember] && ![members containsObject:member])
+                    [members addObject:member];
+            }
+        }
+    }
+    [members removeObjectsInArray:keepers];
+    NSComparator byName = ^NSComparisonResult(User *a, User *b) { return [a.lbTitle localizedCaseInsensitiveCompare:b.lbTitle]; };
+    [keepers sortUsingComparator:byName];
+    [members sortUsingComparator:byName];
+    return [keepers arrayByAddingObjectsFromArray:members];
+}
+
 + (NSArray<User *> *)assigneesOfOrder:(Service *)order {
+    if (order.workPlace) return [self assigneesAtPlace:order.workPlace];
     Asset *asset = order.vehicle;
     NSMutableArray<User *> *users = [NSMutableArray array];
     if (asset.owner) [users addObject:asset.owner];

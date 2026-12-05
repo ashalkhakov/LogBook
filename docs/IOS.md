@@ -34,7 +34,9 @@ and every minute; with sync off (a switch), what is saved waits.
 - **Areas** (Work Orders' map button): your areas, the places your crews
   cover while your membership is in force and those you oversee or keep,
   each with its assets and open work orders; choosing one shows its
-  assets' work orders. Beneath them, the open jobs: a job's page is its
+  assets' work orders. Beneath them, the open work at those places (a
+  row opens it: Plan… and Do the Work…, with no reading), and the open
+  jobs: a job's page is its
   checklist of units, each ticked once done, a unit's row opening its
   work order. **Scan** reads an asset's label: in a job, its order there;
   from Areas, its order in an open job, else its work orders. The app

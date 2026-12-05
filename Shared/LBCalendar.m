@@ -27,6 +27,7 @@
 }
 
 - (NSString *)vehicleTitle {
+    if (!_vehicle && [_object isKindOfClass:[Service class]] && ((Service *)_object).workPlace) return ((Service *)_object).lbAssetText;
     return _vehicle.lbTitle ?: @"";
 }
 @end
@@ -76,6 +77,20 @@ static NSInteger LBEntryOrder(id a, id b, void *context) {
             entry.vehicle = vehicle;
             [all addObject:entry];
         }
+    }
+    [all sortUsingFunction:LBEntryOrder context:NULL];
+    return all;
+}
+
++ (NSArray<LBCalendarEntry *> *)entriesOfVehicles:(NSArray<Vehicle *> *)vehicles placeWork:(NSArray<Service *> *)work from:(NSDate *)from
+                                               to:(NSDate *)to asOf:(NSDate *)now {
+    NSMutableArray<LBCalendarEntry *> *all = [[self entriesOfVehicles:vehicles from:from to:to asOf:now] mutableCopy];
+    NSDate *first = LBDay(from);
+    for (Service *order in work) {
+        if (!order.lb_isOpenWorkOrder || !order.plannedDate || order.isDeleted) continue;
+        LBCalendarEntry *entry = LBEntry(order.plannedDate, LBCalendarWorkOrder, @"Work order", order.lbOrderTitle,
+                                         LBJoined(@[ order.lbStateText, order.lbTypeText, order.lbAssigneeText ]), order);
+        if ([entry.day compare:first] != NSOrderedAscending && [entry.day compare:to] == NSOrderedAscending) [all addObject:entry];
     }
     [all sortUsingFunction:LBEntryOrder context:NULL];
     return all;

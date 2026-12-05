@@ -24,10 +24,19 @@ NS_ASSUME_NONNULL_BEGIN
 // shown; nil while none is.
 @property (nonatomic, readonly, strong, nullable) LBFormValues *planForm;
 @property (nonatomic, readonly, strong, nullable) LBFormValues *doForm;
+// A work order at a place's (docs/CSDP.md, Work at a place): its flow is
+// PlaceWork, its steps' forms PlanPlaceWorkOrder and DoPlaceWorkOrder (who
+// did it, no reading), each in its own sheet.
+@property (nonatomic, readonly, strong, nullable) LBFormValues *planPlaceForm;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *doPlaceForm;
 @property (nonatomic, strong) IBOutlet NSWindow *planPanel;
 @property (nonatomic, strong) IBOutlet NSWindow *doPanel;
+@property (nonatomic, strong) IBOutlet NSWindow *planPlacePanel;
+@property (nonatomic, strong) IBOutlet NSWindow *doPlacePanel;
 @property (nonatomic, strong) IBOutlet NSArrayController *workItems;
-// Its way through its forms (Model/Maintenance.flow).
+@property (nonatomic, strong) IBOutlet NSArrayController *placeWorkItems;
+// Its way through its forms (Model/Maintenance.flow; at a place,
+// Model/PlaceWork.flow).
 @property (nonatomic, readonly, strong, nullable) ORMFlowSession *flow;
 
 // A step's sheet: Plan's, Do's; its Submit, its form saved then submitted

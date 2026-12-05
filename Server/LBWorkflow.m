@@ -9,6 +9,7 @@
 #import "Warehouse+CoreDataClass.h"
 #import "WarehouseStaff+CoreDataClass.h"
 #import "Job+CoreDataClass.h"
+#import "FunctionalLocation+CoreDataClass.h"
 
 static NSError *LBWorkflowError(NSString *message) {
     return [NSError errorWithDomain:@"LBWorkflow" code:1 userInfo:@{ NSLocalizedDescriptionKey : message }];
@@ -78,8 +79,9 @@ static NSError *LBWorkflowError(NSString *message) {
    name (manager:<catalog>); and the warehouses they keep (its Keeper or
    Manager, or its catalog's owner), keeperAt (keeperAt:<warehouse>); the
    assets they own, owner (owner:<asset>), the work orders assigned to
-   them, assignee (assignee:<service>), and the jobs they raised, planner
-   (planner:<job>). The task list is the logbook's to give:
+   them, assignee (assignee:<service>), the jobs they raised, planner
+   (planner:<job>), and the places they keep and what is within them,
+   placeKeeper (placeKeeper:<place>). The task list is the logbook's to give:
    whoever is signed in may work theirs (Tasks.Work); which tasks are
    theirs, the claims say. */
 @interface LBRolesAuthenticator : NSObject <HSAuthenticator>
@@ -129,7 +131,7 @@ static NSError *LBWorkflowError(NSString *message) {
     NSMutableOrderedSet *managed = [NSMutableOrderedSet orderedSet], *kept = [NSMutableOrderedSet orderedSet];
     NSMutableOrderedSet *keptAt = [NSMutableOrderedSet orderedSet];
     NSMutableOrderedSet *assetsOwned = [NSMutableOrderedSet orderedSet], *assigned = [NSMutableOrderedSet orderedSet];
-    NSMutableOrderedSet *planned = [NSMutableOrderedSet orderedSet];
+    NSMutableOrderedSet *planned = [NSMutableOrderedSet orderedSet], *placesKept = [NSMutableOrderedSet orderedSet];
     NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
     context.persistentStoreCoordinator = _coordinator;
     [context performBlockAndWait:^{
@@ -158,6 +160,14 @@ static NSError *LBWorkflowError(NSString *message) {
         for (Job *job in [context executeFetchRequest:jobs error:NULL]) {
             if (job.id) [planned addObject:job.id.UUIDString];
         }
+        NSFetchRequest *places = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([FunctionalLocation class])];
+        for (FunctionalLocation *place in [context executeFetchRequest:places error:NULL]) {
+            for (FunctionalLocation *up = place; up; up = up.container) {
+                if (![up.keeper.email isEqualToString:who]) continue;
+                if (place.id) [placesKept addObject:place.id.UUIDString];
+                break;
+            }
+        }
         NSFetchRequest *staff = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([WarehouseStaff class])];
         staff.predicate = [NSPredicate predicateWithFormat:@"user.email == %@", who];
         for (WarehouseStaff *member in [context executeFetchRequest:staff error:NULL]) {
@@ -176,6 +186,7 @@ static NSError *LBWorkflowError(NSString *message) {
     claims[@"owner"] = assetsOwned.array;
     claims[@"assignee"] = assigned.array;
     claims[@"planner"] = planned.array;
+    claims[@"placeKeeper"] = placesKept.array;
     NSMutableSet *scopes = [principal.scopes mutableCopy];
     [scopes addObject:WFODataScopeWork];
     [claims removeObjectForKey:@"scp"];
@@ -335,7 +346,10 @@ static WFStore *LBWorkflowStore(HSConfiguration *c, NSPersistentStore *logbook, 
            entered done (after the fact) has no process. */
         if ([object isKindOfClass:[Service class]]) {
             Service *order = (Service *)object;
-            if (order.id && ([order.workState isEqualToString:LBWorkDraft] || [order.workState isEqualToString:LBWorkPlanned])) {
+            BOOL open = [order.workState isEqualToString:LBWorkDraft] || [order.workState isEqualToString:LBWorkPlanned];
+            if (order.id && open && order.workPlace) {
+                [drafted addObject:@[ @"placeWorkOrder", @"service", order.id.UUIDString, order.workPlace.id.UUIDString ?: @"", @"place" ]];
+            } else if (order.id && open) {
                 [drafted addObject:@[ @"maintenanceOrder", @"service", order.id.UUIDString, order.vehicle.id.UUIDString ?: @"", @"asset" ]];
             }
             continue;
