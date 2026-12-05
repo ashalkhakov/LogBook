@@ -15,6 +15,8 @@ FOUNDATION_EXPORT NSString * const LBJobDone;     // @"Done": each of its orders
 @interface Job (LBJobLists)
 @property (nonatomic, readonly) NSString *lbTitle;
 @property (nonatomic, readonly) NSString *lbStateText;
+// The day it is planned for, as the lists say a day; "" where it has none.
+@property (nonatomic, readonly) NSString *lbPlannedText;
 // Its orders, by their assets' names; how many there are and how many are
 // done ("3 of 20 done").
 @property (nonatomic, readonly) NSArray<Service *> *lbOrders;

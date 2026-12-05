@@ -3204,6 +3204,32 @@ static void LBPictureSteps(LBMainWindowController *controller) {
     [workspace showMaintenanceTab:@"indicators"];
     for (int i = 0; i < 10; i++) LBSpin();
     LBSnapshot(window, @"indicators");
+    /* The places: Locations, the garage chosen (the generator in it);
+       Crews, the weekend crew chosen; the spring check's page. */
+    LBMenuCommand(window, @selector(showLocations:));
+    LBSpin();
+    for (FunctionalLocation *place in maintenance.placeRows) {
+        if ([place.placeName isEqualToString:@"Garage"]) [maintenance.placesList setSelectedObjects:@[ place ]];
+    }
+    LBSpin();
+    LBSnapshot(window, @"locations");
+    LBMenuCommand(window, @selector(showCrews:));
+    LBSpin();
+    if (maintenance.crewRows.count) [maintenance.crewsList setSelectedObjects:@[ maintenance.crewRows.firstObject ]];
+    LBSpin();
+    LBSnapshot(window, @"crews");
+    NSFetchRequest *jobs = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Job class])];
+    Job *spring = [[controller.context executeFetchRequest:jobs error:NULL] firstObject];
+    LBCheck(@"the sample's job", spring != nil, nil);
+    if (spring) {
+        LBJobWindowController *jobPage = [[LBJobWindowController alloc] initWithStore:controller.store job:spring];
+        jobPage.quiet = YES;
+        [jobPage showWindow:nil];
+        LBSpin();
+        LBSnapshot(window, @"job");
+        [jobPage close];
+        LBSpin();
+    }
     /* Stock: the items, the engine oil chosen; the spark plugs' card (its
        holdings, and its moves: in, sold, counted); the purchases, the one
        partly received chosen, then open; the counts; the overview. */

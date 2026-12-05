@@ -3,8 +3,9 @@
 // part of it (deletions remembered, for the devices' delta links), and the
 // model's rules kept as it writes: before it saves a request, or a change
 // set at its end, the stored derivations are worked out and every rule
-// checked for what the change reaches (the generated orm_prepareForSave:,
-// build/Model/Constraints, generated); a change that breaks one is refused (400), and
+// checked for what the change reaches and for each object it changes
+// (-lb_prepareForSave:, LBProcedures.h, over the generated
+// build/Model/Constraints); a change that breaks one is refused (400), and
 // nothing of it saved.
 //
 //   logbook-server -StoreURL logbook.sqlite -Port 8080 -Localhost NO
@@ -274,7 +275,7 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
             }
             return NO;
         }
-        if ([context orm_prepareForSave:&why]) return YES;
+        if ([context lb_prepareForSave:&why]) return YES;
         /* Each violation said, for whoever runs it: a batch's answer has
            the message alone. */
         NSLog(@"a change refused: %@", LBDetailed(why, @"broken").localizedDescription);

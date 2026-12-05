@@ -219,7 +219,7 @@ Gw
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="jobPlannedCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="-2" name="value" keyPath="job.plannedDate" id="jobPlannedValue">
+<connections><binding destination="-2" name="value" keyPath="job.lbPlannedText" id="jobPlannedValue">
 <dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
 </binding></connections>
 </textField>
@@ -331,7 +331,7 @@ Gw
 <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="ordersTablePlannedDateCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="ordersList" name="value" keyPath="arrangedObjects.plannedDate" id="ordersTablePlannedDateValue"/></connections>
+<connections><binding destination="ordersList" name="value" keyPath="arrangedObjects.lbPlannedText" id="ordersTablePlannedDateValue"/></connections>
 </tableColumn>
 </tableColumns>
 </tableView>

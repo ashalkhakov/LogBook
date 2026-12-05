@@ -1,4 +1,5 @@
 #import "LBStockProcedures.h"
+#import "LBProcedures.h"
 #import "DistanceUnit+CoreDataClass.h"
 #import "PlanTask+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
@@ -1671,7 +1672,7 @@ static BOOL LBFillMigrated(NSManagedObjectContext *context, NSError **error) {
     NSFetchRequest *sales = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Income class])];
     sales.predicate = [NSPredicate predicateWithFormat:@"incomeKind == %@", @"Car sale"];
     for (Income *income in [context executeFetchRequest:sales error:NULL] ?: @[]) income.incomeKind = @"Sale";
-    return [context orm_prepareForSave:error] && [context save:error];
+    return [context lb_prepareForSave:error] && [context save:error];
 }
 
 BOOL LBMigrateStoreBeforeAssets(NSString *type, NSURL *url, NSManagedObjectModel *model, NSDictionary *options, NSError **error) {

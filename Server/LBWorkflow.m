@@ -50,7 +50,7 @@ static NSError *LBWorkflowError(NSString *message) {
             return;
         }
         done = self.work(order, execution, &failure)
-            && (!context.hasChanges || ([context orm_prepareForSave:&failure] && [context save:&failure]));
+            && (!context.hasChanges || ([context lb_prepareForSave:&failure] && [context save:&failure]));
     }];
     if (!done && error) *error = failure;
     return done;

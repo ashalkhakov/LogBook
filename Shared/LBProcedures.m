@@ -1,4 +1,6 @@
 #import "LBProcedures.h"
+#import <ORMRuntime/ORMValidator.h>
+#import "LogbookValidation.h"
 #import "Vehicle+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
 #import "ServiceItem+CoreDataClass.h"
@@ -1541,6 +1543,19 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
 @end
 
 @implementation NSManagedObjectContext (LBProcedures)
+
+- (BOOL)lb_prepareForSave:(NSError **)error {
+    if (![self orm_prepareForSave:error]) return NO;
+    ORMValidator *validator = [ORMValidator validatorNamed:@"Logbook" error:error];
+    if (!validator) return NO;
+    NSMutableSet<NSManagedObject *> *changed = [self.insertedObjects mutableCopy];
+    [changed unionSet:self.updatedObjects];
+    NSMutableArray<NSError *> *violations = [NSMutableArray array];
+    for (NSManagedObject *object in changed) {
+        if (!object.isDeleted) [violations addObjectsFromArray:[validator violationsOf:object deontic:NO]];
+    }
+    return [ORMValidator report:violations error:error];
+}
 
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error {
     /* What closing a reminder reads first: the readings of a vehicle with

@@ -30,6 +30,10 @@ static BOOL LBOrderFinished(Service *order) {
     return self.plannedDate ? LBJobPlanned : LBJobDraft;
 }
 
+- (NSString *)lbPlannedText {
+    return LBDayText(self.plannedDate) ?: @"";
+}
+
 - (NSArray<Service *> *)lbOrders {
     return [self.services.allObjects sortedArrayUsingComparator:^NSComparisonResult(Service *a, Service *b) {
         return [a.lbAssetText localizedStandardCompare:b.lbAssetText];
