@@ -1,5 +1,6 @@
 #import "LBWorkOrdersPhone.h"
 #import "LBAreasPhone.h"
+#import "Job+CoreDataClass.h"
 #import "LBPlaceLists.h"
 #import "LBMaintenance.h"
 #import "LBWorkOrderSteps.h"
@@ -1151,6 +1152,10 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     LBCalendarEntry *entry = _byDay[_days[(NSUInteger)indexPath.section]][(NSUInteger)indexPath.row];
+    if ([entry.object isKindOfClass:[Job class]]) {
+        [self.navigationController pushViewController:[[LBJobViewController alloc] initWithJob:entry.object phone:_phone] animated:YES];
+        return;
+    }
     if (![entry.object isKindOfClass:[Service class]] || !((Service *)entry.object).lb_isOpenWorkOrder) return;
     [self.navigationController pushViewController:[[LBWorkOrderViewController alloc] initWithOrder:entry.object phone:_phone] animated:YES];
 }

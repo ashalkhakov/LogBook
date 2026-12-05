@@ -4428,6 +4428,13 @@ static void LBJobSteps(LBMainWindowController *controller, Vehicle *kept, Vehicl
                     && [planned.assignee.email isEqual:controller.store.user.email] && [names isEqualToArray:@[ @"Do the work" ]],
                 [NSString stringWithFormat:@"%@ %@ %@", planned.workState, planned.plannedDate, names]);
     }
+    NSArray<LBCalendarEntry *> *onCalendar = [LBCalendar entriesOfVehicles:cars placeWork:@[] from:[NSDate date]
+                                                                         to:[NSDate dateWithTimeIntervalSinceNow:3 * 86400] asOf:[NSDate date]];
+    NSArray *jobRows = [onCalendar filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"kindText == 'Job'"]];
+    LBCheck(@"on the Calendar of both cars: the job, one row tomorrow (0 of 2 done), not its orders",
+            jobRows.count == 1 && [[jobRows.firstObject object] isEqual:job] && [[jobRows.firstObject detail] hasPrefix:@"0 of 2 done"]
+                && ![[onCalendar valueForKey:@"object"] containsObject:orders.firstObject],
+            [onCalendar valueForKey:@"title"]);
     [planning close];
 }
 

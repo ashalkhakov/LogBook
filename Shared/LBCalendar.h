@@ -62,7 +62,8 @@ typedef NS_ENUM(NSInteger, LBCalendarKind) {
 + (NSArray<LBCalendarEntry *> *)entriesOfVehicles:(NSArray<Vehicle *> *)vehicles from:(NSDate *)from to:(NSDate *)to asOf:(NSDate *)now;
 // Those and the work orders at places not done yet, each on the day it is
 // planned for, its place where an asset's name is (docs/CSDP.md, Work at a
-// place): together, as one's are.
+// place): together, as one's are. Of several assets, a job's orders on a
+// day are one entry, the job ("0 of 20 done"; its object the job).
 + (NSArray<LBCalendarEntry *> *)entriesOfVehicles:(NSArray<Vehicle *> *)vehicles placeWork:(NSArray<Service *> *)work from:(NSDate *)from
                                                to:(NSDate *)to asOf:(NSDate *)now;
 @end

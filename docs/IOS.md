@@ -43,7 +43,8 @@ and every minute; with sync off (a switch), what is saved waits.
   opens on Areas where you have some. The assets in your areas are among
   the phone's assets, beside those you own or drive.
 - **Calendar:** a month of the chosen assets' reminders and work orders,
-  by day; a work order's row opens it.
+  by day, a job's orders on a day one row (the job); a work order's row
+  opens it, a job's the job's page.
 - **+**, over the asset's tabs: a fill-up first (now, odometer, volume, cost, full
   tank, station, in the user's units and currency), a service and its
   items, an expense, a trip, a meter reading, an inspection (its

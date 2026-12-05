@@ -301,6 +301,12 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 
 - (BOOL)openEntry:(LBCalendarEntry *)entry {
     id object = entry.object;
+    if ([object isKindOfClass:[Job class]]) {
+        LBJobWindowController *screen = [[LBJobWindowController alloc] initWithStore:_logbook.store job:object];
+        screen.quiet = _logbook.quiet;
+        [screen showWindow:nil];
+        return YES;
+    }
     if ([object isKindOfClass:[Service class]]) {
         [self openWorkOrder:object planning:NO];
         return YES;

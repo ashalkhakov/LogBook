@@ -1,4 +1,6 @@
 #import "LBCalendar.h"
+#import "LBJobLists.h"
+#import "Crew+CoreDataClass.h"
 #import "LBPlanned.h"
 #import "LBProcedures.h"
 #import "LBDisplay.h"
@@ -27,6 +29,10 @@
 }
 
 - (NSString *)vehicleTitle {
+    if ([_object isKindOfClass:[Job class]]) {
+        NSUInteger count = ((Job *)_object).services.count;
+        return [NSString stringWithFormat:@"%lu %@", (unsigned long)count, count == 1 ? @"asset" : @"assets"];
+    }
     if (!_vehicle && [_object isKindOfClass:[Service class]] && ((Service *)_object).workPlace) return ((Service *)_object).lbAssetText;
     return _vehicle.lbTitle ?: @"";
 }
@@ -85,6 +91,25 @@ static NSInteger LBEntryOrder(id a, id b, void *context) {
 + (NSArray<LBCalendarEntry *> *)entriesOfVehicles:(NSArray<Vehicle *> *)vehicles placeWork:(NSArray<Service *> *)work from:(NSDate *)from
                                                to:(NSDate *)to asOf:(NSDate *)now {
     NSMutableArray<LBCalendarEntry *> *all = [[self entriesOfVehicles:vehicles from:from to:to asOf:now] mutableCopy];
+    if (vehicles.count > 1) {
+        /* A job's orders on a day, one entry: the job. */
+        NSMutableDictionary<NSString *, LBCalendarEntry *> *jobs = [NSMutableDictionary dictionary];
+        NSMutableArray<LBCalendarEntry *> *kept = [NSMutableArray array];
+        for (LBCalendarEntry *entry in all) {
+            Job *job = [entry.object isKindOfClass:[Service class]] ? ((Service *)entry.object).job : nil;
+            if (!job || entry.kind != LBCalendarWorkOrder) {
+                [kept addObject:entry];
+                continue;
+            }
+            NSString *key = [NSString stringWithFormat:@"%@ %@", job.objectID.URIRepresentation, entry.day];
+            if (jobs[key]) continue;
+            LBCalendarEntry *one = LBEntry(entry.day, LBCalendarWorkOrder, @"Job", job.lbTitle,
+                                           LBJoined(@[ job.lbProgressText, job.crew.crewName ?: @"", job.assignee.lbTitle ?: @"" ]), job);
+            jobs[key] = one;
+            [kept addObject:one];
+        }
+        all = kept;
+    }
     NSDate *first = LBDay(from);
     for (Service *order in work) {
         if (!order.lb_isOpenWorkOrder || !order.plannedDate || order.isDeleted) continue;

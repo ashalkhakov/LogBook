@@ -52,7 +52,8 @@ the Go menu:
   asset's reminders, where schedules are kept.
 - **Calendar**: a day, a week or a month of the reminders (done, open,
   overdue, planned) and of the work orders not done yet, each on its
-  planned day. **Open** (or a double click) on a row of the list beneath
+  planned day; of several assets, a job's orders on a day are one row,
+  the job ("0 of 20 done"), which opens the job's page. **Open** (or a double click) on a row of the list beneath
   shows its work order, or its schedule and reminder among the asset's
   reminders.
 - **Crews**: the crews (below), each with its members and the places it
