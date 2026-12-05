@@ -61,10 +61,10 @@ Logbook_GUI_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lRDLKitUI -lRDLKit -lGSUpdat
 # The model's forms' contracts (ormtool xforms): each record's, and the
 # stock's processes' steps.
 LB_FORMS = $(foreach f,RecordFillUp RecordService RecordExpense RecordTrip RecordIncome RecordDocument RecordInspection \
-	RecordMeterReading RecordTyreChange RecordTyreSet RecordComponentChange RecordFailure RecordDowntime PlanWorkOrder DoWorkOrder RaiseWorkOrder EditPurchaseOrder ConfirmPurchaseOrder ReceiveGoods EditSaleOrder ConfirmSaleOrder ShipGoods CountStock ReviewStockCount RequestTransfer MoveStock RequestCustomerReturn ReceiveCustomerReturn RequestSupplierReturn SendSupplierReturn SetUpSchedule ChangeSchedule SetReminder RescheduleReminder CancelReminder MarkReminderDone,$(LB_MODEL)/Forms/$(f).ormform) \
+	RecordMeterReading RecordTyreChange RecordTyreSet RecordComponentChange RecordFailure RecordDowntime PlanWorkOrder DoWorkOrder RaiseWorkOrder SetUpPlace SetUpCrew AddCrewMember InstallAsset RecordInstallation RaiseJob RaiseJobOrder PlanJob RaisePlaceWorkOrder PlanPlaceWorkOrder DoPlaceWorkOrder EditPurchaseOrder ConfirmPurchaseOrder ReceiveGoods EditSaleOrder ConfirmSaleOrder ShipGoods CountStock ReviewStockCount RequestTransfer MoveStock RequestCustomerReturn ReceiveCustomerReturn RequestSupplierReturn SendSupplierReturn SetUpSchedule ChangeSchedule SetReminder RescheduleReminder CancelReminder MarkReminderDone,$(LB_MODEL)/Forms/$(f).ormform) \
 	$(patsubst Model/%.flow,$(LB_MODEL)/Forms/%.ormflow,$(wildcard Model/*.flow))
 Logbook_RESOURCE_FILES = AppKit/MainMenu.xib AppKit/MainWindow.xib AppKit/ConnectPanel.xib AppKit/Preferences.xib AppKit/Lists.xib AppKit/StockWindow.xib \
-	AppKit/StockItem.xib AppKit/StockSale.xib AppKit/StockPurchase.xib AppKit/StockCount.xib AppKit/WorkOrder.xib AppKit/CatalogSettings.xib AppKit/Parts.xib AppKit/TasksWindow.xib AppKit/ImportSummary.xib AppKit/InvenTreeConnect.xib AppKit/NewAsset.xib AppKit/Review.xib AppKit/Maintenance.xib AppKit/Picker.xib AppKit/Logbook.png $(wildcard Images/GNUstep/*.png) \
+	AppKit/StockItem.xib AppKit/StockSale.xib AppKit/StockPurchase.xib AppKit/StockCount.xib AppKit/WorkOrder.xib AppKit/CatalogSettings.xib AppKit/Parts.xib AppKit/TasksWindow.xib AppKit/ImportSummary.xib AppKit/InvenTreeConnect.xib AppKit/NewAsset.xib AppKit/Review.xib AppKit/Maintenance.xib AppKit/Picker.xib AppKit/Job.xib AppKit/Logbook.png $(wildcard Images/GNUstep/*.png) \
 	$(LB_MODEL)/Constraints/Logbook.ormplans $(wildcard Reports/*.rdl) $(LB_FORMS)
 Logbook_MAIN_MODEL_FILE = MainMenu.xib
 
@@ -80,7 +80,7 @@ logbook-import_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS)
 logbook-import_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
 logbook-import_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lsqlite3
 logbook-server_OBJC_FILES = Server/LBServer.m Server/LBPermissions.m Server/LBActions.m Server/LBStockActions.m Server/LBWorkflow.m \
-	Shared/LBProcedures.m Shared/LBStockProcedures.m \
+	Shared/LBProcedures.m Shared/LBStockProcedures.m Shared/LBPlaces.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 logbook-server_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
 # Vehicle+CoreDataClass and the rest, generated from the model as it builds,
@@ -102,7 +102,7 @@ endif
 BUNDLE_NAME = LogbookTests
 LogbookTests_OBJC_FILES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBStockTests.m Tests/LBFormTests.m \
 	Tests/LBImportTests.m Tests/LBSyncTests.m \
-	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m \
+	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBPlaces.m \
 	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 LogbookTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
@@ -220,7 +220,7 @@ obj/Logbook.wfdeployment: Model/Logbook.orm $(wildcard Model/*.flow) $(wildcard 
 
 check:: all
 	for f in Model/*.flow; do $(ORMTOOL) flow Model/Logbook.orm $$f || exit 1; done
-	python3 Tests/contract-check.py $(LB_MODEL)/Forms AppKit/MainWindow.xib AppKit/StockPurchase.xib AppKit/StockSale.xib AppKit/StockCount.xib AppKit/StockItem.xib AppKit/WorkOrder.xib AppKit/Maintenance.xib
+	python3 Tests/contract-check.py $(LB_MODEL)/Forms AppKit/MainWindow.xib AppKit/StockPurchase.xib AppKit/StockSale.xib AppKit/StockCount.xib AppKit/StockItem.xib AppKit/WorkOrder.xib AppKit/Maintenance.xib AppKit/Job.xib
 	python3 Tests/hig-check.py AppKit/*.xib
 	Tests/bundle-check.sh Logbook.app/Resources $(LB_MODEL)/Forms
 	$(XCTEST) -XCTest $(LB_LOCAL_SUITES) LogbookTests.bundle

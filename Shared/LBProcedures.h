@@ -289,6 +289,13 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // asset than it and what was fitted in it at the failure (docs/CSDP.md,
 // Service repaired Failure).
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error;
+// The model's rules before a save: what is derived worked out and the
+// rules a change reaches checked (the generated orm_prepareForSave:), then
+// each object added or changed checked against its own entity's rules,
+// those of its own properties (ORMKit's orm_validateConstraints:, which
+// Core Data's validation does not call here). NO, and every violation,
+// where one is broken.
+- (BOOL)lb_prepareForSave:(NSError **)error;
 @end
 
 NS_ASSUME_NONNULL_END

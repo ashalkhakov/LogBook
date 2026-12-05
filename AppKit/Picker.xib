@@ -8,6 +8,8 @@
 <outlet property="table" destination="pickerTable" id="tableOutlet"/>
 <outlet property="list" destination="pickerList" id="listOutlet"/>
 <outlet property="searchField" destination="pickerSearch" id="searchFieldOutlet"/>
+<outlet property="scopeLabel" destination="pickerScopeLabel" id="scopeLabelOutlet"/>
+<outlet property="scopeButton" destination="pickerScope" id="scopeButtonOutlet"/>
 </connections>
 </customObject>
 <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
@@ -24,13 +26,29 @@
 <autoresizingMask key="autoresizingMask"/>
 <subviews>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="pickerTitle" id="pickerTitle">
-<rect key="frame" x="20" y="424" width="380" height="17"/>
+<rect key="frame" x="20" y="424" width="160" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Choose" id="pickerTitleCell">
 <font key="font" metaFont="systemBold"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 <connections><binding destination="-2" name="value" keyPath="title" id="pickerTitleValue"/></connections>
 </textField>
+<textField hidden="YES" horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="pickerScopeLabel" id="pickerScopeLabel">
+<rect key="frame" x="182" y="424" width="44" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Area:" id="pickerScopeLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<popUpButton hidden="YES" verticalHuggingPriority="750" identifier="pickerScope" id="pickerScope">
+<rect key="frame" x="228" y="418" width="148" height="26"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="pickerScopeCell">
+<font key="font" metaFont="system"/>
+<menu key="menu" id="pickerScopeMenu"/>
+</popUpButtonCell>
+<connections><action selector="search:" target="-2" id="pickerScopeAction"/></connections>
+</popUpButton>
 <searchField wantsLayer="YES" verticalHuggingPriority="750" identifier="pickerSearch" id="pickerSearch">
 <rect key="frame" x="380" y="422" width="240" height="22"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
@@ -98,6 +116,15 @@
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 <connections><binding destination="pickerList" name="value" keyPath="arrangedObjects.column3" id="pickerColumn3Value"/></connections>
+</tableColumn>
+<tableColumn identifier="column4" width="110" minWidth="40" maxWidth="4000" editable="NO" id="pickerColumn4">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Column 4">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="pickerColumn4Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="pickerList" name="value" keyPath="arrangedObjects.column4" id="pickerColumn4Value"/></connections>
 </tableColumn>
 </tableColumns>
 <connections>

@@ -39,6 +39,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)showWorkOrders:(nullable id)sender;
 - (IBAction)showPreventiveMaintenance:(nullable id)sender;
 - (IBAction)showMaintenanceCalendar:(nullable id)sender;
+- (IBAction)showLocations:(nullable id)sender;
+- (IBAction)showCrews:(nullable id)sender;
 - (IBAction)showIndicators:(nullable id)sender;
 // Go > Logbook: the logbook's page, at the vehicle chosen.
 - (IBAction)showLogbook:(nullable id)sender;

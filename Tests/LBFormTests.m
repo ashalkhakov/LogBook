@@ -9,8 +9,8 @@
 //   owner and those it is shared with, no one else;
 // - filled in and saved: the fill-up there, its compounds (mileage, volume,
 //   cost) whole, the tank filled;
-// - a driver who does not drive the vehicle refused, said at the driver
-//   or of the form, nothing saved; its price per unit worked out;
+// - its price per unit worked out; a driver it does not offer, given
+//   all the same, saved (who may enter what is the server's to say);
 // - the server: the same over OData (a POST), read back by its key, changed
 //   (a PATCH of what changed, If-Match its version) and read again.
 #import <Foundation/Foundation.h>
@@ -143,23 +143,16 @@ static void LBStoreSteps(void) {
     LBCheck(@"the form has its key now", [[form valueForElement:@"id"] isEqualToString:form.savedKey ?: @"-"], form.values[@"id"]);
     LBCheck(@"its price per unit worked out", [[form valueForElement:@"pricePerUnit"] doubleValue] == 1.5, form.values[@"pricePerUnit"]);
 
-    /* Carl does not drive the Golf: the store's rule refuses it. */
-    ORMFormSession *refused = [[ORMFormSession alloc] initWithForm:LBForm given:@{ @"vehicle" : golf.id.UUIDString, @"enteredBy" : anna.email }];
-    [refused useContext:context saving:saving];
-    [refused open:&error];
+    /* Carl, whom the form does not offer, given all the same (an import
+       does so): who may enter what is the server's to say as it comes, not
+       a rule of the store, so it is saved (docs/CSDP.md, Permissions). */
+    ORMFormSession *given = [[ORMFormSession alloc] initWithForm:LBForm given:@{ @"vehicle" : golf.id.UUIDString, @"enteredBy" : anna.email }];
+    [given useContext:context saving:saving];
+    [given open:&error];
     NSMutableDictionary *carls = [LBFillUp(@"carl@example.org") mutableCopy];
     carls[@"timestamp"] = @"2026-11-10T09:30:00Z";
-    LBEnter(refused, carls);
-    NSUInteger before = [context countForFetchRequest:[NSFetchRequest fetchRequestWithEntityName:@"FillUp"] error:NULL];
-    LBCheck(@"a driver who does not drive the Golf refused", ![refused save:&error] && !refused.savedKey && refused.errors.count,
-            refused.errors);
-    LBCheck(@"said at the driver or of the form", refused.errors[@"driver"].length > 0 || refused.errors[@""].length > 0, refused.errors);
-    [context rollback];
-    LBCheck(@"nothing saved", [context countForFetchRequest:[NSFetchRequest fetchRequestWithEntityName:@"FillUp"] error:NULL] == before
-                                  && !context.hasChanges, nil);
-    printf("said: %s\n", [[refused.errors.allValues componentsJoinedByString:@"; "] UTF8String]);
-    LBEnter(refused, @{ @"driver" : @"anna@example.org" });
-    LBCheck(@"and saved with Anna", [refused save:&error] && refused.savedKey != nil, error ?: refused.errors);
+    LBEnter(given, carls);
+    LBCheck(@"a driver the form does not offer, given, saved", [given save:&error] && given.savedKey != nil, error ?: given.errors);
 }
 
 #pragma mark The server

@@ -5,6 +5,9 @@
 #import "User+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
+#import "FunctionalLocation+CoreDataClass.h"
+#import "Crew+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
 #import "LBStockProcedures.h"
 
 /* The name of a property as a write's values and a predicate have it: the
@@ -234,6 +237,21 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 
 @end
 
+/* A place and a crew: their maker keeps them; a job: entered by its maker. */
+@interface LBPlacesHandler : LBPermissionHandler
+@end
+
+@implementation LBPlacesHandler
+
+- (void)made:(NSManagedObject *)made by:(NSString *)email {
+    User *user = LBUserNamed(made.managedObjectContext, email, YES);
+    if ([made isKindOfClass:[FunctionalLocation class]]) ((FunctionalLocation *)made).keeper = user;
+    else if ([made isKindOfClass:[Crew class]]) ((Crew *)made).keeper = user;
+    else if ([made isKindOfClass:[Job class]]) ((Job *)made).enteredBy = user;
+}
+
+@end
+
 /* A set the permissions do not name: read only. */
 @interface LBReadOnlyHandler : LBPermissionHandler
 @end
@@ -301,6 +319,9 @@ void LBServePermissions(ODataService *service) {
         LBEntity(Rescheduling): [LBReschedulingHandler class],
         LBEntity(User): [LBUserHandler class],
         LBEntity(Checklist): [LBChecklistHandler class],
+        LBEntity(FunctionalLocation): [LBPlacesHandler class],
+        LBEntity(Crew): [LBPlacesHandler class],
+        LBEntity(Job): [LBPlacesHandler class],
         LBEntity(Catalog): [LBStockHandler class],
         LBEntity(StockItem): [LBStockHandler class],
         LBEntity(SaleOrder): [LBStockHandler class],

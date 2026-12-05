@@ -8,6 +8,8 @@
 #import "ServiceItem+CoreDataClass.h"
 #import "MaintenanceType+CoreDataClass.h"
 #import "User+CoreDataClass.h"
+#import "FunctionalLocation+CoreDataClass.h"
+#import "LBPlaceLists.h"
 #import "LogbookValidation.h"
 #import <ORMRuntime/ORMQueryInterpreter.h>
 
@@ -48,6 +50,7 @@ static BOOL LBIsState(Service *service, NSString *state) {
 }
 
 - (NSString *)lbAssetText {
+    if (self.workPlace) return self.workPlace.lbPath;
     return self.vehicle.lbTitle ?: @"";
 }
 
@@ -137,18 +140,14 @@ static NSArray *LBQueried(ORMQueryResult *result, NSError *error, NSString *name
     return objects;
 }
 
-+ (NSArray<Service *> *)workOrdersOfAssets:(NSArray<Asset *> *)assets filter:(LBWorkOrderFilter)filter {
-    NSManagedObjectContext *context = assets.firstObject.managedObjectContext;
-    if (!context) return @[];
-    NSError *error = nil;
-    NSMutableArray<Service *> *orders = [NSMutableArray array];
-    for (Service *service in LBQueried([LogbookQueries workOrdersInContext:context error:&error], error, @"WorkOrders", [Service class], assets)) {
-        if (LBIsState(service, LBWorkCancelled) && filter != LBWorkOrdersAll) continue;
-        BOOL open = service.lb_isOpenWorkOrder;
-        if ((filter == LBWorkOrdersOpen && !open) || (filter == LBWorkOrdersDone && open)) continue;
-        [orders addObject:service];
-    }
-    [orders sortUsingComparator:^NSComparisonResult(Service *a, Service *b) {
+static BOOL LBPassesFilter(Service *service, LBWorkOrderFilter filter) {
+    if (LBIsState(service, LBWorkCancelled) && filter != LBWorkOrdersAll) return NO;
+    BOOL open = service.lb_isOpenWorkOrder;
+    return !((filter == LBWorkOrdersOpen && !open) || (filter == LBWorkOrdersDone && open));
+}
+
++ (NSArray<Service *> *)sortedWorkOrders:(NSArray<Service *> *)orders {
+    return [orders sortedArrayUsingComparator:^NSComparisonResult(Service *a, Service *b) {
         BOOL openA = a.lb_isOpenWorkOrder, openB = b.lb_isOpenWorkOrder;
         if (openA != openB) return openA ? NSOrderedAscending : NSOrderedDescending;
         if (openA) {
@@ -164,7 +163,34 @@ static NSArray *LBQueried(ORMQueryResult *result, NSError *error, NSString *name
         if (whenA || whenB) return whenA ? NSOrderedAscending : NSOrderedDescending;
         return [a.lbOrderTitle localizedCaseInsensitiveCompare:b.lbOrderTitle];
     }];
-    return orders;
+}
+
++ (NSArray<Service *> *)workOrdersOfAssets:(NSArray<Asset *> *)assets filter:(LBWorkOrderFilter)filter {
+    NSManagedObjectContext *context = assets.firstObject.managedObjectContext;
+    if (!context) return @[];
+    NSError *error = nil;
+    NSMutableArray<Service *> *orders = [NSMutableArray array];
+    for (Service *service in LBQueried([LogbookQueries workOrdersInContext:context error:&error], error, @"WorkOrders", [Service class], assets)) {
+        if (LBPassesFilter(service, filter)) [orders addObject:service];
+    }
+    return [self sortedWorkOrders:orders];
+}
+
++ (NSArray<Service *> *)workOrdersAtPlaces:(NSArray<FunctionalLocation *> *)places inContext:(NSManagedObjectContext *)context
+                                    filter:(LBWorkOrderFilter)filter {
+    if (!context) return @[];
+    NSError *error = nil;
+    ORMQueryResult *result = [LogbookQueries placeWorkInContext:context error:&error];
+    if (!result) NSLog(@"Logbook: PlaceWork not listed: %@", error.localizedDescription);
+    NSSet *at = places ? [NSSet setWithArray:places] : nil;
+    NSMutableOrderedSet<Service *> *orders = [NSMutableOrderedSet orderedSet];
+    for (id object in result.objects ?: @[]) {
+        if (![object isKindOfClass:[Service class]] || [object isDeleted] || [object isInserted]) continue;
+        Service *service = object;
+        if (at && ![at containsObject:service.workPlace]) continue;
+        if (LBPassesFilter(service, filter)) [orders addObject:service];
+    }
+    return [self sortedWorkOrders:orders.array];
 }
 
 + (NSArray<Schedule *> *)schedulesOfAssets:(NSArray<Asset *> *)assets {
@@ -204,6 +230,27 @@ static NSArray *LBQueried(ORMQueryResult *result, NSError *error, NSString *name
     order.vehicle = (Vehicle *)asset;
     order.enteredBy = user;
     order.currency = asset.owner.lbCurrency ?: user.lbCurrency;
+    order.workState = LBWorkDraft;
+    order.title = what;
+    order.maintenanceType = type ?: [self defaultTypeInContext:context];
+    return order;
+}
+
++ (Service *)newWorkOrderAtPlace:(FunctionalLocation *)place title:(NSString *)title type:(MaintenanceType *)type by:(User *)user
+                           error:(NSError **)error {
+    NSString *what = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSString *why = !place ? @"Choose the place the work is at." : !what.length ? @"Say what the work is for." : nil;
+    if (why) {
+        if (error) *error = [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
+                                            userInfo:@{ NSLocalizedDescriptionKey: why }];
+        return nil;
+    }
+    NSManagedObjectContext *context = place.managedObjectContext;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.workPlace = place;
+    order.enteredBy = user;
+    order.currency = user.lbCurrency;
     order.workState = LBWorkDraft;
     order.title = what;
     order.maintenanceType = type ?: [self defaultTypeInContext:context];

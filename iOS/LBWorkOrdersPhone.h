@@ -44,6 +44,8 @@ NS_ASSUME_NONNULL_BEGIN
 // +: New Work Order's form; Assets: the assets chosen.
 - (IBAction)newWorkOrder:(nullable id)sender;
 - (IBAction)chooseAssets:(nullable id)sender;
+// Areas (beside Assets): the user's areas and jobs (LBAreasPhone.h), shown.
+- (UIViewController *)showAreas:(nullable id)sender;
 // A work order on the asset, a draft, saved: its process started once the
 // server has it. nil, and why.
 - (nullable Service *)createWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(nullable MaintenanceType *)type

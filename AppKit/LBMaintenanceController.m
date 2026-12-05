@@ -23,6 +23,17 @@
 #import <ORMRuntime/ORMQueryInterpreter.h>
 #import "MaintenanceType+CoreDataClass.h"
 #import <RDLKitUI/RDLKitUI.h>
+#import "LBPlaceLists.h"
+#import "FunctionalLocation+CoreDataClass.h"
+#import "Crew+CoreDataClass.h"
+#import "CrewMembership+CoreDataClass.h"
+#import "CrewCoverage+CoreDataClass.h"
+#import "Installation+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
+#import "LBJobLists.h"
+#import "LBJobWindowController.h"
+#import "LBTags.h"
+#import "LBLabelsView.h"
 
 /* What each list's search looks in. */
 static NSString *const LBAssetsSearched = @"vehicleName CONTAINS[cd] $s OR lbKindText CONTAINS[cd] $s OR lbStateText CONTAINS[cd] $s "
@@ -39,6 +50,16 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 @property (nonatomic, readwrite, strong) LBFormValues *raiseForm;
 @property (nonatomic, readwrite, strong) RDLReportViewController *indicators;
 @property (nonatomic, readwrite, strong) LBPicker *assetPicker;
+@property (nonatomic, readwrite, copy) NSArray<FunctionalLocation *> *placeRows;
+@property (nonatomic, readwrite, copy) NSArray<Crew *> *crewRows;
+@property (nonatomic, readwrite, strong) LBFormValues *placeForm;
+@property (nonatomic, readwrite, strong) LBFormValues *crewForm;
+@property (nonatomic, readwrite, strong) LBFormValues *memberForm;
+@property (nonatomic, readwrite, strong) LBFormValues *installForm;
+@property (nonatomic, readwrite, strong) LBFormValues *jobForm;
+@property (nonatomic, readwrite, strong) LBFormValues *placeWorkForm;
+@property (nonatomic, readwrite, copy) NSArray<Asset *> *jobAssets;
+@property (nonatomic, readwrite, strong) NSView *lastLabels;
 @end
 
 @implementation LBMaintenanceController {
@@ -55,6 +76,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
         _assetRows = @[];
         _workOrders = @[];
         _schedules = @[];
+        _placeRows = @[];
+        _crewRows = @[];
         _indicatorsStale = YES;
     }
     return self;
@@ -68,7 +91,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [super viewDidLoad];
     self.title = @"Maintenance";
     _calendar.windowController = _logbook;
-    for (NSTableView *table in @[ _assetsTable, _workOrdersTable, _schedulesTable, _calendarEntriesTable ]) {
+    for (NSTableView *table in @[ _assetsTable, _workOrdersTable, _schedulesTable, _calendarEntriesTable, _placesTable, _crewsTable ]) {
         table.target = self;
         table.doubleAction = @selector(openChosen:);
     }
@@ -122,12 +145,25 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     return chosen.count ? chosen : all;
 }
 
+/* The work orders of the assets shown; with every asset shown, those at
+   the places too. */
+- (NSArray<Service *> *)workOrdersShown:(LBWorkOrderFilter)filter {
+    NSArray<Service *> *ofAssets = [LBMaintenance workOrdersOfAssets:[self shownAssets] filter:filter];
+    if (_chosenAssets.count) return ofAssets;
+    NSArray<Service *> *atPlaces = [LBMaintenance workOrdersAtPlaces:nil inContext:_logbook.context filter:filter];
+    return atPlaces.count ? [LBMaintenance sortedWorkOrders:[ofAssets arrayByAddingObjectsFromArray:atPlaces]] : ofAssets;
+}
+
 - (void)reload {
     if (!self.isViewLoaded) return;
     NSArray<Asset *> *shown = [self shownAssets];
     self.assetRows = [self assetsToChoose];
-    self.workOrders = [LBMaintenance workOrdersOfAssets:shown filter:(LBWorkOrderFilter)_workOrderState];
+    self.workOrders = [self workOrdersShown:(LBWorkOrderFilter)_workOrderState];
     self.schedules = [LBMaintenance schedulesOfAssets:shown];
+    [self reloadPlaces];
+    NSArray<Service *> *placeWork = _chosenAssets.count ? @[] : [LBMaintenance workOrdersAtPlaces:nil inContext:_logbook.context
+                                                                                          filter:LBWorkOrdersOpen];
+    if (![_calendar.placeWork isEqualToArray:placeWork]) _calendar.placeWork = placeWork;
     if ([_calendar.assets isEqualToArray:shown]) [_calendar refresh];
     else _calendar.assets = (NSArray<Vehicle *> *)shown;
     if (_tabs.selectedTabViewItem) [self inspectorFollowTab:_tabs.selectedTabViewItem];
@@ -140,7 +176,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 - (void)setWorkOrderState:(NSInteger)workOrderState {
     _workOrderState = workOrderState;
     if (_workOrderStateControl.selectedSegment != workOrderState) _workOrderStateControl.selectedSegment = workOrderState;
-    self.workOrders = [LBMaintenance workOrdersOfAssets:[self shownAssets] filter:(LBWorkOrderFilter)workOrderState];
+    self.workOrders = [self workOrdersShown:(LBWorkOrderFilter)workOrderState];
 }
 
 - (IBAction)search:(id)sender {
@@ -196,14 +232,33 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     return assets;
 }
 
+/* A picker of the assets: their kind, where they are installed, state
+   and criticality; narrowed by area, each place taking in what lies
+   within it. */
+- (LBPicker *)assetPickerTitled:(NSString *)title of:(NSArray<Asset *> *)assets chosen:(NSArray *)chosen several:(BOOL)several {
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (Asset *asset in assets) {
+        [rows addObject:[LBPickerRow rowOf:asset columns:@[ asset.lbTitle ?: @"", asset.lbKindText, asset.lbPlaceText, asset.lbStateText,
+                                                            asset.lbCriticalityText ]]];
+    }
+    LBPicker *picker = [[LBPicker alloc] initWithTitle:title columns:@[ @"Asset", @"Kind", @"Area", @"State", @"Criticality" ] rows:rows
+                                                chosen:chosen several:several];
+    NSArray<FunctionalLocation *> *places = [LBPlaceLists placesInContext:_logbook.context];
+    if (places.count) {
+        NSMutableArray *titles = [NSMutableArray arrayWithObject:@"All areas"];
+        NSMutableArray *where = [NSMutableArray arrayWithObject:[NSPredicate predicateWithValue:YES]];
+        for (FunctionalLocation *place in places) {
+            [titles addObject:place.lbTreeTitle];
+            [where addObject:[NSPredicate predicateWithFormat:@"ANY object.functionalLocations == %@", place]];
+        }
+        [picker narrowBy:@"Area:" choices:titles where:where];
+    }
+    return picker;
+}
+
 - (IBAction)chooseAssets:(id)sender {
     if (_assetPicker || self.window.attachedSheet) return;
-    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
-    for (Asset *asset in [self assetsToChoose]) {
-        [rows addObject:[LBPickerRow rowOf:asset columns:@[ asset.lbTitle ?: @"", asset.lbKindText, asset.lbStateText, asset.lbCriticalityText ]]];
-    }
-    _assetPicker = [[LBPicker alloc] initWithTitle:@"Choose Assets" columns:@[ @"Asset", @"Kind", @"State", @"Criticality" ] rows:rows
-                                            chosen:_chosenAssets ?: @[] several:YES];
+    _assetPicker = [self assetPickerTitled:@"Choose Assets" of:[self assetsToChoose] chosen:_chosenAssets ?: @[] several:YES];
     __weak LBMaintenanceController *weakSelf = self;
     [_assetPicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
         LBMaintenanceController *controller = weakSelf;
@@ -235,11 +290,23 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     } else if ([tab isEqualToString:@"calendar"]) {
         LBCalendarEntry *entry = _calendarEntriesList.selectedObjects.firstObject;
         if (entry) [self openEntry:entry];
+    } else if ([tab isEqualToString:@"locations"]) {
+        FunctionalLocation *place = [self chosenIn:_placesList];
+        if (place) [self editPlace:place];
+    } else if ([tab isEqualToString:@"crews"]) {
+        Crew *crew = [self chosenIn:_crewsList];
+        if (crew) [self editCrew:crew];
     }
 }
 
 - (BOOL)openEntry:(LBCalendarEntry *)entry {
     id object = entry.object;
+    if ([object isKindOfClass:[Job class]]) {
+        LBJobWindowController *screen = [[LBJobWindowController alloc] initWithStore:_logbook.store job:object];
+        screen.quiet = _logbook.quiet;
+        [screen showWindow:nil];
+        return YES;
+    }
     if ([object isKindOfClass:[Service class]]) {
         [self openWorkOrder:object planning:NO];
         return YES;
@@ -322,13 +389,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 
 - (IBAction)chooseOrderAsset:(id)sender {
     if (!_raiseForm || _assetPicker) return;
-    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
-    for (Asset *asset in _raiseAssetChoices.arrangedObjects) {
-        [rows addObject:[LBPickerRow rowOf:asset columns:@[ asset.lbTitle ?: @"", asset.lbKindText, asset.lbStateText, asset.lbCriticalityText ]]];
-    }
     Asset *now = [_raiseForm valueForKeyPath:@"vehicle"];
-    _assetPicker = [[LBPicker alloc] initWithTitle:@"Choose the Asset" columns:@[ @"Asset", @"Kind", @"State", @"Criticality" ] rows:rows
-                                            chosen:now ? @[ now ] : @[] several:NO];
+    _assetPicker = [self assetPickerTitled:@"Choose the Asset" of:_raiseAssetChoices.arrangedObjects chosen:now ? @[ now ] : @[] several:NO];
     __weak LBMaintenanceController *weakSelf = self;
     [_assetPicker beginSheetForWindow:_workOrderPanel completion:^(NSArray *chosen) {
         LBMaintenanceController *controller = weakSelf;
@@ -381,6 +443,176 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [self openWorkOrder:order planning:[next.formName isEqualToString:@"PlanWorkOrder"]];
 }
 
+#pragma mark New Work Order… at a place
+
+- (IBAction)newPlaceWorkOrder:(id)sender {
+    FunctionalLocation *place = [self chosenIn:_placesList];
+    if (!place) return [self refuse:@"Choose the place the work is at."];
+    User *user = _logbook.store.user;
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:_logbook.context];
+    order.id = [NSUUID UUID];
+    order.workPlace = place;
+    order.enteredBy = user;
+    order.currency = user.lbCurrency;
+    order.workState = LBWorkDraft;
+    order.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
+    NSDictionary *given = @{ @"workPlace": place.id.UUIDString ?: @"", @"workState": LBWorkDraft, @"enteredBy": user.email ?: @"",
+                             @"currency": order.currency ?: @"" };
+    self.placeWorkForm = [self beginForm:@"RaisePlaceWorkOrder" object:order given:given panel:_placeWorkPanel];
+    if (_placeWorkForm) [self.window beginSheet:_placeWorkPanel completionHandler:nil];
+}
+
+- (IBAction)dismissPlaceWorkPanel:(id)sender {
+    [self dismissSheet:_placeWorkPanel];
+}
+
+- (IBAction)createPlaceWorkOrder:(id)sender {
+    Service *order = (Service *)_placeWorkForm.object;
+    if (![self saveForm:_placeWorkForm panel:_placeWorkPanel what:@"work order"]) return;
+    [self openWorkOrder:order planning:YES];
+}
+
+#pragma mark Print Labels…
+
+- (IBAction)printLabels:(id)sender {
+    if (_assetPicker || self.window.attachedSheet) return;
+    _assetPicker = [self assetPickerTitled:@"Print Labels" of:[self assetsToChoose] chosen:_chosenAssets ?: @[] several:YES];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen.count) [controller printLabelsOf:chosen];
+    }];
+}
+
+- (void)printLabelsOf:(NSArray<Asset *> *)assets {
+    NSMutableArray<LBLabel *> *labels = [NSMutableArray array];
+    for (Asset *asset in assets) {
+        NSString *tag = [asset lb_tagMadeIfNone];
+        if (tag) [labels addObject:[LBLabel labelTitled:asset.lbTitle ?: @"" tag:tag]];
+    }
+    if (_logbook.context.hasChanges && ![self saveChanges]) return;
+    if (!labels.count) return [self refuse:@"None of them is a unit in stock, which a tag is on."];
+    LBLabelsView *view = [[LBLabelsView alloc] initWithLabels:labels];
+    self.lastLabels = view;
+    if (_logbook.quiet) return;
+    NSPrintInfo *info = [[NSPrintInfo sharedPrintInfo] copy];
+    [info setTopMargin:0];
+    [info setBottomMargin:0];
+    [info setLeftMargin:0];
+    [info setRightMargin:0];
+    NSPrintOperation *operation = [NSPrintOperation printOperationWithView:view printInfo:info];
+#ifndef GNUSTEP
+    operation.jobTitle = @"Asset Labels";
+#endif
+    [operation runOperationModalForWindow:self.window delegate:nil didRunSelector:NULL contextInfo:NULL];
+}
+
+#pragma mark New Job…
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingJobAssetsText {
+    return [NSSet setWithObject:@"jobAssets"];
+}
+
+- (NSString *)jobAssetsText {
+    NSArray<Asset *> *assets = _jobAssets ?: @[];
+    if (!assets.count) return @"None: choose them";
+    if (assets.count <= 2) return [[assets valueForKey:@"lbTitle"] componentsJoinedByString:@" and "];
+    return [NSString stringWithFormat:@"%@, %@ and %lu more", assets[0].lbTitle, assets[1].lbTitle, (unsigned long)(assets.count - 2)];
+}
+
+- (IBAction)newJob:(id)sender {
+    if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return;
+    if (![self allAssets].count) return [self refuse:@"Add an asset first: a job is work on several."];
+    User *user = _logbook.store.user;
+    Job *job = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Job class]) inManagedObjectContext:_logbook.context];
+    job.id = [NSUUID UUID];
+    job.enteredBy = user;
+    job.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
+    self.jobAssets = _chosenAssets ?: @[];
+    self.jobForm = [self beginForm:@"RaiseJob" object:job given:@{ @"enteredBy": user.email ?: @"" } panel:_jobPanel];
+    if (_jobForm) [self.window beginSheet:_jobPanel completionHandler:nil];
+}
+
+- (IBAction)chooseJobAssets:(id)sender {
+    if (!_jobForm || _assetPicker) return;
+    _assetPicker = [self assetPickerTitled:@"Choose the Job's Assets" of:[self assetsToChoose] chosen:_jobAssets ?: @[] several:YES];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:_jobPanel completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen) controller.jobAssets = chosen;
+    }];
+}
+
+- (IBAction)dismissJobPanel:(id)sender {
+    [self dismissSheet:_jobPanel];
+}
+
+/* What a save refused, said over the sheet. */
+- (void)refuseOver:(NSWindow *)panel what:(NSString *)what session:(ORMFormSession *)session error:(NSError *)error {
+    NSError *failure = error ?: [LBFormValues saveFailureOf:session];
+    NSMutableArray *said = [NSMutableArray array];
+    [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
+        [said addObject:message];
+    }];
+    if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.messageText = what;
+    alert.informativeText = [said componentsJoinedByString:@"\n"];
+    _lastRefusal = alert.informativeText;
+    if (!_logbook.quiet) [alert beginSheetModalForWindow:panel completionHandler:nil];
+}
+
+- (IBAction)createJob:(id)sender {
+    if (![_jobPanel makeFirstResponder:nil] || !_jobForm) return;
+    if (!_jobAssets.count) {
+        _lastRefusal = @"Choose its assets: a job is the same work on each of them.";
+        if (!_logbook.quiet) {
+            NSAlert *alert = [[NSAlert alloc] init];
+            alert.messageText = @"The job cannot be made.";
+            alert.informativeText = _lastRefusal;
+            [alert beginSheetModalForWindow:_jobPanel completionHandler:nil];
+        }
+        return;
+    }
+    ORMFormSession *session = _jobForm.session;
+    Job *job = (Job *)_jobForm.object;
+    NSError *error = nil;
+    if (![session save:&error]) return [self refuseOver:_jobPanel what:@"The job cannot be made." session:session error:error];
+    User *user = _logbook.store.user;
+    for (Asset *asset in _jobAssets) {
+        Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class])
+                                                       inManagedObjectContext:_logbook.context];
+        order.id = [NSUUID UUID];
+        order.vehicle = (Vehicle *)asset;
+        order.job = job;
+        order.enteredBy = user;
+        order.currency = asset.owner.lbCurrency ?: user.lbCurrency;
+        order.workState = LBWorkDraft;
+        order.title = job.title;
+        order.maintenanceType = job.maintenanceType;
+        NSDictionary *given = @{ @"vehicle": asset.id.UUIDString ?: @"", @"job": job.id.UUIDString ?: @"", @"title": job.title ?: @"",
+                                 @"maintenanceType": job.maintenanceType.name ?: @"", @"workState": LBWorkDraft,
+                                 @"enteredBy": user.email ?: @"", @"currency": order.currency ?: @"" };
+        LBFormValues *values = [self valuesOfForm:@"RaiseJobOrder" given:given object:order error:&error];
+        if (!values || ![values.session save:&error]) {
+            if (values) return [self refuseOver:_jobPanel what:@"The job's orders cannot be made." session:values.session error:error];
+            [_logbook.context rollback];
+            return [_logbook reportError:error];
+        }
+    }
+    _lastRefusal = nil;
+    [self endSheet:_jobPanel];
+    [self reload];
+    LBJobWindowController *screen = [[LBJobWindowController alloc] initWithStore:_logbook.store job:job];
+    screen.quiet = _logbook.quiet;
+    [screen showWindow:nil];
+    if (screen.isShown) [screen planJob:nil];
+}
+
 /* What cannot be done, said as the logbook says it. */
 - (NSError *)refusal:(NSString *)why {
     return [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused userInfo:@{ NSLocalizedDescriptionKey: why }];
@@ -391,7 +623,307 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 }
 
 - (void)cancelOperation:(id)sender {
-    if (self.window.attachedSheet == _workOrderPanel) [self dismissWorkOrderPanel:sender];
+    NSWindow *sheet = self.window.attachedSheet;
+    if (sheet == _workOrderPanel) [self dismissWorkOrderPanel:sender];
+    else if (sheet == _placePanel) [self dismissPlacePanel:sender];
+    else if (sheet == _crewPanel) [self dismissCrewPanel:sender];
+    else if (sheet == _memberPanel) [self dismissMemberPanel:sender];
+    else if (sheet == _installPanel) [self dismissInstallPanel:sender];
+    else if (sheet == _jobPanel) [self dismissJobPanel:sender];
+    else if (sheet == _placeWorkPanel) [self dismissPlaceWorkPanel:sender];
+}
+
+#pragma mark Locations and crews
+
+/* The places and the crews, as the model's queries Places and Crews list
+   them; what was chosen chosen again. */
+- (void)reloadPlaces {
+    NSManagedObjectContext *context = _logbook.context;
+    NSArray *places = _placesList.selectedObjects, *crews = _crewsList.selectedObjects;
+    self.placeRows = [LBPlaceLists placesInContext:context];
+    self.crewRows = [LBPlaceLists crewsInContext:context];
+    if (places.count) [_placesList setSelectedObjects:places];
+    if (crews.count) [_crewsList setSelectedObjects:crews];
+}
+
+/* The model's form in its sheet, on the object, given what the form
+   takes; refused (said) where it does not open. */
+- (LBFormValues *)beginForm:(NSString *)name object:(NSManagedObject *)object given:(NSDictionary *)given panel:(NSWindow *)panel {
+    if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return nil;
+    NSError *error = nil;
+    LBFormValues *values = [self valuesOfForm:name given:given object:object error:&error];
+    if (!values) {
+        [_logbook.context rollback];
+        [_logbook reportError:error];
+        return nil;
+    }
+    return values;
+}
+
+/* Save: the form saved, the sheet gone; refused, why said over the
+   sheet, and NO. */
+- (BOOL)saveForm:(LBFormValues *)values panel:(NSWindow *)panel what:(NSString *)what {
+    if (![panel makeFirstResponder:nil] || !values) return NO;
+    ORMFormSession *session = values.session;
+    NSError *error = nil;
+    if (![session save:&error]) {
+        NSError *failure = error ?: [LBFormValues saveFailureOf:session];
+        NSMutableArray *said = [NSMutableArray array];
+        [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
+            [said addObject:message];
+        }];
+        if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = [NSString stringWithFormat:@"The %@ cannot be saved.", what];
+        alert.informativeText = [said componentsJoinedByString:@"\n"];
+        _lastRefusal = alert.informativeText;
+        if (!_logbook.quiet) [alert beginSheetModalForWindow:panel completionHandler:nil];
+        return NO;
+    }
+    _lastRefusal = nil;
+    [self endSheet:panel];
+    [self reload];
+    return YES;
+}
+
+- (void)endSheet:(NSWindow *)panel {
+    [self.window endSheet:panel];
+    [panel orderOut:nil];
+    if (panel == _placePanel) self.placeForm = nil;
+    if (panel == _crewPanel) self.crewForm = nil;
+    if (panel == _memberPanel) self.memberForm = nil;
+    if (panel == _installPanel) self.installForm = nil;
+    if (panel == _jobPanel) self.jobForm = nil;
+    if (panel == _placeWorkPanel) self.placeWorkForm = nil;
+}
+
+- (void)dismissSheet:(NSWindow *)panel {
+    [_logbook.context rollback];
+    [self endSheet:panel];
+}
+
+/* Saved as the logbook saves; refused, said, and nothing kept. */
+- (BOOL)saveChanges {
+    NSError *error = nil;
+    if ([_logbook.store saveContext:_logbook.context error:&error]) {
+        [self reload];
+        return YES;
+    }
+    [_logbook.context rollback];
+    [_logbook reportError:error];
+    return NO;
+}
+
+- (NSString *)userEmail {
+    return _logbook.store.user.email ?: @"";
+}
+
+/* What a place within the place is, by default: an area within a site, a
+   system within an area or a system; a site at the top. */
+static NSString *LBKindWithin(FunctionalLocation *container) {
+    if (!container) return @"Site";
+    return [container.placeKind isEqualToString:@"Site"] ? @"Area" : @"System";
+}
+
+- (IBAction)newPlace:(id)sender {
+    FunctionalLocation *within = [self chosenIn:_placesList];
+    FunctionalLocation *place = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([FunctionalLocation class])
+                                                               inManagedObjectContext:_logbook.context];
+    place.id = [NSUUID UUID];
+    place.keeper = _logbook.store.user;
+    place.container = within;
+    place.placeKind = LBKindWithin(within);
+    self.placeForm = [self beginForm:@"SetUpPlace" object:place given:@{ @"keeper": [self userEmail] } panel:_placePanel];
+    if (_placeForm) [self.window beginSheet:_placePanel completionHandler:nil];
+}
+
+- (void)editPlace:(FunctionalLocation *)place {
+    self.placeForm = [self beginForm:@"SetUpPlace" object:place given:@{ @"keeper": [self userEmail] } panel:_placePanel];
+    if (_placeForm) [self.window beginSheet:_placePanel completionHandler:nil];
+}
+
+- (IBAction)savePlace:(id)sender {
+    FunctionalLocation *place = (FunctionalLocation *)_placeForm.object;
+    if ([self saveForm:_placeForm panel:_placePanel what:@"place"] && place) [_placesList setSelectedObjects:@[ place ]];
+}
+
+- (IBAction)dismissPlacePanel:(id)sender {
+    [self dismissSheet:_placePanel];
+}
+
+- (IBAction)removePlace:(id)sender {
+    FunctionalLocation *place = [self chosenIn:_placesList];
+    if (!place) return;
+    if (place.lbAssets.count || place.functionalLocationsAsContainer.count) {
+        return [self refuse:[NSString stringWithFormat:@"%@ has assets in it, or places within it: take them away first.", place.lbTitle]];
+    }
+    if (place.recordsAsWorkPlace.count) {
+        return [self refuse:[NSString stringWithFormat:@"%@ has work orders: it is kept with them.", place.lbTitle]];
+    }
+    for (CrewCoverage *coverage in [place.crewCoverages copy]) [_logbook.context deleteObject:coverage];
+    for (NSManagedObject *oversight in [place.placeOversights copy]) [_logbook.context deleteObject:oversight];
+    [_logbook.context deleteObject:place];
+    [self saveChanges];
+}
+
+/* An installation of the asset (nil: the form's first) at the place (nil:
+   taken away), now, in its sheet. */
+- (void)install:(Asset *)asset at:(FunctionalLocation *)place {
+    User *user = _logbook.store.user;
+    Installation *installation = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Installation class])
+                                                                inManagedObjectContext:_logbook.context];
+    installation.id = [NSUUID UUID];
+    installation.vehicle = (Vehicle *)asset;
+    installation.installedAt = place;
+    installation.timestamp = [NSDate date];
+    installation.driver = user;
+    installation.enteredBy = user;
+    NSDictionary *given = @{ @"driver": user.email ?: @"", @"enteredBy": user.email ?: @"" };
+    self.installForm = [self beginForm:@"InstallAsset" object:installation given:given panel:_installPanel];
+    if (_installForm) [self.window beginSheet:_installPanel completionHandler:nil];
+}
+
+- (IBAction)installAsset:(id)sender {
+    FunctionalLocation *place = [self chosenIn:_placesList];
+    if (!place) return;
+    Asset *asset = nil;
+    for (Asset *each in [self assetsToChoose]) {
+        if (each.installedAt != place) {
+            asset = each;
+            break;
+        }
+    }
+    if (!asset) return [self refuse:@"Every asset is there already, or there is none: add one first."];
+    [self install:asset at:place];
+}
+
+- (IBAction)takeAwayAsset:(id)sender {
+    Asset *asset = [self chosenIn:_placeAssetsList];
+    if (asset) [self install:asset at:nil];
+}
+
+- (IBAction)chooseInstallAsset:(id)sender {
+    if (!_installForm || _assetPicker) return;
+    Asset *now = [_installForm valueForKeyPath:@"vehicle"];
+    _assetPicker = [self assetPickerTitled:@"Choose the Asset" of:_installAssetChoices.arrangedObjects chosen:now ? @[ now ] : @[] several:NO];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:_installPanel completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen.count) [controller.installForm setValue:chosen.firstObject forKeyPath:@"vehicle"];
+    }];
+}
+
+- (IBAction)saveInstall:(id)sender {
+    [self saveForm:_installForm panel:_installPanel what:@"installation"];
+}
+
+- (IBAction)dismissInstallPanel:(id)sender {
+    [self dismissSheet:_installPanel];
+}
+
+- (IBAction)newCrew:(id)sender {
+    Crew *crew = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Crew class]) inManagedObjectContext:_logbook.context];
+    crew.id = [NSUUID UUID];
+    crew.keeper = _logbook.store.user;
+    self.crewForm = [self beginForm:@"SetUpCrew" object:crew given:@{ @"keeper": [self userEmail] } panel:_crewPanel];
+    if (_crewForm) [self.window beginSheet:_crewPanel completionHandler:nil];
+}
+
+- (void)editCrew:(Crew *)crew {
+    self.crewForm = [self beginForm:@"SetUpCrew" object:crew given:@{ @"keeper": [self userEmail] } panel:_crewPanel];
+    if (_crewForm) [self.window beginSheet:_crewPanel completionHandler:nil];
+}
+
+- (IBAction)saveCrew:(id)sender {
+    Crew *crew = (Crew *)_crewForm.object;
+    if ([self saveForm:_crewForm panel:_crewPanel what:@"crew"] && crew) [_crewsList setSelectedObjects:@[ crew ]];
+}
+
+- (IBAction)dismissCrewPanel:(id)sender {
+    [self dismissSheet:_crewPanel];
+}
+
+- (IBAction)removeCrew:(id)sender {
+    Crew *crew = [self chosenIn:_crewsList];
+    if (!crew) return;
+    for (NSManagedObject *each in [crew.crewMemberships copy]) [_logbook.context deleteObject:each];
+    for (NSManagedObject *each in [crew.crewCoverages copy]) [_logbook.context deleteObject:each];
+    [_logbook.context deleteObject:crew];
+    [self saveChanges];
+}
+
+- (IBAction)addCrewMember:(id)sender {
+    Crew *crew = [self chosenIn:_crewsList];
+    if (!crew) return;
+    CrewMembership *membership = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([CrewMembership class])
+                                                                inManagedObjectContext:_logbook.context];
+    membership.id = [NSUUID UUID];
+    membership.crew = crew;
+    membership.fromDate = LBDay([NSDate date]);
+    self.memberForm = [self beginForm:@"AddCrewMember" object:membership given:@{ @"crew": crew.id.UUIDString ?: @"" } panel:_memberPanel];
+    if (_memberForm) [self.window beginSheet:_memberPanel completionHandler:nil];
+}
+
+- (IBAction)saveMember:(id)sender {
+    [self saveForm:_memberForm panel:_memberPanel what:@"member"];
+}
+
+- (IBAction)dismissMemberPanel:(id)sender {
+    [self dismissSheet:_memberPanel];
+}
+
+- (IBAction)removeCrewMember:(id)sender {
+    CrewMembership *membership = [self chosenIn:_crewMembersList];
+    if (!membership) return;
+    [_logbook.context deleteObject:membership];
+    [self saveChanges];
+}
+
+- (IBAction)coverPlace:(id)sender {
+    Crew *crew = [self chosenIn:_crewsList];
+    if (!crew || _assetPicker || self.window.attachedSheet) return;
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (FunctionalLocation *place in _placeRows) {
+        [rows addObject:[LBPickerRow rowOf:place columns:@[ place.lbPath, place.lbKindText, place.lbCrewsText ]]];
+    }
+    _assetPicker = [[LBPicker alloc] initWithTitle:@"Cover Places" columns:@[ @"Place", @"Kind", @"Crews" ] rows:rows
+                                            chosen:crew.lbPlaces several:YES];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen) [controller crew:crew covers:chosen];
+    }];
+}
+
+/* The crew covering the places, and no others. */
+- (void)crew:(Crew *)crew covers:(NSArray<FunctionalLocation *> *)places {
+    NSManagedObjectContext *context = _logbook.context;
+    NSMutableArray *left = [places mutableCopy];
+    for (CrewCoverage *coverage in [crew.crewCoverages copy]) {
+        if ([left containsObject:coverage.functionalLocation]) [left removeObject:coverage.functionalLocation];
+        else [context deleteObject:coverage];
+    }
+    for (FunctionalLocation *place in left) {
+        CrewCoverage *coverage = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([CrewCoverage class])
+                                                               inManagedObjectContext:context];
+        coverage.id = [NSUUID UUID];
+        coverage.crew = crew;
+        coverage.functionalLocation = place;
+    }
+    if (context.hasChanges) [self saveChanges];
+}
+
+- (IBAction)uncoverPlace:(id)sender {
+    Crew *crew = [self chosenIn:_crewsList];
+    FunctionalLocation *place = [self chosenIn:_crewPlacesList];
+    if (!crew || !place) return;
+    NSMutableArray *kept = [crew.lbPlaces mutableCopy];
+    [kept removeObject:place];
+    [self crew:crew covers:kept];
 }
 
 #pragma mark The inspector
@@ -401,6 +933,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     if ([tab isEqualToString:@"assets"]) return _assetsList.selectedObjects.count == 1;
     if ([tab isEqualToString:@"workOrders"]) return _workOrdersList.selectedObjects.count == 1;
     if ([tab isEqualToString:@"preventive"]) return _schedulesList.selectedObjects.count == 1;
+    if ([tab isEqualToString:@"locations"]) return _placesList.selectedObjects.count == 1;
+    if ([tab isEqualToString:@"crews"]) return _crewsList.selectedObjects.count == 1;
     return NO;
 }
 
@@ -453,7 +987,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 
 - (BOOL)shouldLeave {
     if (!self.isViewLoaded) return YES;
-    return self.window.attachedSheet != _workOrderPanel && [self.window makeFirstResponder:nil];
+    return !self.window.attachedSheet && [self.window makeFirstResponder:nil];
 }
 
 @end

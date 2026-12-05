@@ -12,18 +12,19 @@ NS_ASSUME_NONNULL_BEGIN
 @interface LBPickerRow : NSObject
 + (instancetype)rowOf:(id)object columns:(NSArray<NSString *> *)columns;
 @property (nonatomic, readonly, strong) id object;
-// What its columns say, in order (four at most).
+// What its columns say, in order (five at most).
 @property (nonatomic, readonly, copy) NSString *column0;
 @property (nonatomic, readonly, copy) NSString *column1;
 @property (nonatomic, readonly, copy) NSString *column2;
 @property (nonatomic, readonly, copy) NSString *column3;
+@property (nonatomic, readonly, copy) NSString *column4;
 // Ticked.
 @property (nonatomic) BOOL chosen;
 @end
 
 @interface LBPicker : NSObject <NSTableViewDelegate>
 
-// The rows, the columns' titles (one to four), the objects ticked at
+// The rows, the columns' titles (one to five), the objects ticked at
 // first; several may be chosen, or only one.
 - (instancetype)initWithTitle:(NSString *)title columns:(NSArray<NSString *> *)titles rows:(NSArray<LBPickerRow *> *)rows
                        chosen:(NSArray *)chosen several:(BOOL)several;
@@ -32,6 +33,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong) IBOutlet NSTableView *table;
 @property (nonatomic, strong) IBOutlet NSArrayController *list;
 @property (nonatomic, strong) IBOutlet NSSearchField *searchField;
+// Beside the search, shown where the rows may be narrowed (-narrowBy:…).
+@property (nonatomic, strong) IBOutlet NSTextField *scopeLabel;
+@property (nonatomic, strong) IBOutlet NSPopUpButton *scopeButton;
 @property (nonatomic, readonly, copy) NSString *title;
 // "3 selected", as the bar under the list says it.
 @property (nonatomic, readonly, copy) NSString *countText;
@@ -40,7 +44,12 @@ NS_ASSUME_NONNULL_BEGIN
 // Shown as a sheet over the window; done, the objects ticked (in the rows'
 // order), or nil for Cancel.
 - (void)beginSheetForWindow:(NSWindow *)window completion:(void (^)(NSArray *_Nullable chosen))completion;
-// The rows narrowed to those whose columns have the text.
+// A pop-up beside the search, titled by the label, narrowing the rows:
+// each choice's title, and what a row's object is to be for it (evaluated
+// on the row: "object"); the first chosen at first.
+- (void)narrowBy:(NSString *)label choices:(NSArray<NSString *> *)titles where:(NSArray<NSPredicate *> *)predicates;
+// The rows narrowed to the scope chosen, and to those whose columns have
+// the text.
 - (IBAction)search:(nullable id)sender;
 // A row's box ticked or not (its column's action), or a row clicked on
 // in a picker of one: the count said again.
