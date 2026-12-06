@@ -318,7 +318,8 @@ FOUNDATION_EXPORT NSString * const LBCorrectiveImmediate;
 // metered event's reading in their unit of distance; a fill-up of the
 // vehicle's fuel, filling the tank, in their unit of volume; a service
 // done after the fact, preventive; a trip now, in their unit; money in
-// their currency.
+// their currency. Its vehicle set last: the vehicle's records, and a list
+// of them, have it whole.
 - (void)lb_fillInNewOf:(nullable Vehicle *)vehicle by:(nullable User *)user;
 // A new record of the kind (its entity's name), so filled in.
 + (Record *)lb_newOfKind:(NSString *)entityName of:(nullable Vehicle *)vehicle by:(nullable User *)user

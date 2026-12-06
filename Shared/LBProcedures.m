@@ -1326,7 +1326,6 @@ static void LBMoveFittedUnits(NSManagedObjectContext *context) {
 
 - (void)lb_fillInNewOf:(Vehicle *)vehicle by:(User *)user {
     NSString *currency = user.lbCurrency ?: LBDeviceCurrency();
-    self.vehicle = vehicle;
     self.enteredBy = user;
     if ([self isKindOfClass:[Event class]]) {
         Event *event = (Event *)self;
@@ -1357,6 +1356,7 @@ static void LBMoveFittedUnits(NSManagedObjectContext *context) {
         trip.moment = LBNow();
         trip.distanceDistanceUnit = user.lb_distanceUnit;
     }
+    self.vehicle = vehicle;
 }
 
 - (Attachment *)lb_attach:(NSData *)content named:(NSString *)fileName {
