@@ -353,7 +353,12 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     }];
     session.key = [[object valueForKey:@"id"] UUIDString];
     if (![session open:error]) return nil;
-    return [[LBFormValues alloc] initWithSession:session object:object];
+    LBFormValues *values = [[LBFormValues alloc] initWithSession:session object:object];
+    __weak LBMaintenanceController *weakSelf = self;
+    values.changedHandler = ^(NSString *element) {
+        [LBFormValues clearProblemAt:element under:weakSelf.window.attachedSheet.contentView];
+    };
+    return values;
 }
 
 - (IBAction)newWorkOrder:(id)sender {
@@ -419,20 +424,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     ORMFormSession *session = _raiseForm.session;
     Service *order = (Service *)_raiseForm.object;
     NSError *error = nil;
-    if (![session save:&error]) {
-        NSError *failure = error ?: [LBFormValues saveFailureOf:session];
-        NSMutableArray *said = [NSMutableArray array];
-        [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
-            [said addObject:message];
-        }];
-        if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
-        NSAlert *alert = [[NSAlert alloc] init];
-        alert.messageText = @"The work order cannot be made.";
-        alert.informativeText = [said componentsJoinedByString:@"\n"];
-        _lastRefusal = alert.informativeText;
-        if (!_logbook.quiet) [alert beginSheetModalForWindow:_workOrderPanel completionHandler:nil];
-        return;
-    }
+    if (![session save:&error]) return [self refuseOver:_workOrderPanel what:@"The work order cannot be made." values:_raiseForm error:error];
     _lastRefusal = nil;
     NSString *saved = session.savedKey ?: order.id.UUIDString;
     ORMFlowWay *way = [_flow wayOn:@"SubmitDone" control:nil];
@@ -552,13 +544,12 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [self dismissSheet:_jobPanel];
 }
 
-/* What a save refused, said over the sheet. */
-- (void)refuseOver:(NSWindow *)panel what:(NSString *)what session:(ORMFormSession *)session error:(NSError *)error {
+/* What a save refused, said over the sheet: each problem under its field
+   (problem-<element>), the rest in an alert. */
+- (void)refuseOver:(NSWindow *)panel what:(NSString *)what values:(LBFormValues *)values error:(NSError *)error {
+    ORMFormSession *session = values.session;
     NSError *failure = error ?: [LBFormValues saveFailureOf:session];
-    NSMutableArray *said = [NSMutableArray array];
-    [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
-        [said addObject:message];
-    }];
+    NSMutableArray *said = [[values showErrors:session.errors under:panel.contentView] mutableCopy];
     if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
     NSAlert *alert = [[NSAlert alloc] init];
     alert.messageText = what;
@@ -582,7 +573,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     ORMFormSession *session = _jobForm.session;
     Job *job = (Job *)_jobForm.object;
     NSError *error = nil;
-    if (![session save:&error]) return [self refuseOver:_jobPanel what:@"The job cannot be made." session:session error:error];
+    if (![session save:&error]) return [self refuseOver:_jobPanel what:@"The job cannot be made." values:_jobForm error:error];
     User *user = _logbook.store.user;
     for (Asset *asset in _jobAssets) {
         Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class])
@@ -600,7 +591,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
                                  @"enteredBy": user.email ?: @"", @"currency": order.currency ?: @"" };
         LBFormValues *values = [self valuesOfForm:@"RaiseJobOrder" given:given object:order error:&error];
         if (!values || ![values.session save:&error]) {
-            if (values) return [self refuseOver:_jobPanel what:@"The job's orders cannot be made." session:values.session error:error];
+            if (values) return [self refuseOver:_jobPanel what:@"The job's orders cannot be made." values:values error:error];
             [_logbook.context rollback];
             return [_logbook reportError:error];
         }
@@ -668,17 +659,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     ORMFormSession *session = values.session;
     NSError *error = nil;
     if (![session save:&error]) {
-        NSError *failure = error ?: [LBFormValues saveFailureOf:session];
-        NSMutableArray *said = [NSMutableArray array];
-        [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
-            [said addObject:message];
-        }];
-        if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
-        NSAlert *alert = [[NSAlert alloc] init];
-        alert.messageText = [NSString stringWithFormat:@"The %@ cannot be saved.", what];
-        alert.informativeText = [said componentsJoinedByString:@"\n"];
-        _lastRefusal = alert.informativeText;
-        if (!_logbook.quiet) [alert beginSheetModalForWindow:panel completionHandler:nil];
+        [self refuseOver:panel what:[NSString stringWithFormat:@"The %@ cannot be saved.", what] values:values error:error];
         return NO;
     }
     _lastRefusal = nil;

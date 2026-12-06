@@ -115,6 +115,7 @@
 #import <ORMRuntime/ORMForm.h>
 
 /* The control of the identifier, in the view or under it. */
+static void LBSnapshot(NSWindow *window, NSString *name);
 static NSView *LBControl(NSView *view, NSString *identifier) {
     if ([view.identifier isEqualToString:identifier]) return view;
     /* The one window's page not shown (the logbook's, or another
@@ -368,6 +369,7 @@ static void LBRecordSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"its moment shown, in a date and time picker", [date isKindOfClass:[NSDatePicker class]] && date.dateValue
                 && (date.datePickerElements & NSDatePickerElementFlagHourMinute),
             date);
+    LBSnapshot(window, @"fill-up-page");
     LBType(window, @"FillUpMileageValue", @"12345");
     LBType(window, @"FillUpVolumeValue", @"40");
     LBType(window, @"FillUpFuel", @"Petrol 95");
@@ -4164,7 +4166,13 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"New Crew…: the sheet, the form SetUpCrew", window.attachedSheet == maintenance.crewPanel
                 && [maintenance.crewForm.session.form.name isEqual:@"SetUpCrew"],
             maintenance.crewForm.session.form.name);
+    LBClick(maintenance.crewPanel, @"saveCrew");
+    LBCheck(@"Save with no name: refused, the name's problem said under it",
+            window.attachedSheet == maintenance.crewPanel && [LBFormValues problemAt:@"crewName" under:maintenance.crewPanel.contentView].length > 0,
+            maintenance.lastRefusal);
     LBType(maintenance.crewPanel, @"crewName", @"Leipzig crew");
+    LBCheck(@"the name typed: its problem cleared", [LBFormValues problemAt:@"crewName" under:maintenance.crewPanel.contentView].length == 0,
+            [LBFormValues problemAt:@"crewName" under:maintenance.crewPanel.contentView]);
     LBClick(maintenance.crewPanel, @"saveCrew");
     Crew *crew = maintenance.crewsList.selectedObjects.firstObject;
     LBCheck(@"saved: the crew listed and chosen, the user's", !window.attachedSheet && [crew.crewName isEqual:@"Leipzig crew"] && crew.keeper == user,
@@ -4256,6 +4264,7 @@ static void LBPlaceWorkSteps(LBMainWindowController *controller) {
     if (![screen isKindOfClass:[LBWorkOrderWindowController class]] || window.attachedSheet != screen.planPlacePanel) return;
     screen.quiet = YES;
     NSDate *tomorrow = LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], nil);
+    LBSnapshot(screen.planPlacePanel, @"place-plan-sheet");
     [screen.planPlaceForm setValue:tomorrow forKey:@"plannedDate"];
     LBChoose(screen.planPlacePanel, @"placePlanAssignee", user.lbTitle);
     LBChoose(screen.planPlacePanel, @"placePlanState", @"Planned");
@@ -4406,6 +4415,7 @@ static void LBJobSteps(LBMainWindowController *controller, Vehicle *kept, Vehicl
                 && [maintenance.jobForm.session.form.name isEqual:@"RaiseJob"] && maintenance.jobAssets.count == 0,
             maintenance.jobForm.session.form.name);
     if (window.attachedSheet != maintenance.jobPanel) return;
+    LBSnapshot(maintenance.jobPanel, @"new-job-sheet");
     LBType(maintenance.jobPanel, @"jobTitle", @"Oil service");
     LBClick(maintenance.jobPanel, @"createJob");
     LBCheck(@"Create with no assets: refused, said", window.attachedSheet == maintenance.jobPanel && [maintenance.lastRefusal hasPrefix:@"Choose its assets"],

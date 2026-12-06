@@ -352,7 +352,14 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
         [self reportError:error];
         return nil;
     }
-    return [[LBFormValues alloc] initWithSession:session object:object];
+    LBFormValues *values = [[LBFormValues alloc] initWithSession:session object:object];
+    /* A field's problem gone once it changes: in the sheet it is in, or
+       the screen. */
+    __weak LBStockEditor *weakSelf = self;
+    values.changedHandler = ^(NSString *element) {
+        [LBFormValues clearProblemAt:element under:weakSelf.window.attachedSheet.contentView ?: weakSelf.view];
+    };
+    return values;
 }
 
 /* What a save refused, said: under its controls where the view has them,

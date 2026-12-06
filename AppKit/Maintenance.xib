@@ -1681,28 +1681,28 @@
 </customView>
 <window title="New Job" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="jobPanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
-<rect key="contentRect" x="200" y="200" width="440" height="200"/>
+<rect key="contentRect" x="200" y="200" width="440" height="232"/>
 <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
 <view key="contentView" id="jobPanelContent">
-<rect key="frame" x="0" y="0" width="440" height="200"/>
+<rect key="frame" x="0" y="0" width="440" height="232"/>
 <autoresizingMask key="autoresizingMask"/>
 <subviews>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="jobIntro">
-<rect key="frame" x="20" y="162" width="400" height="17"/>
+<rect key="frame" x="20" y="194" width="400" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="The same work on each asset: an order of each, planned together." id="jobIntroCell">
 <font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="jobAssetsLabel">
-<rect key="frame" x="4" y="130" width="96" height="17"/>
+<rect key="frame" x="4" y="162" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Assets:" id="jobAssetsLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="jobAssetsText" id="jobAssetsText">
-<rect key="frame" x="106" y="128" width="200" height="20"/>
+<rect key="frame" x="106" y="160" width="200" height="20"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="jobAssetsTextCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1712,7 +1712,7 @@
 </binding></connections>
 </textField>
 <button toolTip="Choose the job's assets" verticalHuggingPriority="750" identifier="chooseJobAssets" id="chooseJobAssets">
-<rect key="frame" x="314" y="122" width="110" height="32"/>
+<rect key="frame" x="314" y="154" width="110" height="32"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
 <buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="chooseJobAssetsCell">
 <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -1722,14 +1722,14 @@
 </connections>
 </button>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="jobTitleLabel">
-<rect key="frame" x="4" y="98" width="96" height="17"/>
+<rect key="frame" x="4" y="130" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Title:" id="jobTitleLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField verticalHuggingPriority="750" identifier="jobTitle" id="jobTitle">
-<rect key="frame" x="106" y="96" width="314" height="22"/>
+<rect key="frame" x="106" y="128" width="314" height="22"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="jobTitleCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1737,14 +1737,14 @@
 <connections><binding destination="RaiseJobForm" name="value" keyPath="selection.title" id="jobTitleValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="jobTypeLabel">
-<rect key="frame" x="4" y="68" width="96" height="17"/>
+<rect key="frame" x="4" y="84" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Type:" id="jobTypeLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <popUpButton verticalHuggingPriority="750" identifier="jobType" id="jobType">
-<rect key="frame" x="104" y="63" width="316" height="26"/>
+<rect key="frame" x="104" y="79" width="316" height="26"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="jobTypeCell">
 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -1779,33 +1779,35 @@ Gw
 <action selector="createJob:" target="-2" id="createJobAction"/>
 </connections>
 </button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-maintenanceType" id="problem13maintenanceType"><rect key="frame" x="106" y="64" width="316" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem13maintenanceTypeCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-title" id="problem14title"><rect key="frame" x="108" y="113" width="314" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem14titleCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 </subviews>
 </view>
 </window>
 <window title="New Work Order" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="placeWorkPanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
-<rect key="contentRect" x="200" y="200" width="440" height="170"/>
+<rect key="contentRect" x="200" y="200" width="440" height="202"/>
 <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
 <view key="contentView" id="placeWorkPanelContent">
-<rect key="frame" x="0" y="0" width="440" height="170"/>
+<rect key="frame" x="0" y="0" width="440" height="202"/>
 <autoresizingMask key="autoresizingMask"/>
 <subviews>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeWorkIntro">
-<rect key="frame" x="20" y="132" width="400" height="17"/>
+<rect key="frame" x="20" y="164" width="400" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Work on the place, on no one asset: its keeper plans it." id="placeWorkIntroCell">
 <font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeWorkAtLabel">
-<rect key="frame" x="4" y="100" width="96" height="17"/>
+<rect key="frame" x="4" y="132" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="At:" id="placeWorkAtLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="placeWorkAt" id="placeWorkAt">
-<rect key="frame" x="106" y="100" width="314" height="17"/>
+<rect key="frame" x="106" y="132" width="314" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="placeWorkAtCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1815,14 +1817,14 @@ Gw
 </binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeWorkTitleLabel">
-<rect key="frame" x="4" y="70" width="96" height="17"/>
+<rect key="frame" x="4" y="102" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Title:" id="placeWorkTitleLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField verticalHuggingPriority="750" identifier="placeWorkTitle" id="placeWorkTitle">
-<rect key="frame" x="106" y="68" width="314" height="22"/>
+<rect key="frame" x="106" y="100" width="314" height="22"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="placeWorkTitleCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1830,14 +1832,14 @@ Gw
 <connections><binding destination="RaisePlaceWorkOrderForm" name="value" keyPath="selection.title" id="placeWorkTitleValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeWorkTypeLabel">
-<rect key="frame" x="4" y="40" width="96" height="17"/>
+<rect key="frame" x="4" y="56" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Type:" id="placeWorkTypeLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <popUpButton verticalHuggingPriority="750" identifier="placeWorkType" id="placeWorkType">
-<rect key="frame" x="104" y="35" width="316" height="26"/>
+<rect key="frame" x="104" y="51" width="316" height="26"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="placeWorkTypeCell">
 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -1872,33 +1874,35 @@ Gw
 <action selector="createPlaceWorkOrder:" target="-2" id="createPlaceWorkAction"/>
 </connections>
 </button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-maintenanceType" id="problem11maintenanceType"><rect key="frame" x="106" y="36" width="316" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem11maintenanceTypeCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-title" id="problem12title"><rect key="frame" x="108" y="85" width="314" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem12titleCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 </subviews>
 </view>
 </window>
 <window title="New Work Order" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="workOrderPanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
-<rect key="contentRect" x="200" y="200" width="440" height="190"/>
+<rect key="contentRect" x="200" y="200" width="440" height="222"/>
 <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
 <view key="contentView" id="workOrderPanelContent">
-<rect key="frame" x="0" y="0" width="440" height="190"/>
+<rect key="frame" x="0" y="0" width="440" height="222"/>
 <autoresizingMask key="autoresizingMask"/>
 <subviews>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderIntro">
-<rect key="frame" x="20" y="148" width="400" height="17"/>
+<rect key="frame" x="20" y="180" width="400" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Work on an asset, saved as a draft: plan it next." id="orderIntroCell">
 <font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderAssetLabel">
-<rect key="frame" x="4" y="116" width="96" height="17"/>
+<rect key="frame" x="4" y="148" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Asset:" id="orderAssetLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="orderAsset" id="orderAsset">
-<rect key="frame" x="106" y="114" width="200" height="20"/>
+<rect key="frame" x="106" y="146" width="200" height="20"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="" id="orderAssetCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1908,7 +1912,7 @@ Gw
 </binding></connections>
 </textField>
 <button toolTip="Choose the asset the work is on" verticalHuggingPriority="750" identifier="chooseOrderAsset" id="chooseOrderAsset">
-<rect key="frame" x="314" y="108" width="110" height="32"/>
+<rect key="frame" x="314" y="140" width="110" height="32"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
 <buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="chooseOrderAssetCell">
 <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -1918,14 +1922,14 @@ Gw
 </connections>
 </button>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderTitleLabel">
-<rect key="frame" x="4" y="86" width="96" height="17"/>
+<rect key="frame" x="4" y="118" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Work:" id="orderTitleLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField verticalHuggingPriority="750" identifier="orderTitle" id="orderTitle">
-<rect key="frame" x="106" y="84" width="314" height="22"/>
+<rect key="frame" x="106" y="116" width="314" height="22"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="orderTitleCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1933,14 +1937,14 @@ Gw
 <connections><binding destination="RaiseWorkOrderForm" name="value" keyPath="selection.title" id="orderTitleValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderTypeLabel">
-<rect key="frame" x="4" y="56" width="96" height="17"/>
+<rect key="frame" x="4" y="72" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Type:" id="orderTypeLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <popUpButton verticalHuggingPriority="750" identifier="orderType" id="orderType">
-<rect key="frame" x="104" y="51" width="316" height="26"/>
+<rect key="frame" x="104" y="67" width="316" height="26"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="orderTypeCell">
 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -1975,33 +1979,35 @@ Gw
 <action selector="createWorkOrder:" target="-2" id="createWorkOrderAction"/>
 </connections>
 </button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-maintenanceType" id="problem15maintenanceType"><rect key="frame" x="106" y="52" width="316" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem15maintenanceTypeCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-title" id="problem16title"><rect key="frame" x="108" y="101" width="314" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem16titleCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 </subviews>
 </view>
 </window>
 <window title="Place" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="placePanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
-<rect key="contentRect" x="200" y="200" width="440" height="200"/>
+<rect key="contentRect" x="200" y="200" width="440" height="248"/>
 <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
 <view key="contentView" id="placePanelContent">
-<rect key="frame" x="0" y="0" width="440" height="200"/>
+<rect key="frame" x="0" y="0" width="440" height="248"/>
 <autoresizingMask key="autoresizingMask"/>
 <subviews>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeIntro">
-<rect key="frame" x="20" y="160" width="400" height="17"/>
+<rect key="frame" x="20" y="208" width="400" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="A site; an area within one; a system within an area." id="placeIntroCell">
 <font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeNameLabel">
-<rect key="frame" x="4" y="126" width="96" height="17"/>
+<rect key="frame" x="4" y="174" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Name:" id="placeNameLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField verticalHuggingPriority="750" identifier="placeName" id="placeName">
-<rect key="frame" x="106" y="124" width="314" height="22"/>
+<rect key="frame" x="106" y="172" width="314" height="22"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="placeNameCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -2009,14 +2015,14 @@ Gw
 <connections><binding destination="SetUpPlaceForm" name="value" keyPath="selection.placeName" id="placeNameValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeKindLabel">
-<rect key="frame" x="4" y="96" width="96" height="17"/>
+<rect key="frame" x="4" y="128" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Kind:" id="placeKindLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <popUpButton verticalHuggingPriority="750" identifier="placeKind" id="placeKind">
-<rect key="frame" x="104" y="91" width="316" height="26"/>
+<rect key="frame" x="104" y="123" width="316" height="26"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="placeKindCell">
 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -2033,14 +2039,14 @@ Gw
 </connections>
 </popUpButton>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeContainerLabel">
-<rect key="frame" x="4" y="66" width="96" height="17"/>
+<rect key="frame" x="4" y="82" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Within:" id="placeContainerLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <popUpButton verticalHuggingPriority="750" identifier="placeContainer" id="placeContainer">
-<rect key="frame" x="104" y="61" width="316" height="26"/>
+<rect key="frame" x="104" y="77" width="316" height="26"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="placeContainerCell">
 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -2075,33 +2081,36 @@ Gw
 <action selector="savePlace:" target="-2" id="savePlaceAction"/>
 </connections>
 </button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-container" id="problem1container"><rect key="frame" x="106" y="62" width="316" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem1containerCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-placeKind" id="problem2placeKind"><rect key="frame" x="106" y="108" width="316" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem2placeKindCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-placeName" id="problem3placeName"><rect key="frame" x="108" y="157" width="314" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem3placeNameCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 </subviews>
 </view>
 </window>
 <window title="Crew" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="crewPanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
-<rect key="contentRect" x="200" y="200" width="440" height="130"/>
+<rect key="contentRect" x="200" y="200" width="440" height="146"/>
 <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
 <view key="contentView" id="crewPanelContent">
-<rect key="frame" x="0" y="0" width="440" height="130"/>
+<rect key="frame" x="0" y="0" width="440" height="146"/>
 <autoresizingMask key="autoresizingMask"/>
 <subviews>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="crewIntro">
-<rect key="frame" x="20" y="92" width="400" height="17"/>
+<rect key="frame" x="20" y="108" width="400" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="A crew: who keeps the places it covers." id="crewIntroCell">
 <font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="crewNameLabel">
-<rect key="frame" x="4" y="60" width="96" height="17"/>
+<rect key="frame" x="4" y="76" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Name:" id="crewNameLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField verticalHuggingPriority="750" identifier="crewName" id="crewName">
-<rect key="frame" x="106" y="58" width="314" height="22"/>
+<rect key="frame" x="106" y="74" width="314" height="22"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="crewNameCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -2131,33 +2140,34 @@ Gw
 <action selector="saveCrew:" target="-2" id="saveCrewAction"/>
 </connections>
 </button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-crewName" id="problem4crewName"><rect key="frame" x="108" y="59" width="314" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem4crewNameCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 </subviews>
 </view>
 </window>
 <window title="Crew Member" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="memberPanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
-<rect key="contentRect" x="200" y="200" width="440" height="190"/>
+<rect key="contentRect" x="200" y="200" width="440" height="238"/>
 <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
 <view key="contentView" id="memberPanelContent">
-<rect key="frame" x="0" y="0" width="440" height="190"/>
+<rect key="frame" x="0" y="0" width="440" height="238"/>
 <autoresizingMask key="autoresizingMask"/>
 <subviews>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="memberIntro">
-<rect key="frame" x="20" y="152" width="400" height="17"/>
+<rect key="frame" x="20" y="200" width="400" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Who, from what day, and until what day (none: until ended)." id="memberIntroCell">
 <font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="memberUserLabel">
-<rect key="frame" x="4" y="120" width="96" height="17"/>
+<rect key="frame" x="4" y="168" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Member:" id="memberUserLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <popUpButton verticalHuggingPriority="750" identifier="memberUser" id="memberUser">
-<rect key="frame" x="104" y="115" width="316" height="26"/>
+<rect key="frame" x="104" y="163" width="316" height="26"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="memberUserCell">
 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -2170,14 +2180,14 @@ Gw
 </connections>
 </popUpButton>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="memberFromLabel">
-<rect key="frame" x="4" y="88" width="96" height="17"/>
+<rect key="frame" x="4" y="120" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="From:" id="memberFromLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <datePicker verticalHuggingPriority="750" identifier="memberFrom" id="memberFrom">
-  <rect key="frame" x="106" y="83" width="140" height="27"/>
+  <rect key="frame" x="106" y="115" width="140" height="27"/>
   <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
   <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="memberFromCell">
     <font key="font" metaFont="system"/>
@@ -2190,7 +2200,7 @@ Gw
   </connections>
 </datePicker>
 <button verticalHuggingPriority="750" identifier="memberEnds" id="memberEnds">
-<rect key="frame" x="34" y="57" width="66" height="18"/>
+<rect key="frame" x="34" y="73" width="66" height="18"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <buttonCell key="cell" type="check" title="Until:" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="memberEndsCell">
 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/><font key="font" metaFont="system"/>
@@ -2198,7 +2208,7 @@ Gw
 <connections><binding destination="AddCrewMemberForm" name="value" keyPath="selection.has_untilDate" id="memberEndsValue"/></connections>
 </button>
 <datePicker verticalHuggingPriority="750" identifier="memberUntil" id="memberUntil">
-  <rect key="frame" x="106" y="53" width="140" height="27"/>
+  <rect key="frame" x="106" y="69" width="140" height="27"/>
   <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
   <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="memberUntilCell">
     <font key="font" metaFont="system"/>
@@ -2234,33 +2244,36 @@ Gw
 <action selector="saveMember:" target="-2" id="saveMemberAction"/>
 </connections>
 </button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-untilDate" id="problem5untilDate"><rect key="frame" x="108" y="54" width="140" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem5untilDateCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-fromDate" id="problem6fromDate"><rect key="frame" x="108" y="100" width="140" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem6fromDateCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-member" id="problem7member"><rect key="frame" x="106" y="148" width="316" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem7memberCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 </subviews>
 </view>
 </window>
 <window title="Install" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="installPanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
-<rect key="contentRect" x="200" y="200" width="440" height="220"/>
+<rect key="contentRect" x="200" y="200" width="440" height="268"/>
 <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
 <view key="contentView" id="installPanelContent">
-<rect key="frame" x="0" y="0" width="440" height="220"/>
+<rect key="frame" x="0" y="0" width="440" height="268"/>
 <autoresizingMask key="autoresizingMask"/>
 <subviews>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installIntro">
-<rect key="frame" x="20" y="182" width="400" height="17"/>
+<rect key="frame" x="20" y="230" width="400" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="An asset put at a place, or taken away from where it was." id="installIntroCell">
 <font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installAssetLabel">
-<rect key="frame" x="4" y="150" width="96" height="17"/>
+<rect key="frame" x="4" y="198" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Asset:" id="installAssetLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="installAssetName" id="installAssetName">
-<rect key="frame" x="106" y="148" width="200" height="20"/>
+<rect key="frame" x="106" y="196" width="200" height="20"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="installAssetNameCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -2270,7 +2283,7 @@ Gw
 </binding></connections>
 </textField>
 <button toolTip="Choose the asset" verticalHuggingPriority="750" identifier="chooseInstallAsset" id="chooseInstallAsset">
-<rect key="frame" x="314" y="142" width="110" height="32"/>
+<rect key="frame" x="314" y="190" width="110" height="32"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
 <buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="chooseInstallAssetCell">
 <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -2280,14 +2293,14 @@ Gw
 </connections>
 </button>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installPlaceLabel">
-<rect key="frame" x="4" y="118" width="96" height="17"/>
+<rect key="frame" x="4" y="166" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="At:" id="installPlaceLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <popUpButton verticalHuggingPriority="750" identifier="installPlace" id="installPlace">
-<rect key="frame" x="104" y="113" width="316" height="26"/>
+<rect key="frame" x="104" y="161" width="316" height="26"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="installPlaceCell">
 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
@@ -2300,14 +2313,14 @@ Gw
 </connections>
 </popUpButton>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installWhenLabel">
-<rect key="frame" x="4" y="86" width="96" height="17"/>
+<rect key="frame" x="4" y="118" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="When:" id="installWhenLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <datePicker verticalHuggingPriority="750" identifier="installWhen" id="installWhen">
-  <rect key="frame" x="106" y="81" width="200" height="27"/>
+  <rect key="frame" x="106" y="113" width="200" height="27"/>
   <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
   <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="installWhenCell">
     <font key="font" metaFont="system"/>
@@ -2320,14 +2333,14 @@ Gw
   </connections>
 </datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installNoteLabel">
-<rect key="frame" x="4" y="56" width="96" height="17"/>
+<rect key="frame" x="4" y="72" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Note:" id="installNoteLabelCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
 <textField verticalHuggingPriority="750" identifier="installNote" id="installNote">
-<rect key="frame" x="106" y="54" width="314" height="22"/>
+<rect key="frame" x="106" y="70" width="314" height="22"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="installNoteCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -2357,6 +2370,9 @@ Gw
 <action selector="saveInstall:" target="-2" id="saveInstallAction"/>
 </connections>
 </button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-note" id="problem8note"><rect key="frame" x="108" y="55" width="314" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem8noteCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-timestamp" id="problem9timestamp"><rect key="frame" x="108" y="98" width="200" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem9timestampCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-installedAt" id="problem10installedAt"><rect key="frame" x="106" y="146" width="316" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem10installedAtCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 </subviews>
 </view>
 </window>
