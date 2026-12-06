@@ -96,7 +96,7 @@
                     <bool key="NSValidatesImmediately" value="YES"/>
                   </dictionary>
                 </binding>
-              </connections>
+              <binding destination="PlanWorkOrderForm" name="toolTip" keyPath="selection.hints.title" id="planTitleValueTip"/></connections>
             </textField>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planTypeLabel">
               <rect key="frame" x="4" y="326.5" width="96" height="17"/>
@@ -124,7 +124,7 @@
                   </dictionary>
                 </binding>
                 <binding destination="PlanWorkOrderForm" name="selectedObject" keyPath="selection.maintenanceType" previousBinding="planTypeValues" id="planTypeChosen"/>
-              </connections>
+              <binding destination="PlanWorkOrderForm" name="toolTip" keyPath="selection.hints.maintenanceType" id="planTypeChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planDateLabel">
               <rect key="frame" x="4" y="278.5" width="96" height="17"/>
@@ -146,7 +146,7 @@
               </datePickerCell>
               <connections>
                 <binding destination="PlanWorkOrderForm" name="value" keyPath="selection.plannedDate" id="planDateValue"/>
-              </connections>
+              <binding destination="PlanWorkOrderForm" name="toolTip" keyPath="selection.hints.plannedDate" id="planDateValueTip"/></connections>
             </datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planCrewLabel">
 <rect key="frame" x="4" y="230.5" width="96" height="17"/>
@@ -166,7 +166,7 @@
 <binding destination="PlanWorkOrderForm" name="content" keyPath="selection.choices.crew" id="planCrewContent"><dictionary key="options"><string key="NSNullPlaceholder">No crew</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
 <binding destination="PlanWorkOrderForm" name="contentValues" keyPath="selection.choices.crew.crewName" previousBinding="planCrewContent" id="planCrewValues"/>
 <binding destination="PlanWorkOrderForm" name="selectedObject" keyPath="selection.crew" previousBinding="planCrewValues" id="planCrewChosen"><dictionary key="options"><string key="NSNullPlaceholder">No crew</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
-</connections>
+<binding destination="PlanWorkOrderForm" name="toolTip" keyPath="selection.hints.crew" id="planCrewChosenTip"/></connections>
 </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planAssigneeLabel">
               <rect key="frame" x="4" y="182.5" width="96" height="17"/>
@@ -194,7 +194,7 @@
                   </dictionary>
                 </binding>
                 <binding destination="PlanWorkOrderForm" name="selectedObject" keyPath="selection.assignee" previousBinding="planAssigneeValues" id="planAssigneeChosen"/>
-              </connections>
+              <binding destination="PlanWorkOrderForm" name="toolTip" keyPath="selection.hints.assignee" id="planAssigneeChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planStateLabel">
               <rect key="frame" x="4" y="134.5" width="96" height="17"/>
@@ -216,7 +216,7 @@
               <connections>
                 <binding destination="PlanWorkOrderForm" name="content" keyPath="selection.items.workState" id="planStateContent"/>
                 <binding destination="PlanWorkOrderForm" name="selectedValue" keyPath="selection.workState" previousBinding="planStateContent" id="planStateChosen"/>
-              </connections>
+              <binding destination="PlanWorkOrderForm" name="toolTip" keyPath="selection.hints.workState" id="planStateChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planNoteLabel">
               <rect key="frame" x="4" y="86.5" width="96" height="17"/>
@@ -241,7 +241,7 @@
                     <bool key="NSValidatesImmediately" value="YES"/>
                   </dictionary>
                 </binding>
-              </connections>
+              <binding destination="PlanWorkOrderForm" name="toolTip" keyPath="selection.hints.note" id="planNoteValueTip"/></connections>
             </textField>
             <button toolTip="The parts the work takes, reserved from stock while it is planned; shipped once it is done" verticalHuggingPriority="750" identifier="planParts" id="planParts">
               <rect key="frame" x="14" y="12" width="100" height="32"/>
@@ -320,7 +320,7 @@ Gw
                     <bool key="NSValidatesImmediately" value="YES"/>
                   </dictionary>
                 </binding>
-              </connections>
+              <binding destination="PlanPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.title" id="placePlanTitleValueTip"/></connections>
             </textField>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placePlanTypeLabel">
               <rect key="frame" x="4" y="326.5" width="96" height="17"/>
@@ -348,7 +348,7 @@ Gw
                   </dictionary>
                 </binding>
                 <binding destination="PlanPlaceWorkOrderForm" name="selectedObject" keyPath="selection.maintenanceType" previousBinding="placePlanTypeValues" id="placePlanTypeChosen"/>
-              </connections>
+              <binding destination="PlanPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.maintenanceType" id="placePlanTypeChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placePlanDateLabel">
               <rect key="frame" x="4" y="278.5" width="96" height="17"/>
@@ -370,7 +370,7 @@ Gw
               </datePickerCell>
               <connections>
                 <binding destination="PlanPlaceWorkOrderForm" name="value" keyPath="selection.plannedDate" id="placePlanDateValue"/>
-              </connections>
+              <binding destination="PlanPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.plannedDate" id="placePlanDateValueTip"/></connections>
             </datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placePlanCrewLabel">
 <rect key="frame" x="4" y="230.5" width="96" height="17"/>
@@ -390,7 +390,7 @@ Gw
 <binding destination="PlanPlaceWorkOrderForm" name="content" keyPath="selection.choices.crew" id="placePlanCrewContent"><dictionary key="options"><string key="NSNullPlaceholder">No crew</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
 <binding destination="PlanPlaceWorkOrderForm" name="contentValues" keyPath="selection.choices.crew.crewName" previousBinding="placePlanCrewContent" id="placePlanCrewValues"/>
 <binding destination="PlanPlaceWorkOrderForm" name="selectedObject" keyPath="selection.crew" previousBinding="placePlanCrewValues" id="placePlanCrewChosen"><dictionary key="options"><string key="NSNullPlaceholder">No crew</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
-</connections>
+<binding destination="PlanPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.crew" id="placePlanCrewChosenTip"/></connections>
 </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placePlanAssigneeLabel">
               <rect key="frame" x="4" y="182.5" width="96" height="17"/>
@@ -418,7 +418,7 @@ Gw
                   </dictionary>
                 </binding>
                 <binding destination="PlanPlaceWorkOrderForm" name="selectedObject" keyPath="selection.assignee" previousBinding="placePlanAssigneeValues" id="placePlanAssigneeChosen"/>
-              </connections>
+              <binding destination="PlanPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.assignee" id="placePlanAssigneeChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placePlanStateLabel">
               <rect key="frame" x="4" y="134.5" width="96" height="17"/>
@@ -440,7 +440,7 @@ Gw
               <connections>
                 <binding destination="PlanPlaceWorkOrderForm" name="content" keyPath="selection.items.workState" id="placePlanStateContent"/>
                 <binding destination="PlanPlaceWorkOrderForm" name="selectedValue" keyPath="selection.workState" previousBinding="placePlanStateContent" id="placePlanStateChosen"/>
-              </connections>
+              <binding destination="PlanPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.workState" id="placePlanStateChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placePlanNoteLabel">
               <rect key="frame" x="4" y="86.5" width="96" height="17"/>
@@ -465,7 +465,7 @@ Gw
                     <bool key="NSValidatesImmediately" value="YES"/>
                   </dictionary>
                 </binding>
-              </connections>
+              <binding destination="PlanPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.note" id="placePlanNoteValueTip"/></connections>
             </textField>
             <button toolTip="The parts the work takes, reserved from stock while it is planned; shipped once it is done" verticalHuggingPriority="750" identifier="placePlanParts" id="placePlanParts">
               <rect key="frame" x="14" y="12" width="100" height="32"/>
@@ -541,7 +541,7 @@ Gw
               </datePickerCell>
               <connections>
                 <binding destination="DoWorkOrderForm" name="value" keyPath="selection.timestamp" id="doTimestampValue"/>
-              </connections>
+              <binding destination="DoWorkOrderForm" name="toolTip" keyPath="selection.hints.timestamp" id="doTimestampValueTip"/></connections>
             </datePicker>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="doMileageLabel">
               <rect key="frame" x="4" y="414.5" width="96" height="17"/>
@@ -571,7 +571,7 @@ Gw
                   </dictionary>
                 </binding>
                 <binding destination="DoWorkOrderForm" name="unit" keyPath="selection.mileageDistanceUnit" id="doMileageUnitChosen"/>
-              </connections>
+              <binding destination="DoWorkOrderForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="doMileageValueTip"/></connections>
             </customView>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="doDriverLabel">
               <rect key="frame" x="4" y="366.5" width="96" height="17"/>
@@ -599,7 +599,7 @@ Gw
                   </dictionary>
                 </binding>
                 <binding destination="DoWorkOrderForm" name="selectedObject" keyPath="selection.driver" previousBinding="doDriverValues" id="doDriverChosen"/>
-              </connections>
+              <binding destination="DoWorkOrderForm" name="toolTip" keyPath="selection.hints.driver" id="doDriverChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="doStateLabel">
               <rect key="frame" x="4" y="318.5" width="96" height="17"/>
@@ -621,7 +621,7 @@ Gw
               <connections>
                 <binding destination="DoWorkOrderForm" name="content" keyPath="selection.items.workState" id="doStateContent"/>
                 <binding destination="DoWorkOrderForm" name="selectedValue" keyPath="selection.workState" previousBinding="doStateContent" id="doStateChosen"/>
-              </connections>
+              <binding destination="DoWorkOrderForm" name="toolTip" keyPath="selection.hints.workState" id="doStateChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="doNoteLabel">
               <rect key="frame" x="4" y="270.5" width="96" height="17"/>
@@ -646,7 +646,7 @@ Gw
                     <bool key="NSValidatesImmediately" value="YES"/>
                   </dictionary>
                 </binding>
-              </connections>
+              <binding destination="DoWorkOrderForm" name="toolTip" keyPath="selection.hints.note" id="doNoteValueTip"/></connections>
             </textField>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="doItemsLabel">
               <rect key="frame" x="4" y="182.5" width="96" height="17"/>
@@ -816,7 +816,7 @@ Gw
               </datePickerCell>
               <connections>
                 <binding destination="DoPlaceWorkOrderForm" name="value" keyPath="selection.timestamp" id="placeDoTimestampValue"/>
-              </connections>
+              <binding destination="DoPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.timestamp" id="placeDoTimestampValueTip"/></connections>
             </datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeDoDriverLabel">
 <rect key="frame" x="4" y="366.5" width="96" height="17"/>
@@ -836,7 +836,7 @@ Gw
 <binding destination="DoPlaceWorkOrderForm" name="content" keyPath="selection.choices.driver" id="placeDoDriverContent"></binding>
 <binding destination="DoPlaceWorkOrderForm" name="contentValues" keyPath="selection.choices.driver.lbTitle" previousBinding="placeDoDriverContent" id="placeDoDriverValues"/>
 <binding destination="DoPlaceWorkOrderForm" name="selectedObject" keyPath="selection.driver" previousBinding="placeDoDriverValues" id="placeDoDriverChosen"></binding>
-</connections>
+<binding destination="DoPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.driver" id="placeDoDriverChosenTip"/></connections>
 </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeDoStateLabel">
               <rect key="frame" x="4" y="318.5" width="96" height="17"/>
@@ -858,7 +858,7 @@ Gw
               <connections>
                 <binding destination="DoPlaceWorkOrderForm" name="content" keyPath="selection.items.workState" id="placeDoStateContent"/>
                 <binding destination="DoPlaceWorkOrderForm" name="selectedValue" keyPath="selection.workState" previousBinding="placeDoStateContent" id="placeDoStateChosen"/>
-              </connections>
+              <binding destination="DoPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.workState" id="placeDoStateChosenTip"/></connections>
             </popUpButton>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeDoNoteLabel">
               <rect key="frame" x="4" y="270.5" width="96" height="17"/>
@@ -883,7 +883,7 @@ Gw
                     <bool key="NSValidatesImmediately" value="YES"/>
                   </dictionary>
                 </binding>
-              </connections>
+              <binding destination="DoPlaceWorkOrderForm" name="toolTip" keyPath="selection.hints.note" id="placeDoNoteValueTip"/></connections>
             </textField>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeDoItemsLabel">
               <rect key="frame" x="4" y="182.5" width="96" height="17"/>

@@ -14,10 +14,41 @@
 #import "VehicleDriver+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
 #import "LBAssets.h"
+#import <ORMRuntime/ORMForm.h>
 
 NSString * const LBServerDefaultsKey = @"LBServer";
 NSString * const LBEmailDefaultsKey = @"LBEmail";
 NSString * const LBVehicleDefaultsKey = @"LBVehicle";
+
+NSString *LBHintOf(NSString *form, NSString *element) {
+    static NSMutableDictionary<NSString *, ORMForm *> *forms;
+    if (!forms) forms = [NSMutableDictionary dictionary];
+    ORMForm *found = forms[form] ?: [ORMForm formNamed:form error:NULL];
+    if (!found) return nil;
+    forms[form] = found;
+    NSRange dot = [element rangeOfString:@"."];
+    if (dot.location != NSNotFound) {
+        found = [found repeatNamed:[element substringToIndex:dot.location]];
+        element = [element substringFromIndex:NSMaxRange(dot)];
+    }
+    NSString *hint = [found elementNamed:element].hint;
+    return hint.length ? hint : nil;
+}
+
+void LBShowHint(UITableViewCell *cell, NSString *hint) {
+    if (!hint.length) return;
+    NSString *title = cell.textLabel.text ?: @"";
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:title attributes:@{
+        NSForegroundColorAttributeName: cell.textLabel.textColor ?: [UIColor labelColor],
+        NSFontAttributeName: [UIFont preferredFontForTextStyle:UIFontTextStyleBody]
+    }];
+    [text appendAttributedString:[[NSAttributedString alloc] initWithString:[(title.length ? @"\n" : @"") stringByAppendingString:hint] attributes:@{
+        NSForegroundColorAttributeName: [UIColor secondaryLabelColor],
+        NSFontAttributeName: [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote]
+    }]];
+    cell.textLabel.numberOfLines = 0;
+    cell.textLabel.attributedText = text;
+}
 NSNotificationName const LBPhoneVehicleDidChangeNotification = @"LBPhoneVehicleDidChangeNotification";
 NSNotificationName const LBPhoneAssetsChosenNotification = @"LBPhoneAssetsChosenNotification";
 

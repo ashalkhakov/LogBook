@@ -1,6 +1,7 @@
 #import "LBStockControllers.h"
 #import "LBSyncStatus.h"
 #import "LBDisplay.h"
+#import "LBiOSControllers.h"
 
 static void LBStockTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:[lines componentsJoinedByString:@"\n\n"]
@@ -594,12 +595,18 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
         text.delegate = self;
         [text addTarget:self action:@selector(typed:) forControlEvents:UIControlEventEditingChanged];
         cell.accessoryView = text;
-        return cell;
+        return [self hinted:cell row:indexPath.row];
     }
     NSString *detail = indexPath.row == 1 ? _at.lbTitle : _transfer ? _to.lbTitle : _reason;
     UITableViewCell *cell = LBValueCell(title, detail ?: @"Choose");
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    return [self hinted:cell row:indexPath.row];
+}
+
+/* A transfer's: its element's hint in RequestTransfer under its title. */
+- (UITableViewCell *)hinted:(UITableViewCell *)cell row:(NSInteger)row {
+    if (_transfer) LBShowHint(cell, LBHintOf(@"RequestTransfer", @[ @"transferQuantity", @"transferFrom", @"transferTo" ][(NSUInteger)row]));
     return cell;
 }
 

@@ -60,6 +60,10 @@ NS_ASSUME_NONNULL_BEGIN
 // Each element's values the model lists (an order's states), by its name,
 // as a pop-up of them binds its content (items.orderState).
 @property (nonatomic, readonly, copy) NSDictionary<NSString *, NSArray<NSString *> *> *items;
+// Each element's hint (its fact type's note in the model), by its name, as
+// a control's tooltip binds it (hints.timestamp); a repeat's rows', under
+// its name (hints.purchaseLines.stockItem).
+@property (nonatomic, readonly, copy) NSDictionary<NSString *, id> *hints;
 
 // What a refused save said, under the controls of the view: in each label
 // a XIB names "problem-" and the elements it is for ("problem-driver",

@@ -10,8 +10,9 @@
 #                                                  or a quantity's field
 #   a yes or no (xsd:boolean)                      a checkbox
 #
-# and each with a hint (a tooltip, or a field's placeholder) and the place
-# its problems are said (a "problem-<element>" label in the same window:
+# and each with a hint (its tooltip bound to selection.hints.<element>, the
+# hint the form's table has for it from its fact type's note; or a tooltip,
+# or a field's placeholder, of its own) and the place its problems are said (a "problem-<element>" label in the same window:
 # LBFormValues -showErrors:under:). Fails (exit 1) saying each input that is
 # not so.
 #
@@ -38,7 +39,10 @@ def windows(root):
     return parents
 
 
-def has_hint(control):
+def has_hint(control, element):
+    for b in control.findall('connections/binding'):
+        if b.get('name') == 'toolTip' and b.get('keyPath') == 'selection.hints.' + element['name']:
+            return bool(element.get('hint'))
     if control.get('toolTip'):
         return True
     cell = control.find('*[@key="cell"]')
@@ -117,7 +121,7 @@ def check_xib(xib, forms, problems):
                 kind = kind_of(control)
                 if kind not in wanted(element) and not (kind == 'number' and 'choice' in wanted(element)):
                     problems.append('%s: a %s control, where its data wants %s' % (where, kind, ' or '.join(wanted(element))))
-                if not has_hint(control):
+                if not has_hint(control, element):
                     problems.append('%s: no hint' % where)
                 if el not in problem_labels.get(top_of.get(control), set()):
                     problems.append('%s: no problem-%s label to say what is wrong with it' % (where, el))

@@ -172,6 +172,7 @@ static void *LBRowChanged = &LBRowChanged;
 @implementation LBFormValues {
     NSDictionary<NSString *, id> *_choices;
     NSDictionary<NSString *, NSArray<NSString *> *> *_items;
+    NSDictionary<NSString *, id> *_hints;
     NSMutableDictionary<NSString *, NSArray<LBFormRow *> *> *_rows;
 }
 
@@ -482,6 +483,26 @@ static void LBProblemLabels(NSView *view, NSMutableDictionary<NSArray<NSString *
     return _items;
 }
 
+static NSDictionary<NSString *, NSString *> *LBHintsOf(ORMForm *form) {
+    NSMutableDictionary *hints = [NSMutableDictionary dictionary];
+    for (ORMFormElement *element in form.elements)
+        if (element.hint.length) hints[element.name] = element.hint;
+    return hints;
+}
+
+/* The form's, kept, as items are. */
+- (NSDictionary<NSString *, id> *)hints {
+    if (!_hints) {
+        NSMutableDictionary *hints = [LBHintsOf(_session.form) mutableCopy];
+        for (NSString *repeat in [_session.form repeatNames]) {
+            NSDictionary *theirs = LBHintsOf([_session.form repeatNamed:repeat]);
+            if (theirs.count) hints[repeat] = theirs;
+        }
+        _hints = hints;
+    }
+    return _hints;
+}
+
 - (void)choicesChanged {
     [self willChangeValueForKey:@"choices"];
     _choices = nil;
@@ -491,7 +512,7 @@ static void LBProblemLabels(NSView *view, NSMutableDictionary<NSArray<NSString *
 @end
 
 void LBDayPickersInUTC(NSView *view) {
-    if ([view isKindOfClass:[NSDatePicker class]] && !(((NSDatePicker *)view).datePickerElements & NSDatePickerElementFlagHourMinute)) {
+    if ([view isKindOfClass:[NSDatePicker class]] && !(((NSDatePicker *)view).datePickerElements & NSHourMinuteDatePickerElementFlag)) {
         ((NSDatePicker *)view).timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
     }
     for (NSView *subview in view.subviews) LBDayPickersInUTC(subview);

@@ -253,6 +253,8 @@ static void LBEndServer(NSURL *root) {
     [form enter:@"40.5" intoField:@"Volume"];
     [form enter:@"68.40" intoField:@"Cost"];
     [form enter:@"Shell" intoField:@"Station"];
+    LBSay([[form hintOfField:@"Station"] isEqualToString:@"Where you filled up."] && [form hintOfField:@"Odometer"].length > 0,
+          [NSString stringWithFormat:@"each field's hint under its title, from the model (%@)", [form hintOfField:@"Station"]]);
     [form save:nil];
     FillUp *fillUp = (FillUp *)form.object;
     /* Saved once it is in the store (a slow runner takes a while). */

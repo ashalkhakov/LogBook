@@ -36,6 +36,13 @@ FOUNDATION_EXPORT NSString * const LBServerDefaultsKey;    // @"LBServer"
 FOUNDATION_EXPORT NSString * const LBEmailDefaultsKey;     // @"LBEmail"
 FOUNDATION_EXPORT NSString * const LBVehicleDefaultsKey;   // @"LBVehicle"
 
+// What helps whoever fills an element in: its hint in the form (its fact
+// type's note in the model), by the form's name and the element's
+// ("serviceItems.task" for a repeat's); nil where it has none.
+FOUNDATION_EXPORT NSString *_Nullable LBHintOf(NSString *form, NSString *element);
+// The hint under the cell's title, small and grey; none, the title alone.
+FOUNDATION_EXPORT void LBShowHint(UITableViewCell *cell, NSString *_Nullable hint);
+
 // Something the controllers share: the store, the vehicle chosen, the
 // assets chosen for Work Orders and the Calendar.
 FOUNDATION_EXPORT NSNotificationName const LBPhoneVehicleDidChangeNotification;
@@ -207,6 +214,9 @@ FOUNDATION_EXPORT CGFloat const LBPhotoLongestSide;
 // have a value.
 - (NSArray<NSString *> *)issuesOfField:(NSString *)title;
 - (nullable NSString *)shownTitleOf:(NSString *)title;
+// The field's hint, shown under its title: its element's in the record's
+// form (its fact type's note in the model); nil where it has none.
+- (nullable NSString *)hintOfField:(NSString *)title;
 // A service's item (a task and what it cost).
 - (void)addItemTask:(NSString *)task cost:(NSDecimalNumber *)cost;
 // An inspection's answer to the question.

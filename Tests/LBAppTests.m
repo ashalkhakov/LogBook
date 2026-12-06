@@ -367,7 +367,7 @@ static void LBRecordSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"the driver's pop-up shows the user", driver.selectedItem.representedObject == user, driver.titleOfSelectedItem);
     NSDatePicker *date = (NSDatePicker *)LBControl(window.contentView, @"FillUpTimestamp");
     LBCheck(@"its moment shown, in a date and time picker", [date isKindOfClass:[NSDatePicker class]] && date.dateValue
-                && (date.datePickerElements & NSDatePickerElementFlagHourMinute),
+                && (date.datePickerElements & NSHourMinuteDatePickerElementFlag),
             date);
     LBSnapshot(window, @"fill-up-page");
     LBType(window, @"FillUpMileageValue", @"12345");
@@ -4166,6 +4166,9 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"New Crew…: the sheet, the form SetUpCrew", window.attachedSheet == maintenance.crewPanel
                 && [maintenance.crewForm.session.form.name isEqual:@"SetUpCrew"],
             maintenance.crewForm.session.form.name);
+    LBCheck(@"its name's hint as its tooltip, from the model",
+            [LBControl(maintenance.crewPanel.contentView, @"crewName").toolTip isEqualToString:@"What the crew is called: Night shift, Leipzig crew."],
+            LBControl(maintenance.crewPanel.contentView, @"crewName").toolTip);
     LBClick(maintenance.crewPanel, @"saveCrew");
     LBCheck(@"Save with no name: refused, the name's problem said under it",
             window.attachedSheet == maintenance.crewPanel && [LBFormValues problemAt:@"crewName" under:maintenance.crewPanel.contentView].length > 0,

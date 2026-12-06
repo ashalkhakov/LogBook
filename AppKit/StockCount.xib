@@ -197,7 +197,7 @@
             <connections>
               <binding destination="ReviewStockCountForm" name="content" keyPath="selection.items.countState" id="reviewStateContent"/>
               <binding destination="ReviewStockCountForm" name="selectedObject" keyPath="selection.countState" id="reviewStateSelectedObject"/>
-            </connections>
+            <binding destination="ReviewStockCountForm" name="toolTip" keyPath="selection.hints.countState" id="reviewStateSelectedObjectTip"/></connections>
           </popUpButton>
           <button verticalHuggingPriority="750" identifier="dismissReview" id="dismissReview">
             <rect key="frame" x="220" y="12" width="95" height="32"/>
@@ -297,7 +297,7 @@ Gw
             </datePickerCell>
             <connections>
               <binding destination="CountStockForm" name="value" keyPath="selection.countedOn" id="countDayValue"/>
-            </connections>
+            <binding destination="CountStockForm" name="toolTip" keyPath="selection.hints.countedOn" id="countDayValueTip"/></connections>
           </datePicker>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="countNoteLabel">
             <rect key="frame" x="215" y="455" width="40" height="17"/>
@@ -318,7 +318,7 @@ Gw
             </textFieldCell>
             <connections>
               <binding destination="CountStockForm" name="value" keyPath="selection.note" id="countNoteValue"/>
-            </connections>
+            <binding destination="CountStockForm" name="toolTip" keyPath="selection.hints.note" id="countNoteValueTip"/></connections>
           </textField>
           <scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="countRowsTableScroll">
             <rect key="frame" x="14" y="40" width="632" height="370"/>

@@ -30,6 +30,7 @@
 #import "EquipmentClass+CoreDataClass.h"
 #import "VehicleKind+CoreDataClass.h"
 #import "LBStockDisplay.h"
+#import <ORMRuntime/ORMForm.h>
 
 /* Defaults: where parts were last taken from (a location's id). */
 static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
@@ -155,6 +156,8 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
        saying what it breaks, as XFormsKit's UIKit forms do. */
     NSDictionary<NSString *, NSArray<NSString *> *> *_issues;
     NSArray<NSNumber *> *_rows;
+    /* The record's form (RecordFillUp): its elements' hints. */
+    ORMForm *_form;
 }
 
 + (NSManagedObject *)newRecordOfKind:(NSString *)entityName phone:(LBPhone *)phone {
@@ -222,6 +225,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         _warnings = @[];
         _problems = @[];
         _fields = [self fieldsOf:object];
+        if ([object isKindOfClass:[Record class]]) _form = [ORMForm formNamed:[@"Record" stringByAppendingString:object.entity.name] error:NULL];
         _issues = [LBRuleIssues issuesOf:object];
         _rows = [self rowsFor:_issues];
         self.title = [object isKindOfClass:[Record class]] ? ((Record *)object).lbKind
@@ -450,10 +454,18 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     }
 }
 
+- (NSString *)hintOfField:(NSString *)title {
+    LBField *field = [self fieldTitled:title];
+    return field ? [_form elementNamed:field.key].hint : nil;
+}
+
+/* Its title, red where it breaks a rule, " *" where it must have a value;
+   its hint under it. */
 - (void)styleTitleOf:(UITableViewCell *)cell field:(LBField *)field {
     BOOL broken = [self issuesOf:field in:_issues].count > 0;
     cell.textLabel.text = [LBRuleIssues isRequired:field.key of:_object issues:_issues] ? [field.title stringByAppendingString:@" *"] : field.title;
     cell.textLabel.textColor = broken ? [UIColor systemRedColor] : [UIColor labelColor];
+    LBShowHint(cell, [_form elementNamed:field.key].hint);
 }
 
 - (BOOL)enter:(id)value intoField:(NSString *)title {

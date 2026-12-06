@@ -112,6 +112,12 @@ static UITableViewCell *LBFieldCell(NSString *title, NSString *text, NSString *p
     return cell;
 }
 
+/* The cell, its element's hint in the form under its title. */
+static UITableViewCell *LBHinted(UITableViewCell *cell, NSString *form, NSString *element) {
+    LBShowHint(cell, LBHintOf(form, element));
+    return cell;
+}
+
 static UITableViewCell *LBValueCell(UITableView *table, NSString *title, NSString *value, BOOL picks) {
     UITableViewCell *cell = [table dequeueReusableCellWithIdentifier:@"value"]
         ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"value"];
@@ -534,9 +540,9 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     switch (indexPath.row) {
-    case 0: return LBValueCell(tableView, @"Asset", _asset.lbTitle ?: @"", YES);
-    case 1: return LBFieldCell(@"Work", _workText, @"What it is for", UIKeyboardTypeDefault, 1, self);
-    default: return LBValueCell(tableView, @"Type", _type.name ?: @"", YES);
+    case 0: return LBHinted(LBValueCell(tableView, @"Asset", _asset.lbTitle ?: @"", YES), @"RaiseWorkOrder", @"vehicle");
+    case 1: return LBHinted(LBFieldCell(@"Work", _workText, @"What it is for", UIKeyboardTypeDefault, 1, self), @"RaiseWorkOrder", @"title");
+    default: return LBHinted(LBValueCell(tableView, @"Type", _type.name ?: @"", YES), @"RaiseWorkOrder", @"maintenanceType");
     }
 }
 
@@ -706,11 +712,11 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     switch (indexPath.row) {
-    case 0: return LBDateCell(tableView, @"Planned for", LBShownDay(_plannedDay), UIDatePickerModeDate, self, @selector(dayPicked:));
-    case 1: return LBValueCell(tableView, @"Assigned to", _assignee.lbTitle ?: @"No one", YES);
-    case 2: return LBValueCell(tableView, @"Type", _type.name ?: @"", YES);
-    case 3: return LBValueCell(tableView, @"State", _planned ? LBWorkPlanned : LBWorkCancelled, YES);
-    default: return LBFieldCell(@"Note", _note, @"", UIKeyboardTypeDefault, 4, (id<UITextFieldDelegate>)self);
+    case 0: return LBHinted(LBDateCell(tableView, @"Planned for", LBShownDay(_plannedDay), UIDatePickerModeDate, self, @selector(dayPicked:)), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"plannedDate");
+    case 1: return LBHinted(LBValueCell(tableView, @"Assigned to", _assignee.lbTitle ?: @"No one", YES), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"assignee");
+    case 2: return LBHinted(LBValueCell(tableView, @"Type", _type.name ?: @"", YES), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"maintenanceType");
+    case 3: return LBHinted(LBValueCell(tableView, @"State", _planned ? LBWorkPlanned : LBWorkCancelled, YES), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"workState");
+    default: return LBHinted(LBFieldCell(@"Note", _note, @"", UIKeyboardTypeDefault, 4, (id<UITextFieldDelegate>)self), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"note");
     }
 }
 
@@ -840,19 +846,20 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSString *form = _order.workPlace ? @"DoPlaceWorkOrder" : @"DoWorkOrder";
     if (indexPath.section == 0) {
         switch ([self fieldOfRow:indexPath.row]) {
-        case 0: return LBDateCell(tableView, @"Done at", _doneAt, UIDatePickerModeDateAndTime, self, @selector(momentPicked:));
-        case 1: return LBFieldCell(_order.vehicle.meterUnit ? [NSString stringWithFormat:@"Reading (%@)", [self unitText]] : @"Reading",
-                                   _reading, @"", UIKeyboardTypeDecimalPad, 1, self);
-        case 2: return LBValueCell(tableView, @"State", _done ? LBWorkDone : LBWorkCancelled, YES);
-        default: return LBFieldCell(@"Note", _note, @"", UIKeyboardTypeDefault, 3, self);
+        case 0: return LBHinted(LBDateCell(tableView, @"Done at", _doneAt, UIDatePickerModeDateAndTime, self, @selector(momentPicked:)), form, @"timestamp");
+        case 1: return LBHinted(LBFieldCell(_order.vehicle.meterUnit ? [NSString stringWithFormat:@"Reading (%@)", [self unitText]] : @"Reading",
+                                            _reading, @"", UIKeyboardTypeDecimalPad, 1, self), form, @"mileageQuantity");
+        case 2: return LBHinted(LBValueCell(tableView, @"State", _done ? LBWorkDone : LBWorkCancelled, YES), form, @"workState");
+        default: return LBHinted(LBFieldCell(@"Note", _note, @"", UIKeyboardTypeDefault, 3, self), form, @"note");
         }
     }
     NSUInteger task = (NSUInteger)indexPath.row / 2;
     if (task >= _tasks.count) return LBActionCell(tableView, @"Add a Task", YES);
-    if (indexPath.row % 2 == 0) return LBFieldCell(@"", _tasks[task], @"Task", UIKeyboardTypeDefault, 100 + (NSInteger)task, self);
-    return LBFieldCell(@"Cost", _costs[task], _order.currency ?: @"", UIKeyboardTypeDecimalPad, 200 + (NSInteger)task, self);
+    if (indexPath.row % 2 == 0) return LBHinted(LBFieldCell(@"", _tasks[task], @"Task", UIKeyboardTypeDefault, 100 + (NSInteger)task, self), form, @"serviceItems.task");
+    return LBHinted(LBFieldCell(@"Cost", _costs[task], _order.currency ?: @"", UIKeyboardTypeDecimalPad, 200 + (NSInteger)task, self), form, @"serviceItems.costAmount");
 }
 
 - (void)momentPicked:(UIDatePicker *)picker {

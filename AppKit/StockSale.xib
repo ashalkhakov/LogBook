@@ -148,7 +148,7 @@
             <connections>
               <binding destination="RequestCustomerReturnForm" name="content" keyPath="selection.items.returnReason" id="returnAskReasonContent"/>
               <binding destination="RequestCustomerReturnForm" name="selectedObject" keyPath="selection.returnReason" previousBinding="returnAskReasonContent" id="returnAskReasonChosen"/>
-            </connections>
+            <binding destination="RequestCustomerReturnForm" name="toolTip" keyPath="selection.hints.returnReason" id="returnAskReasonChosenTip"/></connections>
           </popUpButton>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="returnAskNoteLabel">
             <rect key="frame" x="14" y="102" width="90" height="17"/>
@@ -169,7 +169,7 @@
             </textFieldCell>
             <connections>
               <binding destination="RequestCustomerReturnForm" name="value" keyPath="selection.note" id="returnAskNoteValue"/>
-            </connections>
+            <binding destination="RequestCustomerReturnForm" name="toolTip" keyPath="selection.hints.note" id="returnAskNoteValueTip"/></connections>
           </textField>
           <button verticalHuggingPriority="750" identifier="dismissReturnAsk" id="dismissReturnAsk">
             <rect key="frame" x="220" y="12" width="95" height="32"/>
@@ -313,7 +313,7 @@ Gw
             </datePickerCell>
             <connections>
               <binding destination="ReceiveCustomerReturnForm" name="value" keyPath="selection.returnReceived" id="returnDoDayValue"/>
-            </connections>
+            <binding destination="ReceiveCustomerReturnForm" name="toolTip" keyPath="selection.hints.returnReceived" id="returnDoDayValueTip"/></connections>
           </datePicker>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="returnDoAtLabel">
             <rect key="frame" x="14" y="148" width="90" height="17"/>
@@ -336,7 +336,7 @@ Gw
               <binding destination="ReceiveCustomerReturnForm" name="content" keyPath="selection.choices.returnedTo" id="returnDoAtContent"/>
               <binding destination="ReceiveCustomerReturnForm" name="contentValues" keyPath="selection.choices.returnedTo.lbTitle" previousBinding="returnDoAtContent" id="returnDoAtValues"/>
               <binding destination="ReceiveCustomerReturnForm" name="selectedObject" keyPath="selection.returnedTo" previousBinding="returnDoAtValues" id="returnDoAtChosen"/>
-            </connections>
+            <binding destination="ReceiveCustomerReturnForm" name="toolTip" keyPath="selection.hints.returnedTo" id="returnDoAtChosenTip"/></connections>
           </popUpButton>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="returnDoStateLabel">
             <rect key="frame" x="14" y="102" width="90" height="17"/>
@@ -358,7 +358,7 @@ Gw
             <connections>
               <binding destination="ReceiveCustomerReturnForm" name="content" keyPath="selection.items.returnState" id="returnDoStateContent"/>
               <binding destination="ReceiveCustomerReturnForm" name="selectedObject" keyPath="selection.returnState" previousBinding="returnDoStateContent" id="returnDoStateChosen"/>
-            </connections>
+            <binding destination="ReceiveCustomerReturnForm" name="toolTip" keyPath="selection.hints.returnState" id="returnDoStateChosenTip"/></connections>
           </popUpButton>
           <button verticalHuggingPriority="750" identifier="dismissReturnDo" id="dismissReturnDo">
             <rect key="frame" x="220" y="12" width="95" height="32"/>
@@ -539,7 +539,7 @@ Gw
             <connections>
               <binding destination="ConfirmSaleOrderForm" name="content" keyPath="selection.items.orderState" id="confirmStateContent"/>
               <binding destination="ConfirmSaleOrderForm" name="selectedObject" keyPath="selection.orderState" id="confirmStateSelectedObject"/>
-            </connections>
+            <binding destination="ConfirmSaleOrderForm" name="toolTip" keyPath="selection.hints.orderState" id="confirmStateSelectedObjectTip"/></connections>
           </popUpButton>
           <button verticalHuggingPriority="750" identifier="dismissConfirm" id="dismissConfirm">
             <rect key="frame" x="220" y="12" width="95" height="32"/>
@@ -598,7 +598,7 @@ Gw
             </datePickerCell>
             <connections>
               <binding destination="ShipGoodsForm" name="value" keyPath="selection.shipped" id="shipDayValue"/>
-            </connections>
+            <binding destination="ShipGoodsForm" name="toolTip" keyPath="selection.hints.shipped" id="shipDayValueTip"/></connections>
           </datePicker>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="shipFromLabel">
             <rect key="frame" x="14" y="347" width="90" height="17"/>
@@ -621,7 +621,7 @@ Gw
               <binding destination="ShipGoodsForm" name="content" keyPath="selection.choices.shippedFrom" id="shipFromContent"/>
               <binding destination="ShipGoodsForm" name="contentValues" keyPath="selection.choices.shippedFrom.lbTitle" previousBinding="shipFromContent" id="shipFromContentValues"/>
               <binding destination="ShipGoodsForm" name="selectedObject" keyPath="selection.shippedFrom" id="shipFromSelectedObject"/>
-            </connections>
+            <binding destination="ShipGoodsForm" name="toolTip" keyPath="selection.hints.shippedFrom" id="shipFromSelectedObjectTip"/></connections>
           </popUpButton>
           <scrollView autohidesScrollers="YES" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="shipMovesTableScroll">
             <rect key="frame" x="14" y="134" width="492" height="176"/>
@@ -795,7 +795,7 @@ Gw
                 </dictionary>
               </binding>
               <binding destination="EditSaleOrderForm" name="selectedObject" keyPath="selection.customer" previousBinding="orderPartyValues" id="orderPartyChosen"/>
-            </connections>
+            <binding destination="EditSaleOrderForm" name="toolTip" keyPath="selection.hints.customer" id="orderPartyChosenTip"/></connections>
           </popUpButton>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderPlacedLabel">
             <rect key="frame" x="345" y="551" width="80" height="17"/>
@@ -817,7 +817,7 @@ Gw
               </datePickerCell>
               <connections>
                   <binding destination="EditSaleOrderForm" name="value" keyPath="selection.saleOrdered" id="orderPlacedValue"/>
-              </connections>
+              <binding destination="EditSaleOrderForm" name="toolTip" keyPath="selection.hints.saleOrdered" id="orderPlacedValueTip"/></connections>
           </datePicker>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderReferenceLabel">
             <rect key="frame" x="14" y="489" width="90" height="17"/>
@@ -838,7 +838,7 @@ Gw
             </textFieldCell>
             <connections>
               <binding destination="EditSaleOrderForm" name="value" keyPath="selection.customerReference" id="orderReferenceValue"/>
-            </connections>
+            <binding destination="EditSaleOrderForm" name="toolTip" keyPath="selection.hints.customerReference" id="orderReferenceValueTip"/></connections>
           </textField>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderStateLabel">
             <rect key="frame" x="345" y="489" width="80" height="17"/>
@@ -880,7 +880,7 @@ Gw
             </textFieldCell>
             <connections>
               <binding destination="EditSaleOrderForm" name="value" keyPath="selection.note" id="orderNoteValue"/>
-            </connections>
+            <binding destination="EditSaleOrderForm" name="toolTip" keyPath="selection.hints.note" id="orderNoteValueTip"/></connections>
           </textField>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="orderShipToLabel">
             <rect key="frame" x="14" y="397" width="90" height="17"/>

@@ -47,7 +47,7 @@
 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="planTitleCell">
 <font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
-<connections><binding destination="PlanJobForm" name="value" keyPath="selection.title" id="planTitleValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+<connections><binding destination="PlanJobForm" name="value" keyPath="selection.title" id="planTitleValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding><binding destination="PlanJobForm" name="toolTip" keyPath="selection.hints.title" id="planTitleValueTip"/></connections>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planTypeLabel">
 <rect key="frame" x="4" y="194" width="96" height="17"/>
@@ -67,7 +67,7 @@
 <binding destination="PlanJobForm" name="content" keyPath="selection.choices.maintenanceType" id="planTypeContent"></binding>
 <binding destination="PlanJobForm" name="contentValues" keyPath="selection.choices.maintenanceType.lbTitle" previousBinding="planTypeContent" id="planTypeValues"/>
 <binding destination="PlanJobForm" name="selectedObject" keyPath="selection.maintenanceType" previousBinding="planTypeValues" id="planTypeChosen"></binding>
-</connections>
+<binding destination="PlanJobForm" name="toolTip" keyPath="selection.hints.maintenanceType" id="planTypeChosenTip"/></connections>
 </popUpButton>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planDateLabel">
 <rect key="frame" x="4" y="148" width="96" height="17"/>
@@ -87,7 +87,7 @@
   </datePickerCell>
   <connections>
     <binding destination="PlanJobForm" name="value" keyPath="selection.plannedDate" id="planDateValue"/>
-  </connections>
+  <binding destination="PlanJobForm" name="toolTip" keyPath="selection.hints.plannedDate" id="planDateValueTip"/></connections>
 </datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planCrewLabel">
 <rect key="frame" x="4" y="102" width="96" height="17"/>
@@ -107,7 +107,7 @@
 <binding destination="PlanJobForm" name="content" keyPath="selection.choices.crew" id="planCrewContent"><dictionary key="options"><string key="NSNullPlaceholder">No crew</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
 <binding destination="PlanJobForm" name="contentValues" keyPath="selection.choices.crew.lbTitle" previousBinding="planCrewContent" id="planCrewValues"/>
 <binding destination="PlanJobForm" name="selectedObject" keyPath="selection.crew" previousBinding="planCrewValues" id="planCrewChosen"><dictionary key="options"><string key="NSNullPlaceholder">No crew</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
-</connections>
+<binding destination="PlanJobForm" name="toolTip" keyPath="selection.hints.crew" id="planCrewChosenTip"/></connections>
 </popUpButton>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planAssigneeLabel">
 <rect key="frame" x="4" y="56" width="96" height="17"/>
@@ -127,7 +127,7 @@
 <binding destination="PlanJobForm" name="content" keyPath="selection.choices.assignee" id="planAssigneeContent"><dictionary key="options"><string key="NSNullPlaceholder">Nobody</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
 <binding destination="PlanJobForm" name="contentValues" keyPath="selection.choices.assignee.lbTitle" previousBinding="planAssigneeContent" id="planAssigneeValues"/>
 <binding destination="PlanJobForm" name="selectedObject" keyPath="selection.assignee" previousBinding="planAssigneeValues" id="planAssigneeChosen"><dictionary key="options"><string key="NSNullPlaceholder">Nobody</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
-</connections>
+<binding destination="PlanJobForm" name="toolTip" keyPath="selection.hints.assignee" id="planAssigneeChosenTip"/></connections>
 </popUpButton>
 <button verticalHuggingPriority="750" identifier="dismissPlan" id="dismissPlan">
 <rect key="frame" x="220" y="4" width="100" height="32"/>

@@ -1699,7 +1699,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="FillUpForm" name="value" keyPath="selection.timestamp" id="FillUpTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.timestamp" id="FillUpTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpMileageLabel">
                                                                                                 <rect key="frame" x="4" y="817.5" width="96" height="17"/>
@@ -1729,7 +1729,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="FillUpForm" name="unit" keyPath="selection.mileageDistanceUnit" id="FillUpMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="FillUpMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpVolumeLabel">
                                                                                                 <rect key="frame" x="4" y="727.5" width="96" height="17"/>
@@ -1759,7 +1759,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="FillUpForm" name="unit" keyPath="selection.volumeVolumeUnit" id="FillUpVolumeUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.volumeQuantity" id="FillUpVolumeValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpFuelLabel">
                                                                                                 <rect key="frame" x="4" y="631.5" width="96" height="17"/>
@@ -1785,7 +1785,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.fuel" id="FillUpFuelValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpTotalLabel">
                                                                                                 <rect key="frame" x="4" y="539.5" width="96" height="17"/>
@@ -1816,7 +1816,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.totalAmount" id="FillUpTotalValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpStationLabel">
                                                                                                 <rect key="frame" x="4" y="864.5" width="96" height="17"/>
@@ -1842,7 +1842,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.station" id="FillUpStationValueTip"/></connections>
                                                                                             </textField>
                                                                                             <button identifier="FillUpFull" id="FillUpFull">
                                                                                                 <rect key="frame" x="106" y="772" width="190" height="18"/>
@@ -1853,7 +1853,7 @@
                                                                                                 </buttonCell>
                                                                                                 <connections>
                                                                                                     <binding destination="FillUpForm" name="value" keyPath="selection.filledTheTank" id="FillUpFullValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.filledTheTank" id="FillUpFullValueTip"/></connections>
                                                                                             </button>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpDriverLabel">
                                                                                                 <rect key="frame" x="4" y="678.5" width="96" height="17"/>
@@ -1881,7 +1881,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="FillUpForm" name="selectedObject" keyPath="selection.driver" previousBinding="FillUpDriverValues" id="FillUpDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.driver" id="FillUpDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpNoteLabel">
                                                                                                 <rect key="frame" x="4" y="586.5" width="96" height="17"/>
@@ -1907,7 +1907,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.note" id="FillUpNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                                                                                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpChargedLabel">
                                                                                                 <rect key="frame" x="4" y="490.5" width="96" height="17"/>
@@ -1938,7 +1938,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FillUpForm" name="toolTip" keyPath="selection.hints.chargedAmount" id="FillUpChargedValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-timestamp" id="FillUpProblem0">
                                                                                                 <rect key="frame" x="106" y="892" width="172" height="14"/>
@@ -2061,7 +2061,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="ServiceForm" name="value" keyPath="selection.timestamp" id="ServiceTimestampValue"/>
                                                                                                     <binding destination="ServiceForm" name="enabled" keyPath="selection.has_timestamp" id="ServiceTimestampEnabled"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.timestamp" id="ServiceTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceMileageLabel">
                                                                                                 <rect key="frame" x="4" y="827.5" width="96" height="17"/>
@@ -2091,7 +2091,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ServiceForm" name="unit" keyPath="selection.mileageDistanceUnit" id="ServiceMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="ServiceMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceTitleLabel">
                                                                                                 <rect key="frame" x="4" y="761.5" width="96" height="17"/>
@@ -2117,7 +2117,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.title" id="ServiceTitleValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceGarageLabel">
                                                                                                 <rect key="frame" x="4" y="669.5" width="96" height="17"/>
@@ -2143,7 +2143,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.garage" id="ServiceGarageValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceKindLabel">
                                                                                                 <rect key="frame" x="4" y="575.5" width="96" height="17"/>
@@ -2171,7 +2171,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ServiceForm" name="selectedObject" keyPath="selection.maintenanceType" previousBinding="ServiceKindValues" id="ServiceKindChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.maintenanceType" id="ServiceKindChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceCurrencyLabel">
                                                                                                 <rect key="frame" x="4" y="491.5" width="96" height="17"/>
@@ -2226,7 +2226,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.moneyAmount" id="ServiceDiscountValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceTotalLabel">
                                                                                                 <rect key="frame" x="4" y="793.5" width="96" height="17"/>
@@ -2284,7 +2284,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.paymentMethod" id="ServicePaymentValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceInstalmentsLabel">
                                                                                                 <rect key="frame" x="4" y="623.5" width="96" height="17"/>
@@ -2310,7 +2310,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.instalments" id="ServiceInstalmentsValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceDriverLabel">
                                                                                                 <rect key="frame" x="4" y="525.5" width="96" height="17"/>
@@ -2338,7 +2338,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ServiceForm" name="selectedObject" keyPath="selection.driver" previousBinding="ServiceDriverValues" id="ServiceDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.driver" id="ServiceDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceNoteLabel">
                                                                                                 <rect key="frame" x="4" y="459.5" width="96" height="17"/>
@@ -2364,7 +2364,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.note" id="ServiceNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceItemsLabel">
                                                                                                 <rect key="frame" x="4" y="430" width="96" height="17"/>
@@ -2653,7 +2653,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="ServiceForm" name="content" keyPath="selection.items.workState" id="ServiceStateContent"/>
                                                                                                     <binding destination="ServiceForm" name="selectedValue" keyPath="selection.workState" previousBinding="ServiceStateContent" id="ServiceStateChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.workState" id="ServiceStateChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="ServiceParts" id="ServiceParts">
                                                                                                 <rect key="frame" x="106" y="170" width="100" height="32"/>
@@ -2809,7 +2809,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ServiceForm" name="toolTip" keyPath="selection.hints.chargedAmount" id="ServiceChargedValueTip"/></connections>
                                                                                             </customView>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-workState" id="problem16workState"><rect key="frame" x="106" y="-103" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem16workStateCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-maintenanceType" id="problem17maintenanceType"><rect key="frame" x="106" y="556" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem17maintenanceTypeCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
@@ -2846,7 +2846,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="ExpenseForm" name="value" keyPath="selection.timestamp" id="ExpenseTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ExpenseForm" name="toolTip" keyPath="selection.hints.timestamp" id="ExpenseTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ExpenseKindLabel">
                                                                                                 <rect key="frame" x="4" y="843.5" width="96" height="17"/>
@@ -2874,7 +2874,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ExpenseForm" name="selectedObject" keyPath="selection.expenseKind" previousBinding="ExpenseKindValues" id="ExpenseKindChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ExpenseForm" name="toolTip" keyPath="selection.hints.expenseKind" id="ExpenseKindChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="expenseKindEdit" id="expenseKindEdit">
                                                                                                 <rect key="frame" x="106" y="799" width="60" height="32"/>
@@ -2916,7 +2916,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ExpenseForm" name="toolTip" keyPath="selection.hints.totalAmount" id="ExpenseTotalValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ExpenseDriverLabel">
                                                                                                 <rect key="frame" x="4" y="877.5" width="96" height="17"/>
@@ -2944,7 +2944,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ExpenseForm" name="selectedObject" keyPath="selection.driver" previousBinding="ExpenseDriverValues" id="ExpenseDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ExpenseForm" name="toolTip" keyPath="selection.hints.driver" id="ExpenseDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ExpenseNoteLabel">
                                                                                                 <rect key="frame" x="4" y="771.5" width="96" height="17"/>
@@ -2970,7 +2970,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ExpenseForm" name="toolTip" keyPath="selection.hints.note" id="ExpenseNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                                                                                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ExpenseMileageLabel">
                                                                                                 <rect key="frame" x="4" y="705.5" width="96" height="17"/>
@@ -3000,7 +3000,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ExpenseForm" name="unit" keyPath="selection.mileageDistanceUnit" id="ExpenseMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ExpenseForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="ExpenseMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ExpenseChargedLabel">
                                                                                                 <rect key="frame" x="4" y="671.5" width="96" height="17"/>
@@ -3031,7 +3031,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ExpenseForm" name="toolTip" keyPath="selection.hints.chargedAmount" id="ExpenseChargedValueTip"/></connections>
                                                                                             </customView>
                                                                                         </subviews>
                                                                                     </view>
@@ -3061,7 +3061,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="TripForm" name="value" keyPath="selection.timestamp" id="TripTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.timestamp" id="TripTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripMileageLabel">
                                                                                                 <rect key="frame" x="4" y="831.5" width="96" height="17"/>
@@ -3091,7 +3091,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="TripForm" name="unit" keyPath="selection.mileageDistanceUnit" id="TripMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="TripMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripPlaceLabel">
                                                                                                 <rect key="frame" x="4" y="753.5" width="96" height="17"/>
@@ -3117,7 +3117,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.place" id="TripPlaceValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripMomentLabel">
                                                                                                 <rect key="frame" x="4" y="673.5" width="96" height="17"/>
@@ -3139,7 +3139,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="TripForm" name="value" keyPath="selection.moment" id="TripMomentValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.moment" id="TripMomentValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripDistanceLabel">
                                                                                                 <rect key="frame" x="4" y="595.5" width="96" height="17"/>
@@ -3169,7 +3169,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="TripForm" name="unit" keyPath="selection.distanceDistanceUnit" id="TripDistanceUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.distanceQuantity" id="TripDistanceValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripLengthLabel">
                                                                                                 <rect key="frame" x="4" y="511.5" width="96" height="17"/>
@@ -3199,7 +3199,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="TripForm" name="unit" keyPath="selection.lengthDistanceUnit" id="TripLengthUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.lengthQuantity" id="TripLengthValueTip"/></connections>
                                                                                             </customView>
                                                                                             <button identifier="TripVirtual" id="TripVirtual">
                                                                                                 <rect key="frame" x="106" y="465" width="190" height="18"/>
@@ -3210,7 +3210,7 @@
                                                                                                 </buttonCell>
                                                                                                 <connections>
                                                                                                     <binding destination="TripForm" name="value" keyPath="selection.isVirtual" id="TripVirtualValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.isVirtual" id="TripVirtualValueTip"/></connections>
                                                                                             </button>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripWentToLabel">
                                                                                                 <rect key="frame" x="4" y="879.5" width="96" height="17"/>
@@ -3236,7 +3236,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.wentToPlace" id="TripWentToValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripPurposeLabel">
                                                                                                 <rect key="frame" x="4" y="799.5" width="96" height="17"/>
@@ -3262,7 +3262,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.purpose" id="TripPurposeValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripDriverLabel">
                                                                                                 <rect key="frame" x="4" y="705.5" width="96" height="17"/>
@@ -3290,7 +3290,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="TripForm" name="selectedObject" keyPath="selection.driver" previousBinding="TripDriverValues" id="TripDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.driver" id="TripDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripNoteLabel">
                                                                                                 <rect key="frame" x="4" y="627.5" width="96" height="17"/>
@@ -3316,7 +3316,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TripForm" name="toolTip" keyPath="selection.hints.note" id="TripNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                                                                                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripIncomeLabel">
                                                                                                 <rect key="frame" x="4" y="545.5" width="96" height="17"/>
@@ -3377,7 +3377,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="IncomeForm" name="value" keyPath="selection.timestamp" id="IncomeTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="IncomeForm" name="toolTip" keyPath="selection.hints.timestamp" id="IncomeTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="IncomeKindLabel">
                                                                                                 <rect key="frame" x="4" y="849.5" width="96" height="17"/>
@@ -3403,7 +3403,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="IncomeForm" name="toolTip" keyPath="selection.hints.incomeKind" id="IncomeKindValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="IncomeEarnedLabel">
                                                                                                 <rect key="frame" x="4" y="767.5" width="96" height="17"/>
@@ -3434,7 +3434,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="IncomeForm" name="toolTip" keyPath="selection.hints.earnedAmount" id="IncomeEarnedValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="IncomeMileageLabel">
                                                                                                 <rect key="frame" x="4" y="687.5" width="96" height="17"/>
@@ -3464,7 +3464,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="IncomeForm" name="unit" keyPath="selection.mileageDistanceUnit" id="IncomeMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="IncomeForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="IncomeMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="IncomeInstalmentsLabel">
                                                                                                 <rect key="frame" x="4" y="879.5" width="96" height="17"/>
@@ -3490,7 +3490,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="IncomeForm" name="toolTip" keyPath="selection.hints.instalments" id="IncomeInstalmentsValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="IncomeDriverLabel">
                                                                                                 <rect key="frame" x="4" y="801.5" width="96" height="17"/>
@@ -3518,7 +3518,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="IncomeForm" name="selectedObject" keyPath="selection.driver" previousBinding="IncomeDriverValues" id="IncomeDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="IncomeForm" name="toolTip" keyPath="selection.hints.driver" id="IncomeDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="IncomeNoteLabel">
                                                                                                 <rect key="frame" x="4" y="719.5" width="96" height="17"/>
@@ -3544,7 +3544,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="IncomeForm" name="toolTip" keyPath="selection.hints.note" id="IncomeNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                                                                                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="IncomeTripLabel">
                                                                                                 <rect key="frame" x="4" y="653.5" width="96" height="17"/>
@@ -3572,7 +3572,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="IncomeForm" name="selectedObject" keyPath="selection.trip" previousBinding="IncomeTripValues" id="IncomeTripChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="IncomeForm" name="toolTip" keyPath="selection.hints.trip" id="IncomeTripChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-trip" id="problem30trip"><rect key="frame" x="106" y="634" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem30tripCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-earnedAmount" id="problem31earnedAmount"><rect key="frame" x="108" y="748" width="172" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem31earnedAmountCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
@@ -3605,7 +3605,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="TyreChangeForm" name="value" keyPath="selection.timestamp" id="TyreChangeTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreChangeForm" name="toolTip" keyPath="selection.hints.timestamp" id="TyreChangeTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreChangeMileageLabel">
                                                                                                 <rect key="frame" x="4" y="831.5" width="96" height="17"/>
@@ -3635,7 +3635,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="TyreChangeForm" name="unit" keyPath="selection.mileageDistanceUnit" id="TyreChangeMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreChangeForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="TyreChangeMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreChangeTyreSetLabel">
                                                                                                 <rect key="frame" x="4" y="763.5" width="96" height="17"/>
@@ -3663,7 +3663,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="TyreChangeForm" name="selectedObject" keyPath="selection.tyreSet" previousBinding="TyreChangeTyreSetValues" id="TyreChangeTyreSetChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreChangeForm" name="toolTip" keyPath="selection.hints.tyreSet" id="TyreChangeTyreSetChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreChangeRemovedLabel">
                                                                                                 <rect key="frame" x="4" y="685.5" width="96" height="17"/>
@@ -3726,7 +3726,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreChangeForm" name="toolTip" keyPath="selection.hints.tread" id="TyreChangeTreadValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreChangeDriverLabel">
                                                                                                 <rect key="frame" x="4" y="797.5" width="96" height="17"/>
@@ -3754,7 +3754,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="TyreChangeForm" name="selectedObject" keyPath="selection.driver" previousBinding="TyreChangeDriverValues" id="TyreChangeDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreChangeForm" name="toolTip" keyPath="selection.hints.driver" id="TyreChangeDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreChangeNoteLabel">
                                                                                                 <rect key="frame" x="4" y="715.5" width="96" height="17"/>
@@ -3780,7 +3780,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreChangeForm" name="toolTip" keyPath="selection.hints.note" id="TyreChangeNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-tyreSet" id="problem33tyreSet"><rect key="frame" x="106" y="744" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem33tyreSetCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-tread" id="problem34tread"><rect key="frame" x="108" y="862" width="172" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem34treadCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
@@ -3816,7 +3816,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreSetForm" name="toolTip" keyPath="selection.hints.tyreSetName" id="TyreSetNameValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetSeasonLabel">
                                                                                                 <rect key="frame" x="4" y="817.5" width="96" height="17"/>
@@ -3838,7 +3838,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="TyreSetForm" name="content" keyPath="selection.items.season" id="TyreSetSeasonContent"/>
                                                                                                     <binding destination="TyreSetForm" name="selectedValue" keyPath="selection.season" previousBinding="TyreSetSeasonContent" id="TyreSetSeasonChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreSetForm" name="toolTip" keyPath="selection.hints.season" id="TyreSetSeasonChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetModelLabel">
                                                                                                 <rect key="frame" x="4" y="737.5" width="96" height="17"/>
@@ -3864,7 +3864,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreSetForm" name="toolTip" keyPath="selection.hints.tyreModel" id="TyreSetModelValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetSizeLabel">
                                                                                                 <rect key="frame" x="4" y="661.5" width="96" height="17"/>
@@ -3890,7 +3890,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreSetForm" name="toolTip" keyPath="selection.hints.tyreSize" id="TyreSetSizeValueTip"/></connections>
                                                                                             </textField>
                                                                                             <button verticalHuggingPriority="750" identifier="TyreSetDateHas" id="TyreSetDateLabel">
                                                                                                 <rect key="frame" x="4" y="862.5" width="96" height="18"/>
@@ -3915,7 +3915,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="TyreSetForm" name="value" keyPath="selection.date" id="TyreSetDateValue"/>
                                                                                                     <binding destination="TyreSetForm" name="enabled" keyPath="selection.has_date" id="TyreSetDateEnabled"/>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreSetForm" name="toolTip" keyPath="selection.hints.date" id="TyreSetDateValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetTotalLabel">
                                                                                                 <rect key="frame" x="4" y="769.5" width="96" height="17"/>
@@ -3946,7 +3946,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreSetForm" name="toolTip" keyPath="selection.hints.totalAmount" id="TyreSetTotalValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetNoteLabel">
                                                                                                 <rect key="frame" x="4" y="691.5" width="96" height="17"/>
@@ -3972,7 +3972,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreSetForm" name="toolTip" keyPath="selection.hints.note" id="TyreSetNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                                                                                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetChargedLabel">
                                                                                                 <rect key="frame" x="4" y="613.5" width="96" height="17"/>
@@ -4003,7 +4003,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="TyreSetForm" name="toolTip" keyPath="selection.hints.chargedAmount" id="TyreSetChargedValueTip"/></connections>
                                                                                             </customView>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-tyreSize" id="problem35tyreSize"><rect key="frame" x="108" y="644" width="172" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem35tyreSizeCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-tyreModel" id="problem36tyreModel"><rect key="frame" x="108" y="720" width="172" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem36tyreModelCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
@@ -4038,7 +4038,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="ComponentChangeForm" name="value" keyPath="selection.timestamp" id="ComponentChangeTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.timestamp" id="ComponentChangeTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangeMileageLabel">
                                                                                                 <rect key="frame" x="4" y="877.5" width="96" height="17"/>
@@ -4068,7 +4068,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ComponentChangeForm" name="unit" keyPath="selection.mileageDistanceUnit" id="ComponentChangeMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="ComponentChangeMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangeUnitLabel">
                                                                                                 <rect key="frame" x="4" y="809.5" width="96" height="17"/>
@@ -4096,7 +4096,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ComponentChangeForm" name="selectedObject" keyPath="selection.stockUnit" previousBinding="ComponentChangeUnitValues" id="ComponentChangeUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.stockUnit" id="ComponentChangeUnitChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangeRemovedLabel">
                                                                                                 <rect key="frame" x="4" y="729.5" width="96" height="17"/>
@@ -4124,7 +4124,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ComponentChangeForm" name="selectedObject" keyPath="selection.removedStockUnit" previousBinding="ComponentChangeRemovedValues" id="ComponentChangeRemovedChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.removedStockUnit" id="ComponentChangeRemovedChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangeHostLabel">
                                                                                                 <rect key="frame" x="4" y="633.5" width="96" height="17"/>
@@ -4152,7 +4152,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ComponentChangeForm" name="selectedObject" keyPath="selection.host" previousBinding="ComponentChangeHostValues" id="ComponentChangeHostChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.host" id="ComponentChangeHostChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangePutAwayLabel">
                                                                                                 <rect key="frame" x="4" y="541.5" width="96" height="17"/>
@@ -4180,7 +4180,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ComponentChangeForm" name="selectedObject" keyPath="selection.location" previousBinding="ComponentChangePutAwayValues" id="ComponentChangePutAwayChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.location" id="ComponentChangePutAwayChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangePositionLabel">
                                                                                                 <rect key="frame" x="4" y="681.5" width="96" height="17"/>
@@ -4206,7 +4206,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.mountPosition" id="ComponentChangePositionValueTip"/></connections>
                                                                                             </textField>
                                                                                             <button identifier="ComponentChangeSkipsVirtual" id="ComponentChangeSkipsVirtual">
                                                                                                 <rect key="frame" x="106" y="587" width="190" height="18"/>
@@ -4217,7 +4217,7 @@
                                                                                                 </buttonCell>
                                                                                                 <connections>
                                                                                                     <binding destination="ComponentChangeForm" name="value" keyPath="selection.skipsVirtualTrips" id="ComponentChangeSkipsVirtualValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.skipsVirtualTrips" id="ComponentChangeSkipsVirtualValueTip"/></connections>
                                                                                             </button>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangeWornLabel">
                                                                                                 <rect key="frame" x="4" y="496" width="96" height="17"/>
@@ -4266,7 +4266,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ComponentChangeForm" name="selectedObject" keyPath="selection.driver" previousBinding="ComponentChangeDriverValues" id="ComponentChangeDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.driver" id="ComponentChangeDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangeNoteLabel">
                                                                                                 <rect key="frame" x="4" y="761.5" width="96" height="17"/>
@@ -4292,7 +4292,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ComponentChangeForm" name="toolTip" keyPath="selection.hints.note" id="ComponentChangeNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-location" id="problem40location"><rect key="frame" x="106" y="522" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem40locationCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-skipsVirtualTrips" id="problem41skipsVirtualTrips"><rect key="frame" x="108" y="572" width="190" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem41skipsVirtualTripsCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
@@ -4332,7 +4332,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.documentKind" id="DocumentKindValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentIssuerLabel">
                                                                                                 <rect key="frame" x="4" y="817.5" width="96" height="17"/>
@@ -4358,7 +4358,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.issuer" id="DocumentIssuerValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentNumberLabel">
                                                                                                 <rect key="frame" x="4" y="737.5" width="96" height="17"/>
@@ -4384,7 +4384,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.documentNumber" id="DocumentNumberValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentDateLabel">
                                                                                                 <rect key="frame" x="4" y="661.5" width="96" height="17"/>
@@ -4406,7 +4406,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="DocumentForm" name="value" keyPath="selection.date" id="DocumentDateValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.date" id="DocumentDateValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <button verticalHuggingPriority="750" identifier="DocumentExpiresHas" id="DocumentExpiresLabel">
                                                                                                 <rect key="frame" x="4" y="862.5" width="96" height="18"/>
@@ -4431,7 +4431,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="DocumentForm" name="value" keyPath="selection.expiresOnDate" id="DocumentExpiresValue"/>
                                                                                                     <binding destination="DocumentForm" name="enabled" keyPath="selection.has_expiresOnDate" id="DocumentExpiresEnabled"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.expiresOnDate" id="DocumentExpiresValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentTotalLabel">
                                                                                                 <rect key="frame" x="4" y="769.5" width="96" height="17"/>
@@ -4462,7 +4462,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.totalAmount" id="DocumentTotalValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentNoteLabel">
                                                                                                 <rect key="frame" x="4" y="691.5" width="96" height="17"/>
@@ -4488,7 +4488,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.note" id="DocumentNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                                                                                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentChargedLabel">
                                                                                                 <rect key="frame" x="4" y="629.5" width="96" height="17"/>
@@ -4519,7 +4519,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.chargedAmount" id="DocumentChargedValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentValidUntilLabel">
                                                                                                 <rect key="frame" x="4" y="590.5" width="96" height="17"/>
@@ -4549,7 +4549,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="DocumentForm" name="unit" keyPath="selection.validUntilDistanceUnit" id="DocumentValidUntilUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.validUntilQuantity" id="DocumentValidUntilValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentCoversLabel">
                                                                                                 <rect key="frame" x="4" y="542.5" width="96" height="17"/>
@@ -4577,7 +4577,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="DocumentForm" name="selectedObject" keyPath="selection.covered" previousBinding="DocumentCoversValues" id="DocumentCoversChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DocumentForm" name="toolTip" keyPath="selection.hints.covered" id="DocumentCoversChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-covered" id="problem46covered"><rect key="frame" x="106" y="521" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem46coveredCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-validUntilQuantity" id="problem47validUntilQuantity"><rect key="frame" x="108" y="569" width="172" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem47validUntilQuantityCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
@@ -4613,7 +4613,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="MeterReadingForm" name="value" keyPath="selection.timestamp" id="MeterReadingTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="MeterReadingForm" name="toolTip" keyPath="selection.hints.timestamp" id="MeterReadingTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="MeterReadingMileageLabel">
                                                                                                 <rect key="frame" x="4" y="843.5" width="96" height="17"/>
@@ -4643,7 +4643,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="MeterReadingForm" name="unit" keyPath="selection.mileageDistanceUnit" id="MeterReadingMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="MeterReadingForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="MeterReadingMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="MeterReadingDriverLabel">
                                                                                                 <rect key="frame" x="4" y="877.5" width="96" height="17"/>
@@ -4671,7 +4671,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="MeterReadingForm" name="selectedObject" keyPath="selection.driver" previousBinding="MeterReadingDriverValues" id="MeterReadingDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="MeterReadingForm" name="toolTip" keyPath="selection.hints.driver" id="MeterReadingDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="MeterReadingNoteLabel">
                                                                                                 <rect key="frame" x="4" y="811.5" width="96" height="17"/>
@@ -4697,7 +4697,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="MeterReadingForm" name="toolTip" keyPath="selection.hints.note" id="MeterReadingNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                         </subviews>
                                                                                     </view>
@@ -4727,7 +4727,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="FailureForm" name="value" keyPath="selection.timestamp" id="FailureTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.timestamp" id="FailureTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureDriverLabel">
                                                                                                 <rect key="frame" x="4" y="879.5" width="96" height="17"/>
@@ -4755,7 +4755,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="FailureForm" name="selectedObject" keyPath="selection.driver" previousBinding="FailureDriverValues" id="FailureDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.driver" id="FailureDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureMileageLabel">
                                                                                                 <rect key="frame" x="4" y="847.5" width="96" height="17"/>
@@ -4785,7 +4785,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="FailureForm" name="unit" keyPath="selection.mileageDistanceUnit" id="FailureMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="FailureMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureModeLabel">
                                                                                                 <rect key="frame" x="4" y="813.5" width="96" height="17"/>
@@ -4810,7 +4810,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.failureMode" id="FailureModeValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureMechanismLabel">
                                                                                                 <rect key="frame" x="4" y="765.5" width="96" height="17"/>
@@ -4835,7 +4835,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.failureMechanism" id="FailureMechanismValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureCauseLabel">
                                                                                                 <rect key="frame" x="4" y="717.5" width="96" height="17"/>
@@ -4862,7 +4862,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="FailureForm" name="selectedValue" keyPath="selection.failureCause" previousBinding="FailureCauseContent" id="FailureCauseChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.failureCause" id="FailureCauseChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureDetectionLabel">
                                                                                                 <rect key="frame" x="4" y="669.5" width="96" height="17"/>
@@ -4887,7 +4887,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.detectionMethod" id="FailureDetectionValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureImpactLabel">
                                                                                                 <rect key="frame" x="4" y="621.5" width="96" height="17"/>
@@ -4914,7 +4914,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="FailureForm" name="selectedValue" keyPath="selection.failureImpact" previousBinding="FailureImpactContent" id="FailureImpactChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.failureImpact" id="FailureImpactChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureNoteLabel">
                                                                                                 <rect key="frame" x="4" y="573.5" width="96" height="17"/>
@@ -4939,7 +4939,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="FailureForm" name="toolTip" keyPath="selection.hints.note" id="FailureNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-failureImpact" id="problem52failureImpact"><rect key="frame" x="106" y="600" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem52failureImpactCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-detectionMethod" id="problem53detectionMethod"><rect key="frame" x="108" y="652" width="172" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem53detectionMethodCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
@@ -4974,7 +4974,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="DowntimeForm" name="value" keyPath="selection.timestamp" id="DowntimeTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DowntimeForm" name="toolTip" keyPath="selection.hints.timestamp" id="DowntimeTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <button verticalHuggingPriority="750" identifier="DowntimeEndedAtHas" id="DowntimeEndedAtLabel">
                                                                                                 <rect key="frame" x="4" y="878.5" width="96" height="18"/>
@@ -4999,7 +4999,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="DowntimeForm" name="value" keyPath="selection.endedAt" id="DowntimeEndedAtValue"/>
                                                                                                     <binding destination="DowntimeForm" name="enabled" keyPath="selection.has_endedAt" id="DowntimeEndedAtEnabled"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DowntimeForm" name="toolTip" keyPath="selection.hints.endedAt" id="DowntimeEndedAtValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DowntimeDriverLabel">
                                                                                                 <rect key="frame" x="4" y="831.5" width="96" height="17"/>
@@ -5027,7 +5027,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="DowntimeForm" name="selectedObject" keyPath="selection.driver" previousBinding="DowntimeDriverValues" id="DowntimeDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DowntimeForm" name="toolTip" keyPath="selection.hints.driver" id="DowntimeDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DowntimeFailureLabel">
                                                                                                 <rect key="frame" x="4" y="799.5" width="96" height="17"/>
@@ -5055,7 +5055,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="DowntimeForm" name="selectedObject" keyPath="selection.failure" previousBinding="DowntimeFailureValues" id="DowntimeFailureChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DowntimeForm" name="toolTip" keyPath="selection.hints.failure" id="DowntimeFailureChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="DowntimePlanned" id="DowntimePlanned">
                                                                                                 <rect key="frame" x="104" y="753" width="176" height="18"/>
@@ -5066,7 +5066,7 @@
                                                                                                 </buttonCell>
                                                                                                 <connections>
                                                                                                     <binding destination="DowntimeForm" name="value" keyPath="selection.wasPlanned" id="DowntimePlannedValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="DowntimeForm" name="toolTip" keyPath="selection.hints.wasPlanned" id="DowntimePlannedValueTip"/></connections>
                                                                                             </button>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DowntimeNoteLabel">
                                                                                                 <rect key="frame" x="4" y="707.5" width="96" height="17"/>
@@ -5091,7 +5091,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="DowntimeForm" name="toolTip" keyPath="selection.hints.note" id="DowntimeNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-wasPlanned" id="problem57wasPlanned"><rect key="frame" x="106" y="738" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem57wasPlannedCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-failure" id="problem58failure"><rect key="frame" x="106" y="778" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem58failureCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
@@ -5124,7 +5124,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="InstallationForm" name="value" keyPath="selection.timestamp" id="InstallationTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="InstallationForm" name="toolTip" keyPath="selection.hints.timestamp" id="InstallationTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InstallationPlaceLabel">
                                                                                                 <rect key="frame" x="4" y="879.5" width="96" height="17"/>
@@ -5152,7 +5152,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="InstallationForm" name="selectedObject" keyPath="selection.installedAt" previousBinding="InstallationPlaceValues" id="InstallationPlaceChosen"><dictionary key="options"><string key="NSNullPlaceholder">Nowhere: taken away</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
-                                                                                                </connections>
+                                                                                                <binding destination="InstallationForm" name="toolTip" keyPath="selection.hints.installedAt" id="InstallationPlaceChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InstallationNoteLabel">
                                                                                                 <rect key="frame" x="4" y="831.5" width="96" height="17"/>
@@ -5177,7 +5177,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="InstallationForm" name="toolTip" keyPath="selection.hints.note" id="InstallationNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-installedAt" id="problem60installedAt"><rect key="frame" x="106" y="862" width="176" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem60installedAtCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
 </subviews>
@@ -5208,7 +5208,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="InspectionForm" name="value" keyPath="selection.timestamp" id="InspectionTimestampValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="InspectionForm" name="toolTip" keyPath="selection.hints.timestamp" id="InspectionTimestampValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InspectionMileageLabel">
                                                                                                 <rect key="frame" x="4" y="843.5" width="96" height="17"/>
@@ -5238,7 +5238,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="InspectionForm" name="unit" keyPath="selection.mileageDistanceUnit" id="InspectionMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="InspectionForm" name="toolTip" keyPath="selection.hints.mileageQuantity" id="InspectionMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InspectionChecklistLabel">
                                                                                                 <rect key="frame" x="4" y="779.5" width="96" height="17"/>
@@ -5266,7 +5266,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="InspectionForm" name="selectedObject" keyPath="selection.checklist" previousBinding="InspectionChecklistValues" id="InspectionChecklistChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="InspectionForm" name="toolTip" keyPath="selection.hints.checklist" id="InspectionChecklistChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="inspectionChecklistEdit" id="inspectionChecklistEdit">
                                                                                                 <rect key="frame" x="106" y="735" width="60" height="32"/>
@@ -5305,7 +5305,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="InspectionForm" name="selectedObject" keyPath="selection.driver" previousBinding="InspectionDriverValues" id="InspectionDriverChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="InspectionForm" name="toolTip" keyPath="selection.hints.driver" id="InspectionDriverChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InspectionNoteLabel">
                                                                                                 <rect key="frame" x="4" y="811.5" width="96" height="17"/>
@@ -5331,7 +5331,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="InspectionForm" name="toolTip" keyPath="selection.hints.note" id="InspectionNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                                                                                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="answersLabel">
                                                                                                 <rect key="frame" x="4" y="320" width="292" height="17"/>
@@ -5677,7 +5677,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="SetUpScheduleForm" name="toolTip" keyPath="selection.hints.task" id="scheduleTaskValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="scheduleExpenseKindLabel">
                                                                                                 <rect key="frame" x="0" y="379" width="90" height="17"/>
@@ -5705,7 +5705,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="SetUpScheduleForm" name="selectedObject" keyPath="selection.expenseKind" previousBinding="scheduleExpenseKindValues" id="scheduleExpenseKindChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetUpScheduleForm" name="toolTip" keyPath="selection.hints.expenseKind" id="scheduleExpenseKindChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="scheduleExpenseKindEdit" id="scheduleExpenseKindEdit">
                                                                                                 <rect key="frame" x="216" y="355" width="60" height="32"/>
@@ -5744,7 +5744,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="SetUpScheduleForm" name="selectedObject" keyPath="selection.checklist" previousBinding="scheduleChecklistValues" id="scheduleChecklistChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetUpScheduleForm" name="toolTip" keyPath="selection.hints.checklist" id="scheduleChecklistChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="scheduleChecklistEdit" id="scheduleChecklistEdit">
                                                                                                 <rect key="frame" x="216" y="309" width="60" height="32"/>
@@ -5785,7 +5785,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="SetUpScheduleForm" name="unit" keyPath="selection.intervalDistanceUnit" id="scheduleEveryUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetUpScheduleForm" name="toolTip" keyPath="selection.hints.intervalQuantity" id="scheduleEveryValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="scheduleMonthsLabel">
                                                                                                 <rect key="frame" x="0" y="241" width="90" height="17"/>
@@ -5811,7 +5811,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="SetUpScheduleForm" name="toolTip" keyPath="selection.hints.duration" id="scheduleMonthsValueTip"/></connections>
                                                                                             </textField>
                                                                                             <button verticalHuggingPriority="750" identifier="scheduleDateHas" id="scheduleDateLabel">
                                                                                                 <rect key="frame" x="0" y="194" width="90" height="18"/>
@@ -5836,7 +5836,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="SetUpScheduleForm" name="value" keyPath="selection.lastDoneOn" id="scheduleDateValue"/>
                                                                                                     <binding destination="SetUpScheduleForm" name="enabled" keyPath="selection.has_lastDoneOn" id="scheduleDateEnabled"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetUpScheduleForm" name="toolTip" keyPath="selection.hints.lastDoneOn" id="scheduleDateValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="scheduleMileageLabel">
                                                                                                 <rect key="frame" x="0" y="149" width="90" height="17"/>
@@ -5868,7 +5868,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="SetUpScheduleForm" name="unit" keyPath="selection.lastDoneMileageDistanceUnit" id="scheduleMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetUpScheduleForm" name="toolTip" keyPath="selection.hints.lastDoneMileageQuantity" id="scheduleMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="scheduleNoteLabel">
                                                                                                 <rect key="frame" x="0" y="103" width="90" height="17"/>
@@ -5894,7 +5894,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="SetUpScheduleForm" name="toolTip" keyPath="selection.hints.note" id="scheduleNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                             <button verticalHuggingPriority="750" identifier="scheduleSave" id="scheduleSave">
                                                                                                 <rect key="frame" x="184" y="62" width="88" height="32"/>
@@ -5962,7 +5962,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ChangeScheduleForm" name="toolTip" keyPath="selection.hints.task" id="changeTaskValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="changeExpenseKindLabel">
                                                                                                 <rect key="frame" x="0" y="395" width="90" height="17"/>
@@ -5990,7 +5990,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ChangeScheduleForm" name="selectedObject" keyPath="selection.expenseKind" previousBinding="changeExpenseKindValues" id="changeExpenseKindChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ChangeScheduleForm" name="toolTip" keyPath="selection.hints.expenseKind" id="changeExpenseKindChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="changeExpenseKindEdit" id="changeExpenseKindEdit">
                                                                                                 <rect key="frame" x="216" y="387" width="60" height="32"/>
@@ -6029,7 +6029,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ChangeScheduleForm" name="selectedObject" keyPath="selection.checklist" previousBinding="changeChecklistValues" id="changeChecklistChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ChangeScheduleForm" name="toolTip" keyPath="selection.hints.checklist" id="changeChecklistChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="changeChecklistEdit" id="changeChecklistEdit">
                                                                                                 <rect key="frame" x="216" y="357" width="60" height="32"/>
@@ -6070,7 +6070,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="ChangeScheduleForm" name="unit" keyPath="selection.intervalDistanceUnit" id="changeEveryUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="ChangeScheduleForm" name="toolTip" keyPath="selection.hints.intervalQuantity" id="changeEveryValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="changeMonthsLabel">
                                                                                                 <rect key="frame" x="0" y="305" width="90" height="17"/>
@@ -6096,7 +6096,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ChangeScheduleForm" name="toolTip" keyPath="selection.hints.duration" id="changeMonthsValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="changeNoteLabel">
                                                                                                 <rect key="frame" x="0" y="275" width="90" height="17"/>
@@ -6122,7 +6122,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="ChangeScheduleForm" name="toolTip" keyPath="selection.hints.note" id="changeNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                             <button verticalHuggingPriority="750" identifier="changeSave" id="changeSave">
                                                                                                 <rect key="frame" x="184" y="234" width="88" height="32"/>
@@ -6183,7 +6183,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="SetReminderForm" name="toolTip" keyPath="selection.hints.task" id="reminderTaskValueTip"/></connections>
                                                                                             </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="reminderExpenseKindLabel">
                                                                                                 <rect key="frame" x="0" y="395" width="90" height="17"/>
@@ -6211,7 +6211,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="SetReminderForm" name="selectedObject" keyPath="selection.expenseKind" previousBinding="reminderExpenseKindValues" id="reminderExpenseKindChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetReminderForm" name="toolTip" keyPath="selection.hints.expenseKind" id="reminderExpenseKindChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="reminderExpenseKindEdit" id="reminderExpenseKindEdit">
                                                                                                 <rect key="frame" x="216" y="387" width="60" height="32"/>
@@ -6250,7 +6250,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="SetReminderForm" name="selectedObject" keyPath="selection.checklist" previousBinding="reminderChecklistValues" id="reminderChecklistChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetReminderForm" name="toolTip" keyPath="selection.hints.checklist" id="reminderChecklistChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="reminderChecklistEdit" id="reminderChecklistEdit">
                                                                                                 <rect key="frame" x="216" y="357" width="60" height="32"/>
@@ -6286,7 +6286,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="SetReminderForm" name="value" keyPath="selection.dueDate" id="reminderDateValue"/>
                                                                                                     <binding destination="SetReminderForm" name="enabled" keyPath="selection.has_dueDate" id="reminderDateEnabled"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetReminderForm" name="toolTip" keyPath="selection.hints.dueDate" id="reminderDateValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="reminderMileageLabel">
                                                                                                 <rect key="frame" x="0" y="289" width="90" height="17"/>
@@ -6316,7 +6316,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="SetReminderForm" name="unit" keyPath="selection.dueMileageDistanceUnit" id="reminderMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="SetReminderForm" name="toolTip" keyPath="selection.hints.dueMileageQuantity" id="reminderMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="reminderNoteLabel">
                                                                                                 <rect key="frame" x="0" y="243" width="90" height="17"/>
@@ -6342,7 +6342,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="SetReminderForm" name="toolTip" keyPath="selection.hints.note" id="reminderNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                             <button verticalHuggingPriority="750" identifier="reminderSave" id="reminderSave">
                                                                                                 <rect key="frame" x="184" y="202" width="88" height="32"/>
@@ -6404,7 +6404,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="RescheduleReminderForm" name="value" keyPath="selection.toDate" id="rescheduleDateValue"/>
                                                                                                     <binding destination="RescheduleReminderForm" name="enabled" keyPath="selection.has_toDate" id="rescheduleDateEnabled"/>
-                                                                                                </connections>
+                                                                                                <binding destination="RescheduleReminderForm" name="toolTip" keyPath="selection.hints.toDate" id="rescheduleDateValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rescheduleMileageLabel">
                                                                                                 <rect key="frame" x="0" y="379" width="90" height="17"/>
@@ -6434,7 +6434,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="RescheduleReminderForm" name="unit" keyPath="selection.toMileageDistanceUnit" id="rescheduleMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="RescheduleReminderForm" name="toolTip" keyPath="selection.hints.toMileageQuantity" id="rescheduleMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rescheduleNoteLabel">
                                                                                                 <rect key="frame" x="0" y="333" width="90" height="17"/>
@@ -6460,7 +6460,7 @@
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                </connections>
+                                                                                                <binding destination="RescheduleReminderForm" name="toolTip" keyPath="selection.hints.note" id="rescheduleNoteValueTip"/></connections>
                                                                                             </textField>
                                                                                             <button verticalHuggingPriority="750" identifier="rescheduleSave" id="rescheduleSave">
                                                                                                 <rect key="frame" x="184" y="292" width="88" height="32"/>
@@ -6519,7 +6519,7 @@
                                                                                                 </datePickerCell>
                                                                                                 <connections>
                                                                                                     <binding destination="CancelReminderForm" name="value" keyPath="selection.cancelDate" id="cancelDateValue"/>
-                                                                                                </connections>
+                                                                                                <binding destination="CancelReminderForm" name="toolTip" keyPath="selection.hints.cancelDate" id="cancelDateValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <button identifier="cancelReplace" id="cancelReplace">
                                                                                                 <rect key="frame" x="96" y="378" width="176" height="18"/>
@@ -6555,7 +6555,7 @@
                                                                                                 <connections>
                                                                                                     <binding destination="CancelReminderForm" name="value" keyPath="selection.replacement/dueDate" id="cancelReplacementDateValue"/>
                                                                                                     <binding destination="CancelReminderForm" name="enabled" keyPath="selection.has_replacement/dueDate" id="cancelReplacementDateEnabled"/>
-                                                                                                </connections>
+                                                                                                <binding destination="CancelReminderForm" name="toolTip" keyPath="selection.hints.replacement/dueDate" id="cancelReplacementDateValueTip"/></connections>
                                                                                             </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="cancelReplacementMileageLabel">
                                                                                                 <rect key="frame" x="0" y="303" width="90" height="17"/>
@@ -6585,7 +6585,7 @@
                                                                                                         </dictionary>
                                                                                                     </binding>
                                                                                                     <binding destination="CancelReminderForm" name="unit" keyPath="selection.replacement/dueMileageDistanceUnit" id="cancelReplacementMileageUnitChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="CancelReminderForm" name="toolTip" keyPath="selection.hints.replacement/dueMileageQuantity" id="cancelReplacementMileageValueTip"/></connections>
                                                                                             </customView>
                                                                                             <button verticalHuggingPriority="750" identifier="cancelSave" id="cancelSave">
                                                                                                 <rect key="frame" x="132" y="246" width="140" height="32"/>
@@ -6646,7 +6646,7 @@
                                                                                                     <binding destination="MarkReminderDoneForm" name="content" keyPath="selection.choices.event" id="doneEventContent"/>
                                                                                                     <binding destination="MarkReminderDoneForm" name="contentValues" keyPath="selection.choices.event.lbTitle" previousBinding="doneEventContent" id="doneEventValues"/>
                                                                                                     <binding destination="MarkReminderDoneForm" name="selectedObject" keyPath="selection.event" previousBinding="doneEventValues" id="doneEventChosen"/>
-                                                                                                </connections>
+                                                                                                <binding destination="MarkReminderDoneForm" name="toolTip" keyPath="selection.hints.event" id="doneEventChosenTip"/></connections>
                                                                                             </popUpButton>
                                                                                             <button verticalHuggingPriority="750" identifier="doneSave" id="doneSave">
                                                                                                 <rect key="frame" x="168" y="368" width="104" height="32"/>

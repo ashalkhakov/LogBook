@@ -69,7 +69,7 @@
             </textFieldCell>
             <connections>
               <binding destination="RequestTransferForm" name="value" keyPath="selection.transferQuantity" id="requestQuantityValue"/>
-            </connections>
+            <binding destination="RequestTransferForm" name="toolTip" keyPath="selection.hints.transferQuantity" id="requestQuantityValueTip"/></connections>
           </textField>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestFromLabel">
             <rect key="frame" x="14" y="194" width="90" height="17"/>
@@ -92,7 +92,7 @@
               <binding destination="RequestTransferForm" name="content" keyPath="selection.choices.transferFrom" id="requestFromContent"/>
               <binding destination="RequestTransferForm" name="contentValues" keyPath="selection.choices.transferFrom.lbTitle" previousBinding="requestFromContent" id="requestFromValues"/>
               <binding destination="RequestTransferForm" name="selectedObject" keyPath="selection.transferFrom" previousBinding="requestFromValues" id="requestFromChosen"/>
-            </connections>
+            <binding destination="RequestTransferForm" name="toolTip" keyPath="selection.hints.transferFrom" id="requestFromChosenTip"/></connections>
           </popUpButton>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestToLabel">
             <rect key="frame" x="14" y="148" width="90" height="17"/>
@@ -115,7 +115,7 @@
               <binding destination="RequestTransferForm" name="content" keyPath="selection.choices.transferTo" id="requestToContent"/>
               <binding destination="RequestTransferForm" name="contentValues" keyPath="selection.choices.transferTo.lbTitle" previousBinding="requestToContent" id="requestToValues"/>
               <binding destination="RequestTransferForm" name="selectedObject" keyPath="selection.transferTo" previousBinding="requestToValues" id="requestToChosen"/>
-            </connections>
+            <binding destination="RequestTransferForm" name="toolTip" keyPath="selection.hints.transferTo" id="requestToChosenTip"/></connections>
           </popUpButton>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestNoteLabel">
             <rect key="frame" x="14" y="102" width="90" height="17"/>
@@ -136,7 +136,7 @@
             </textFieldCell>
             <connections>
               <binding destination="RequestTransferForm" name="value" keyPath="selection.note" id="requestNoteValue"/>
-            </connections>
+            <binding destination="RequestTransferForm" name="toolTip" keyPath="selection.hints.note" id="requestNoteValueTip"/></connections>
           </textField>
           <button verticalHuggingPriority="750" identifier="dismissRequest" id="dismissRequest">
             <rect key="frame" x="220" y="12" width="95" height="32"/>
@@ -324,7 +324,7 @@ Gw
             <connections>
               <binding destination="MoveStockForm" name="content" keyPath="selection.items.transferState" id="moveStateContent"/>
               <binding destination="MoveStockForm" name="selectedObject" keyPath="selection.transferState" previousBinding="moveStateContent" id="moveStateChosen"/>
-            </connections>
+            <binding destination="MoveStockForm" name="toolTip" keyPath="selection.hints.transferState" id="moveStateChosenTip"/></connections>
           </popUpButton>
           <button verticalHuggingPriority="750" identifier="dismissMove" id="dismissMove">
             <rect key="frame" x="220" y="12" width="95" height="32"/>
