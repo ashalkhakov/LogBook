@@ -83,6 +83,8 @@ page says where it was and when. An asset lies in the place it is
 installed at and in every place that is within. A place with assets or
 places in it is not removed.
 
+![Locations on macOS: the house and its garage, the generator installed there](images/macos-locations.png)
+
 A **crew** keeps the places it covers. On **Crews**, **New Crew…** adds
 one; **+** under Members adds a member from a day, until a day or for
 good; **+** under Covers picks the places it covers. A membership is in
@@ -91,6 +93,8 @@ sees the assets in the crew's places, those within them too, and records
 on them; the work orders assigned to them are theirs to do. Before it starts and after it ends, the member
 sees none of it. Whoever **oversees** a place sees the same, and changes
 nothing.
+
+![Crews on macOS: the weekend crew, its members in force, the house it covers](images/macos-crews.png)
 
 ## Work at a place
 
@@ -119,6 +123,8 @@ and type become each order's, and each order is planned, its own Plan the
 work done. Each order is then done on its own, at its own reading, with
 its own parts and failures, so that each asset's history and indicators
 are its own. A job is done once each of its orders is done or cancelled.
+
+![A job's page on macOS: the spring check of two cars, its orders](images/macos-job.png)
 
 ## Tags
 
