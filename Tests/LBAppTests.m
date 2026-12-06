@@ -4870,7 +4870,8 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
 }
 
 + (NSString *)user {
-    return @"self-test@example.org";
+    NSString *named = [NSProcessInfo processInfo].environment[@"LB_TEST_USER"];
+    return named.length ? named : @"self-test@example.org";
 }
 
 + (void)setUp {
