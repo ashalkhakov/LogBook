@@ -53,6 +53,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    LBDayPickersInUTC(self.view);
     [self readAgain];
     /* The rules what is edited breaks, at its fields. */
     _fieldIssues = self.inspectorView ? [[LBFieldIssues alloc] initWithViews:@[ self.view, self.inspectorView ]]

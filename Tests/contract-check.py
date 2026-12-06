@@ -114,6 +114,8 @@ def check_xib(xib, forms, problems):
                 else:
                     problems.append('%s: %s binds %s: %s offers no such choices' % (cid, owner.get('id'), path, name))
                 continue
+            if first.startswith('has_') and first[4:] in own:
+                continue  # whether an optional element has a value (LBFormValues has_<element>): a checkbox beside its picker
             if first == 'items':
                 if len(keys) < 2 or keys[1] not in own or not own[keys[1]].get('items'):
                     problems.append('%s: %s binds %s: %s lists no such values' % (cid, owner.get('id'), path, name))

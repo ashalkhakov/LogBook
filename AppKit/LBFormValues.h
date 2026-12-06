@@ -74,6 +74,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+// An optional element's has_<element> (a checkbox beside its picker, which
+// always shows a value): whether it has one; set, today or now where it had
+// none, or none.
+//
 // The date pickers in the view that show a day alone (no hour), in UTC: a
 // model's day is its day in UTC (LBFormDays), as the form gives and takes it.
 FOUNDATION_EXPORT void LBDayPickersInUTC(NSView *_Nullable view);

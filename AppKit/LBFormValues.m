@@ -1,4 +1,5 @@
 #import "LBFormValues.h"
+#import "LBProcedures.h"
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
 #import <objc/runtime.h>
@@ -286,7 +287,20 @@ static char LBSaveFailureKey;
     return NO;
 }
 
+/* has_<element>: whether an optional element has a value, as a checkbox
+   beside its picker says it (a picker always shows one). */
+static NSString *LBHasOf(NSString *key) {
+    return [key hasPrefix:@"has_"] ? [key substringFromIndex:4] : nil;
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingValueForKey:(NSString *)key {
+    NSString *element = LBHasOf(key);
+    return element.length ? [NSSet setWithObject:element] : [super keyPathsForValuesAffectingValueForKey:key];
+}
+
 - (id)valueForKey:(NSString *)name {
+    NSString *had = LBHasOf(name);
+    if (had.length && [_session.form elementNamed:had]) return @([self valueForKey:had] != nil);
     if ([self rowsAre:name] && [self rowsChooseOfTheirOwn:name]) {
         if (!_rows) _rows = [NSMutableDictionary dictionary];
         if (!_rows[name]) {
@@ -317,6 +331,17 @@ static char LBSaveFailureKey;
 }
 
 - (void)setValue:(id)value forKey:(NSString *)name {
+    NSString *had = LBHasOf(name);
+    ORMFormElement *optional = had.length ? [_session.form elementNamed:had] : nil;
+    if (optional) {
+        /* Checked: today (a day) or now (a moment), where it had none;
+           unchecked: none. */
+        BOOL has = [value boolValue];
+        if (has == ([self valueForKey:had] != nil)) return;
+        NSDate *now = [NSDate date];
+        [self setValue:has ? ([optional.schemaType hasSuffix:@":date"] ? LBDay(now) : now) : nil forKey:had];
+        return;
+    }
     if ([self rowsAre:name]) {
         [_object setValue:value forKey:name];
         return;

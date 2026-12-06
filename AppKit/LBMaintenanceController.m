@@ -855,20 +855,6 @@ static NSString *LBKindWithin(FunctionalLocation *container) {
     [self saveChanges];
 }
 
-+ (NSSet<NSString *> *)keyPathsForValuesAffectingMemberEnds {
-    return [NSSet setWithObjects:@"memberForm", @"memberForm.untilDate", nil];
-}
-
-- (BOOL)memberEnds {
-    return [_memberForm valueForKey:@"untilDate"] != nil;
-}
-
-- (void)setMemberEnds:(BOOL)ends {
-    if (!_memberForm || ends == self.memberEnds) return;
-    NSDate *until = ends ? [_memberForm valueForKey:@"fromDate"] ?: LBDay([NSDate date]) : nil;
-    [_memberForm setValue:until forKey:@"untilDate"];
-}
-
 - (IBAction)addCrewMember:(id)sender {
     Crew *crew = [self chosenIn:_crewsList];
     if (!crew) return;

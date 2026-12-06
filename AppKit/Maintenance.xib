@@ -2195,7 +2195,7 @@ Gw
 <buttonCell key="cell" type="check" title="Until:" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="memberEndsCell">
 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/><font key="font" metaFont="system"/>
 </buttonCell>
-<connections><binding destination="-2" name="value" keyPath="memberEnds" id="memberEndsValue"/></connections>
+<connections><binding destination="AddCrewMemberForm" name="value" keyPath="selection.has_untilDate" id="memberEndsValue"/></connections>
 </button>
 <datePicker verticalHuggingPriority="750" identifier="memberUntil" id="memberUntil">
   <rect key="frame" x="106" y="53" width="140" height="27"/>
@@ -2208,7 +2208,7 @@ Gw
   </datePickerCell>
   <connections>
     <binding destination="AddCrewMemberForm" name="value" keyPath="selection.untilDate" id="memberUntilValue"/>
-    <binding destination="-2" name="enabled" keyPath="memberEnds" id="memberUntilEnabled"/>
+    <binding destination="AddCrewMemberForm" name="enabled" keyPath="selection.has_untilDate" id="memberUntilEnabled"/>
   </connections>
 </datePicker>
 <button verticalHuggingPriority="750" identifier="cancelMember" id="cancelMember">

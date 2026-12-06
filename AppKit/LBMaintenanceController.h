@@ -192,9 +192,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, strong, nullable) LBFormValues *placeForm;
 @property (nonatomic, readonly, strong, nullable) LBFormValues *crewForm;
 @property (nonatomic, readonly, strong, nullable) LBFormValues *memberForm;
-// The member's Until checked: the membership has a last day (its picker
-// then on, from its first day); unchecked, none.
-@property (nonatomic) BOOL memberEnds;
 @property (nonatomic, readonly, strong, nullable) LBFormValues *installForm;
 - (IBAction)savePlace:(nullable id)sender;
 - (IBAction)dismissPlacePanel:(nullable id)sender;

@@ -364,8 +364,10 @@ static void LBRecordSteps(LBMainWindowController *controller, Vehicle *kept) {
                                        fillUp.volumeVolumeUnit.code]);
     NSPopUpButton *driver = (NSPopUpButton *)LBControl(window.contentView, @"FillUpDriver");
     LBCheck(@"the driver's pop-up shows the user", driver.selectedItem.representedObject == user, driver.titleOfSelectedItem);
-    NSTextField *date = (NSTextField *)LBControl(window.contentView, @"FillUpTimestamp");
-    LBCheck(@"its date shown", date.stringValue.length > 0 && [date.formatter isKindOfClass:[NSDateFormatter class]], date.stringValue);
+    NSDatePicker *date = (NSDatePicker *)LBControl(window.contentView, @"FillUpTimestamp");
+    LBCheck(@"its moment shown, in a date and time picker", [date isKindOfClass:[NSDatePicker class]] && date.dateValue
+                && (date.datePickerElements & NSDatePickerElementFlagHourMinute),
+            date);
     LBType(window, @"FillUpMileageValue", @"12345");
     LBType(window, @"FillUpVolumeValue", @"40");
     LBType(window, @"FillUpFuel", @"Petrol 95");
@@ -792,7 +794,18 @@ static void LBReportSteps(LBMainWindowController *controller) {
 /* A day typed into a date field as its formatter says one: the model's
    day (UTC) as the calendar here has it. */
 static void LBTypeDay(NSWindow *window, NSString *identifier, NSDate *day) {
-    NSTextField *field = (NSTextField *)LBControl(window.contentView, identifier);
+    NSView *control = LBControl(window.contentView, identifier);
+    /* A date picker (a day in UTC): set as a user's pick sets it, through
+       its binding. */
+    if ([control isKindOfClass:[NSDatePicker class]]) {
+        NSDatePicker *picker = (NSDatePicker *)control;
+        picker.dateValue = day;
+        NSDictionary *bound = [picker infoForBinding:NSValueBinding];
+        [bound[NSObservedObjectKey] setValue:day forKeyPath:bound[NSObservedKeyPathKey]];
+        LBSpin();
+        return;
+    }
+    NSTextField *field = (NSTextField *)control;
     /* A field of a model day itself, in UTC: the day as it is. */
     if (((NSDateFormatter *)field.formatter).timeZone.secondsFromGMT == 0) {
         LBType(window, identifier, [field.formatter stringForObjectValue:day] ?: @"");
@@ -2445,7 +2458,7 @@ static void LBKindSteps(LBMainWindowController *controller) {
 
     TyreSet *tyres = (TyreSet *)LBAddRecord(controller, [TyreSet class]);
     LBType(window, @"TyreSetName", @"Winter set");
-    LBType(window, @"TyreSetSeason", @"Winter");
+    LBChoose(window, @"TyreSetSeason", @"Winter");
     LBType(window, @"TyreSetModel", @"Alpin 6");
     LBType(window, @"TyreSetSize", @"205/55 R16");
     LBTypeDay(window, @"TyreSetDate", LBDay([NSDate date]));

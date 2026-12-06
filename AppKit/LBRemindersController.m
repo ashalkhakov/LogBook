@@ -59,16 +59,9 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
 
 - (void)awakeFromNib {
     [super awakeFromNib];
-    /* A day of the model (due on, cancelled on) is a UTC day: its field
-       reads and says it so, whatever the zone here. */
-    for (NSTabViewItem *form in _forms.tabViewItems) {
-        for (NSString *identifier in @[ @"scheduleDate", @"reminderDate", @"rescheduleDate", @"cancelDate", @"cancelReplacementDate" ]) {
-            NSTextField *field = (NSTextField *)LBControlOf(identifier, form.view);
-            if ([field.formatter isKindOfClass:[NSDateFormatter class]]) {
-                ((NSDateFormatter *)field.formatter).timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-            }
-        }
-    }
+    /* A day of the model (due on, cancelled on) is a UTC day: its picker
+       shows it so, whatever the zone here. */
+    for (NSTabViewItem *form in _forms.tabViewItems) LBDayPickersInUTC(form.view);
     /* A vehicle's records, each list those of its kind. */
     NSString *kind = [NSString stringWithFormat:@"%@.%@", NSStringFromSelector(@selector(entity)), NSStringFromSelector(@selector(name))];
     /* The schedules in force: one changed went on in another (its past is

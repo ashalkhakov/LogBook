@@ -188,12 +188,7 @@ static void *LBRecordsChanged = &LBRecordsChanged;
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(logbookListChosen:)
                                                  name:NSTableViewSelectionDidChangeNotification object:nil];
     LBListsClickedTo(_workspace.logbookPage, self, @selector(logbookListClicked:));
-    for (NSTabViewItem *form in _recordForms.tabViewItems) {
-        for (NSString *identifier in @[ @"TyreSetDate", @"DocumentDate", @"DocumentExpires" ]) {
-            NSTextField *field = (NSTextField *)[self controlOf:identifier in:form.view];
-            ((NSDateFormatter *)field.formatter).timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-        }
-    }
+    for (NSTabViewItem *form in _recordForms.tabViewItems) LBDayPickersInUTC(form.view);
     _attachmentsTable.target = self;
     _attachmentsTable.doubleAction = @selector(openAttachment:);
     NSString *selection = NSStringFromSelector(@selector(selectionIndexes));
