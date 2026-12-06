@@ -1544,7 +1544,26 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
 
 @implementation NSManagedObjectContext (LBProcedures)
 
+/* An asset deleted takes its records with it, as the model's Cascade did
+   while every record was an asset's: those still holding it, and those its
+   deletion has already let go of (their asset, as saved, deleted). */
+- (void)lb_deleteRecordsOfDeletedAssets {
+    NSMutableSet<Record *> *gone = [NSMutableSet set];
+    for (NSManagedObject *object in self.deletedObjects) {
+        if ([object isKindOfClass:[Asset class]]) [gone unionSet:((Asset *)object).records ?: [NSSet set]];
+    }
+    for (NSManagedObject *object in self.updatedObjects) {
+        if (![object isKindOfClass:[Record class]] || ((Record *)object).vehicle) continue;
+        id was = [object committedValuesForKeys:@[ @"vehicle" ]][@"vehicle"];
+        if ([was isKindOfClass:[NSManagedObject class]] && [was isDeleted]) [gone addObject:(Record *)object];
+    }
+    for (Record *record in gone) {
+        if (!record.isDeleted) [self deleteObject:record];
+    }
+}
+
 - (BOOL)lb_prepareForSave:(NSError **)error {
+    [self lb_deleteRecordsOfDeletedAssets];
     if (![self orm_prepareForSave:error]) return NO;
     ORMValidator *validator = [ORMValidator validatorNamed:@"Logbook" error:error];
     if (!validator) return NO;

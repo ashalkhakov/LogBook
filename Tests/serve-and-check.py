@@ -672,6 +672,7 @@ def who_may():
     procedures_who_may(anna, ben, cid, vehicle)
     stock_who_may(anna, ben, cid, "dee@example.org")
     places_who_may(anna, ben, cid, "dee@example.org")
+    asset_deleted_with_its_records(anna)
     no_longer_shared(anna, ben, vehicle)
 
 
@@ -693,6 +694,19 @@ def no_longer_shared(anna, ben, vehicle):
     check("he no longer sees it", status == 404, (status, body))
     status, body = request("GET", "Records?$filter=EnteredBy/Email%%20eq%%20'%s'" % ben, user=anna)
     check("and his records are hers still", status == 200 and len(body.get("value", [])) > 0, (status, body))
+
+
+def asset_deleted_with_its_records(anna):
+    """An asset deleted takes its records with it."""
+    status, body, car = make_vehicle(anna, user=anna, name="Scrapped Polo")
+    check("Anna's car to scrap", status == 201, body)
+    toll = expense(car, "Tolls", now(-1), anna)
+    status, body = request("POST", "Records", toll, user=anna)
+    check("a record of it", status == 201, (status, body))
+    status, body = request("DELETE", "Assets(%s)" % car, user=anna)
+    check("the car deleted", status == 204, (status, body))
+    status, body = request("GET", "Records(%s)" % toll["Id"], user=anna)
+    check("its record gone with it", status == 404, (status, body))
 
 
 def places_who_may(anna, ben, cid, dee):
