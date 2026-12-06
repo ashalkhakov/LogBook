@@ -33,6 +33,14 @@ NS_ASSUME_NONNULL_BEGIN
          saving:(BOOL (^)(NSManagedObjectContext *context, NSError **failure))saving;
 // What its last save's block refused (nil, none): each violation in it.
 + (nullable NSError *)saveFailureOf:(ORMFormSession *)session;
+// The model's form opened on the object (its key; nil, a new one), given
+// what it comes with, its context saved by the block as above; writing,
+// each value set written into the object too. nil, and why, where it
+// does not open.
++ (nullable instancetype)valuesOfForm:(NSString *)name on:(nullable NSManagedObject *)object given:(NSDictionary *)given
+                              writing:(BOOL)writing context:(NSManagedObjectContext *)context
+                               saving:(BOOL (^)(NSManagedObjectContext *context, NSError **failure))saving
+                                error:(NSError **)error;
 
 - (instancetype)initWithSession:(ORMFormSession *)session context:(NSManagedObjectContext *)context;
 // The same, each value set written into the object too: its properties the
@@ -68,5 +76,10 @@ NS_ASSUME_NONNULL_BEGIN
 // The date pickers in the view that show a day alone (no hour), in UTC: a
 // model's day is its day in UTC (LBFormDays), as the form gives and takes it.
 FOUNDATION_EXPORT void LBDayPickersInUTC(NSView *_Nullable view);
+// Whether something is being typed in the window or its sheet: a field
+// editor open, whose row or field reading again would take from under it.
+FOUNDATION_EXPORT BOOL LBTyping(NSWindow *_Nullable window);
+// The view of the identifier: the view itself, or one under it.
+FOUNDATION_EXPORT NSView *_Nullable LBControlOf(NSString *identifier, NSView *_Nullable view);
 
 NS_ASSUME_NONNULL_END

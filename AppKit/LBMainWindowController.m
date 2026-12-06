@@ -45,17 +45,6 @@
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
 
-/* Something being typed in the window, or in its sheet: a field's editor
-   open. Read again then, its row or field would be taken from under it. */
-static BOOL LBTyping(NSWindow *window) {
-    for (NSWindow *each in @[ window ?: [NSNull null], window.attachedSheet ?: [NSNull null] ]) {
-        if (![each isKindOfClass:[NSWindow class]]) continue;
-        id responder = each.firstResponder;
-        if ([responder isKindOfClass:[NSText class]] && [(NSText *)responder isFieldEditor]) return YES;
-    }
-    return NO;
-}
-
 static void *LBVehicleChosen = &LBVehicleChosen;
 static void *LBRecordChosen = &LBRecordChosen;
 static void *LBRecordsChanged = &LBRecordsChanged;
@@ -291,7 +280,7 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 - (void)showInspectorPage {
-    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    NSTabView *tabs = (NSTabView *)LBControlOf(@"tabs", _workspace.logbookPage);
     NSString *tab = _workspace.shownScreen ? nil : tabs.selectedTabViewItem.identifier;
     NSString *page = @"none";
     LBScreen *screen = _workspace.shownScreen;
@@ -321,19 +310,19 @@ static CGFloat LBUsedHeight(NSView *view) {
     if (!vehicle || ![_vehicles.arrangedObjects containsObject:vehicle]) return NO;
     _vehicles.selectedObjects = @[ vehicle ];
     if (![_workspace showLogbook]) return NO;
-    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    NSTabView *tabs = (NSTabView *)LBControlOf(@"tabs", _workspace.logbookPage);
     [tabs selectTabViewItemWithIdentifier:@"records"];
     _records.selectedObjects = @[ mine ];
     return [_records.selectedObjects containsObject:mine];
 }
 
 - (void)showVehicleTab {
-    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    NSTabView *tabs = (NSTabView *)LBControlOf(@"tabs", _workspace.logbookPage);
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
 }
 
 - (void)showRemindersTab {
-    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    NSTabView *tabs = (NSTabView *)LBControlOf(@"tabs", _workspace.logbookPage);
     [tabs selectTabViewItemWithIdentifier:@"reminders"];
 }
 
@@ -350,21 +339,11 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 - (NSArray<NSSortDescriptor *> *)byTitle {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(@selector(lbTitle)) ascending:YES
-                                             selector:@selector(localizedCaseInsensitiveCompare:)] ];
+    return LBByTitle();
 }
 
 /* Its drivers to choose from (its records the XIB binds). */
 /* The control of the identifier, in the view or under it. */
-- (NSView *)controlOf:(NSString *)identifier in:(NSView *)view {
-    if ([view.identifier isEqualToString:identifier]) return view;
-    for (NSView *each in view.subviews) {
-        NSView *found = [self controlOf:identifier in:each];
-        if (found) return found;
-    }
-    return nil;
-}
-
 - (void)vehicleChosen {
     /* Its Kind pop-up's: a vehicle's kinds, or the classes of another. */
     [self willChangeValueForKey:@"vehicleKinds"];
@@ -423,23 +402,18 @@ static CGFloat LBUsedHeight(NSView *view) {
 - (LBFormValues *)formOfRecord:(Record *)record error:(NSError **)error {
     /* One no longer in the store (deleted, or read again without it). */
     if (!record.managedObjectContext || !record.entity.name) return nil;
-    ORMForm *form = [ORMForm formNamed:[@"Record" stringByAppendingString:record.entity.name] error:error];
-    if (!form) return nil;
     /* A new one is given its key now, and so is what is new of it (an
        inspection's answers), as saving would: the form edits them by
        their keys. */
     [_store identifyInserted];
-    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form
-                                                             given:@{ @"vehicle" : (record.vehicle ?: [self chosenVehicle]).id.UUIDString ?: @"",
-                                                                      @"enteredBy" : record.enteredBy.email ?: _store.user.email ?: @"",
-                                                                      @"driver" : [self driverOf:record] }];
+    NSDictionary *given = @{ @"vehicle" : (record.vehicle ?: [self chosenVehicle]).id.UUIDString ?: @"",
+                             @"enteredBy" : record.enteredBy.email ?: _store.user.email ?: @"",
+                             @"driver" : [self driverOf:record] };
     LBStore *store = _store;
-    [session useContext:self.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+    return [LBFormValues valuesOfForm:[@"Record" stringByAppendingString:record.entity.name] on:record given:given writing:YES
+                              context:self.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
         return [store save:failure];
-    }];
-    session.key = record.id.UUIDString;
-    if (![session open:error]) return nil;
-    return [[LBFormValues alloc] initWithSession:session object:record];
+    } error:error];
 }
 
 /* A record chosen as it was made, by another screen (the list chooses what
@@ -527,7 +501,7 @@ static CGFloat LBUsedHeight(NSView *view) {
         NSBeep();
         return;
     }
-    User *user = [self userWithEmail:email];
+    User *user = LBUserWithEmail(self.context, email);
     if (user == vehicle.owner) {
         NSBeep();
         return;
@@ -541,17 +515,6 @@ static CGFloat LBUsedHeight(NSView *view) {
     [_vehicleDrivers addObject:sharing];
     self.shareEmail = nil;
     [self vehicleChosen];
-}
-
-/* The logbook's user of an email, or one made of it. */
-- (User *)userWithEmail:(NSString *)email {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)), email];
-    User *user = [[self.context executeFetchRequest:fetch error:NULL] firstObject];
-    if (user) return user;
-    user = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:self.context];
-    user.email = email;
-    return user;
 }
 
 - (IBAction)unshare:(id)sender {
@@ -663,8 +626,7 @@ static CGFloat LBUsedHeight(NSView *view) {
                                                         @"reading, no next reminder is made.",
                                                         event.lbKind.lowercaseString, reminder.lbWork,
                                                         LBDistanceText(reminder.schedule.intervalQuantity, reminder.schedule.intervalDistanceUnit)];
-            [warnings addObject:[NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                                userInfo:@{ NSLocalizedDescriptionKey: said }]];
+            [warnings addObject:LBRefusal(said)];
         }
     }
     return warnings;
@@ -1067,7 +1029,7 @@ static CGFloat LBUsedHeight(NSView *view) {
    their units and currency. */
 - (void)fillIn:(Record *)record {
     User *user = _store.user;
-    NSString *currency = user.lbCurrency ?: @"EUR";
+    NSString *currency = LBCurrencyOf(user);
     if ([record isKindOfClass:[Event class]]) {
         Event *event = (Event *)record;
         event.timestamp = [NSDate date];
@@ -1105,17 +1067,11 @@ static CGFloat LBUsedHeight(NSView *view) {
 
 /* The user's unit, else the metric one. */
 - (nullable DistanceUnit *)distanceUnit {
-    return _store.user.distanceUnit ?: [self unitOf:[DistanceUnit class] coded:@"km"];
+    return LBDistanceUnitOf(_store.user);
 }
 
 - (nullable VolumeUnit *)volumeUnit {
-    return _store.user.volumeUnit ?: [self unitOf:[VolumeUnit class] coded:@"L"];
-}
-
-- (nullable id)unitOf:(Class)unitClass coded:(NSString *)code {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(unitClass)];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(code)), code];
-    return [[self.context executeFetchRequest:fetch error:NULL] firstObject];
+    return LBVolumeUnitOf(_store.user);
 }
 
 /* What is being typed, kept: the field editor ended, the controllers told. */

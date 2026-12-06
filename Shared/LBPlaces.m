@@ -1,20 +1,15 @@
 #import "LBPlaces.h"
+#import "LBProcedures.h"
 #import "CrewMembership+CoreDataClass.h"
 
 NSString * const LBStandingComing = @"Coming";
 NSString * const LBStandingMember = @"Member";
 NSString * const LBStandingFormer = @"Former";
 
-static NSDate *LBUTCDay(NSDate *moment) {
-    NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
-    calendar.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    return [calendar startOfDayForDate:moment];
-}
-
 NSString *LBStandingOf(NSDate *from, NSDate *until, NSDate *now) {
-    NSDate *today = LBUTCDay(now);
-    if ([LBUTCDay(from) compare:today] == NSOrderedDescending) return LBStandingComing;
-    if (until && [LBUTCDay(until) compare:today] == NSOrderedAscending) return LBStandingFormer;
+    NSDate *today = LBDay(now);
+    if ([LBDay(from) compare:today] == NSOrderedDescending) return LBStandingComing;
+    if (until && [LBDay(until) compare:today] == NSOrderedAscending) return LBStandingFormer;
     return LBStandingMember;
 }
 

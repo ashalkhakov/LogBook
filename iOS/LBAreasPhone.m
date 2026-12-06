@@ -11,11 +11,6 @@
 #import "Crew+CoreDataClass.h"
 #import <AVFoundation/AVFoundation.h>
 
-static BOOL LBOrderFinished(Service *order) {
-    return [order.workState isEqualToString:LBWorkDone] || [order.workState isEqualToString:LBWorkClosed]
-        || [order.workState isEqualToString:LBWorkCancelled];
-}
-
 /* The place and the places within it, of those listed. */
 static NSArray<FunctionalLocation *> *LBPlaceAndWithin(FunctionalLocation *place, NSArray<FunctionalLocation *> *places) {
     NSMutableArray *found = [NSMutableArray array];
@@ -28,14 +23,6 @@ static NSArray<FunctionalLocation *> *LBPlaceAndWithin(FunctionalLocation *place
         }
     }
     return found;
-}
-
-/* Said over the screen, as an alert, unless the app is under test. */
-static void LBSay(UIViewController *over, NSString *title, NSString *message) {
-    if (NSClassFromString(@"XCTestCase")) return;
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
-    [over presentViewController:alert animated:YES completion:nil];
 }
 
 /* The camera over the controller; what it reads, handed on. */
@@ -214,13 +201,13 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
     Asset *asset = unit.asset;
     if (!asset) {
         self.lastSaid = [NSString stringWithFormat:@"No asset has the tag %@.", tag];
-        LBSay(self, @"Not Found", self.lastSaid);
+        if (!NSClassFromString(@"XCTestCase")) LBTell(self, @"Not Found", @[ self.lastSaid ]);
         return nil;
     }
     self.lastSaid = nil;
     for (Job *job in _jobs) {
         Service *order = [job lbOrderTagged:tag];
-        if (order && !LBOrderFinished(order)) {
+        if (order && !order.lb_isFinishedWorkOrder) {
             /* The job's page, and its order's over it, in one step. */
             LBJobViewController *page = [[LBJobViewController alloc] initWithJob:job phone:_phone];
             LBWorkOrderViewController *orderPage = [[LBWorkOrderViewController alloc] initWithOrder:order phone:_phone];
@@ -299,7 +286,7 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
     NSMutableArray *rows = [NSMutableArray array];
     for (NSArray<NSString *> *fact in [self facts]) [rows addObject:[NSString stringWithFormat:@"%@: %@", fact[0], fact[1]]];
     for (Service *order in _orders) {
-        [rows addObject:[NSString stringWithFormat:@"%@ %@ — %@", LBOrderFinished(order) ? @"✓" : @"○", order.lbAssetText, [self lineOf:order]]];
+        [rows addObject:[NSString stringWithFormat:@"%@ %@ — %@", order.lb_isFinishedWorkOrder ? @"✓" : @"○", order.lbAssetText, [self lineOf:order]]];
     }
     return rows;
 }
@@ -329,7 +316,7 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"unit"]
         ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"unit"];
     Service *order = _orders[(NSUInteger)indexPath.row];
-    BOOL finished = LBOrderFinished(order);
+    BOOL finished = order.lb_isFinishedWorkOrder;
     cell.textLabel.text = order.lbAssetText;
     cell.detailTextLabel.text = [self lineOf:order];
     cell.imageView.image = [UIImage systemImageNamed:finished ? @"checkmark.circle.fill" : @"circle"];
@@ -359,7 +346,7 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
         BOOL known = [LBTags unitTagged:tag inContext:_phone.store.context] != nil;
         self.lastSaid = known ? [NSString stringWithFormat:@"%@ is not in this job.", [LBTags unitTagged:tag inContext:_phone.store.context].asset.lbTitle]
                               : [NSString stringWithFormat:@"No asset has the tag %@.", tag];
-        LBSay(self, @"Not in the Job", self.lastSaid);
+        if (!NSClassFromString(@"XCTestCase")) LBTell(self, @"Not in the Job", @[ self.lastSaid ]);
         return nil;
     }
     self.lastSaid = nil;

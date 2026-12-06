@@ -27,6 +27,8 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 // Whether it is a work order not done yet: not Done, Closed or Cancelled
 // (a service entered after the fact is Done).
 @property (nonatomic, readonly) BOOL lb_isOpenWorkOrder;
+// Whether it is Done, Closed or Cancelled.
+@property (nonatomic, readonly) BOOL lb_isFinishedWorkOrder;
 // As a list says it: what (its title, else its items' tasks, else
 // "Service"); its state ("Done" where none is said); its type; the day it
 // is planned for; whom it is assigned to; its asset, or the place it is at

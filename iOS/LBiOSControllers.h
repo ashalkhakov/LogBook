@@ -31,17 +31,15 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+// What could not be done, or what was, said over the screen: an alert of
+// the title, its lines a paragraph each.
+FOUNDATION_EXPORT void LBTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines);
+
 // Defaults: the server's root, the email with no sign-in, the vehicle chosen.
 FOUNDATION_EXPORT NSString * const LBServerDefaultsKey;    // @"LBServer"
 FOUNDATION_EXPORT NSString * const LBEmailDefaultsKey;     // @"LBEmail"
 FOUNDATION_EXPORT NSString * const LBVehicleDefaultsKey;   // @"LBVehicle"
 
-// What helps whoever fills an element in: its hint in the form (its fact
-// type's note in the model), by the form's name and the element's
-// ("serviceItems.task" for a repeat's); nil where it has none.
-FOUNDATION_EXPORT NSString *_Nullable LBHintOf(NSString *form, NSString *element);
-// The hint under the cell's title, small and grey; none, the title alone.
-FOUNDATION_EXPORT void LBShowHint(UITableViewCell *cell, NSString *_Nullable hint);
 
 // Something the controllers share: the store, the vehicle chosen, the
 // assets chosen for Work Orders and the Calendar.

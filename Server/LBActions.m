@@ -5,33 +5,23 @@
 
 NSString * const LBNextReminderTouchedCode = @"NextReminderTouched";
 
-/* Who carries out the procedure on the vehicle's behalf: the signed-in
-   user (who may call it is the permissions', call.<Name>); for an
-   anonymous request, with no sign-in, the vehicle's owner. nil, the reply
-   failed, when there is no one. */
-static User *LBActorFor(ODataReply *reply, Vehicle *vehicle) {
+User *LBActor(ODataReply *reply, User *owner, NSString *unowned) {
     NSString *email = LBEmailOf(reply.request);
-    if (!email) {
-        if (!vehicle.owner) [reply failWithError:ODataServiceError(400, @"The vehicle has no owner to act for")];
-        return vehicle.owner;
-    }
-    return LBUserNamed(reply.request.context, email, YES);
+    if (email) return LBUserWithEmail(reply.request.context, email);
+    if (!owner) [reply failWithError:ODataServiceError(400, unowned)];
+    return owner;
 }
 
 /* A unit by its code; NO, the reply failed, for a code of none. */
 static BOOL LBUnitCoded(ODataReply *reply, NSString *code, DistanceUnit **unit) {
     *unit = nil;
     if (!code.length) return YES;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(code)), code];
-    *unit = [[reply.request.context executeFetchRequest:fetch error:NULL] firstObject];
+    *unit = LBUnitWithCode(reply.request.context, [DistanceUnit class], code);
     if (!*unit) [reply failWithError:ODataServiceError(400, [NSString stringWithFormat:@"No distance unit is '%@'", code])];
     return *unit != nil;
 }
 
-/* A procedure's refusal, answered: 400, or 409 for a touched next reminder
-   (its code, and the reminder's id as its target). */
-static void LBRefuse(ODataReply *reply, NSError *error) {
+void LBRefuseReply(ODataReply *reply, NSError *error) {
     if (error.code == LBProceduresErrorNextReminderTouched) {
         Reminder *next = [error.userInfo[LBNextRemindersErrorKey] firstObject];
         NSMutableDictionary *said = [@{ NSLocalizedDescriptionKey: error.localizedDescription ?: @"",
@@ -47,12 +37,12 @@ static void LBRefuse(ODataReply *reply, NSError *error) {
 
 - (Reminder *)startWithLastDoneAt:(NSDate *)lastDoneAt lastDoneMileage:(NSDecimalNumber *)lastDoneMileage
               lastDoneMileageUnit:(NSString *)lastDoneMileageUnit reply:(ODataReply *)reply {
-    User *user = LBActorFor(reply, self.vehicle);
+    User *user = LBActor(reply, self.vehicle.owner, @"The vehicle has no owner to act for");
     DistanceUnit *unit;
     if (!user || !LBUnitCoded(reply, lastDoneMileageUnit, &unit)) return nil;
     NSError *error = nil;
     Reminder *first = [self lb_startFrom:lastDoneAt mileage:lastDoneMileage unit:unit by:user at:[NSDate date] error:&error];
-    if (!first) LBRefuse(reply, error);
+    if (!first) LBRefuseReply(reply, error);
     return first;
 }
 
@@ -63,14 +53,14 @@ static void LBRefuse(ODataReply *reply, NSError *error) {
 - (Schedule *)continueWithTask:(NSString *)task expenseKind:(ExpenseKind *)expenseKind checklist:(Checklist *)checklist
                       interval:(NSDecimalNumber *)interval intervalUnit:(NSString *)intervalUnit months:(NSNumber *)months
                           note:(NSString *)note reply:(ODataReply *)reply {
-    User *user = LBActorFor(reply, self.vehicle);
+    User *user = LBActor(reply, self.vehicle.owner, @"The vehicle has no owner to act for");
     DistanceUnit *unit;
     if (!user || !LBUnitCoded(reply, intervalUnit, &unit)) return nil;
     NSError *error = nil;
     Schedule *next = [self lb_continueWithTask:task expenseKind:expenseKind checklist:checklist interval:interval unit:unit
                                         months:(int32_t)months.integerValue note:note by:user at:[NSDate date] cancelled:NULL
                                          error:&error];
-    if (!next) LBRefuse(reply, error);
+    if (!next) LBRefuseReply(reply, error);
     return next;
 }
 
@@ -79,36 +69,36 @@ static void LBRefuse(ODataReply *reply, NSError *error) {
 @implementation Reminder (LBActions)
 
 - (Reminder *)completeWithEvent:(Event *)event reply:(ODataReply *)reply {
-    User *user = LBActorFor(reply, self.vehicle);
+    User *user = LBActor(reply, self.vehicle.owner, @"The vehicle has no owner to act for");
     if (!user) return nil;
     NSError *error = nil;
     Reminder *next = nil;
-    if (![self lb_completeByEvent:event next:&next error:&error]) LBRefuse(reply, error);
+    if (![self lb_completeByEvent:event next:&next error:&error]) LBRefuseReply(reply, error);
     return next;
 }
 
 - (Rescheduling *)rescheduleWithDueDate:(NSDate *)dueDate dueMileage:(NSDecimalNumber *)dueMileage dueMileageUnit:(NSString *)dueMileageUnit
                                    note:(NSString *)note reply:(ODataReply *)reply {
-    User *user = LBActorFor(reply, self.vehicle);
+    User *user = LBActor(reply, self.vehicle.owner, @"The vehicle has no owner to act for");
     DistanceUnit *unit;
     if (!user || !LBUnitCoded(reply, dueMileageUnit, &unit)) return nil;
     NSError *error = nil;
     Rescheduling *move = [self lb_rescheduleToDate:dueDate mileage:dueMileage unit:unit note:note by:user at:[NSDate date] error:&error];
-    if (!move) LBRefuse(reply, error);
+    if (!move) LBRefuseReply(reply, error);
     return move;
 }
 
 - (Reminder *)cancelWithCancelDate:(NSDate *)cancelDate replacementDueDate:(NSDate *)replacementDueDate
              replacementDueMileage:(NSDecimalNumber *)replacementDueMileage replacementDueMileageUnit:(NSString *)replacementDueMileageUnit
                              reply:(ODataReply *)reply {
-    User *user = LBActorFor(reply, self.vehicle);
+    User *user = LBActor(reply, self.vehicle.owner, @"The vehicle has no owner to act for");
     DistanceUnit *unit;
     if (!user || !LBUnitCoded(reply, replacementDueMileageUnit, &unit)) return nil;
     NSError *error = nil;
     Reminder *replacement = nil;
     if (![self lb_cancelOn:cancelDate replacementDueDate:replacementDueDate mileage:replacementDueMileage unit:unit by:user at:[NSDate date]
                replacement:&replacement error:&error]) {
-        LBRefuse(reply, error);
+        LBRefuseReply(reply, error);
     }
     return replacement;
 }
@@ -122,9 +112,9 @@ static void LBRefuse(ODataReply *reply, NSError *error) {
 }
 
 - (void)discardWithKeepNextReminder:(NSNumber *)keepNextReminder reply:(ODataReply *)reply {
-    if (!LBActorFor(reply, self.vehicle)) return;
+    if (!LBActor(reply, self.vehicle.owner, @"The vehicle has no owner to act for")) return;
     NSError *error = nil;
-    if (![self lb_discardKeepingNextReminders:keepNextReminder error:&error]) LBRefuse(reply, error);
+    if (![self lb_discardKeepingNextReminders:keepNextReminder error:&error]) LBRefuseReply(reply, error);
 }
 
 @end

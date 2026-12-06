@@ -18,14 +18,6 @@ NSString * const LBCatalogDefaultsKey = @"LBCatalog";
 
 #pragma mark Reading
 
-static NSArray<NSSortDescriptor *> *LBByTitle(void) {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:@"lbTitle" ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ];
-}
-
-static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:@"runningNumber" ascending:NO] ];
-}
-
 /* The objects of the class the predicate takes, those deleted here left
    out, sorted so. */
 - (NSArray *)fetch:(Class)cls where:(NSPredicate *)predicate sortedBy:(NSArray<NSSortDescriptor *> *)order {
@@ -46,13 +38,7 @@ static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
 
 - (Catalog *)catalog {
     if (_catalog && !_catalog.isDeleted && _catalog.managedObjectContext) return _catalog;
-    NSArray *catalogs = [self catalogs];
-    NSString *chosen = [[NSUserDefaults standardUserDefaults] stringForKey:LBCatalogDefaultsKey];
-    for (Catalog *catalog in catalogs) {
-        if ([catalog.id.UUIDString isEqualToString:chosen]) _catalog = catalog;
-    }
-    if (!_catalog) _catalog = catalogs.firstObject;
-    return _catalog;
+    return _catalog = LBKeptAmong([self catalogs], LBCatalogDefaultsKey);
 }
 
 - (void)setCatalog:(Catalog *)catalog {

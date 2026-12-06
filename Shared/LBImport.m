@@ -1,4 +1,5 @@
 #import "LBImport.h"
+#import "LBLocalStore.h"
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
 #include <sqlite3.h>
@@ -39,47 +40,9 @@ static NSError *LBImportError(NSString *format, ...) {
     return [NSError errorWithDomain:LBImportErrorDomain code:1 userInfo:@{ NSLocalizedDescriptionKey : said }];
 }
 
-/* What a save refused, each rule broken said: Core Data's "Multiple
-   validation errors occurred" opened into its errors, each the value
-   (key) of what (entity) and why. */
-static NSString *LBRefusal(NSError *failure) {
-    NSMutableArray *said = [NSMutableArray array];
-    id details = failure.userInfo[NSDetailedErrorsKey];
-    NSArray *each = [details isKindOfClass:[NSArray class]] ? details : (failure ? @[ failure ] : @[]);
-    for (id entry in each) {
-        /* An error, as Apple's are; what else a store gives, said as it is. */
-        if (![entry isKindOfClass:[NSError class]]) {
-            [said addObject:[entry description] ?: @"refused"];
-            continue;
-        }
-        NSError *e = entry;
-        /* The object, where it is one (FreeCoreData's may give its id). */
-        id given = e.userInfo[NSValidationObjectErrorKey];
-        NSManagedObject *object = [given isKindOfClass:[NSManagedObject class]] ? given : nil;
-        id named = e.userInfo[NSValidationKeyErrorKey];
-        NSString *key = [named isKindOfClass:[NSString class]] ? named : nil;
-        id described = e.localizedDescription;
-        NSString *why = [described isKindOfClass:[NSString class]] ? described : [described description] ?: @"refused";
-        /* A store that gives no words, only the code (FreeCoreData's): the
-           words Core Data's codes mean. */
-        if (!why.length || [why rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location == NSNotFound) {
-            NSDictionary *meant = @{ @(NSManagedObjectValidationError) : @"is not a value it may have",
-                                     @(NSValidationMissingMandatoryPropertyError) : @"is required",
-                                     @(NSValidationNumberTooLargeError) : @"is too large", @(NSValidationNumberTooSmallError) : @"is too small",
-                                     @(NSValidationDateTooLateError) : @"is too late", @(NSValidationDateTooSoonError) : @"is too soon",
-                                     @(NSValidationStringTooLongError) : @"is too long", @(NSValidationStringTooShortError) : @"is too short",
-                                     @(NSValidationStringPatternMatchingError) : @"is not of its pattern",
-                                     @(NSValidationInvalidDateError) : @"is no date" };
-            why = meant[@(e.code)] ?: [NSString stringWithFormat:@"refused (%ld)", (long)e.code];
-        }
-        /* Apple's own words keep the property's place unfilled. */
-        if (key) why = [why stringByReplacingOccurrencesOfString:@"%{PROPERTY}@" withString:key];
-        if (object || key)
-            [said addObject:[NSString stringWithFormat:@"%@%@%@: %@", object.entity.name ?: @"", key ? @" " : @"", key ?: @"", why]];
-        else
-            [said addObject:why];
-    }
-    return [said componentsJoinedByString:@"; "];
+/* What a save refused, each rule broken said. */
+static NSString *LBRefusalText(NSError *failure) {
+    return [[LBLocalStore sentencesOfError:failure] componentsJoinedByString:@"; "];
 }
 
 #pragma mark CSV
@@ -726,8 +689,8 @@ static NSString *LBPlate(NSString *plate) {
             [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
                 [said addObject:element.length ? [NSString stringWithFormat:@"%@: %@", element, message] : message];
             }];
-            if (refused) [said setArray:@[ LBRefusal(refused) ]];
-            else if (!said.count && failure) [said addObject:LBRefusal(failure)];
+            if (refused) [said setArray:@[ LBRefusalText(refused) ]];
+            else if (!said.count && failure) [said addObject:LBRefusalText(failure)];
             [context rollback];
             if (error) *error = LBImportError(@"%@ refused: %@", entry.what, [said componentsJoinedByString:@"; "]);
             return NO;
@@ -744,7 +707,7 @@ static NSString *LBPlate(NSString *plate) {
     if (saving(context, &failure)) return YES;
     [context rollback];
     if (error) *error = LBImportError(@"What was imported before, in %@ now, refused: %@", _currency ?: @"its currency",
-                                      failure ? LBRefusal(failure) : @"not saved");
+                                      failure ? LBRefusalText(failure) : @"not saved");
     return NO;
 }
 
@@ -784,7 +747,7 @@ static NSString *LBPlate(NSString *plate) {
                                    LBDayIn(first ?: [NSDate date], user.timeZone), nil, nil, nil, &failure);
     if (!vehicle) {
         [context rollback];
-        if (error) *error = LBImportError(@"The vehicle %@ refused: %@", _madeVehicleName, failure ? LBRefusal(failure) : @"not made");
+        if (error) *error = LBImportError(@"The vehicle %@ refused: %@", _madeVehicleName, failure ? LBRefusalText(failure) : @"not made");
         return nil;
     }
     vehicle.lb_kind = @"Car";
@@ -796,7 +759,7 @@ static NSString *LBPlate(NSString *plate) {
     vehicle.fuel = fuel.length ? fuel : nil;
     if (!saving(context, &failure)) {
         [context rollback];
-        if (error) *error = LBImportError(@"The vehicle %@ refused: %@", _madeVehicleName, failure ? LBRefusal(failure) : @"not saved");
+        if (error) *error = LBImportError(@"The vehicle %@ refused: %@", _madeVehicleName, failure ? LBRefusalText(failure) : @"not saved");
         return nil;
     }
     return vehicle;
@@ -1291,7 +1254,7 @@ static NSString *LBDecimal(double value) {
                                    bike.price ? [self currencyOf:user] : nil, nil, &failure);
     if (!vehicle) {
         [context rollback];
-        if (error) *error = LBImportError(@"Bicycle %@ refused: %@", bike.name, failure ? LBRefusal(failure) : @"not made");
+        if (error) *error = LBImportError(@"Bicycle %@ refused: %@", bike.name, failure ? LBRefusalText(failure) : @"not made");
         return nil;
     }
     vehicle.vehicleName = bike.name;
@@ -1308,7 +1271,7 @@ static NSString *LBDecimal(double value) {
     if (bike.year) vehicle.manufactureYear = bike.year;
     if (!saving(context, &failure)) {
         [context rollback];
-        if (error) *error = LBImportError(@"Bicycle %@ refused: %@", bike.name, failure ? LBRefusal(failure) : @"not saved");
+        if (error) *error = LBImportError(@"Bicycle %@ refused: %@", bike.name, failure ? LBRefusalText(failure) : @"not saved");
         return nil;
     }
     *made = YES;
@@ -1411,7 +1374,7 @@ static NSString *LBDecimal(double value) {
     NSError *failure = nil;
     if (!saving(context, &failure)) {
         [context rollback];
-        if (error) *error = LBImportError(@"The parts' items and units refused: %@", failure ? LBRefusal(failure) : @"not saved");
+        if (error) *error = LBImportError(@"The parts' items and units refused: %@", failure ? LBRefusalText(failure) : @"not saved");
         return NO;
     }
     return YES;
@@ -1480,8 +1443,8 @@ static NSString *LBDecimal(double value) {
             [session.errors enumerateKeysAndObjectsUsingBlock:^(NSString *element, NSString *message, BOOL *stop) {
                 [said addObject:element.length ? [NSString stringWithFormat:@"%@: %@", element, message] : message];
             }];
-            if (refused) [said setArray:@[ LBRefusal(refused) ]];
-            else if (!said.count && failure) [said addObject:LBRefusal(failure)];
+            if (refused) [said setArray:@[ LBRefusalText(refused) ]];
+            else if (!said.count && failure) [said addObject:LBRefusalText(failure)];
             [context rollback];
             if (error) *error = LBImportError(@"%@ refused: %@", entry.what, [said componentsJoinedByString:@"; "]);
             return NO;
@@ -1692,7 +1655,7 @@ static NSDictionary *LBCostOf(NSArray<NSDictionary *> *paid) {
         NSError *failure = nil;
         if (saving(context, &failure)) return YES;
         [context rollback];
-        refusal = LBImportError(@"InvenTree's %@ refused: %@", what, failure ? LBRefusal(failure) : @"not saved");
+        refusal = LBImportError(@"InvenTree's %@ refused: %@", what, failure ? LBRefusalText(failure) : @"not saved");
         return NO;
     };
     void (^count)(BOOL) = ^(BOOL new) {

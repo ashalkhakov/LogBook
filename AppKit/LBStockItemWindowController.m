@@ -310,31 +310,6 @@ static NSPredicate *LBOf(NSString *key, id object) {
 
 #pragma mark Its tables
 
-/* A new row of the item's: listed, chosen, the column's cell ready to be
-   typed. */
-- (void)add:(NSManagedObject *)row list:(NSString *)key to:(NSArrayController *)controller editing:(NSInteger)column of:(NSTableView *)table {
-    [self setValue:[[self valueForKey:key] arrayByAddingObject:row] forKey:key];
-    [controller setSelectedObjects:@[ row ]];
-    NSUInteger index = [controller.arrangedObjects indexOfObjectIdenticalTo:row];
-    if (table && index != NSNotFound) [table editColumn:column row:(NSInteger)index withEvent:nil select:YES];
-}
-
-/* A new object of the class, of the item, its key given. */
-- (id)newOf:(Class)cls {
-    NSManagedObject *made = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass(cls) inManagedObjectContext:self.context];
-    [made setValue:[NSUUID UUID] forKey:@"id"];
-    return made;
-}
-
-/* The chosen ones of the controller deleted, and no longer listed. */
-- (void)remove:(NSArrayController *)controller list:(NSString *)key {
-    NSArray *chosen = controller.selectedObjects;
-    for (NSManagedObject *row in chosen) [self.context deleteObject:row];
-    NSMutableArray *left = [[self valueForKey:key] mutableCopy];
-    [left removeObjectsInArray:chosen];
-    [self setValue:left forKey:key];
-}
-
 - (IBAction)addKitLine:(id)sender {
     if (![self commitEdits]) return;
     KitLine *line = [self newOf:[KitLine class]];

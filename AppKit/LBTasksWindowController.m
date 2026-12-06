@@ -166,9 +166,7 @@
     if (!orderId) return nil;
     for (Class kind in @[ [PurchaseOrder class], [SaleOrder class], [StockCount class], [StockTransfer class], [CustomerReturn class],
                          [SupplierReturn class], [Service class], [Job class] ]) {
-        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(kind)];
-        fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", orderId];
-        NSManagedObject *order = [[_store.context executeFetchRequest:fetch error:NULL] firstObject];
+        NSManagedObject *order = LBObjectWithID(_store.context, kind, orderId);
         if (order) return order;
     }
     return nil;

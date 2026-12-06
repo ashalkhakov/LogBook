@@ -5,6 +5,7 @@
 #import "LBiOSControllers.h"
 #import "LBDisplay.h"
 #import "LBRuleIssues.h"
+#import "LBFormRows.h"
 #import "LBProcedures.h"
 #import "Event+CoreDataClass.h"
 #import "FillUp+CoreDataClass.h"
@@ -30,10 +31,6 @@
 #import "EquipmentClass+CoreDataClass.h"
 #import "VehicleKind+CoreDataClass.h"
 #import "LBStockDisplay.h"
-#import <ORMRuntime/ORMForm.h>
-
-/* Defaults: where parts were last taken from (a location's id). */
-static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
 
 typedef NS_ENUM(NSInteger, LBFieldKind) {
     LBFieldText,
@@ -66,29 +63,6 @@ static LBField *LBMakeField(NSString *title, SEL key, LBFieldKind kind) {
     return field;
 }
 
-/* What the user says things in: their units and currency, else km, L and
-   euros. */
-static id LBFetchFirst(NSManagedObjectContext *context, Class cls, NSPredicate *predicate) {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
-    fetch.predicate = predicate;
-    return [[context executeFetchRequest:fetch error:NULL] firstObject];
-}
-
-static DistanceUnit *LBDistanceUnitOf(LBPhone *phone) {
-    return phone.store.user.distanceUnit
-        ?: LBFetchFirst(phone.store.context, [DistanceUnit class],
-                        [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(code)), @"km"]);
-}
-
-static VolumeUnit *LBVolumeUnitOf(LBPhone *phone) {
-    return phone.store.user.volumeUnit
-        ?: LBFetchFirst(phone.store.context, [VolumeUnit class],
-                        [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(code)), @"L"]);
-}
-
-static NSString *LBCurrencyOf(LBPhone *phone) {
-    return phone.store.user.lbCurrency ?: @"EUR";
-}
 
 static NSArray *LBAll(NSManagedObjectContext *context, Class cls, NSPredicate *predicate, SEL sortedBy) {
     NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
@@ -104,16 +78,6 @@ static NSString *LBTitleOf(id object) {
     if ([object isKindOfClass:[NSManagedObject class]] && [((NSManagedObject *)object).entity.attributesByName objectForKey:@"name"])
         return [object valueForKey:@"name"] ?: @"";
     return [object description];
-}
-
-/* A number as typed, in the user's locale or with a point. */
-static NSDecimalNumber *LBNumberOf(NSString *text) {
-    NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-    if (!trimmed.length) return nil;
-    NSDecimalNumber *number = [NSDecimalNumber decimalNumberWithString:trimmed locale:[NSLocale currentLocale]];
-    if ([number isEqualToNumber:[NSDecimalNumber notANumber]])
-        number = [NSDecimalNumber decimalNumberWithString:[trimmed stringByReplacingOccurrencesOfString:@"," withString:@"."]];
-    return [number isEqualToNumber:[NSDecimalNumber notANumber]] ? nil : number;
 }
 
 static NSString *LBTextOfNumber(NSNumber *number) {
@@ -151,13 +115,9 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     LBPhone *_phone;
     NSArray<LBField *> *_fields;
     BOOL _isNew;
-    /* The rules the object breaks as filled in, by key; and the fields
-       section's rows: a field's index, or (-1 - index) the note under it
-       saying what it breaks, as XFormsKit's UIKit forms do. */
-    NSDictionary<NSString *, NSArray<NSString *> *> *_issues;
-    NSArray<NSNumber *> *_rows;
-    /* The record's form (RecordFillUp): its elements' hints. */
-    ORMForm *_form;
+    /* The fields section's rows: each field's, and its note (its hint in
+       the record's form, RecordFillUp; or the rules it breaks). */
+    LBFormRows *_formRows;
 }
 
 + (NSManagedObject *)newRecordOfKind:(NSString *)entityName phone:(LBPhone *)phone {
@@ -179,20 +139,20 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         FillUp *fillUp = (FillUp *)record;
         fillUp.fuel = vehicle.fuel;
         fillUp.filledTheTank = YES;
-        fillUp.volumeVolumeUnit = LBVolumeUnitOf(phone);
-        fillUp.totalCurrency = LBCurrencyOf(phone);
+        fillUp.volumeVolumeUnit = LBVolumeUnitOf(phone.store.user);
+        fillUp.totalCurrency = LBCurrencyOf(phone.store.user);
     }
     if ([record isKindOfClass:[Service class]]) {
         Service *service = (Service *)record;
-        service.currency = LBCurrencyOf(phone);
+        service.currency = LBCurrencyOf(phone.store.user);
         service.workState = LBWorkDone;
         service.maintenanceType = LBMaintenanceType(store.context, LBPreventivePredetermined);
     }
-    if ([record isKindOfClass:[Expense class]]) record.totalCurrency = LBCurrencyOf(phone);
+    if ([record isKindOfClass:[Expense class]]) record.totalCurrency = LBCurrencyOf(phone.store.user);
     if ([record isKindOfClass:[Trip class]]) {
         Trip *trip = (Trip *)record;
         trip.moment = LBNow();
-        trip.distanceDistanceUnit = LBDistanceUnitOf(phone);
+        trip.distanceDistanceUnit = LBDistanceUnitOf(phone.store.user);
     }
     return record;
 }
@@ -212,8 +172,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
        until another meter is chosen (a generator's, a tool's). */
     Asset *asset = LBMakeNewAsset([Asset class], phone.store.user, @"New asset", [NSDate date], NULL);
     if (!asset) return nil;
-    asset.meterUnit = LBFetchFirst(phone.store.context, [DistanceUnit class],
-                                   [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(code)), @"h"]);
+    asset.meterUnit = LBUnitWithCode(phone.store.context, [DistanceUnit class], @"h");
     return asset;
 }
 
@@ -225,9 +184,10 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         _warnings = @[];
         _problems = @[];
         _fields = [self fieldsOf:object];
-        if ([object isKindOfClass:[Record class]]) _form = [ORMForm formNamed:[@"Record" stringByAppendingString:object.entity.name] error:NULL];
-        _issues = [LBRuleIssues issuesOf:object];
-        _rows = [self rowsFor:_issues];
+        _formRows = [[LBFormRows alloc] initWithForm:[object isKindOfClass:[Record class]] ? [@"Record" stringByAppendingString:object.entity.name] : nil];
+        for (LBField *field in _fields) [_formRows addField:field.key title:field.title];
+        _formRows.object = object;
+        [_formRows showIssues:[self fieldIssues] in:nil section:LBSectionFields];
         self.title = [object isKindOfClass:[Record class]] ? ((Record *)object).lbKind
                    : [object isKindOfClass:[Vehicle class]] ? (_isNew ? @"New Vehicle" : @"Vehicle")
                    : [object isKindOfClass:[Asset class]] ? (_isNew ? @"New Asset" : @"Asset") : object.entity.name;
@@ -276,7 +236,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         [fields addObject:LBMakeField(@"Ended", @selector(moment), LBFieldDate)];
         LBField *distance = LBMakeField(@"Distance", @selector(distanceQuantity), LBFieldNumber);
         distance.unitKey = NSStringFromSelector(@selector(distanceDistanceUnit));
-        distance.unit = LBDistanceUnitOf(_phone);
+        distance.unit = LBDistanceUnitOf(_phone.store.user);
         [fields addObject:distance];
     } else if ([object isKindOfClass:[Event class]]) {
         [fields addObject:LBMakeField(@"When", @selector(timestamp), LBFieldDate)];
@@ -287,17 +247,17 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         Asset *asset = ((Event *)object).vehicle;
         LBField *odometer = LBMakeField(asset && !asset.lb_isVehicle ? @"Reading" : @"Odometer", @selector(mileageQuantity), LBFieldNumber);
         odometer.unitKey = NSStringFromSelector(@selector(mileageDistanceUnit));
-        odometer.unit = asset.meterUnit ?: LBDistanceUnitOf(_phone);
+        odometer.unit = asset.meterUnit ?: LBDistanceUnitOf(_phone.store.user);
         [fields addObject:odometer];
     }
     if ([object isKindOfClass:[FillUp class]]) {
         LBField *volume = LBMakeField(@"Volume", @selector(volumeQuantity), LBFieldNumber);
         volume.unitKey = NSStringFromSelector(@selector(volumeVolumeUnit));
-        volume.unit = LBVolumeUnitOf(_phone);
+        volume.unit = LBVolumeUnitOf(_phone.store.user);
         [fields addObject:volume];
         LBField *cost = LBMakeField(@"Cost", @selector(totalAmount), LBFieldNumber);
         cost.unitKey = NSStringFromSelector(@selector(totalCurrency));
-        cost.unit = LBCurrencyOf(_phone);
+        cost.unit = LBCurrencyOf(_phone.store.user);
         [fields addObject:cost];
         [fields addObject:LBMakeField(@"Full tank", @selector(filledTheTank), LBFieldSwitch)];
         [fields addObject:LBMakeField(@"Station", @selector(station), LBFieldText)];
@@ -315,7 +275,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         [fields addObject:kind];
         LBField *cost = LBMakeField(@"Cost", @selector(totalAmount), LBFieldNumber);
         cost.unitKey = NSStringFromSelector(@selector(totalCurrency));
-        cost.unit = LBCurrencyOf(_phone);
+        cost.unit = LBCurrencyOf(_phone.store.user);
         [fields addObject:cost];
     }
     if ([object isKindOfClass:[Trip class]]) {
@@ -382,90 +342,40 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 
 #pragma mark Rules broken, at the fields
 
-/* What a field's rules say: its own key's, else its unit's. */
-- (NSArray<NSString *> *)issuesOf:(LBField *)field in:(NSDictionary *)issues {
-    NSArray *said = issues[field.key];
-    if (!said.count && field.unitKey) said = issues[field.unitKey];
-    return said ?: @[];
-}
-
-- (NSArray<NSNumber *> *)rowsFor:(NSDictionary *)issues {
-    NSMutableArray *rows = [NSMutableArray array];
-    for (NSUInteger i = 0; i < _fields.count; i++) {
-        [rows addObject:@(i)];
-        if ([self issuesOf:_fields[i] in:issues].count) [rows addObject:@(-1 - (NSInteger)i)];
+/* The rules the object breaks as filled in, by its fields' keys: a
+   field's own key's, else its unit's. */
+- (NSDictionary<NSString *, NSArray<NSString *> *> *)fieldIssues {
+    NSDictionary *issues = [LBRuleIssues issuesOf:_object];
+    NSMutableDictionary *said = [NSMutableDictionary dictionary];
+    for (LBField *field in _fields) {
+        NSArray *each = issues[field.key];
+        if (!each.count && field.unitKey) each = issues[field.unitKey];
+        if (each.count) said[field.key] = each;
     }
-    return rows;
+    return said;
 }
 
 - (NSArray<NSString *> *)issuesOfField:(NSString *)title {
     LBField *field = [self fieldTitled:title];
-    return field ? [self issuesOf:field in:_issues] : @[];
+    return field ? [_formRows issuesOf:[_fields indexOfObject:field]] : @[];
 }
 
 - (NSString *)shownTitleOf:(NSString *)title {
     LBField *field = [self fieldTitled:title];
     if (!field) return nil;
-    return [LBRuleIssues isRequired:field.key of:_object issues:_issues] ? [field.title stringByAppendingString:@" *"] : field.title;
-}
-
-/* Checked again as a value is entered: the notes under the fields put in
-   and taken out where they changed, no row else reloaded (a field being
-   typed into keeps its keyboard), the titles said again. */
-- (void)issuesChanged {
-    NSDictionary *issues = [LBRuleIssues issuesOf:_object];
-    NSArray<NSNumber *> *rows = [self rowsFor:issues];
-    NSDictionary *was = _issues;
-    _issues = issues;
-    _rows = rows;
-    if (![self isViewLoaded] || !self.tableView.window) {
-        if ([self isViewLoaded]) [self.tableView reloadData];
-        return;
-    }
-    NSMutableArray *gone = [NSMutableArray array], *added = [NSMutableArray array], *changed = [NSMutableArray array];
-    NSInteger oldRow = 0, newRow = 0;
-    for (NSUInteger i = 0; i < _fields.count; i++) {
-        oldRow++;
-        newRow++;
-        NSArray *before = [self issuesOf:_fields[i] in:was], *now = [self issuesOf:_fields[i] in:issues];
-        if (before.count && now.count) {
-            if (![before isEqualToArray:now]) [changed addObject:[NSIndexPath indexPathForRow:newRow inSection:LBSectionFields]];
-            oldRow++;
-            newRow++;
-        } else if (before.count) {
-            [gone addObject:[NSIndexPath indexPathForRow:oldRow++ inSection:LBSectionFields]];
-        } else if (now.count) {
-            [added addObject:[NSIndexPath indexPathForRow:newRow++ inSection:LBSectionFields]];
-        }
-    }
-    if (gone.count || added.count) {
-        [self.tableView beginUpdates];
-        [self.tableView deleteRowsAtIndexPaths:gone withRowAnimation:UITableViewRowAnimationFade];
-        [self.tableView insertRowsAtIndexPaths:added withRowAnimation:UITableViewRowAnimationFade];
-        [self.tableView endUpdates];
-    }
-    /* A note's words changed: that row only (a note has no field). */
-    if (changed.count) [self.tableView reloadRowsAtIndexPaths:changed withRowAnimation:UITableViewRowAnimationNone];
-    for (UITableViewCell *cell in self.tableView.visibleCells) {
-        NSIndexPath *at = [self.tableView indexPathForCell:cell];
-        if (at.section != LBSectionFields || (NSUInteger)at.row >= _rows.count) continue;
-        NSInteger entry = _rows[(NSUInteger)at.row].integerValue;
-        if (entry >= 0) [self styleTitleOf:cell field:_fields[(NSUInteger)entry]];
-    }
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
+    [_formRows styleTitleOf:cell field:[_fields indexOfObject:field]];
+    return cell.textLabel.text;
 }
 
 - (NSString *)hintOfField:(NSString *)title {
     LBField *field = [self fieldTitled:title];
-    return field ? [_form elementNamed:field.key].hint : nil;
+    return field ? [_formRows hintOf:[_fields indexOfObject:field]] : nil;
 }
 
-/* Its title, red where it breaks a rule, " *" where it must have a value;
-   its hint under it. */
-- (void)styleTitleOf:(UITableViewCell *)cell field:(LBField *)field {
-    BOOL broken = [self issuesOf:field in:_issues].count > 0;
-    cell.textLabel.text = [LBRuleIssues isRequired:field.key of:_object issues:_issues] ? [field.title stringByAppendingString:@" *"] : field.title;
-    cell.textLabel.textColor = broken ? [UIColor systemRedColor] : [UIColor labelColor];
-    LBShowHint(cell, [_form elementNamed:field.key].hint);
+/* Checked again as a value is entered. */
+- (void)issuesChanged {
+    [_formRows showIssues:[self fieldIssues] in:[self isViewLoaded] ? self.tableView : nil section:LBSectionFields];
 }
 
 - (BOOL)enter:(id)value intoField:(NSString *)title {
@@ -533,7 +443,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     item.service = service;
     item.task = task;
     item.costAmount = cost;
-    item.costCurrency = service.currency ?: LBCurrencyOf(_phone);
+    item.costCurrency = service.currency ?: LBCurrencyOf(_phone.store.user);
     if ([self isViewLoaded]) [self.tableView reloadData];
 }
 
@@ -607,13 +517,12 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 }
 
 - (NSArray<SaleLine *> *)parts {
-    NSMutableArray *lines = [NSMutableArray array];
-    for (SaleLine *line in self.partsEvent.lb_partsSale.saleLines) {
-        if (!line.isDeleted) [lines addObject:line];
-    }
-    [lines sortUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"lbLineOrder" ascending:YES
-                                                                  selector:@selector(localizedCaseInsensitiveCompare:)] ]];
-    return lines;
+    return self.partsEvent.lb_parts ?: @[];
+}
+
+/* Where parts may be taken from: every catalog's location this phone has. */
+- (NSArray<Location *> *)partsLocations {
+    return LBAll(_object.managedObjectContext, [Location class], nil, @selector(locationName));
 }
 
 - (NSArray<NSString *> *)partRows {
@@ -631,35 +540,19 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 }
 
 - (Location *)partsLocation {
-    Location *from = self.partsEvent.lb_partsSale.shipsFrom;
-    if (from) return from;
-    NSString *kept = [[NSUserDefaults standardUserDefaults] stringForKey:LBPartsLocationDefaultsKey];
-    NSArray *locations = LBAll(_object.managedObjectContext, [Location class], nil, @selector(locationName));
-    for (Location *location in locations) {
-        if ([location.id.UUIDString isEqualToString:kept]) return location;
-    }
-    return locations.firstObject;
+    return [self.partsEvent lb_partsLocationAmong:[self partsLocations]];
 }
 
 - (void)setPartsLocation:(Location *)location {
-    [[NSUserDefaults standardUserDefaults] setObject:location.id.UUIDString forKey:LBPartsLocationDefaultsKey];
-    SaleOrder *sale = self.partsEvent.lb_partsSale;
-    if (sale && location.warehouse.catalog == sale.catalog) sale.shipsFrom = location;
+    [self.partsEvent lb_takePartsFrom:location];
     if ([self isViewLoaded]) [self.tableView reloadData];
 }
 
 - (BOOL)usePart:(StockItem *)item quantity:(NSDecimalNumber *)quantity problems:(NSArray<NSString *> **)problems {
-    Location *from = self.partsLocation;
-    /* Taken from the item's catalog: where last taken from there, else its
-       first location. */
-    if (from.warehouse.catalog != item.catalog) {
-        from = LBAll(_object.managedObjectContext, [Location class], [NSPredicate predicateWithFormat:@"warehouse.catalog == %@", item.catalog],
-                     @selector(locationName)).firstObject;
-    }
     NSError *error = nil;
-    SaleLine *line = from ? [self.partsEvent lb_usePart:item quantity:quantity from:from error:&error] : nil;
+    SaleLine *line = [self.partsEvent lb_usePart:item quantity:quantity among:[self partsLocations] error:&error];
     if (!line) {
-        if (problems) *problems = @[ error.localizedDescription ?: @"Its catalog has no location to take it from." ];
+        if (problems) *problems = @[ error.localizedDescription ?: @"Not used." ];
         return NO;
     }
     if ([self isViewLoaded]) [self.tableView reloadData];
@@ -691,7 +584,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     [alert addAction:[UIAlertAction actionWithTitle:@"Set" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         NSArray *problems = nil;
         if (![weakSelf setUsed:LBNumberOf(weakAlert.textFields[0].text) ofPart:index problems:&problems]) {
-            [weakSelf tell:@"Not Changed" lines:problems ?: @[]];
+            LBTell(weakSelf, @"Not Changed", problems ?: @[]);
         }
     }]];
     [self presentViewController:alert animated:YES completion:nil];
@@ -725,7 +618,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     [alert addAction:[UIAlertAction actionWithTitle:@"Use" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         NSArray *problems = nil;
         if (![weakSelf usePart:item quantity:LBNumberOf(weakAlert.textFields[0].text) problems:&problems]) {
-            [weakSelf tell:@"Not Used" lines:problems ?: @[]];
+            LBTell(weakSelf, @"Not Used", problems ?: @[]);
         }
     }]];
     [self presentViewController:alert animated:YES completion:nil];
@@ -779,14 +672,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 
 - (void)saveAnyway:(id)sender {
     if ([self saveIgnoringWarnings:YES]) [self finish];
-    else [self tell:@"Not Saved" lines:_problems];
-}
-
-- (void)tell:(NSString *)title lines:(NSArray<NSString *> *)lines {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:[lines componentsJoinedByString:@"\n\n"]
-                                                            preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:alert animated:YES completion:nil];
+    else LBTell(self, @"Not Saved", _problems);
 }
 
 - (IBAction)save:(id)sender {
@@ -795,7 +681,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         return;
     }
     if (_problems.count) {
-        [self tell:@"Not Saved" lines:_problems];
+        LBTell(self, @"Not Saved", _problems);
         return;
     }
     /* What ought not to be, said before it is saved: the user may. */
@@ -834,7 +720,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == LBSectionFields) return (NSInteger)_rows.count;
+    if (section == LBSectionFields) return _formRows.count;
     if (section == LBSectionItems) {
         if (self.service) return (NSInteger)[self items].count + 1;
         if (self.inspection) return (NSInteger)[self questions].count;
@@ -898,19 +784,11 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     NSInteger row = indexPath.row;
     if (indexPath.section == LBSectionFields) {
-        NSInteger entry = _rows[(NSUInteger)row].integerValue;
-        if (entry < 0) {
-            /* The note under a field: what it breaks, in red, its width. */
-            LBField *of = _fields[(NSUInteger)(-1 - entry)];
-            cell.textLabel.text = [[self issuesOf:of in:_issues] componentsJoinedByString:@"\n"];
-            cell.textLabel.numberOfLines = 0;
-            cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-            cell.textLabel.textColor = [UIColor systemRedColor];
-            return cell;
-        }
-        row = entry;
+        BOOL note = NO;
+        row = (NSInteger)[_formRows fieldAt:row note:&note];
+        if (note) return [_formRows noteCellAt:indexPath.row];
         LBField *field = _fields[(NSUInteger)row];
-        [self styleTitleOf:cell field:field];
+        [_formRows styleTitleOf:cell field:(NSUInteger)row];
         id value = [_object valueForKey:field.key];
         switch (field.kind) {
             case LBFieldText:
@@ -1017,8 +895,9 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     if (indexPath.section == LBSectionFields) {
-        NSInteger entry = _rows[(NSUInteger)indexPath.row].integerValue;
-        LBField *field = entry >= 0 ? _fields[(NSUInteger)entry] : nil;
+        BOOL note = NO;
+        NSUInteger entry = [_formRows fieldAt:indexPath.row note:&note];
+        LBField *field = note ? nil : _fields[entry];
         if (field.kind == LBFieldChoice) [self choose:field from:[tableView cellForRowAtIndexPath:indexPath]];
     } else if (indexPath.section == LBSectionItems && self.service && (NSUInteger)indexPath.row == [self items].count) {
         [self askForItem];

@@ -26,6 +26,16 @@ static BOOL LBEmpty(id value) {
 
 @implementation LBRuleIssues
 
++ (NSArray<NSError *> *)errorsIn:(NSError *)error {
+    NSMutableArray *errors = [NSMutableArray array];
+    if (error) LBIssuesOf(error, errors);
+    return errors;
+}
+
++ (NSArray<NSString *> *)keysOfError:(NSError *)error {
+    return LBKeysOf(error);
+}
+
 + (NSDictionary<NSString *, NSArray<NSString *> *> *)issuesOf:(NSManagedObject *)object {
     if (!object || object.isDeleted || !object.managedObjectContext) return @{};
     NSMutableArray<NSError *> *found = [NSMutableArray array];

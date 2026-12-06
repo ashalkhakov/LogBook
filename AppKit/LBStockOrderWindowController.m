@@ -4,6 +4,7 @@
 #import "LBConflicts.h"
 #import "LBStore.h"
 #import "LBStockDisplay.h"
+#import "LBProcedures.h"
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
 #import <ORMRuntime/ORMFlowSession.h>
@@ -328,13 +329,12 @@
         [_flow beginAt:@"Order" key:[[_order valueForKey:@"id"] UUIDString] error:NULL];
         return [self refuse:@"Nothing of it is to be shipped."];
     }
-    int32_t number = 0;
-    for (NSManagedObject *each in [_order valueForKey:@"shipments"]) number = MAX(number, [[each valueForKey:@"runningNumber"] intValue]);
+    int32_t number = LBNextOf([_order valueForKey:@"shipments"], @"runningNumber");
     NSDate *now = [NSDate date];
     Shipment *shipment = [NSEntityDescription insertNewObjectForEntityForName:@"Shipment" inManagedObjectContext:self.context];
     shipment.id = [NSUUID UUID];
     shipment.saleOrder = (SaleOrder *)_order;
-    shipment.runningNumber = number + 1;
+    shipment.runningNumber = number;
     shipment.shippedBy = self.user;
     shipment.shipmentRecorded = now;
     shipment.shippedFrom = _moveAt;
@@ -347,7 +347,7 @@
     }
     NSISO8601DateFormatter *moments = [[NSISO8601DateFormatter alloc] init];
     NSMutableDictionary *given = [@{ @"saleOrder" : [[_order valueForKey:@"id"] UUIDString],
-                                     @"runningNumber" : [NSString stringWithFormat:@"%d", number + 1],
+                                     @"runningNumber" : [NSString stringWithFormat:@"%d", number],
                                      @"shippedBy" : self.user.email ?: @"",
                                      @"shipmentRecorded" : [moments stringFromDate:now] } mutableCopy];
     [given addEntriesFromDictionary:step.given];
@@ -397,13 +397,12 @@
         [_flow beginAt:@"Order" key:[[_order valueForKey:@"id"] UUIDString] error:NULL];
         return [self refuse:@"Nothing of it is outstanding."];
     }
-    int32_t number = 0;
-    for (NSManagedObject *each in [_order valueForKey:@"receipts"]) number = MAX(number, [[each valueForKey:@"runningNumber"] intValue]);
+    int32_t number = LBNextOf([_order valueForKey:@"receipts"], @"runningNumber");
     NSDate *now = [NSDate date];
     Receipt *receipt = [NSEntityDescription insertNewObjectForEntityForName:@"Receipt" inManagedObjectContext:self.context];
     receipt.id = [NSUUID UUID];
     receipt.purchaseOrder = (PurchaseOrder *)_order;
-    receipt.runningNumber = number + 1;
+    receipt.runningNumber = number;
     receipt.recordedBy = self.user;
     receipt.recorded = now;
     receipt.receivedAt = _moveAt ?: _locations.firstObject;
@@ -418,7 +417,7 @@
     /* What the flow gives (the order), and the rest the app's: its next
        number, who records it, now. */
     NSMutableDictionary *given = [@{ @"purchaseOrder" : [[_order valueForKey:@"id"] UUIDString],
-                                     @"runningNumber" : [NSString stringWithFormat:@"%d", number + 1],
+                                     @"runningNumber" : [NSString stringWithFormat:@"%d", number],
                                      @"recordedBy" : self.user.email ?: @"",
                                      @"recorded" : [moments stringFromDate:now] } mutableCopy];
     [given addEntriesFromDictionary:step.given];
@@ -500,14 +499,11 @@
     _returnAskedLine = nil;
     _returnAskedQuantity = nil;
     NSString *kind = _sale ? @"CustomerReturn" : @"SupplierReturn";
-    int32_t number = 0;
-    for (NSManagedObject *each in [_order valueForKey:_sale ? @"customerReturns" : @"supplierReturns"]) {
-        number = MAX(number, [[each valueForKey:@"runningNumber"] intValue]);
-    }
+    int32_t number = LBNextOf([_order valueForKey:_sale ? @"customerReturns" : @"supplierReturns"], @"runningNumber");
     NSManagedObject *back = [NSEntityDescription insertNewObjectForEntityForName:kind inManagedObjectContext:self.context];
     [back setValue:[NSUUID UUID] forKey:@"id"];
     [back setValue:_order forKey:_sale ? @"saleOrder" : @"purchaseOrder"];
-    [back setValue:@(number + 1) forKey:@"runningNumber"];
+    [back setValue:@(number) forKey:@"runningNumber"];
     [back setValue:self.user forKey:@"returnAskedBy"];
     [back setValue:@"Requested" forKey:@"returnState"];
     [back setValue:_returnReason ?: @"Other" forKey:@"returnReason"];
@@ -518,7 +514,7 @@
     [asked setValue:line forKey:_sale ? @"saleLine" : @"purchaseLine"];
     [asked setValue:quantity forKey:@"askedQuantity"];
     NSMutableDictionary *given = [@{ _sale ? @"saleOrder" : @"purchaseOrder" : [[_order valueForKey:@"id"] UUIDString],
-                                     @"runningNumber" : [NSString stringWithFormat:@"%d", number + 1],
+                                     @"runningNumber" : [NSString stringWithFormat:@"%d", number],
                                      @"returnAskedBy" : self.user.email ?: @"", @"returnState" : @"Requested" } mutableCopy];
     [given addEntriesFromDictionary:step.given];
     self.returnAskForm = [self valuesOfForm:step.formName given:given object:back];

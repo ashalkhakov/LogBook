@@ -108,6 +108,46 @@ MaintenanceType *LBMaintenanceType(NSManagedObjectContext *context, NSString *na
     return [[context executeFetchRequest:fetch error:NULL] firstObject];
 }
 
+id LBObjectWithID(NSManagedObjectContext *context, Class cls, id identifier) {
+    NSUUID *uuid = [identifier isKindOfClass:[NSUUID class]] ? identifier
+                 : [identifier isKindOfClass:[NSString class]] ? [[NSUUID alloc] initWithUUIDString:identifier] : nil;
+    if (!uuid || !context) return nil;
+    for (NSManagedObject *object in context.insertedObjects) {
+        if ([object isKindOfClass:cls] && [[object valueForKey:@"id"] isEqual:uuid]) return object;
+    }
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", uuid];
+    fetch.fetchLimit = 1;
+    return [[context executeFetchRequest:fetch error:NULL] firstObject];
+}
+
+User *LBUserWithEmail(NSManagedObjectContext *context, NSString *email) {
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"%K ==[c] %@", NSStringFromSelector(@selector(email)), email];
+    fetch.fetchLimit = 1;
+    User *user = [[context executeFetchRequest:fetch error:NULL] firstObject];
+    if (user) return user;
+    user = (User *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:context];
+    user.email = email;
+    return user;
+}
+
+id LBUnitWithCode(NSManagedObjectContext *context, Class cls, id code) {
+    if (!context || ![code isKindOfClass:[NSString class]] || ![code length]) return nil;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"code == %@", code];
+    fetch.fetchLimit = 1;
+    return [[context executeFetchRequest:fetch error:NULL] firstObject];
+}
+
+DistanceUnit *LBDistanceUnitOf(User *user) {
+    return user.distanceUnit ?: LBUnitWithCode(user.managedObjectContext, [DistanceUnit class], @"km");
+}
+
+VolumeUnit *LBVolumeUnitOf(User *user) {
+    return user.volumeUnit ?: LBUnitWithCode(user.managedObjectContext, [VolumeUnit class], @"L");
+}
+
 NSUUID *LBNamedUUID(NSString *name) {
     static const uint8_t namespace[16] = { 0x3d, 0xfa, 0xb3, 0x4a, 0x71, 0xf4, 0x53, 0x0a,
                                            0x98, 0xa1, 0x5e, 0x67, 0x11, 0xf5, 0x43, 0xa6 };
@@ -146,6 +186,38 @@ NSDate *LBDayIn(NSDate *moment, NSString *zone) {
                                                          fromDate:moment]];
 }
 
+NSDate *LBLocalDay(NSDate *moment) {
+    return LBDayIn(moment, [NSTimeZone localTimeZone].name);
+}
+
+NSDecimalNumber *LBQuantityOf(id value) {
+    if ([value isKindOfClass:[NSDecimalNumber class]]) return value;
+    if ([value isKindOfClass:[NSNumber class]]) return [NSDecimalNumber decimalNumberWithDecimal:[value decimalValue]];
+    if ([value isKindOfClass:[NSString class]]) {
+        NSDecimalNumber *parsed = [NSDecimalNumber decimalNumberWithString:value locale:@{ NSLocaleDecimalSeparator: @"." }];
+        return parsed == [NSDecimalNumber notANumber] ? nil : parsed;
+    }
+    return nil;
+}
+
+int32_t LBNextOf(id<NSFastEnumeration> objects, NSString *key) {
+    int32_t highest = 0;
+    for (id each in objects) highest = MAX(highest, [[each valueForKey:key] intValue]);
+    return highest + 1;
+}
+
+NSDate *LBEarlier(NSDate *a, NSDate *b) {
+    if (!a) return b;
+    if (!b) return a;
+    return [a compare:b] == NSOrderedDescending ? b : a;
+}
+
+NSDate *LBLater(NSDate *a, NSDate *b) {
+    if (!a) return b;
+    if (!b) return a;
+    return [a compare:b] == NSOrderedDescending ? a : b;
+}
+
 NSDate *LBEventDay(Event *event) {
     return LBDayIn(event.timestamp, event.timeZone.length ? event.timeZone : event.vehicle.owner.timeZone);
 }
@@ -179,12 +251,12 @@ static NSDecimalNumber *LBInUnit(NSDecimalNumber *quantity, DistanceUnit *from, 
     return [[quantity decimalNumberByMultiplyingBy:from.factor] decimalNumberByDividingBy:to.factor withBehavior:metres];
 }
 
-static NSError *LBRefusal(NSString *message) {
+NSError *LBRefusal(NSString *message) {
     return [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
                            userInfo:@{ NSLocalizedDescriptionKey: message }];
 }
 
-static BOOL LBFail(NSError **error, NSString *message) {
+BOOL LBFail(NSError **error, NSString *message) {
     if (error) *error = LBRefusal(message);
     return NO;
 }

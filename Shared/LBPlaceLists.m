@@ -8,10 +8,6 @@
 #import "PlaceOversight+CoreDataClass.h"
 #import <ORMRuntime/ORMQueryInterpreter.h>
 
-static NSComparisonResult LBByTitle(id a, id b) {
-    return [[a valueForKey:@"lbTitle"] localizedCaseInsensitiveCompare:[b valueForKey:@"lbTitle"]];
-}
-
 @implementation FunctionalLocation (LBPlaceLists)
 
 - (NSString *)lbTitle {
@@ -45,7 +41,7 @@ static NSComparisonResult LBByTitle(id a, id b) {
     for (Asset *asset in self.assets) {
         if (!asset.isDeleted) [assets addObject:asset];
     }
-    [assets sortUsingComparator:^NSComparisonResult(id a, id b) { return LBByTitle(a, b); }];
+    [assets sortUsingDescriptors:LBByTitle()];
     return assets;
 }
 
@@ -62,7 +58,7 @@ static NSComparisonResult LBByTitle(id a, id b) {
             if (!coverage.isDeleted && coverage.crew && !coverage.crew.isDeleted) [crews addObject:coverage.crew];
         }
     }
-    return [crews.array sortedArrayUsingComparator:^NSComparisonResult(id a, id b) { return LBByTitle(a, b); }];
+    return [crews.array sortedArrayUsingDescriptors:LBByTitle()];
 }
 
 - (NSString *)lbCrewsText {
@@ -184,7 +180,7 @@ static NSArray *LBObjectsOf(ORMQueryResult *result, NSError *error, NSString *na
         for (FunctionalLocation *each in places) {
             if (each.container == place) [children addObject:each];
         }
-        [children sortUsingComparator:^NSComparisonResult(id a, id b) { return LBByTitle(a, b); }];
+        [children sortUsingDescriptors:LBByTitle()];
         for (FunctionalLocation *child in children) {
             if (![tree containsObject:child]) add(child);
         }
@@ -194,7 +190,7 @@ static NSArray *LBObjectsOf(ORMQueryResult *result, NSError *error, NSString *na
     for (FunctionalLocation *place in places) {
         if (!place.container || ![listed containsObject:place.container]) [tops addObject:place];
     }
-    [tops sortUsingComparator:^NSComparisonResult(id a, id b) { return LBByTitle(a, b); }];
+    [tops sortUsingDescriptors:LBByTitle()];
     for (FunctionalLocation *top in tops) addTree(top);
     add = nil;
     return tree;
@@ -203,7 +199,7 @@ static NSArray *LBObjectsOf(ORMQueryResult *result, NSError *error, NSString *na
 + (NSArray<Crew *> *)crewsInContext:(NSManagedObjectContext *)context {
     NSError *error = nil;
     NSArray *crews = LBObjectsOf([LogbookQueries crewsInContext:context error:&error], error, @"Crews", [Crew class]);
-    return [crews sortedArrayUsingComparator:^NSComparisonResult(id a, id b) { return LBByTitle(a, b); }];
+    return [crews sortedArrayUsingDescriptors:LBByTitle()];
 }
 
 + (NSArray<FunctionalLocation *> *)placesOfUser:(User *)user inContext:(NSManagedObjectContext *)context {
@@ -230,7 +226,7 @@ static NSArray *LBObjectsOf(ORMQueryResult *result, NSError *error, NSString *na
 + (NSArray<Asset *> *)assetsOfUser:(User *)user inContext:(NSManagedObjectContext *)context {
     NSMutableSet<Asset *> *assets = [NSMutableSet set];
     for (FunctionalLocation *place in [self placesOfUser:user inContext:context]) [assets addObjectsFromArray:place.lbAssets];
-    return [assets.allObjects sortedArrayUsingComparator:^NSComparisonResult(id a, id b) { return LBByTitle(a, b); }];
+    return [assets.allObjects sortedArrayUsingDescriptors:LBByTitle()];
 }
 
 @end

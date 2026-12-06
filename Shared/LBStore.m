@@ -161,13 +161,7 @@
     if (_user || !_context) return _user;
     NSString *email = [self email];
     if (!email.length) return nil;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)), email];
-    _user = [[_context executeFetchRequest:fetch error:NULL] firstObject];
-    if (!_user) {
-        _user = (User *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:_context];
-        _user.email = email;
-    }
+    _user = LBUserWithEmail(_context, email);
     return _user;
 }
 

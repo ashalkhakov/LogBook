@@ -1,4 +1,5 @@
 #import "LBWorkOrdersPhone.h"
+#import "LBFormRows.h"
 #import "LBAreasPhone.h"
 #import "Job+CoreDataClass.h"
 #import "LBPlaceLists.h"
@@ -14,22 +15,9 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "User+CoreDataClass.h"
 
-/* What could not be done, said over the screen. */
-static void LBSay(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:[lines componentsJoinedByString:@"\n\n"]
-                                                            preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
-    [controller presentViewController:alert animated:YES completion:nil];
-}
-
 static NSArray<NSString *> *LBSentences(NSError *error) {
     NSArray<NSString *> *sentences = error ? [LBLocalStore sentencesOfError:error] : @[];
     return sentences.count ? sentences : @[ error.localizedDescription ?: @"Not saved." ];
-}
-
-/* A day as a model day: the local day picked, midnight UTC. */
-static NSDate *LBPickedDay(NSDate *picked) {
-    return LBDayIn(picked, [NSTimeZone localTimeZone].name);
 }
 
 /* The model day as the picker shows it: that day, here. */
@@ -76,67 +64,6 @@ static void LBPick(UIViewController *over, NSString *title, NSArray<NSString *> 
     pick.chosen = chosen;
     pick.picked = picked;
     [over.navigationController pushViewController:pick animated:YES];
-}
-
-/* A cell with a date picker, compact, at its right. */
-static UITableViewCell *LBDateCell(UITableView *table, NSString *title, NSDate *date, UIDatePickerMode mode, id target, SEL action) {
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
-    cell.textLabel.text = title;
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    UIDatePicker *picker = [[UIDatePicker alloc] init];
-    picker.datePickerMode = mode;
-    picker.preferredDatePickerStyle = UIDatePickerStyleCompact;
-    picker.date = date ?: [NSDate date];
-    [picker addTarget:target action:action forControlEvents:UIControlEventValueChanged];
-    [picker sizeToFit];
-    cell.accessoryView = picker;
-    return cell;
-}
-
-/* A cell with a text field, at its right. */
-static UITableViewCell *LBFieldCell(NSString *title, NSString *text, NSString *placeholder, UIKeyboardType keyboard, NSInteger tag,
-                                    id<UITextFieldDelegate> delegate) {
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
-    cell.textLabel.text = title;
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, 190, 30)];
-    field.text = text;
-    field.placeholder = placeholder;
-    field.textAlignment = title.length ? NSTextAlignmentRight : NSTextAlignmentLeft;
-    field.keyboardType = keyboard;
-    field.tag = tag;
-    field.delegate = delegate;
-    field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    [field addTarget:delegate action:@selector(fieldChanged:) forControlEvents:UIControlEventEditingChanged];
-    cell.accessoryView = field;
-    return cell;
-}
-
-/* The cell, its element's hint in the form under its title. */
-static UITableViewCell *LBHinted(UITableViewCell *cell, NSString *form, NSString *element) {
-    LBShowHint(cell, LBHintOf(form, element));
-    return cell;
-}
-
-static UITableViewCell *LBValueCell(UITableView *table, NSString *title, NSString *value, BOOL picks) {
-    UITableViewCell *cell = [table dequeueReusableCellWithIdentifier:@"value"]
-        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"value"];
-    cell.textLabel.text = title;
-    cell.detailTextLabel.text = value;
-    cell.accessoryType = picks ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
-    cell.selectionStyle = picks ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
-    cell.textLabel.textColor = [UIColor labelColor];
-    return cell;
-}
-
-static UITableViewCell *LBActionCell(UITableView *table, NSString *title, BOOL enabled) {
-    UITableViewCell *cell = [table dequeueReusableCellWithIdentifier:@"action"]
-        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"action"];
-    cell.textLabel.text = title;
-    cell.textLabel.textColor = enabled ? cell.tintColor : [UIColor tertiaryLabelColor];
-    cell.selectionStyle = enabled ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
-    cell.accessoryType = UITableViewCellAccessoryNone;
-    return cell;
 }
 
 /* The Assets button's title: "All Assets", the one chosen, or how many. */
@@ -311,7 +238,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
 - (IBAction)newWorkOrder:(id)sender {
     NSArray<Vehicle *> *shown = [_phone shownAssets];
     if (!shown.count) {
-        LBSay(self, @"No Asset", @[ @"Add an asset first, or have one shared with you: the Asset tab." ]);
+        LBTell(self, @"No Asset", @[ @"Add an asset first, or have one shared with you: the Asset tab." ]);
         return;
     }
     LBNewWorkOrderViewController *form = [[LBNewWorkOrderViewController alloc] initWithPhone:_phone
@@ -504,6 +431,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 
 @implementation LBNewWorkOrderViewController {
     LBPhone *_phone;
+    LBFormRows *_rows;
 }
 
 - (instancetype)initWithPhone:(LBPhone *)phone asset:(Asset *)asset {
@@ -512,9 +440,17 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
         _asset = asset;
         _workText = @"";
         _type = [LBMaintenance defaultTypeInContext:phone.store.context];
+        _rows = [[LBFormRows alloc] initWithForm:@"RaiseWorkOrder"];
+        [_rows addField:@"vehicle" title:@"Asset"];
+        [_rows addField:@"title" title:@"Work"];
+        [_rows addField:@"maintenanceType" title:@"Type"];
         self.title = @"New Work Order";
     }
     return self;
+}
+
+- (LBFormRows *)formRows {
+    return _rows;
 }
 
 - (void)viewDidLoad {
@@ -531,7 +467,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return 3;
+    return _rows.count;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -539,23 +475,29 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    switch (indexPath.row) {
-    case 0: return LBHinted(LBValueCell(tableView, @"Asset", _asset.lbTitle ?: @"", YES), @"RaiseWorkOrder", @"vehicle");
-    case 1: return LBHinted(LBFieldCell(@"Work", _workText, @"What it is for", UIKeyboardTypeDefault, 1, self), @"RaiseWorkOrder", @"title");
-    default: return LBHinted(LBValueCell(tableView, @"Type", _type.name ?: @"", YES), @"RaiseWorkOrder", @"maintenanceType");
-    }
+    BOOL note = NO;
+    NSUInteger field = [_rows fieldAt:indexPath.row note:&note];
+    if (note) return [_rows noteCellAt:indexPath.row];
+    UITableViewCell *cell = field == 0 ? LBOpeningCell(LBValueCell(@"", _asset.lbTitle))
+                          : field == 1 ? LBFieldCell(@"Work", _workText, @"What it is for", UIKeyboardTypeDefault, 1, self)
+                                       : LBOpeningCell(LBValueCell(@"", _type.name));
+    [_rows styleTitleOf:cell field:field];
+    return cell;
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     __weak LBNewWorkOrderViewController *weakSelf = self;
-    if (indexPath.row == 0) {
+    BOOL note = NO;
+    NSUInteger field = [_rows fieldAt:indexPath.row note:&note];
+    if (note) return;
+    if (field == 0) {
         NSArray<Vehicle *> *assets = [_phone vehicles];
         LBPick(self, @"Asset", [assets valueForKey:@"lbTitle"], _asset ? (NSInteger)[assets indexOfObject:(Vehicle *)_asset] : -1, ^(NSInteger index) {
             weakSelf.asset = assets[(NSUInteger)index];
             [weakSelf.tableView reloadData];
         });
-    } else if (indexPath.row == 2) {
+    } else if (field == 2) {
         NSArray<MaintenanceType *> *types = [LBMaintenance typesInContext:_phone.store.context];
         LBPick(self, @"Type", [types valueForKey:@"name"], _type ? (NSInteger)[types indexOfObject:_type] : -1, ^(NSInteger index) {
             weakSelf.type = types[(NSUInteger)index];
@@ -577,8 +519,9 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     [self.view endEditing:YES];
     NSError *error = nil;
     Service *order = [LBWorkOrderSteps raiseWorkOrderOfAsset:_asset title:_workText type:_type store:_phone.store error:&error];
+    NSArray<NSString *> *rest = [_rows showRefusal:order ? nil : error in:self.tableView section:0];
     if (!order) {
-        LBSay(self, @"Not Made", LBSentences(error));
+        if (rest.count) LBTell(self, @"Not Made", rest);
         return;
     }
     if (_created) _created(order);
@@ -652,10 +595,10 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.section == 0) {
         NSArray<NSString *> *fact = [self facts][(NSUInteger)indexPath.row];
-        return LBValueCell(tableView, fact[0], fact[1], NO);
+        return LBValueCell(fact[0], fact[1]);
     }
-    return indexPath.row == 0 ? LBActionCell(tableView, @"Plan…", [LBWorkOrderSteps mayPlan:_order])
-                              : LBActionCell(tableView, @"Do the Work…", [LBWorkOrderSteps mayDo:_order]);
+    return indexPath.row == 0 ? LBActionCell(@"Plan…", [LBWorkOrderSteps mayPlan:_order])
+                              : LBActionCell(@"Do the Work…", [LBWorkOrderSteps mayDo:_order]);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -684,17 +627,25 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 @implementation LBPlanWorkOrderViewController {
     Service *_order;
     LBPhone *_phone;
+    LBFormRows *_rows;
 }
 
 - (instancetype)initWithOrder:(Service *)order phone:(LBPhone *)phone {
     if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
         _order = order;
         _phone = phone;
-        _plannedDay = order.plannedDate ?: LBPickedDay([NSDate dateWithTimeIntervalSinceNow:86400]);
+        _plannedDay = order.plannedDate ?: LBLocalDay([NSDate dateWithTimeIntervalSinceNow:86400]);
         _assignee = order.assignee ?: phone.store.user;
         _type = order.maintenanceType ?: [LBMaintenance defaultTypeInContext:phone.store.context];
         _planned = YES;
         _note = order.note ?: @"";
+        _rows = [[LBFormRows alloc] initWithForm:[LBWorkOrderSteps planFormOfOrder:order]];
+        _rows.saving = order;
+        [_rows addField:@"plannedDate" title:@"Planned for"];
+        [_rows addField:@"assignee" title:@"Assigned to"];
+        [_rows addField:@"maintenanceType" title:@"Type"];
+        [_rows addField:@"workState" title:@"State"];
+        [_rows addField:@"note" title:@"Note"];
         self.title = @"Plan the Work";
     }
     return self;
@@ -707,21 +658,27 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return 5;
+    return _rows.count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    switch (indexPath.row) {
-    case 0: return LBHinted(LBDateCell(tableView, @"Planned for", LBShownDay(_plannedDay), UIDatePickerModeDate, self, @selector(dayPicked:)), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"plannedDate");
-    case 1: return LBHinted(LBValueCell(tableView, @"Assigned to", _assignee.lbTitle ?: @"No one", YES), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"assignee");
-    case 2: return LBHinted(LBValueCell(tableView, @"Type", _type.name ?: @"", YES), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"maintenanceType");
-    case 3: return LBHinted(LBValueCell(tableView, @"State", _planned ? LBWorkPlanned : LBWorkCancelled, YES), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"workState");
-    default: return LBHinted(LBFieldCell(@"Note", _note, @"", UIKeyboardTypeDefault, 4, (id<UITextFieldDelegate>)self), _order.workPlace ? @"PlanPlaceWorkOrder" : @"PlanWorkOrder", @"note");
+    BOOL note = NO;
+    NSUInteger field = [_rows fieldAt:indexPath.row note:&note];
+    if (note) return [_rows noteCellAt:indexPath.row];
+    UITableViewCell *cell;
+    switch (field) {
+    case 0: cell = LBDateCell(@"", LBShownDay(_plannedDay), UIDatePickerModeDate, self, @selector(dayPicked:)); break;
+    case 1: cell = LBOpeningCell(LBValueCell(@"", _assignee.lbTitle ?: @"No one")); break;
+    case 2: cell = LBOpeningCell(LBValueCell(@"", _type.name)); break;
+    case 3: cell = LBOpeningCell(LBValueCell(@"", _planned ? LBWorkPlanned : LBWorkCancelled)); break;
+    default: cell = LBFieldCell(@"Note", _note, @"", UIKeyboardTypeDefault, 4, (id<UITextFieldDelegate>)self); break;
     }
+    [_rows styleTitleOf:cell field:field];
+    return cell;
 }
 
 - (void)dayPicked:(UIDatePicker *)picker {
-    _plannedDay = LBPickedDay(picker.date);
+    _plannedDay = LBLocalDay(picker.date);
 }
 
 - (void)fieldChanged:(UITextField *)field {
@@ -731,19 +688,22 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     __weak LBPlanWorkOrderViewController *weakSelf = self;
-    if (indexPath.row == 1) {
+    BOOL note = NO;
+    NSUInteger field = [_rows fieldAt:indexPath.row note:&note];
+    if (note) return;
+    if (field == 1) {
         NSArray<User *> *users = [LBWorkOrderSteps assigneesOfOrder:_order];
         LBPick(self, @"Assigned to", [users valueForKey:@"lbTitle"], _assignee ? (NSInteger)[users indexOfObject:_assignee] : -1, ^(NSInteger index) {
             weakSelf.assignee = users[(NSUInteger)index];
             [weakSelf.tableView reloadData];
         });
-    } else if (indexPath.row == 2) {
+    } else if (field == 2) {
         NSArray<MaintenanceType *> *types = [LBMaintenance typesInContext:_phone.store.context];
         LBPick(self, @"Type", [types valueForKey:@"name"], _type ? (NSInteger)[types indexOfObject:_type] : -1, ^(NSInteger index) {
             weakSelf.type = types[(NSUInteger)index];
             [weakSelf.tableView reloadData];
         });
-    } else if (indexPath.row == 3) {
+    } else if (field == 3) {
         LBPick(self, @"State", @[ LBWorkPlanned, LBWorkCancelled ], _planned ? 0 : 1, ^(NSInteger index) {
             weakSelf.planned = index == 0;
             [weakSelf.tableView reloadData];
@@ -759,16 +719,13 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     _order.workState = _planned ? LBWorkPlanned : LBWorkCancelled;
     _order.note = _note.length ? _note : nil;
     NSError *error = nil;
-    if (![store save:&error]) {
-        [store.context rollback];
-        if (problems) *problems = LBSentences(error);
-        return NO;
-    }
-    if (![LBWorkOrderSteps submitStep:[LBWorkOrderSteps planFormOfOrder:_order] ofOrder:_order store:store waiting:waiting error:&error]) {
-        if (problems) *problems = LBSentences(error);
-        return NO;
-    }
-    return YES;
+    BOOL saved = [store save:&error];
+    if (!saved) [store.context rollback];
+    if (saved && ![LBWorkOrderSteps submitStep:[LBWorkOrderSteps planFormOfOrder:_order] ofOrder:_order store:store waiting:waiting error:&error])
+        saved = NO;
+    NSArray *rest = [_rows showRefusal:saved ? nil : error in:self.isViewLoaded ? self.tableView : nil section:0];
+    if (problems) *problems = rest;
+    return saved;
 }
 
 - (void)submit:(id)sender {
@@ -776,7 +733,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     NSArray *problems = nil;
     BOOL waiting = NO;
     if (![self submitWithProblems:&problems waiting:&waiting]) {
-        LBSay(self, @"Not Planned", problems ?: @[]);
+        if (problems.count) LBTell(self, @"Not Planned", problems);
         return;
     }
     [self.navigationController popViewControllerAnimated:YES];
@@ -789,6 +746,8 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 @implementation LBDoWorkOrderViewController {
     Service *_order;
     LBPhone *_phone;
+    /* Its fields, and its tasks': each task's and its cost. */
+    LBFormRows *_rows, *_taskRows;
 }
 
 - (instancetype)initWithOrder:(Service *)order phone:(LBPhone *)phone {
@@ -811,9 +770,30 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
         _costs = costs;
         _done = YES;
         _note = order.note ?: @"";
+        _rows = [[LBFormRows alloc] initWithForm:[LBWorkOrderSteps doFormOfOrder:order]];
+        _rows.saving = order;
+        [_rows addField:@"timestamp" title:@"Done at"];
+        if (!order.workPlace)
+            [_rows addField:@"mileageQuantity" title:order.vehicle.meterUnit ? [NSString stringWithFormat:@"Reading (%@)", [self unitText]] : @"Reading"];
+        [_rows addField:@"workState" title:@"State"];
+        [_rows addField:@"note" title:@"Note"];
+        [self listTasks];
         self.title = @"Do the Work";
     }
     return self;
+}
+
+- (LBFormRows *)formRows {
+    return _rows;
+}
+
+- (void)listTasks {
+    _taskRows = [[LBFormRows alloc] initWithForm:[LBWorkOrderSteps doFormOfOrder:_order]];
+    _taskRows.saving = _order;
+    for (NSUInteger i = 0; i < _tasks.count; i++) {
+        [_taskRows addField:@"serviceItems.task" title:@""];
+        [_taskRows addField:@"serviceItems.costAmount" title:@"Cost"];
+    }
 }
 
 - (void)viewDidLoad {
@@ -827,12 +807,6 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     return unit.lbTitle ?: @"";
 }
 
-/* The first section's row as it is for an asset's order: a place's has
-   no reading. */
-- (NSInteger)fieldOfRow:(NSInteger)row {
-    return _order.workPlace && row >= 1 ? row + 1 : row;
-}
-
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
     return 2;
 }
@@ -842,24 +816,32 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? (_order.workPlace ? 3 : 4) : (NSInteger)_tasks.count * 2 + 1;
+    return section == 0 ? _rows.count : _taskRows.count + 1;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    NSString *form = _order.workPlace ? @"DoPlaceWorkOrder" : @"DoWorkOrder";
-    if (indexPath.section == 0) {
-        switch ([self fieldOfRow:indexPath.row]) {
-        case 0: return LBHinted(LBDateCell(tableView, @"Done at", _doneAt, UIDatePickerModeDateAndTime, self, @selector(momentPicked:)), form, @"timestamp");
-        case 1: return LBHinted(LBFieldCell(_order.vehicle.meterUnit ? [NSString stringWithFormat:@"Reading (%@)", [self unitText]] : @"Reading",
-                                            _reading, @"", UIKeyboardTypeDecimalPad, 1, self), form, @"mileageQuantity");
-        case 2: return LBHinted(LBValueCell(tableView, @"State", _done ? LBWorkDone : LBWorkCancelled, YES), form, @"workState");
-        default: return LBHinted(LBFieldCell(@"Note", _note, @"", UIKeyboardTypeDefault, 3, self), form, @"note");
-        }
+    LBFormRows *rows = indexPath.section == 0 ? _rows : _taskRows;
+    if (indexPath.row >= rows.count) return LBActionCell(@"Add a Task", YES);
+    BOOL note = NO;
+    NSUInteger field = [rows fieldAt:indexPath.row note:&note];
+    if (note) return [rows noteCellAt:indexPath.row];
+    NSString *element = rows.elements[field];
+    UITableViewCell *cell;
+    if ([element isEqualToString:@"timestamp"]) {
+        cell = LBDateCell(@"", _doneAt, UIDatePickerModeDateAndTime, self, @selector(momentPicked:));
+    } else if ([element isEqualToString:@"mileageQuantity"]) {
+        cell = LBFieldCell(@"Reading", _reading, @"", UIKeyboardTypeDecimalPad, 1, self);
+    } else if ([element isEqualToString:@"workState"]) {
+        cell = LBOpeningCell(LBValueCell(@"", _done ? LBWorkDone : LBWorkCancelled));
+    } else if ([element isEqualToString:@"note"]) {
+        cell = LBFieldCell(@"Note", _note, @"", UIKeyboardTypeDefault, 3, self);
+    } else if ([element isEqualToString:@"serviceItems.task"]) {
+        cell = LBFieldCell(@"", _tasks[field / 2], @"Task", UIKeyboardTypeDefault, 100 + (NSInteger)(field / 2), self);
+    } else {
+        cell = LBFieldCell(@"Cost", _costs[field / 2], _order.currency ?: @"", UIKeyboardTypeDecimalPad, 200 + (NSInteger)(field / 2), self);
     }
-    NSUInteger task = (NSUInteger)indexPath.row / 2;
-    if (task >= _tasks.count) return LBActionCell(tableView, @"Add a Task", YES);
-    if (indexPath.row % 2 == 0) return LBHinted(LBFieldCell(@"", _tasks[task], @"Task", UIKeyboardTypeDefault, 100 + (NSInteger)task, self), form, @"serviceItems.task");
-    return LBHinted(LBFieldCell(@"Cost", _costs[task], _order.currency ?: @"", UIKeyboardTypeDecimalPad, 200 + (NSInteger)task, self), form, @"serviceItems.costAmount");
+    [rows styleTitleOf:cell field:field];
+    return cell;
 }
 
 - (void)momentPicked:(UIDatePicker *)picker {
@@ -889,33 +871,29 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     __weak LBDoWorkOrderViewController *weakSelf = self;
-    if (indexPath.section == 0 && [self fieldOfRow:indexPath.row] == 2) {
+    BOOL note = NO;
+    NSUInteger field = indexPath.section == 0 ? [_rows fieldAt:indexPath.row note:&note] : 0;
+    if (indexPath.section == 0 && !note && [_rows.elements[field] isEqualToString:@"workState"]) {
         LBPick(self, @"State", @[ LBWorkDone, LBWorkCancelled ], _done ? 0 : 1, ^(NSInteger index) {
             weakSelf.done = index == 0;
             [weakSelf.tableView reloadData];
         });
-    } else if (indexPath.section == 1 && (NSUInteger)indexPath.row / 2 >= _tasks.count) {
+    } else if (indexPath.section == 1 && indexPath.row >= _taskRows.count) {
         self.tasks = [_tasks arrayByAddingObject:@""];
         self.costs = [_costs arrayByAddingObject:@""];
+        [self listTasks];
         [tableView reloadData];
     }
-}
-
-/* A number as typed, here: "1,5" or "1.5"; nil for none, or not a number. */
-static NSDecimalNumber *LBTypedNumber(NSString *text) {
-    NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-    if (!trimmed.length) return nil;
-    NSDecimalNumber *number = [NSDecimalNumber decimalNumberWithString:trimmed locale:[NSLocale currentLocale]];
-    if ([number isEqualToNumber:[NSDecimalNumber notANumber]]) number = [NSDecimalNumber decimalNumberWithString:trimmed];
-    return [number isEqualToNumber:[NSDecimalNumber notANumber]] ? nil : number;
 }
 
 - (BOOL)submitWithProblems:(NSArray<NSString *> **)problems waiting:(BOOL *)waiting {
     LBLocalStore *store = _phone.store;
     NSManagedObjectContext *context = store.context;
-    NSDecimalNumber *reading = _order.workPlace ? nil : LBTypedNumber(_reading);
+    NSDecimalNumber *reading = _order.workPlace ? nil : LBNumberOf(_reading);
     if (!_order.workPlace && _reading.length && !reading) {
-        if (problems) *problems = @[ [NSString stringWithFormat:@"“%@” is not a reading.", _reading] ];
+        [_rows showIssues:@{ @"mileageQuantity": @[ [NSString stringWithFormat:@"“%@” is not a reading.", _reading] ] }
+                       in:self.isViewLoaded ? self.tableView : nil section:0];
+        if (problems) *problems = @[];
         return NO;
     }
     _order.timestamp = _doneAt;
@@ -943,22 +921,19 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
             item.service = _order;
         }
         item.task = task;
-        NSDecimalNumber *cost = LBTypedNumber(_costs[i]);
+        NSDecimalNumber *cost = LBNumberOf(_costs[i]);
         item.costAmount = cost;
         item.costCurrency = cost ? _order.currency : nil;
     }
     for (NSUInteger i = _tasks.count; i < items.count; i++) [context deleteObject:items[i]];
     NSError *error = nil;
-    if (![store save:&error]) {
-        [context rollback];
-        if (problems) *problems = LBSentences(error);
-        return NO;
-    }
-    if (![LBWorkOrderSteps submitStep:[LBWorkOrderSteps doFormOfOrder:_order] ofOrder:_order store:store waiting:waiting error:&error]) {
-        if (problems) *problems = LBSentences(error);
-        return NO;
-    }
-    return YES;
+    BOOL saved = [store save:&error];
+    if (!saved) [context rollback];
+    if (saved && ![LBWorkOrderSteps submitStep:[LBWorkOrderSteps doFormOfOrder:_order] ofOrder:_order store:store waiting:waiting error:&error])
+        saved = NO;
+    NSArray *rest = [_rows showRefusal:saved ? nil : error in:self.isViewLoaded ? self.tableView : nil section:0];
+    if (problems) *problems = rest;
+    return saved;
 }
 
 - (void)submit:(id)sender {
@@ -966,7 +941,7 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
     NSArray *problems = nil;
     BOOL waiting = NO;
     if (![self submitWithProblems:&problems waiting:&waiting]) {
-        LBSay(self, @"Not Done", problems ?: @[]);
+        if (problems.count) LBTell(self, @"Not Done", problems);
         return;
     }
     [self.navigationController popViewControllerAnimated:YES];
@@ -1075,7 +1050,7 @@ static NSDecimalNumber *LBTypedNumber(NSString *text) {
     NSCalendar *calendar = [NSCalendar currentCalendar];
     NSDate *end = [calendar dateByAddingUnit:NSCalendarUnitMonth value:1 toDate:_month options:0];
     /* The model's days of the month: UTC days. */
-    NSDate *from = LBPickedDay(_month), *to = LBPickedDay(end);
+    NSDate *from = LBLocalDay(_month), *to = LBLocalDay(end);
     /* With every asset shown, the work at the user's places too. */
     NSArray<Service *> *placeWork = _phone.chosenAssets ? @[]
         : [LBMaintenance workOrdersAtPlaces:[LBPlaceLists placesOfUser:_phone.store.user inContext:_phone.store.context]

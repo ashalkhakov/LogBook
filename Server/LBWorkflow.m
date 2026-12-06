@@ -42,11 +42,9 @@ static NSError *LBWorkflowError(NSString *message) {
     __block BOOL done = NO;
     __block NSError *failure = nil;
     [context performBlockAndWait:^{
-        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(self.orderClass)];
-        fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", orderId];
-        NSManagedObject *order = [[context executeFetchRequest:fetch error:&failure] firstObject];
+        NSManagedObject *order = LBObjectWithID(context, self.orderClass, orderId);
         if (!order) {
-            failure = failure ?: LBWorkflowError([NSString stringWithFormat:@"There is no %@ %@.", variable, orderId.UUIDString]);
+            failure = LBWorkflowError([NSString stringWithFormat:@"There is no %@ %@.", variable, orderId.UUIDString]);
             return;
         }
         done = self.work(order, execution, &failure)

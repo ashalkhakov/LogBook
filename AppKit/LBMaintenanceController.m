@@ -139,13 +139,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 
 /* The assets chosen, as they are: those still there; all where none is. */
 - (NSArray<Asset *> *)shownAssets {
-    NSArray<Asset *> *all = [self allAssets];
-    if (!_chosenAssets) return all;
-    NSMutableArray<Asset *> *chosen = [NSMutableArray array];
-    for (Asset *asset in all) {
-        if ([_chosenAssets containsObject:asset]) [chosen addObject:asset];
-    }
-    return chosen.count ? chosen : all;
+    return LBChosenAmong([self allAssets], _chosenAssets);
 }
 
 /* The work orders of the assets shown; with every asset shown, those at
@@ -346,16 +340,11 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 /* The model's form opened on the object, saved as the store saves (as a
    stock window's forms are, LBStockEditor). */
 - (LBFormValues *)valuesOfForm:(NSString *)name given:(NSDictionary *)given object:(NSManagedObject *)object error:(NSError **)error {
-    ORMForm *form = [ORMForm formNamed:name error:error];
-    ORMFormSession *session = form ? [[ORMFormSession alloc] initWithForm:form given:given] : nil;
-    if (!session) return nil;
     LBStore *store = _logbook.store;
-    [LBFormValues session:session useContext:_logbook.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+    return [LBFormValues valuesOfForm:name on:object given:given writing:YES context:_logbook.context
+                               saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
         return [store saveContext:context error:failure];
-    }];
-    session.key = [[object valueForKey:@"id"] UUIDString];
-    if (![session open:error]) return nil;
-    return [[LBFormValues alloc] initWithSession:session object:object];
+    } error:error];
 }
 
 - (IBAction)newWorkOrder:(id)sender {
@@ -608,7 +597,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 
 /* What cannot be done, said as the logbook says it. */
 - (NSError *)refusal:(NSString *)why {
-    return [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused userInfo:@{ NSLocalizedDescriptionKey: why }];
+    return LBRefusal(why);
 }
 
 - (void)refuse:(NSString *)why {

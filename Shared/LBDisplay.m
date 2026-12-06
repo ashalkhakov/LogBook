@@ -1,4 +1,5 @@
 #import "LBDisplay.h"
+#import "LBProcedures.h"
 #import "PlanTask+CoreDataClass.h"
 #import "StockItem+CoreDataClass.h"
 #import "Event+CoreDataClass.h"
@@ -30,20 +31,7 @@
 @implementation User (LBDisplay)
 - (NSString *)lbTitle { return self.personName.length ? self.personName : self.email ?: @""; }
 
-static NSString *LBLocaleCurrency(void) {
-    return [[NSLocale currentLocale] objectForKey:NSLocaleCurrencyCode] ?: @"EUR";
-}
-
-- (NSString *)lbCurrency { return self.currency.length ? self.currency : LBLocaleCurrency(); }
-
-/* The unit of the entity whose code is given, among the model's (its
-   reference data). */
-static id LBUnitCoded(NSString *entity, NSString *code, NSManagedObjectContext *context) {
-    if (!context) return nil;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:entity];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(code)), code];
-    return [[context executeFetchRequest:fetch error:NULL] firstObject];
-}
+- (NSString *)lbCurrency { return self.currency.length ? self.currency : LBCurrencyOf(nil); }
 
 - (BOOL)lbTakeDeviceSettings {
     BOOL taken = NO;
@@ -52,16 +40,15 @@ static id LBUnitCoded(NSString *entity, NSString *code, NSManagedObjectContext *
     NSString *system = [[NSLocale currentLocale] objectForKey:NSLocaleMeasurementSystem];
     BOOL miles = [system isEqualToString:@"U.S."] || [system isEqualToString:@"U.K."];
     if (!self.distanceUnit) {
-        self.distanceUnit = LBUnitCoded(NSStringFromClass([DistanceUnit class]), miles ? @"mi" : @"km", self.managedObjectContext);
+        self.distanceUnit = LBUnitWithCode(self.managedObjectContext, [DistanceUnit class], miles ? @"mi" : @"km");
         taken = taken || self.distanceUnit != nil;
     }
     if (!self.volumeUnit) {
-        self.volumeUnit = LBUnitCoded(NSStringFromClass([VolumeUnit class]), [system isEqualToString:@"U.S."] ? @"gal (US)" : @"L",
-                                      self.managedObjectContext);
+        self.volumeUnit = LBUnitWithCode(self.managedObjectContext, [VolumeUnit class], [system isEqualToString:@"U.S."] ? @"gal (US)" : @"L");
         taken = taken || self.volumeUnit != nil;
     }
     if (!self.currency.length) {
-        self.currency = LBLocaleCurrency();
+        self.currency = LBCurrencyOf(nil);
         taken = YES;
     }
     if (!self.timeZone.length) {
@@ -339,3 +326,29 @@ static NSSet<NSUUID *> *LBOverdue;
 }
 
 @end
+
+NSArray<NSSortDescriptor *> *LBByTitle(void) {
+    return @[ [NSSortDescriptor sortDescriptorWithKey:@"lbTitle" ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ];
+}
+
+NSArray *LBChosenAmong(NSArray *all, NSArray *chosen) {
+    if (!chosen) return all;
+    NSMutableArray *shown = [NSMutableArray array];
+    for (id each in all) {
+        if ([chosen containsObject:each]) [shown addObject:each];
+    }
+    return shown.count ? shown : all;
+}
+
+NSString *LBCurrencyOf(User *user) {
+    if (user) return user.lbCurrency;
+    return [[NSLocale currentLocale] objectForKey:NSLocaleCurrencyCode] ?: @"EUR";
+}
+
+id LBKeptAmong(NSArray *all, NSString *key) {
+    NSString *kept = [[NSUserDefaults standardUserDefaults] stringForKey:key];
+    for (id each in all) {
+        if (kept && [[[each valueForKey:@"id"] UUIDString] isEqualToString:kept]) return each;
+    }
+    return all.firstObject;
+}

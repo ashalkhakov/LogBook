@@ -81,10 +81,6 @@
     return @[ [NSSortDescriptor sortDescriptorWithKey:@"stockItem.itemName" ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ];
 }
 
-static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:@"runningNumber" ascending:NO] ];
-}
-
 #pragma mark Reading
 
 /* The catalogs, and the shown tab's lists: the others' as they are shown. */

@@ -1,4 +1,5 @@
 #import "LBJobLists.h"
+#import "LBMaintenance.h"
 #import "LBProcedures.h"
 #import "LBDisplay.h"
 #import "LBPlaceLists.h"
@@ -8,11 +9,6 @@
 NSString * const LBJobDraft = @"Draft";
 NSString * const LBJobPlanned = @"Planned";
 NSString * const LBJobDone = @"Done";
-
-static BOOL LBOrderFinished(Service *order) {
-    NSString *state = order.workState;
-    return [state isEqualToString:LBWorkDone] || [state isEqualToString:LBWorkClosed] || [state isEqualToString:LBWorkCancelled];
-}
 
 @implementation Job (LBJobLists)
 
@@ -24,7 +20,7 @@ static BOOL LBOrderFinished(Service *order) {
     NSArray<Service *> *orders = self.lbOrders;
     if (orders.count) {
         BOOL finished = YES;
-        for (Service *order in orders) finished = finished && LBOrderFinished(order);
+        for (Service *order in orders) finished = finished && order.lb_isFinishedWorkOrder;
         if (finished) return LBJobDone;
     }
     return self.plannedDate ? LBJobPlanned : LBJobDraft;
@@ -66,7 +62,7 @@ static BOOL LBOrderFinished(Service *order) {
 
 - (NSString *)lbProgressText {
     NSUInteger finished = 0;
-    for (Service *order in self.services) if (LBOrderFinished(order)) finished++;
+    for (Service *order in self.services) if (order.lb_isFinishedWorkOrder) finished++;
     return [NSString stringWithFormat:@"%lu of %lu done", (unsigned long)finished, (unsigned long)self.services.count];
 }
 

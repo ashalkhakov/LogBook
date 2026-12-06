@@ -81,6 +81,13 @@ extern NSString *const LBStockCatalogKey;
 // words.
 - (nullable LBFormValues *)valuesOfForm:(NSString *)name given:(NSDictionary *)given object:(NSManagedObject *)object;
 - (void)refuseForm:(LBFormValues *)values error:(nullable NSError *)error;
+// Its lists edited (each a key of it): a new object of the class, its key
+// given; a new row listed, chosen and its column's cell ready to be typed;
+// the rows chosen in the controller deleted, and no longer listed.
+- (id)newOf:(Class)cls;
+- (void)add:(NSManagedObject *)row list:(NSString *)key to:(NSArrayController *)controller editing:(NSInteger)column
+         of:(nullable NSTableView *)table;
+- (void)remove:(NSArrayController *)controller list:(NSString *)key;
 
 // The process's task it was opened for (LBTasksWindowController.h), named
 // in its title; nil: no task. What its processes are about: an order's,

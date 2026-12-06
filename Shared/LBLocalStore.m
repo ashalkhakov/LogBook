@@ -354,13 +354,7 @@ static BOOL LBRefusedSignIn(NSError *error, NSUInteger depth) {
     if (_user && !_user.isDeleted && _user.managedObjectContext) return _user;
     NSString *email = [[self userEmail] lowercaseString];
     if (!email.length) return nil;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K ==[c] %@", NSStringFromSelector(@selector(email)), email];
-    _user = [[_context executeFetchRequest:fetch error:NULL] firstObject];
-    if (!_user) {
-        _user = (User *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:_context];
-        _user.email = email;
-    }
+    _user = LBUserWithEmail(_context, email);
     return _user;
 }
 
@@ -458,10 +452,33 @@ static NSString *LBValidationSentence(NSError *error) {
     return [NSString stringWithFormat:@"%@: its %@%@ %@.", what, LBWords(key), said, why];
 }
 
+/* An error's own words; a store that gives none, only the code
+   (FreeCoreData's), the words Core Data's codes mean, of the entity and
+   the key where it says them. */
+static NSString *LBWordsOf(NSError *error) {
+    id described = error.localizedDescription;
+    NSString *why = [described isKindOfClass:[NSString class]] ? described : [described description];
+    NSString *key = [error.userInfo[NSValidationKeyErrorKey] isKindOfClass:[NSString class]] ? error.userInfo[NSValidationKeyErrorKey] : nil;
+    if (why.length && [why rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location != NSNotFound)
+        return key ? [why stringByReplacingOccurrencesOfString:@"%{PROPERTY}@" withString:key] : why;
+    NSDictionary *meant = @{ @(NSManagedObjectValidationError) : @"is not a value it may have",
+                             @(NSValidationMissingMandatoryPropertyError) : @"is required",
+                             @(NSValidationNumberTooLargeError) : @"is too large", @(NSValidationNumberTooSmallError) : @"is too small",
+                             @(NSValidationDateTooLateError) : @"is too late", @(NSValidationDateTooSoonError) : @"is too soon",
+                             @(NSValidationStringTooLongError) : @"is too long", @(NSValidationStringTooShortError) : @"is too short",
+                             @(NSValidationStringPatternMatchingError) : @"is not of its pattern",
+                             @(NSValidationInvalidDateError) : @"is no date" };
+    why = meant[@(error.code)] ?: [NSString stringWithFormat:@"refused (%ld)", (long)error.code];
+    id given = error.userInfo[NSValidationObjectErrorKey];
+    NSString *entity = [given isKindOfClass:[NSManagedObject class]] ? ((NSManagedObject *)given).entity.name : nil;
+    if (!entity && !key) return why;
+    return [NSString stringWithFormat:@"%@%@%@: %@", entity ?: @"", entity && key ? @" " : @"", key ?: @"", why];
+}
+
 static void LBFlattenInto(NSError *error, NSMutableArray<NSString *> *into) {
     NSArray *each = error.userInfo[NSDetailedErrorsKey];
     if (!each.count) {
-        NSString *sentence = LBValidationSentence(error) ?: error.localizedDescription;
+        NSString *sentence = LBValidationSentence(error) ?: LBWordsOf(error);
         if (sentence.length && ![into containsObject:sentence]) [into addObject:sentence];
         return;
     }

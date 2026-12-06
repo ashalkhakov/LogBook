@@ -169,4 +169,25 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSString *lbWhere;
 @end
 
+// The parts an event used (a service's, a work order's), as both apps
+// list and take them.
+@interface Event (LBParts)
+// Its parts sale's lines, those not deleted, in their order.
+@property (nonatomic, readonly, copy) NSArray<SaleLine *> *lb_parts;
+// Where its parts are taken from: its parts sale's location; else where
+// parts were last taken from, of the locations; else the first of them.
+- (nullable Location *)lb_partsLocationAmong:(NSArray<Location *> *)locations;
+// Parts taken from the location from now on: kept for the next time, and
+// its parts sale's where the location is of the sale's catalog.
+- (void)lb_takePartsFrom:(Location *)location;
+// So many of the item used: taken from where its parts are taken from, or
+// where that is of another catalog, the item's catalog's first location of
+// those. The line, or nil and why.
+- (nullable SaleLine *)lb_usePart:(StockItem *)item quantity:(NSDecimalNumber *)quantity among:(NSArray<Location *> *)locations
+                            error:(NSError **)error;
+@end
+
+// A stock document's sort: the latest number first.
+FOUNDATION_EXPORT NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void);
+
 NS_ASSUME_NONNULL_END

@@ -20,7 +20,11 @@ static BOOL LBIsState(Service *service, NSString *state) {
 @implementation Service (LBWorkOrder)
 
 - (BOOL)lb_isOpenWorkOrder {
-    return self.workState.length && !LBIsState(self, LBWorkDone) && !LBIsState(self, LBWorkClosed) && !LBIsState(self, LBWorkCancelled);
+    return self.workState.length && !self.lb_isFinishedWorkOrder;
+}
+
+- (BOOL)lb_isFinishedWorkOrder {
+    return LBIsState(self, LBWorkDone) || LBIsState(self, LBWorkClosed) || LBIsState(self, LBWorkCancelled);
 }
 
 - (NSString *)lbOrderTitle {
@@ -220,8 +224,7 @@ static BOOL LBPassesFilter(Service *service, LBWorkOrderFilter filter) {
     NSString *what = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     NSString *why = !asset ? @"Choose the asset the work is on." : !what.length ? @"Say what the work is for." : nil;
     if (why) {
-        if (error) *error = [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                            userInfo:@{ NSLocalizedDescriptionKey: why }];
+        LBFail(error, why);
         return nil;
     }
     NSManagedObjectContext *context = asset.managedObjectContext;
@@ -241,8 +244,7 @@ static BOOL LBPassesFilter(Service *service, LBWorkOrderFilter filter) {
     NSString *what = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     NSString *why = !place ? @"Choose the place the work is at." : !what.length ? @"Say what the work is for." : nil;
     if (why) {
-        if (error) *error = [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                            userInfo:@{ NSLocalizedDescriptionKey: why }];
+        LBFail(error, why);
         return nil;
     }
     NSManagedObjectContext *context = place.managedObjectContext;

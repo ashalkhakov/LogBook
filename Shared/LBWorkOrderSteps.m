@@ -25,9 +25,10 @@ NSString * const LBDoPlaceWorkOrderForm = @"DoPlaceWorkOrder";
 NSString * const LBRaisePlaceWorkOrderForm = @"RaisePlaceWorkOrder";
 NSString * const LBRaiseWorkOrderForm = @"RaiseWorkOrder";
 
-static BOOL LBRefused(NSError **error, NSString *why) {
+/* The same, said of the form's element (as a rule names its keys). */
+static BOOL LBRefusedAt(NSError **error, NSString *element, NSString *why) {
     if (error) *error = [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                        userInfo:@{ NSLocalizedDescriptionKey: why }];
+                                        userInfo:@{ NSLocalizedDescriptionKey: why, @"ORMKeys": @[ element ] }];
     return NO;
 }
 
@@ -36,7 +37,7 @@ static BOOL LBRefused(NSError **error, NSString *why) {
 + (BOOL)submitStep:(NSString *)formName ofOrder:(Service *)order store:(LBLocalStore *)store waiting:(BOOL *)waiting error:(NSError **)error {
     if (waiting) *waiting = NO;
     NSString *key = order.id.UUIDString;
-    if (!key) return LBRefused(error, @"The work order has no id.");
+    if (!key) return LBFail(error, @"The work order has no id.");
     if (store.context.hasChanges && ![store save:error]) return NO;
     /* No server: nothing to go on with. */
     if (!store.serviceRoot) return YES;
@@ -68,7 +69,7 @@ static BOOL LBRefused(NSError **error, NSString *why) {
             if (error) *error = failure;
             return NO;
         }
-        return LBRefused(error, [NSString stringWithFormat:@"“%@” has no step of %@ open for you: it was saved, and nothing more was done.",
+        return LBFail(error, [NSString stringWithFormat:@"“%@” has no step of %@ open for you: it was saved, and nothing more was done.",
                                                            order.lbOrderTitle,
                                                            [formName hasPrefix:@"Plan"] ? @"planning" : @"work"]);
     }
@@ -96,7 +97,7 @@ static BOOL LBRefused(NSError **error, NSString *why) {
     ORMFlowStep *step = [flow beginAt:@"Raise" key:nil error:error];
     ORMForm *form = [step.formName isEqualToString:LBRaisePlaceWorkOrderForm] ? [ORMForm formNamed:step.formName error:error] : nil;
     if (!form) {
-        if (error && !*error) LBRefused(error, @"The flow PlaceWork has no Raise.");
+        if (error && !*error) LBFail(error, @"The flow PlaceWork has no Raise.");
         [store.context rollback];
         return nil;
     }
@@ -120,7 +121,8 @@ static BOOL LBRefused(NSError **error, NSString *why) {
                               error:(NSError **)error {
     NSString *what = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (!asset || !what.length) {
-        LBRefused(error, asset ? @"Say what the work is for." : @"Choose the asset the work is on.");
+        if (asset) LBRefusedAt(error, @"title", @"Say what the work is for.");
+        else LBRefusedAt(error, @"vehicle", @"Choose the asset the work is on.");
         return nil;
     }
     ORMFlowSession *flow = [ORMFlowSession flowNamed:@"Maintenance" error:error];
@@ -128,7 +130,7 @@ static BOOL LBRefused(NSError **error, NSString *why) {
     ORMFlowWay *way = step ? [flow wayOn:@"Trigger" control:@"newWorkOrder"] : nil;
     step = way ? [flow take:way row:nil result:nil values:@{}] : nil;
     if (![step.formName isEqualToString:LBRaiseWorkOrderForm]) {
-        if (error && !*error) LBRefused(error, @"The flow Maintenance has no New Work Order.");
+        if (error && !*error) LBFail(error, @"The flow Maintenance has no New Work Order.");
         return nil;
     }
     ORMForm *form = [ORMForm formNamed:step.formName error:error];

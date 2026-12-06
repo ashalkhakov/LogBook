@@ -34,6 +34,7 @@
 #import "Rescheduling+CoreDataClass.h"
 #import "User+CoreDataClass.h"
 #import "DistanceUnit+CoreDataClass.h"
+#import "VolumeUnit+CoreDataClass.h"
 #import "ExpenseKind+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
@@ -60,6 +61,34 @@ FOUNDATION_EXPORT NSString * const LBNextRemindersErrorKey;
 // "https://github.com/ashalkhakov/LogBook/reminders")): Python's
 // uuid.uuid5(namespace, name).
 FOUNDATION_EXPORT NSUUID *LBNamedUUID(NSString *name);
+// The object of the class with the id (a UUID, or its string) in the
+// context: one inserted and not yet saved, else one saved; nil for none.
+FOUNDATION_EXPORT id _Nullable LBObjectWithID(NSManagedObjectContext *context, Class cls, id _Nullable identifier);
+// The user of the email (its case aside) in the context, else one made of
+// it: a user is named by their email, and need not have signed in yet.
+FOUNDATION_EXPORT User *LBUserWithEmail(NSManagedObjectContext *context, NSString *email);
+// The unit of the class (a distance's, a volume's) of the code, of the
+// model's reference data; nil for none, or no code.
+FOUNDATION_EXPORT id _Nullable LBUnitWithCode(NSManagedObjectContext *_Nullable context, Class cls, id _Nullable code);
+// The user's units: theirs, else kilometres and litres.
+FOUNDATION_EXPORT DistanceUnit *_Nullable LBDistanceUnitOf(User *_Nullable user);
+FOUNDATION_EXPORT VolumeUnit *_Nullable LBVolumeUnitOf(User *_Nullable user);
+// A procedure's refusal, saying why (LBProceduresErrorRefused); and that
+// refusal put in the error, NO returned.
+FOUNDATION_EXPORT NSError *LBRefusal(NSString *why);
+FOUNDATION_EXPORT BOOL LBFail(NSError *_Nullable *_Nullable error, NSString *why);
+// A quantity as given: a number, or a decimal string with a point; nil
+// for anything else.
+FOUNDATION_EXPORT NSDecimalNumber *_Nullable LBQuantityOf(id _Nullable value);
+
+// One more than the highest of the objects' key (a running number, a
+// position): 1 for none.
+FOUNDATION_EXPORT int32_t LBNextOf(id<NSFastEnumeration> _Nullable objects, NSString *key);
+// The earlier, and the later, of two moments, either of which may be none.
+FOUNDATION_EXPORT NSDate *_Nullable LBEarlier(NSDate *_Nullable a, NSDate *_Nullable b);
+FOUNDATION_EXPORT NSDate *_Nullable LBLater(NSDate *_Nullable a, NSDate *_Nullable b);
+// The day here of a moment, as a model day: what a day picker means.
+FOUNDATION_EXPORT NSDate *LBLocalDay(NSDate *moment);
 // The day of a moment, as the model's date() has it: its start, in UTC.
 // A day (a model day, midnight UTC) is its own.
 FOUNDATION_EXPORT NSDate *LBDay(NSDate *moment);

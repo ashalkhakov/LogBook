@@ -1,4 +1,5 @@
 #import "LBNewAssetSheet.h"
+#import "LBProcedures.h"
 #import "LBMainWindowController.h"
 #import "LBStore.h"
 #import "LBAssets.h"
@@ -114,16 +115,6 @@ NSString * const LBNoMeter = @"None";
     if (completion) completion(asset);
 }
 
-/* The day the user means, in the model's terms: midnight UTC of the day
-   the field shows here. */
-static NSDate *LBModelDayOf(NSDate *date) {
-    NSDateComponents *day = [[NSCalendar currentCalendar] components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay
-                                                            fromDate:date];
-    NSCalendar *utc = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
-    utc.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    return [utc dateFromComponents:day];
-}
-
 - (IBAction)addAsset:(id)sender {
     if (![_panel makeFirstResponder:nil]) return;
     NSString *name = [self.name stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -134,7 +125,7 @@ static NSDate *LBModelDayOf(NSDate *date) {
     User *user = _windowController.store.user;
     BOOL vehicle = self.isVehicle;
     NSString *make = self.make.length ? self.make : nil, *model = self.model.length ? self.model : nil;
-    NSDate *day = LBModelDayOf(self.acquiredOn ?: [NSDate date]);
+    NSDate *day = LBLocalDay(self.acquiredOn ?: [NSDate date]);
     NSError *error = nil;
     Class cls = vehicle ? [Vehicle class] : [Asset class];
     /* Its product by its make and model, so that it follows the product's

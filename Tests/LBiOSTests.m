@@ -2,6 +2,7 @@
 #import "Event+CoreDataClass.h"
 #import "LBiOSApp.h"
 #import "LBWorkOrdersPhone.h"
+#import "LBFormRows.h"
 #import "LBAreasPhone.h"
 #import "LBWorkOrderSteps.h"
 #import "FunctionalLocation+CoreDataClass.h"
@@ -570,6 +571,15 @@ static BOOL LBSame(id number, NSString *value) {
           [NSString stringWithFormat:@"5 moved to Shelf A (%@)", [[card holdingRows] componentsJoinedByString:@"; "]]);
     LBSay(![card adjust:@"-30" at:defaultPlace reason:@"Lost" problems:&problems] && [[problems componentsJoinedByString:@" "] containsString:@"15"],
           [NSString stringWithFormat:@"30 lost of the 15 there: refused, in the procedure's words (%@)", [problems componentsJoinedByString:@"; "]]);
+    /* Transfer's form: the hints of RequestTransfer's fields under them;
+       no quantity given, said under Quantity instead. */
+    LBStockMoveViewController *transfer = [[LBStockMoveViewController alloc] initWithItemController:card transfer:YES];
+    [transfer loadViewIfNeeded];
+    LBFormRows *moving = transfer.formRows;
+    LBSay([moving hintOf:0].length && [moving hintOf:1].length && [moving hintOf:2].length && [[moving noteOf:0] isEqualToString:[moving hintOf:0]],
+          [NSString stringWithFormat:@"Transfer: each field's hint under it (%@)", [moving noteOf:0]]);
+    [transfer done:nil];
+    LBSay([[moving noteOf:0] isEqualToString:@"Say how many: a number."], [NSString stringWithFormat:@"no quantity: said under Quantity (%@)", [moving noteOf:0]]);
     LBSpin(0.5);
     LBSay([[items shownRows] isEqualToArray:@[ @"PH-00001 Bolt: 20" ]], [NSString stringWithFormat:@"the items list it (%@)", [items shownRows]]);
 
@@ -1007,6 +1017,20 @@ static BOOL const LBSyncSendsCycles = NO;
     Service *nothing = [orders createWorkOrderOfAsset:golf title:@"  " type:nil problems:&problems];
     LBSay(!nothing && [[problems componentsJoinedByString:@" "] containsString:@"Say what the work is for"],
           [NSString stringWithFormat:@"nothing said of the work: not made (%@)", [problems componentsJoinedByString:@"; "]]);
+    /* New Work Order's form: each field's hint in the note under it; what
+       the work is for left out, said there in its place, in red. */
+    LBNewWorkOrderViewController *raise = [[LBNewWorkOrderViewController alloc] initWithPhone:self.app.phone asset:golf];
+    [raise loadViewIfNeeded];
+    LBFormRows *fields = raise.formRows;
+    NSUInteger work = [fields.elements indexOfObject:@"title"];
+    LBSay(work != NSNotFound && [fields hintOf:work].length && [[fields noteOf:work] isEqualToString:[fields hintOf:work]]
+              && [fields rowOfField:work + 1] == [fields rowOfField:work] + 2,
+          [NSString stringWithFormat:@"New Work Order: Work's hint under it (%@)", [fields noteOf:work]]);
+    raise.workText = @"  ";
+    [raise create:nil];
+    LBSpin(0.3);
+    LBSay([[fields noteOf:work] containsString:@"Say what the work is for"] && [fields issuesOf:work].count == 1,
+          [NSString stringWithFormat:@"nothing said of the work: said under Work (%@)", [fields noteOf:work]]);
     Service *order = [orders createWorkOrderOfAsset:golf title:@"Wipers smear" type:nil problems:&problems];
     LBSay(order && [order.workState isEqual:LBWorkDraft] && [[orders shownRows].firstObject hasPrefix:@"Wipers smear — "],
           [NSString stringWithFormat:@"made, a draft, listed open (%@; %@)", [orders shownRows], [problems componentsJoinedByString:@"; "]]);
@@ -1187,7 +1211,8 @@ static BOOL const LBSyncSendsCycles = NO;
     LBSay([there[@"WorkState"] isEqual:@"Planned"], [NSString stringWithFormat:@"planned at the server (%@)", there[@"WorkState"]]);
     LBDoWorkOrderViewController *doing = (LBDoWorkOrderViewController *)[workPage doWork:nil];
     [doing loadViewIfNeeded];
-    LBSay([doing.tableView numberOfRowsInSection:0] == 3, @"its Do the Work: no reading at a place");
+    LBSay(doing.formRows.elements.count == 3 && ![doing.formRows.elements containsObject:@"mileageQuantity"],
+          [NSString stringWithFormat:@"its Do the Work: no reading at a place (%@)", doing.formRows.elements]);
     doing.tasks = @[ @"Swept" ];
     doing.costs = @[ @"" ];
     LBSay([doing submitWithProblems:&problems waiting:&waiting] && !waiting,

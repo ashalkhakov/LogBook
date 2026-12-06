@@ -135,4 +135,17 @@ FOUNDATION_EXPORT NSString *_Nullable LBDistanceText(NSDecimalNumber *_Nullable 
 @property (nonatomic, readonly) NSString *lbBy;
 @end
 
+// What a list shows of all, some chosen: those chosen, in all's order;
+// with none chosen (nil), or none of them in all, all.
+FOUNDATION_EXPORT NSArray *LBChosenAmong(NSArray *all, NSArray *_Nullable chosen);
+
+// The one of all whose id the defaults keep under key, else the first.
+FOUNDATION_EXPORT id _Nullable LBKeptAmong(NSArray *all, NSString *key);
+
+// What costs are in for the user (or no one): their -lbCurrency, else the
+// device's locale's.
+FOUNDATION_EXPORT NSString *LBCurrencyOf(User *_Nullable user);
+// A list's sort: by title (lbTitle), as the user reads it.
+FOUNDATION_EXPORT NSArray<NSSortDescriptor *> *LBByTitle(void);
+
 NS_ASSUME_NONNULL_END

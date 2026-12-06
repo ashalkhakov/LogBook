@@ -15,26 +15,6 @@ static void *LBReminderChosen = &LBReminderChosen;
 static void *LBScheduleChosen = &LBScheduleChosen;
 static NSString * const LBNoForm = @"none";
 
-/* Today here (the calendar's, this Mac's) as the model's day of the same
-   date, a UTC one: what a form's day is, as its field says it. */
-static NSDate *LBToday(void) {
-    NSDateComponents *parts = [[NSCalendar currentCalendar] components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay
-                                                              fromDate:[NSDate date]];
-    NSCalendar *utc = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
-    utc.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    return [utc dateFromComponents:parts];
-}
-
-/* The control of the identifier in the view, or under it. */
-static NSView *LBControlOf(NSString *identifier, NSView *view) {
-    if ([view.identifier isEqualToString:identifier]) return view;
-    for (NSView *subview in view.subviews) {
-        NSView *found = LBControlOf(identifier, subview);
-        if (found) return found;
-    }
-    return nil;
-}
-
 /* Events latest first. */
 static NSInteger LBLatestFirst(id a, id b, void *context) {
     return [(Event *)b lb_isBeforeEvent:(Event *)a] ? NSOrderedAscending : [(Event *)a lb_isBeforeEvent:(Event *)b] ? NSOrderedDescending
@@ -149,19 +129,14 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
    submitted to the procedure it stands for. nil, and why said, where it
    does not open. */
 - (LBFormValues *)form:(NSString *)name on:(NSManagedObject *)object given:(NSDictionary *)given {
-    NSError *error = nil;
-    ORMForm *form = [ORMForm formNamed:name error:&error];
-    ORMFormSession *session = form ? [[ORMFormSession alloc] initWithForm:form given:given ?: @{}] : nil;
     LBStore *store = _windowController.store;
-    if (session) [LBFormValues session:session useContext:_windowController.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+    NSError *error = nil;
+    LBFormValues *values = [LBFormValues valuesOfForm:name on:object given:given writing:NO context:_windowController.context
+                                               saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
         return [store save:failure];
-    }];
-    session.key = [[object valueForKey:@"id"] UUIDString];
-    if (!session || ![session open:&error]) {
-        [_windowController reportError:error];
-        return nil;
-    }
-    return [[LBFormValues alloc] initWithSession:session context:_windowController.context];
+    } error:&error];
+    if (!values) [_windowController reportError:error];
+    return values;
 }
 
 /* What the vehicle chosen and the user give a form that makes a record. */
@@ -254,7 +229,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
     [self putAway];
     LBFormValues *form = [self form:@"CancelReminder" on:reminder given:nil];
     if (!form) return;
-    [form setValue:LBToday() forKey:@"cancelDate"];
+    [form setValue:LBLocalDay([NSDate date]) forKey:@"cancelDate"];
     [form setValue:reminder.dueMileageDistanceUnit ?: [_windowController distanceUnit] forKey:@"replacement/dueMileageDistanceUnit"];
     self.cancelForm = form;
     [self show:@"cancel" about:reminder];
@@ -304,8 +279,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
 
 /* What the form says that cannot be done, said. */
 - (BOOL)refuse:(NSString *)why {
-    [_windowController reportError:[NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                                   userInfo:@{ NSLocalizedDescriptionKey: why }]];
+    [_windowController reportError:LBRefusal(why)];
     return NO;
 }
 
@@ -453,7 +427,7 @@ static void LBNoLoneUnit(LBFormValues *form, NSString *element) {
     BOOL replaces = _replaces;
     return [self submit:_cancelForm action:@"Cancel" on:reminder parameters:^NSDictionary *(LBFormValues *values) {
         NSMutableDictionary *parameters = [NSMutableDictionary dictionary];
-        parameters[@"CancelDate"] = [values valueForKey:@"cancelDate"] ?: LBToday();
+        parameters[@"CancelDate"] = [values valueForKey:@"cancelDate"] ?: LBLocalDay([NSDate date]);
         if (replaces) {
             if ([values valueForKey:@"replacement/dueDate"]) parameters[@"ReplacementDueDate"] = [values valueForKey:@"replacement/dueDate"];
             LBDistance(values, @"replacement/dueMileage", parameters, @"ReplacementDueMileage");

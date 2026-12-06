@@ -77,8 +77,7 @@
 
 /* What cannot be done, said as the logbook says it. */
 - (void)refuse:(NSString *)why {
-    [_logbook reportError:[NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                          userInfo:@{ NSLocalizedDescriptionKey: why }]];
+    [_logbook reportError:LBRefusal(why)];
 }
 
 /* The object new in a list chosen, its name ready to be typed over. */
@@ -105,12 +104,6 @@
 }
 
 /* The next position at the end of a list kept in order. */
-static int32_t LBNextPosition(NSSet *objects) {
-    int32_t last = 0;
-    for (id object in objects) last = MAX(last, [[object valueForKey:NSStringFromSelector(@selector(position))] intValue]);
-    return last + 1;
-}
-
 #pragma mark Kinds of expense
 
 - (IBAction)addExpenseKind:(id)sender {
@@ -172,7 +165,7 @@ static int32_t LBNextPosition(NSSet *objects) {
     if (!checklist || ![self.window makeFirstResponder:nil]) return;
     Question *question = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Question class])
                                                        inManagedObjectContext:self.context];
-    question.position = LBNextPosition(checklist.questions);
+    question.position = LBNextOf(checklist.questions, @"position");
     question.questionText = @"New question";
     question.answerKind = LBYesOrNo;
     question.checklist = checklist;
@@ -220,7 +213,7 @@ static int32_t LBNextPosition(NSSet *objects) {
     if (!question.lbTakesOptions || ![self.window makeFirstResponder:nil]) return;
     Option *option = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Option class])
                                                    inManagedObjectContext:self.context];
-    option.position = LBNextPosition(question.options);
+    option.position = LBNextOf(question.options, @"position");
     option.optionText = @"New option";
     option.question = question;
     [self choose:option in:_options table:_optionsTable];

@@ -20,39 +20,10 @@ NSString * const LBServerDefaultsKey = @"LBServer";
 NSString * const LBEmailDefaultsKey = @"LBEmail";
 NSString * const LBVehicleDefaultsKey = @"LBVehicle";
 
-NSString *LBHintOf(NSString *form, NSString *element) {
-    static NSMutableDictionary<NSString *, ORMForm *> *forms;
-    if (!forms) forms = [NSMutableDictionary dictionary];
-    ORMForm *found = forms[form] ?: [ORMForm formNamed:form error:NULL];
-    if (!found) return nil;
-    forms[form] = found;
-    NSRange dot = [element rangeOfString:@"."];
-    if (dot.location != NSNotFound) {
-        found = [found repeatNamed:[element substringToIndex:dot.location]];
-        element = [element substringFromIndex:NSMaxRange(dot)];
-    }
-    NSString *hint = [found elementNamed:element].hint;
-    return hint.length ? hint : nil;
-}
-
-void LBShowHint(UITableViewCell *cell, NSString *hint) {
-    if (!hint.length) return;
-    NSString *title = cell.textLabel.text ?: @"";
-    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:title attributes:@{
-        NSForegroundColorAttributeName: cell.textLabel.textColor ?: [UIColor labelColor],
-        NSFontAttributeName: [UIFont preferredFontForTextStyle:UIFontTextStyleBody]
-    }];
-    [text appendAttributedString:[[NSAttributedString alloc] initWithString:[(title.length ? @"\n" : @"") stringByAppendingString:hint] attributes:@{
-        NSForegroundColorAttributeName: [UIColor secondaryLabelColor],
-        NSFontAttributeName: [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote]
-    }]];
-    cell.textLabel.numberOfLines = 0;
-    cell.textLabel.attributedText = text;
-}
 NSNotificationName const LBPhoneVehicleDidChangeNotification = @"LBPhoneVehicleDidChangeNotification";
 NSNotificationName const LBPhoneAssetsChosenNotification = @"LBPhoneAssetsChosenNotification";
 
-static void LBTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
+void LBTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:[lines componentsJoinedByString:@"\n\n"]
                                                             preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
@@ -106,24 +77,12 @@ static NSComparisonResult LBByName(Vehicle *a, Vehicle *b, void *unused) {
 }
 
 - (NSArray<Vehicle *> *)shownAssets {
-    NSArray<Vehicle *> *all = [self vehicles];
-    if (!_chosenAssets) return all;
-    NSMutableArray<Vehicle *> *chosen = [NSMutableArray array];
-    for (Vehicle *vehicle in all) {
-        if ([_chosenAssets containsObject:vehicle]) [chosen addObject:vehicle];
-    }
-    return chosen.count ? chosen : all;
+    return LBChosenAmong([self vehicles], _chosenAssets);
 }
 
 - (Vehicle *)vehicle {
     if (_vehicle && !_vehicle.isDeleted && _vehicle.managedObjectContext) return _vehicle;
-    NSArray<Vehicle *> *vehicles = [self vehicles];
-    NSString *chosen = [[NSUserDefaults standardUserDefaults] stringForKey:LBVehicleDefaultsKey];
-    for (Vehicle *vehicle in vehicles) {
-        if ([vehicle.id.UUIDString isEqualToString:chosen]) _vehicle = vehicle;
-    }
-    if (!_vehicle) _vehicle = vehicles.firstObject;
-    return _vehicle;
+    return _vehicle = LBKeptAmong([self vehicles], LBVehicleDefaultsKey);
 }
 
 - (void)setVehicle:(Vehicle *)vehicle {
@@ -1087,13 +1046,7 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
     }
     /* A user is named by their email: one the logbook has, else made (they
        need not have signed in yet). */
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K ==[c] %@", NSStringFromSelector(@selector(email)), email];
-    User *user = [[store.context executeFetchRequest:fetch error:NULL] firstObject];
-    if (!user) {
-        user = (User *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:store.context];
-        user.email = email;
-    }
+    User *user = LBUserWithEmail(store.context, email);
     VehicleDriver *sharing = (VehicleDriver *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([VehicleDriver class])
                                                                             inManagedObjectContext:store.context];
     sharing.vehicle = vehicle;

@@ -190,6 +190,19 @@ static char LBSaveFailureKey;
     }];
 }
 
++ (instancetype)valuesOfForm:(NSString *)name on:(NSManagedObject *)object given:(NSDictionary *)given
+                     writing:(BOOL)writing context:(NSManagedObjectContext *)context
+                      saving:(BOOL (^)(NSManagedObjectContext *context, NSError **failure))saving
+                       error:(NSError **)error {
+    ORMForm *form = [ORMForm formNamed:name error:error];
+    if (!form) return nil;
+    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form given:given ?: @{}];
+    [self session:session useContext:context saving:saving];
+    session.key = [[object valueForKey:@"id"] UUIDString];
+    if (![session open:error]) return nil;
+    return writing && object ? [[self alloc] initWithSession:session object:object] : [[self alloc] initWithSession:session context:context];
+}
+
 + (NSError *)saveFailureOf:(ORMFormSession *)session {
     return session ? objc_getAssociatedObject(session, &LBSaveFailureKey) : nil;
 }
@@ -447,4 +460,22 @@ void LBDayPickersInUTC(NSView *view) {
         ((NSDatePicker *)view).timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
     }
     for (NSView *subview in view.subviews) LBDayPickersInUTC(subview);
+}
+
+BOOL LBTyping(NSWindow *window) {
+    for (NSWindow *each in @[ window ?: [NSNull null], window.attachedSheet ?: [NSNull null] ]) {
+        if (![each isKindOfClass:[NSWindow class]]) continue;
+        id responder = each.firstResponder;
+        if ([responder isKindOfClass:[NSText class]] && [(NSText *)responder isFieldEditor]) return YES;
+    }
+    return NO;
+}
+
+NSView *LBControlOf(NSString *identifier, NSView *view) {
+    if ([view.identifier isEqualToString:identifier]) return view;
+    for (NSView *subview in view.subviews) {
+        NSView *found = LBControlOf(identifier, subview);
+        if (found) return found;
+    }
+    return nil;
 }

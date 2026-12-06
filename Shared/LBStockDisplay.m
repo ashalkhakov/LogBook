@@ -337,3 +337,50 @@ static NSDecimalNumber *LBRounded(NSDecimalNumber *number) {
 }
 
 @end
+
+/* Defaults: where parts were last taken from (a location's id). */
+static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
+
+@implementation Event (LBParts)
+
+- (NSArray<SaleLine *> *)lb_parts {
+    NSMutableArray *lines = [NSMutableArray array];
+    for (SaleLine *line in self.lb_partsSale.saleLines) {
+        if (!line.isDeleted) [lines addObject:line];
+    }
+    return [lines sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"lbLineOrder" ascending:YES
+                                                                                selector:@selector(localizedCaseInsensitiveCompare:)] ]];
+}
+
+- (Location *)lb_partsLocationAmong:(NSArray<Location *> *)locations {
+    Location *from = self.lb_partsSale.shipsFrom;
+    if (from) return from;
+    return LBKeptAmong(locations, LBPartsLocationDefaultsKey);
+}
+
+- (void)lb_takePartsFrom:(Location *)location {
+    [[NSUserDefaults standardUserDefaults] setObject:location.id.UUIDString forKey:LBPartsLocationDefaultsKey];
+    SaleOrder *sale = self.lb_partsSale;
+    if (sale && location.warehouse.catalog == sale.catalog) sale.shipsFrom = location;
+}
+
+- (SaleLine *)lb_usePart:(StockItem *)item quantity:(NSDecimalNumber *)quantity among:(NSArray<Location *> *)locations error:(NSError **)error {
+    Location *from = [self lb_partsLocationAmong:locations];
+    if (from.warehouse.catalog != item.catalog) {
+        from = nil;
+        for (Location *location in locations) {
+            if (!from && location.warehouse.catalog == item.catalog) from = location;
+        }
+    }
+    if (!from) {
+        LBFail(error, @"Its catalog has no location to take it from.");
+        return nil;
+    }
+    return [self lb_usePart:item quantity:quantity from:from error:error];
+}
+
+@end
+
+NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
+    return @[ [NSSortDescriptor sortDescriptorWithKey:@"runningNumber" ascending:NO] ];
+}
