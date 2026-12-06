@@ -5307,6 +5307,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_B216F871-5305-45E0-86C0-0136D901CDC6" _Name="RecordIsOfAsset">
+				<orm:Notes>
+					<orm:Note id="_A40BD8BF-E43C-4ED3-A06B-C6B49CDDB564">
+						<orm:Text>The asset it is about.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_9E39171D-A1A8-4494-9AEF-2FBC80042310" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="Record">
 						<orm:RolePlayer ref="_DE5DEB2A-1873-4346-AF20-FEFB6DCA3E76" />
@@ -5380,6 +5385,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_52B1E768-3A10-49BB-982C-F83540BA8665" _Name="RecordHasNote">
+				<orm:Notes>
+					<orm:Note id="_EEBC47D7-4D68-484F-8CFD-6384F8CF58D4">
+						<orm:Text>Anything worth keeping about it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_8EAE9422-F79C-4FE2-8AC8-8B0356A6DC2E" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_DE5DEB2A-1873-4346-AF20-FEFB6DCA3E76" />
@@ -5483,6 +5493,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_FF7DA975-165E-41C5-9B8B-B07C20486CC8" _Name="EventWasAtMoment">
+				<orm:Notes>
+					<orm:Note id="_56BE1B4F-CB2F-45D8-884D-AEF026BC6ACA">
+						<orm:Text>When it happened.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_4B6B8783-65C9-4D37-ADEA-C90CD70E116A" _Multiplicity="ZeroToMany" Name="" _IsMandatory="false">
 						<orm:RolePlayer ref="_890D546C-1996-4726-98DB-4A4151CA6089" />
@@ -5512,6 +5527,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_FD2A35E6-742E-47D1-A756-EEAD42784D04" _Name="EventHadDriverUser">
+				<orm:Notes>
+					<orm:Note id="_ABEBDCCF-28FE-4A04-9657-D1C25C10E031">
+						<orm:Text>Who drove or used it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_CBD49779-2E59-420B-BBD7-518AB55E6E7B" _Multiplicity="ZeroToMany" Name="" _IsMandatory="false">
 						<orm:RolePlayer ref="_890D546C-1996-4726-98DB-4A4151CA6089" />
@@ -5541,6 +5561,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_3A4A8DF9-EC83-4E61-BB8A-B266C6182E7B" _Name="EventWasAtUsage">
+				<orm:Notes>
+					<orm:Note id="_42639EBD-9170-40D6-8178-AF3F8E313810">
+						<orm:Text>The meter reading then: the odometer, the hour meter.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_F57F012E-C765-4E66-B443-E7812562A4D6" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_890D546C-1996-4726-98DB-4A4151CA6089" />
@@ -5587,7 +5612,7 @@ crew's places changes on its first day and after its last.</orm:Text>
 			<orm:Fact id="_B309B12B-DF14-4BE4-A2AD-8B566F2F7870" _Name="RecordCostMoney">
 				<orm:Notes>
 					<orm:Note id="_1FA47F10-B837-4BF6-A43D-761C3CF34BD2">
-						<orm:Text>A service's: the sum of its items' costs, less its discount, in its currency.</orm:Text>
+						<orm:Text>What it cost, in its currency; a service's is worked out: the sum of its items' costs, less its discount.</orm:Text>
 					</orm:Note>
 				</orm:Notes>
 				<orm:FactRoles>
@@ -5643,6 +5668,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_0C9BE971-805D-4456-A88F-A9C5A5B0C40A" _Name="CostWasChargedMoney">
+				<orm:Notes>
+					<orm:Note id="_B5C14E2C-0433-4A9B-A0B4-BA307F7ECB85">
+						<orm:Text>What it came to in another currency, as the receipt or the card statement shows it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_CCD5278E-3DD9-450E-90A3-3E48E70D6ED8" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_5DF729D6-3861-4733-B1B9-7B153E87A43B" />
@@ -5831,6 +5861,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_111B2908-0601-4DB4-8169-92D893DF836B" _Name="TripEndedAtMoment">
+				<orm:Notes>
+					<orm:Note id="_D62DE564-3F3D-4E23-BBF0-80EEB306207B">
+						<orm:Text>When the trip ended.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_62DB9499-7823-4423-9C08-930FCAC0BCD4" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BC7D1EAD-F12C-4A00-A629-1BA516C808EE" />
@@ -5861,6 +5896,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_7A1CB7ED-0DAE-4FD5-A9AE-3B4372E5B5D7" _Name="TripEndedAtUsage">
+				<orm:Notes>
+					<orm:Note id="_3E7D9ECE-F546-445B-884E-81FF20876DE5">
+						<orm:Text>The meter reading at the end of the trip.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_00675C0E-39AE-47BB-B447-EDB1E33638CA" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BC7D1EAD-F12C-4A00-A629-1BA516C808EE" />
@@ -5891,6 +5931,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_C58DA819-C6B5-493A-89C0-4FD230E13EF6" _Name="TripWentFromPlace">
+				<orm:Notes>
+					<orm:Note id="_2809AB74-46D7-4FF3-987F-094342D65F39">
+						<orm:Text>Where the trip started.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E4E61072-FE98-407C-A567-6294D95F80B5" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BC7D1EAD-F12C-4A00-A629-1BA516C808EE" />
@@ -5920,6 +5965,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_EF07EBBA-CF1E-4FC2-A36E-5AF8E94B0438" _Name="TripWentToPlace">
+				<orm:Notes>
+					<orm:Note id="_743D9F3C-AF9A-4F1D-9878-3BF3FC984896">
+						<orm:Text>Where the trip ended.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_63297E7A-B845-4EF8-8139-2577BA8AD0E9" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BC7D1EAD-F12C-4A00-A629-1BA516C808EE" />
@@ -5949,6 +5999,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_418D3C5D-CE36-4AE7-AECB-88EE7C3D5284" _Name="TripHasPurpose">
+				<orm:Notes>
+					<orm:Note id="_CDCCCB49-D290-4151-9718-238E7545D73E">
+						<orm:Text>What the trip was for: business, commute, private.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_C4587B22-3806-41F5-8FD6-C90E6330C4FE" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BC7D1EAD-F12C-4A00-A629-1BA516C808EE" />
@@ -6053,6 +6108,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_FF4CD2FE-CB5D-464C-92E1-B9CF09ABC94C" _Name="FillUpWasOfVolume">
+				<orm:Notes>
+					<orm:Note id="_B365AABF-9037-4867-B514-3B7F0E56DD41">
+						<orm:Text>How much went in.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_C85EE550-330D-44A4-B6A6-1D9D99CBD67D" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_4722F84A-923A-4586-9A1C-3B81A396C151" />
@@ -6083,6 +6143,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_3FB3A1D5-910C-4D55-B93C-E340D3FB7518" _Name="FillUpWasOfFuel">
+				<orm:Notes>
+					<orm:Note id="_16A81FBA-0447-46D9-B0CE-E2F0F46D2006">
+						<orm:Text>The fuel put in: one the vehicle uses.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_426D55D2-2EF3-4729-818E-B6E05C5CDE55" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_4722F84A-923A-4586-9A1C-3B81A396C151" />
@@ -6113,6 +6178,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_9A78150D-0488-43BF-A68B-9C045D782134" _Name="FillUpWasAtStation">
+				<orm:Notes>
+					<orm:Note id="_A6B62536-6476-4F64-8ACB-A7AC177558B8">
+						<orm:Text>Where you filled up.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_8376DBCD-CF79-47DF-8C47-DF5DDE967DD4" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_4722F84A-923A-4586-9A1C-3B81A396C151" />
@@ -6143,6 +6213,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_772215BD-418E-4146-903D-04A973AE7214" _Name="FillUpFilledTheTank">
+				<orm:Notes>
+					<orm:Note id="_50478016-97CA-4F77-8DCD-ACEF472BB242">
+						<orm:Text>Ticked when the tank was filled to the top; consumption is counted between full tanks.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E2649AC8-991C-4843-B5B6-A58EA93A9361" _IsMandatory="false" _Multiplicity="Unspecified" Name="">
 						<orm:RolePlayer ref="_4722F84A-923A-4586-9A1C-3B81A396C151" />
@@ -6411,6 +6486,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_CF6701AD-CF3B-45CD-B9DF-6AF534879D91" _Name="ServiceHasTitle">
+				<orm:Notes>
+					<orm:Note id="_FEA4D6DA-256E-41BF-B06F-8EFB73BED394">
+						<orm:Text>What is to be done: Replace the brake pads, Sweep the yard.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_861BD81C-EB06-4688-A892-20FDB935D5F3" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -6440,6 +6520,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_0B707EE0-2E54-4EDA-A5FB-68228A45AA00" _Name="ServiceWasDoneByGarage">
+				<orm:Notes>
+					<orm:Note id="_17EA351D-2ACF-4B85-8108-3644E30587AE">
+						<orm:Text>The garage or workshop that did it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_39FF1A67-3EFE-4AAB-B69F-5694B6EB81C5" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -6538,6 +6623,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:DerivationRule>
 			</orm:Fact>
 			<orm:Fact id="_3BDB0246-76B7-476A-8632-63D2677E8B05" _Name="ServiceIsPaidInCurrency">
+				<orm:Notes>
+					<orm:Note id="_3E4735C6-1B36-4754-B507-CD28E5175BB9">
+						<orm:Text>The currency of the bill.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_77E567ED-E4CF-4DE0-A104-01D836B63C90" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -6568,6 +6658,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_A041CCB5-E49E-4D68-8A95-27C426A843A7" _Name="ServiceHadADiscountOfMoney">
+				<orm:Notes>
+					<orm:Note id="_57AD2F97-56A7-41EC-851E-D9D091942B60">
+						<orm:Text>What was taken off the bill.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_4D2DA320-8480-4EC2-B30F-830AE7454EE5" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -6597,6 +6692,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_2BF3E13F-FD5B-4E04-9731-90FB072A5FE4" _Name="ServiceWasPaidByPaymentMethod">
+				<orm:Notes>
+					<orm:Note id="_471AD6CF-EA8B-4E85-9338-CDC54C19F59D">
+						<orm:Text>How it was paid: cash, card, transfer.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_06DF349B-74D0-4E03-829E-BDD9D30E77DB" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -6626,6 +6726,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_AF8D18BF-6FAA-4FC0-B942-A26758179391" _Name="ServiceWasPaidInInstalments">
+				<orm:Notes>
+					<orm:Note id="_EBDE2A5B-924A-4F66-8AF5-46B7E7195599">
+						<orm:Text>How many payments it was paid in; none if all at once.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_4493CBE2-DF9F-446D-8A99-571CA7BAFF84" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -6685,6 +6790,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_A469F9F1-EE93-4C6F-864E-2A5C49452CD6" _Name="ServiceItemIsOfTask">
+				<orm:Notes>
+					<orm:Note id="_6BC9CA35-EF56-4A84-A6D2-9B4075052917">
+						<orm:Text>The work done: an oil change, the brake pads replaced.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_9B7348E6-758A-4962-9A77-8A0D63EC7B5D" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_046DBB94-CEE9-4E20-B771-D0E7AB0C7B4D" />
@@ -6715,6 +6825,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_13E88952-E904-452B-98B0-2C4175D8D5BF" _Name="ServiceItemCostMoney">
+				<orm:Notes>
+					<orm:Note id="_5F372687-7E8E-475C-BFAA-34A1CFB7ABE2">
+						<orm:Text>What it cost.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_9FE717B6-0A35-4240-9871-C5555C79BA85" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_046DBB94-CEE9-4E20-B771-D0E7AB0C7B4D" />
@@ -6744,6 +6859,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_5D44EAEF-D1C5-4FFE-A0A6-F7EA15AAE16F" _Name="ServiceItemWasChargedMoney">
+				<orm:Notes>
+					<orm:Note id="_670494C0-E807-4AF5-8852-3B750E863690">
+						<orm:Text>What it came to in another currency, as the receipt or the card statement shows it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_53549BE9-AC63-4EC0-9BF0-6AD9CD6F9E02" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_046DBB94-CEE9-4E20-B771-D0E7AB0C7B4D" />
@@ -6773,6 +6893,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_B88554B5-43D1-4B6E-AC33-0117B64F1318" _Name="ServiceItemHasNote">
+				<orm:Notes>
+					<orm:Note id="_76C45148-8B40-4C51-B702-16A778A47224">
+						<orm:Text>Anything worth keeping about it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E0F9F647-679C-4599-8F20-95A2C0F34706" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_046DBB94-CEE9-4E20-B771-D0E7AB0C7B4D" />
@@ -6907,6 +7032,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_F5F2FA6C-761B-4044-B43E-04BF5BC0EE06" _Name="TyreSetHasTyreSetName">
+				<orm:Notes>
+					<orm:Note id="_99368219-AC87-4A75-BE25-D6AE55D13BCC">
+						<orm:Text>What you call the set: Winter Nokians.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_B4DB90F1-AD73-4459-BDBD-CED97FF0A5C3" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_CC4538D7-3893-4ABB-A914-D3001F4B0CA0" />
@@ -6937,6 +7067,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_322FF34B-DFD4-4AC6-8318-C578A9A749B0" _Name="TyreSetIsForSeason">
+				<orm:Notes>
+					<orm:Note id="_FE8D365A-8075-4FD8-9030-8C75C2AC72E3">
+						<orm:Text>Summer, winter or all-season.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_1F0021CB-2478-408A-BDE4-62ED4F887A41" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_CC4538D7-3893-4ABB-A914-D3001F4B0CA0" />
@@ -6967,6 +7102,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_B5A04C3C-2C9C-4B2B-8551-87CF6F655C1A" _Name="TyreSetIsOfTyreModel">
+				<orm:Notes>
+					<orm:Note id="_5AB87D95-6189-436F-BC28-EE21C7A61F76">
+						<orm:Text>The make and model of the tyres.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_5D806C9F-4F3B-484D-993D-7F3F46AC5C9E" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_CC4538D7-3893-4ABB-A914-D3001F4B0CA0" />
@@ -6997,6 +7137,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_57FD72C0-62BF-4458-8812-694E1FD6D251" _Name="TyreSetIsOfTyreSize">
+				<orm:Notes>
+					<orm:Note id="_7F3644B5-A165-4041-B048-66CB75EBDF13">
+						<orm:Text>The size on the sidewall: 205/55 R16.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_2A2C2844-6C46-4D6C-BAF6-DE6157E9A49F" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_CC4538D7-3893-4ABB-A914-D3001F4B0CA0" />
@@ -7027,6 +7172,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_F9172140-0AC1-44C1-A983-079D8E7DCE98" _Name="TyreSetWasBoughtOnDate">
+				<orm:Notes>
+					<orm:Note id="_331CB7CF-8242-4FF8-82AC-665FF917F23E">
+						<orm:Text>The day the set was bought.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E65F024B-0200-4C81-A476-7585C3F61D92" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_CC4538D7-3893-4ABB-A914-D3001F4B0CA0" />
@@ -7071,6 +7221,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_1F0001DF-E039-4787-A53B-9E52C1A33F63" _Name="TyreChangeFittedTyreSet">
+				<orm:Notes>
+					<orm:Note id="_752B0535-E493-4415-A4BA-5F36F213A751">
+						<orm:Text>The tyre set put on.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_137C339E-A19E-49CB-9AE9-6E74F9438577" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BE6F548A-112F-49F9-B626-C776869E9ABE" />
@@ -7273,6 +7428,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:DerivationRule>
 			</orm:Fact>
 			<orm:Fact id="_5EBD07A4-3C00-4D6F-8CB0-B03E69D9F733" _Name="TyreChangeMeasuredTread">
+				<orm:Notes>
+					<orm:Note id="_1E5FB09B-707F-4732-BC24-0E2A444790D5">
+						<orm:Text>The tread depth of the set fitted, in mm.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E2858BDA-E18C-467D-BC51-AEB3DCB805B0" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BE6F548A-112F-49F9-B626-C776869E9ABE" />
@@ -7408,6 +7568,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_E0F9F51B-4EAA-4DB8-A736-C78B5090DEF4" _Name="DocumentIsOfDocumentKind">
+				<orm:Notes>
+					<orm:Note id="_B49745AB-12F4-4C63-897B-B5EE76720A8F">
+						<orm:Text>What it is: insurance, a warranty, an inspection certificate.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_1E3A8BEB-0408-419F-83B9-3D50CF136CD5" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_F5C1FDBA-BDED-4D2F-9FD6-06ABA859B63B" />
@@ -7438,6 +7603,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_FAE7EBA9-8F32-4201-AB90-E8ECDBF98ED4" _Name="DocumentWasIssuedByIssuer">
+				<orm:Notes>
+					<orm:Note id="_1B14D97F-79B3-4A16-B1C7-D99CA8FC7538">
+						<orm:Text>Who issued it: the insurer, the seller, the authority.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_0E7F6268-7D8F-4BA3-B975-BD60FA510FE9" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_F5C1FDBA-BDED-4D2F-9FD6-06ABA859B63B" />
@@ -7468,6 +7638,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_BBA2EC76-AB21-4EC5-8D93-7FA6FCB6477B" _Name="DocumentHasDocumentNumber">
+				<orm:Notes>
+					<orm:Note id="_B01B9BED-3E78-416B-839E-B378380B0BF8">
+						<orm:Text>The number on it: a policy or a certificate number.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_918B62BF-F0DF-435F-AF67-B8044C0754B2" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_F5C1FDBA-BDED-4D2F-9FD6-06ABA859B63B" />
@@ -7498,6 +7673,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_C3DD79F1-B9AD-42B6-B4C7-B4A9FE7FAF59" _Name="DocumentIsValidFromDate">
+				<orm:Notes>
+					<orm:Note id="_FC1174AD-65CE-4BFE-A5B2-BF13E1267D75">
+						<orm:Text>The first day it is valid.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E723271F-C898-4513-85F2-632BE19B65B2" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_F5C1FDBA-BDED-4D2F-9FD6-06ABA859B63B" />
@@ -7528,6 +7708,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_EB99FE8C-4F80-402C-A71B-E5A56C4AD603" _Name="DocumentExpiresOnDate">
+				<orm:Notes>
+					<orm:Note id="_ED91F6F2-01EC-42E0-AEBD-1B4B8AD301FC">
+						<orm:Text>The last day it is valid.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_19A92FDE-069B-40B4-8690-39C3C0EDF986" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_F5C1FDBA-BDED-4D2F-9FD6-06ABA859B63B" />
@@ -7587,6 +7772,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_73634404-1F49-4544-A62F-967C84483855" _Name="ExpenseIsOfExpenseKind">
+				<orm:Notes>
+					<orm:Note id="_23B6B229-8967-4696-80B9-1C4089E98ABB">
+						<orm:Text>What it was spent on: parking, tolls, a car wash.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_A219B837-ABA5-4C6A-B145-CA9317E1774E" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_949D41CB-1AE5-45B2-A7BE-192E1A773085" />
@@ -7677,6 +7867,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_DD33C22E-AC0D-4858-89E7-9EF78A768126" _Name="IncomeIsOfIncomeKind">
+				<orm:Notes>
+					<orm:Note id="_0A45EDF4-BD4F-4F1B-89BD-9467509B8C86">
+						<orm:Text>What it was for: a delivery, a ride, a rental.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_6CB158E3-ED46-4664-A845-245CA6B7400E" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_42960B05-4236-4EBD-8AD8-EF3F678DE8B4" />
@@ -7707,6 +7902,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_F469AA5F-A771-4C07-A3CC-79621E3E928C" _Name="IncomeEarnedMoney">
+				<orm:Notes>
+					<orm:Note id="_DF318CE0-19D6-4DDD-ADE1-C81797D49E70">
+						<orm:Text>What it brought in.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_5C590B36-9C30-4EB4-83E2-D60671217551" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_42960B05-4236-4EBD-8AD8-EF3F678DE8B4" />
@@ -7737,6 +7937,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_E7CA1BBB-3A5A-448D-9B80-6606CD3EC9C8" _Name="IncomeWasPaidInInstalments">
+				<orm:Notes>
+					<orm:Note id="_7AF9015A-E546-4AE3-BB32-58A6647CEA5F">
+						<orm:Text>How many payments it came in; none if all at once.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_F19953C1-3F92-4654-A747-A487FE8BC2FB" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_42960B05-4236-4EBD-8AD8-EF3F678DE8B4" />
@@ -7766,6 +7971,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_898C30DB-37FE-445C-8200-108AAC5757EC" _Name="IncomeWasForTrip">
+				<orm:Notes>
+					<orm:Note id="_EBE9DB89-F9E8-495B-8EB1-2507B70F9B9E">
+						<orm:Text>The trip it was earned on, if one.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_847D381A-BDEB-4AB0-BFA7-4B6EC9DA513E" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
 						<orm:RolePlayer ref="_42960B05-4236-4EBD-8AD8-EF3F678DE8B4" />
@@ -8276,6 +8486,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_B21C90DB-3DD6-4B62-8367-C625B1D99BF4" _Name="InspectionWentThroughChecklist">
+				<orm:Notes>
+					<orm:Note id="_03A871E2-CA83-4583-9642-48D8E4A57252">
+						<orm:Text>The checklist the inspection followed.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_F69FE2C9-42FB-496E-8587-0A74D2DCD7E3" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_66420072-59C5-42A5-B1BC-62B85C0EAC7C" />
@@ -8425,6 +8640,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				<orm:ImpliedByObjectification ref="_831A27BC-7C50-4B18-A5B0-A893FF6FFDFE" />
 			</orm:ImpliedFact>
 			<orm:Fact id="_120FCAE9-8E93-4CBC-A41E-858BBD963B0F" _Name="AnswerSaysYesNo">
+				<orm:Notes>
+					<orm:Note id="_30DC8DDB-AFAF-4BFC-9478-7861E5C3153A">
+						<orm:Text>Yes or no, as the point asks.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_3A0539A8-AE79-4898-8878-68935D01E702" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_7026E947-A0DF-48B6-A00C-E4BA722AF64E" />
@@ -8454,6 +8674,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_15F373C6-6E75-4384-8926-A5D337A036FE" _Name="AnswerChoseOption">
+				<orm:Notes>
+					<orm:Note id="_558DA835-BCA1-472A-9A2D-AFD1E4772CF7">
+						<orm:Text>The option that fits what you found.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_9B8B17F6-45D7-4C21-A44E-9C6161CD380E" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_7026E947-A0DF-48B6-A00C-E4BA722AF64E" />
@@ -8483,6 +8708,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_50E52BF3-D950-440E-9E03-8E180F57413C" _Name="AnswerHasNote">
+				<orm:Notes>
+					<orm:Note id="_FF09C1A0-3058-4890-8B22-714DFEF598F8">
+						<orm:Text>Anything worth keeping about this point.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_1D6993DB-E484-4199-8DE7-9165A759481C" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_7026E947-A0DF-48B6-A00C-E4BA722AF64E" />
@@ -8527,6 +8757,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_C4A18CEA-01C6-4F02-889A-4BF9468F4905" _Name="ScheduleIsForTask">
+				<orm:Notes>
+					<orm:Note id="_3ACCBD7B-6DD3-42DB-A08F-A22233A7FF54">
+						<orm:Text>The work to be done each time.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E48A1A56-5402-422B-9E5A-A239902D7917" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B6AA67C5-64A7-4DEF-AC86-845569D27FB0" />
@@ -8590,6 +8825,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:DerivationRule>
 			</orm:Fact>
 			<orm:Fact id="_883912AC-8930-4B55-B562-634C2F7E0434" _Name="ScheduleIsForExpenseKind">
+				<orm:Notes>
+					<orm:Note id="_159CDD35-129E-448F-A601-F044F1FD1014">
+						<orm:Text>What is to be paid each time: insurance, tax.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_84E77AA3-CC6A-4033-A03A-231BF65DC0B8" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B6AA67C5-64A7-4DEF-AC86-845569D27FB0" />
@@ -8619,6 +8859,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_0906AAE8-CD3D-452D-BCCA-CF9B8893FB8D" _Name="ScheduleIsForChecklist">
+				<orm:Notes>
+					<orm:Note id="_82066787-7580-44CD-B997-CF1745AF8250">
+						<orm:Text>The checklist to go through each time.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_B9167066-2400-4B81-B36C-652DB1D9A13E" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B6AA67C5-64A7-4DEF-AC86-845569D27FB0" />
@@ -8682,6 +8927,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:DerivationRule>
 			</orm:Fact>
 			<orm:Fact id="_1235E758-73F3-49D1-A5CD-706462B9197C" _Name="ScheduleRecursAfterUsage">
+				<orm:Notes>
+					<orm:Note id="_B47F3CB2-818D-4D54-B8DC-632DE642543A">
+						<orm:Text>How far between one time and the next: 10,000 km, 250 hours.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_360FE085-D4E1-4617-B366-72FC12D7DFF6" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B6AA67C5-64A7-4DEF-AC86-845569D27FB0" />
@@ -8720,6 +8970,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:DerivationRule>
 			</orm:Fact>
 			<orm:Fact id="_5CD490D7-46DC-44B2-A45E-1D337B3921C8" _Name="ScheduleRecursAfterDuration">
+				<orm:Notes>
+					<orm:Note id="_0270C2EA-665D-4335-B263-DD748E224BD1">
+						<orm:Text>How many months between one time and the next.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_BCEA6059-0167-4ECE-ADD7-442E26071231" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B6AA67C5-64A7-4DEF-AC86-845569D27FB0" />
@@ -8827,6 +9082,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_ABA1B1DC-9B5C-496D-86A8-AC53B510B18E" _Name="ReminderIsForTask">
+				<orm:Notes>
+					<orm:Note id="_35991CC6-C3A9-4851-AD8F-09C8E6CDA936">
+						<orm:Text>The work to be done.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_B73F901E-8A4B-48B9-9561-BF5369E8B15B" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_66C78B16-140E-4A92-A0A6-2E08441358FE" />
@@ -8856,6 +9116,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_666A173A-8E5C-481E-AB81-65E9BDE3206A" _Name="ReminderIsForExpenseKind">
+				<orm:Notes>
+					<orm:Note id="_8BB0243F-D67F-4CA3-B563-EEDE4A954EA6">
+						<orm:Text>What is to be paid for: insurance, tax.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_DB887997-8997-4BDB-8534-5833DE4BA4DC" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_66C78B16-140E-4A92-A0A6-2E08441358FE" />
@@ -8885,6 +9150,11 @@ crew's places changes on its first day and after its last.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_3CF1990A-7C0C-4537-9961-FAF48D73B418" _Name="ReminderIsForChecklist">
+				<orm:Notes>
+					<orm:Note id="_70F07BF6-6FF3-46A7-9707-0F5D7620387C">
+						<orm:Text>The checklist to go through.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E841D7D6-2732-4D51-AF7E-9CCF8F87C8E7" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_66C78B16-140E-4A92-A0A6-2E08441358FE" />
@@ -8916,8 +9186,7 @@ crew's places changes on its first day and after its last.</orm:Text>
 			<orm:Fact id="_BB5CEE67-ECDC-42D0-9AED-001652E366D5" _Name="ReminderIsDueAtUsage">
 				<orm:Notes>
 					<orm:Note id="_3AA14657-E0F6-4D0E-81BD-1335CB229015">
-						<orm:Text>What is due, done and cancelled is entered: the app's service layer
-works it out as it records what happened (docs/PROCESSES.md).</orm:Text>
+						<orm:Text>The meter reading it falls due at.</orm:Text>
 					</orm:Note>
 				</orm:Notes>
 				<orm:FactRoles>
@@ -8949,6 +9218,11 @@ works it out as it records what happened (docs/PROCESSES.md).</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_57BE76BF-31AF-46AA-8CAC-964D3F0EA642" _Name="ReminderIsDueOnDate">
+				<orm:Notes>
+					<orm:Note id="_4BE2B875-E77E-46A6-83D4-2AAEC916EBE9">
+						<orm:Text>The day it falls due.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_AFA2DA89-0AC3-4D85-A57C-10562A1E33A8" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_66C78B16-140E-4A92-A0A6-2E08441358FE" />
@@ -9041,6 +9315,11 @@ works it out as it records what happened (docs/PROCESSES.md).</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_2C49A5F9-BF7F-4EE3-81DB-5892ACE8F180" _Name="ReminderWasDoneByEvent">
+				<orm:Notes>
+					<orm:Note id="_38DC1E5C-B40E-45FD-9536-960C466C8FDB">
+						<orm:Text>What did it: the service, the inspection.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_018B6151-5214-44CE-B407-C682E26A2C4D" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_66C78B16-140E-4A92-A0A6-2E08441358FE" />
@@ -9403,6 +9682,11 @@ whenever it is asked.</orm:Text>
 				</orm:DerivationRule>
 			</orm:Fact>
 			<orm:Fact id="_5C698426-97EE-4664-9535-8543287F790F" _Name="ReminderWasCancelledOnDate">
+				<orm:Notes>
+					<orm:Note id="_05C1F996-2046-4398-9CA6-AB4431B53BD1">
+						<orm:Text>The day it was dropped, not done.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_489C8174-6A29-418D-9B7D-FA38DE37448C" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_66C78B16-140E-4A92-A0A6-2E08441358FE" />
@@ -9655,6 +9939,11 @@ whenever it is asked.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_D9C578F0-F250-4761-975A-6EC88CCB8370" _Name="ReschedulingHasNote">
+				<orm:Notes>
+					<orm:Note id="_5B6FBBA6-4153-4563-BED5-3D375312CF61">
+						<orm:Text>Why it was moved.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E876BBC2-439E-4D9E-847E-158553D86C01" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_F06E8F99-03FD-4349-A67A-BE369288C59E" />
@@ -12583,6 +12872,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_1DA4ABC2-7539-49C3-80EE-E25358A51E25" _Name="PurchaseOrderIsFromSupplier">
+				<orm:Notes>
+					<orm:Note id="_6CAC523C-D634-46D0-9820-48DEBAC6549F">
+						<orm:Text>Who the goods are bought from.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_6BF5B721-CC4F-499C-A527-BB47F3381650" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C21340EF-0B9F-430D-B1C8-01D54E34A6B9" />
@@ -12613,6 +12907,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_79D1D7CC-9C91-4DE8-A827-A6C0556CC606" _Name="PurchaseOrderWasPlacedOnDate">
+				<orm:Notes>
+					<orm:Note id="_7E67A3B3-0183-48BB-B46C-0A6F3F2E4985">
+						<orm:Text>The day the order was placed.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_ECECCF63-A43E-4C72-ACE1-9760C68C4028" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C21340EF-0B9F-430D-B1C8-01D54E34A6B9" />
@@ -12643,6 +12942,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_DD181662-884A-45C4-B966-D08A0BCA7CF8" _Name="PurchaseOrderHasNote">
+				<orm:Notes>
+					<orm:Note id="_D3004FDC-BBBC-41B1-9EF6-06B6A3455E5F">
+						<orm:Text>Anything worth keeping about the order.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_90ECAF99-C6C5-4279-AB48-4C2798EA3264" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C21340EF-0B9F-430D-B1C8-01D54E34A6B9" />
@@ -12747,6 +13051,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_DB3B4775-5AFC-4C6E-AA83-65BDD67740AB" _Name="PurchaseLineIsForStockItem">
+				<orm:Notes>
+					<orm:Note id="_D1C6A9E5-ABB7-4D44-8510-F7C33209CE65">
+						<orm:Text>The item ordered.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_54F2AE94-BA9E-4560-BFF2-B9732AF50DCA" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_1409DE43-A2A6-4182-8CE4-0A83EB46C7DF" />
@@ -12777,6 +13086,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_C367F100-0983-4B8D-AB5C-44DF695E9BCB" _Name="PurchaseLineIsForQuantity">
+				<orm:Notes>
+					<orm:Note id="_AD5A270A-4217-4C72-8DD1-0EE2D6B42893">
+						<orm:Text>How many are ordered.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_D4A5A604-FBF3-496E-B8E2-71D241A8C350" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_1409DE43-A2A6-4182-8CE4-0A83EB46C7DF" />
@@ -12807,6 +13121,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_1180B0D7-FCB8-4C61-B1C2-5E6A5C318F17" _Name="PurchaseLineCostsMoneyEach">
+				<orm:Notes>
+					<orm:Note id="_7DCCE138-23D2-4958-8625-7867AA2BE441">
+						<orm:Text>What one costs.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_06039CAA-4CFC-4F5B-B2A7-575468F73EC6" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_1409DE43-A2A6-4182-8CE4-0A83EB46C7DF" />
@@ -12913,6 +13232,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_E133D4BA-37C0-4F1F-B77C-581B06490E98" _Name="SaleOrderIsToCustomer">
+				<orm:Notes>
+					<orm:Note id="_E4422267-D416-4466-9329-D56D5A10BA48">
+						<orm:Text>Who the goods are sold to.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_2B6B071A-9420-4D8B-9498-0C4104ADCFA7" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_4555ACD5-1323-4BBA-961C-C677CDDBBF9D" />
@@ -12943,6 +13267,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_0AC387F0-8F06-4ED1-803D-6F2A560C1FD9" _Name="SaleOrderWasPlacedOnDate">
+				<orm:Notes>
+					<orm:Note id="_2F39556B-D78F-4E30-B239-24FEC554A596">
+						<orm:Text>The day the order was placed.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_33FEBD70-9CB2-4DB9-ACEA-A986F9EA4F3A" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_4555ACD5-1323-4BBA-961C-C677CDDBBF9D" />
@@ -12973,6 +13302,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_7FC54A0A-C56F-42B2-9D2E-0CFB3DBFD5BA" _Name="SaleOrderHasNote">
+				<orm:Notes>
+					<orm:Note id="_66A27B61-5094-4ADC-8921-4B747113F01E">
+						<orm:Text>Anything worth keeping about the order.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_9BF5AC7D-AF92-4F4F-AC33-0E4C86639E1E" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_4555ACD5-1323-4BBA-961C-C677CDDBBF9D" />
@@ -13077,6 +13411,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_9084D183-44FD-4803-9F06-EBD0150D80A6" _Name="SaleLineIsForStockItem">
+				<orm:Notes>
+					<orm:Note id="_E269769C-42EE-46F5-A20C-8FB49FD81BD3">
+						<orm:Text>The item sold.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_F8DED2E0-0D9A-416C-8D0B-3338BC47DB7D" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_71357E73-126C-4D1E-A2EF-0D2EF8D13A55" />
@@ -13107,6 +13446,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_03656C3E-C3A7-4669-B27C-EE18C4FB3687" _Name="SaleLineIsForQuantity">
+				<orm:Notes>
+					<orm:Note id="_1098DC85-09E6-4C48-B8A7-E494A43FD79C">
+						<orm:Text>How many are sold.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E6188471-D468-4D80-A072-DFD6077AA16C" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_71357E73-126C-4D1E-A2EF-0D2EF8D13A55" />
@@ -13137,6 +13481,11 @@ comes from.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_988271F6-C828-4F7D-BB78-11BBE1F4D4D3" _Name="SaleLineSellsAtMoneyEach">
+				<orm:Notes>
+					<orm:Note id="_4674C539-15A2-4631-9B8F-B28C3C13C290">
+						<orm:Text>The price of one.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_98988939-BAFE-426C-9F2B-D8D372D137F6" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_71357E73-126C-4D1E-A2EF-0D2EF8D13A55" />
@@ -13283,6 +13632,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:DerivationRule>
 			</orm:Fact>
 			<orm:Fact id="_F88EFAEE-4FA5-4F29-9AEC-D7E4E9CB134A" _Name="MoveIsOfQuantity">
+				<orm:Notes>
+					<orm:Note id="_F0A0C548-E14A-43F4-8C69-C755149E7098">
+						<orm:Text>How many came in or went out.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_77422FD8-FC46-4EB2-AC2C-70BC4C80446C" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B658AD26-934B-4C9A-AE40-5F53A06EAECB" />
@@ -13562,6 +13916,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_5D3F6F2B-E0A2-40AD-85AB-182D5221C21B" _Name="PurchaseOrderIsInOrderState">
+				<orm:Notes>
+					<orm:Note id="_60AB54E8-416C-4C57-992F-7C882D55578E">
+						<orm:Text>Confirmed once sent to the supplier; closed when done with.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_CDC78DED-5F37-477D-B1FF-1DCF1FC2D98D" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C21340EF-0B9F-430D-B1C8-01D54E34A6B9" />
@@ -13592,6 +13951,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_A527D5DA-7CF0-4CBE-A38E-937BC0BC775B" _Name="SaleOrderIsInOrderState">
+				<orm:Notes>
+					<orm:Note id="_BCD1C25F-59F8-4ED0-95BB-F31232C6E4D7">
+						<orm:Text>Confirmed once agreed with the customer; closed when done with.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_5AED2187-CDFE-40B7-A3E5-1428631DFC36" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_4555ACD5-1323-4BBA-961C-C677CDDBBF9D" />
@@ -13697,6 +14061,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_EBD6511C-9B1F-4492-8F19-10D6701D33BA" _Name="ReceiptWasReceivedOnDate">
+				<orm:Notes>
+					<orm:Note id="_55434D83-2EC7-4288-BF53-9A3174FC18D7">
+						<orm:Text>The day the goods came in.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_0FB968AA-FCFA-489B-BD31-D7D3F2B7D398" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_56CBBF38-F276-4384-80B3-22ECD8F9F6E6" />
@@ -13727,6 +14096,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_EAFF6A58-B300-4E2E-B855-9CFA5D8B5DF1" _Name="ReceiptWasReceivedAtLocation">
+				<orm:Notes>
+					<orm:Note id="_E466DCFA-5052-4FB4-A9B7-94E304EED762">
+						<orm:Text>Where the goods came in.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_5837537C-837D-4AC5-8D4D-7E51C754240E" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_56CBBF38-F276-4384-80B3-22ECD8F9F6E6" />
@@ -13815,6 +14189,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_71541636-5553-4AF2-8A84-1B46306D01A0" _Name="MoveReceivesPurchaseLine">
+				<orm:Notes>
+					<orm:Note id="_BA79CC37-9D8E-48AE-BA26-AAA4CEF59032">
+						<orm:Text>The order line that came in.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_5F9DABB2-7677-4C12-AFB4-BDCDD755FC31" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B658AD26-934B-4C9A-AE40-5F53A06EAECB" />
@@ -13919,6 +14298,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_2FFDD549-51B0-4BC0-8015-7E7E99392047" _Name="ShipmentWasShippedOnDate">
+				<orm:Notes>
+					<orm:Note id="_E5CCABEB-EF2C-4328-A6FC-24CD84102074">
+						<orm:Text>The day the goods went out.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E52F2014-F0DA-4C9F-8852-1BF4DD0DDD52" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E88A7609-676C-4DAF-BAEE-E24029F2E40A" />
@@ -13949,6 +14333,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_4778D70B-7645-4AC0-AA69-335C2CC9CDA0" _Name="ShipmentWasShippedFromLocation">
+				<orm:Notes>
+					<orm:Note id="_D24B70AB-C5BA-464B-8C4A-48A7D12EA7AE">
+						<orm:Text>Where the goods went out from.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_B725ECD1-DDC3-4742-8286-0D253AC601DA" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E88A7609-676C-4DAF-BAEE-E24029F2E40A" />
@@ -14037,6 +14426,11 @@ stored; another move's, as entered.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_11EAA10B-3EAB-4CAF-8665-D9BFC47E3D78" _Name="MoveShipsSaleLine">
+				<orm:Notes>
+					<orm:Note id="_52817274-DFEB-4C5A-BFF1-667433ED5909">
+						<orm:Text>The order line that went out.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_7FCEB360-9101-47F3-A0F8-24B01D83E32D" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B658AD26-934B-4C9A-AE40-5F53A06EAECB" />
@@ -16540,6 +16934,11 @@ they were when it was made; a shipment's, where it went.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_0C867B8D-BC15-48D9-8A7F-DF47F9800A3C" _Name="PurchaseOrderHasReference">
+				<orm:Notes>
+					<orm:Note id="_8203D16C-1788-43AE-9800-B06979208ACB">
+						<orm:Text>The supplier's number for it, or yours.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_F4C8D375-734D-4458-BE51-589884D5A754" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C21340EF-0B9F-430D-B1C8-01D54E34A6B9" />
@@ -16569,6 +16968,11 @@ they were when it was made; a shipment's, where it went.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_9C386D9F-B7CA-441D-A643-F533630869F2" _Name="SaleOrderHasReference">
+				<orm:Notes>
+					<orm:Note id="_AE640397-C7F0-4D76-AC2C-F3D398E41E6A">
+						<orm:Text>The customer's number for it, or yours.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_BB6739C7-BFF6-4AC2-8E3A-623A06EB1CE5" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_4555ACD5-1323-4BBA-961C-C677CDDBBF9D" />
@@ -16762,6 +17166,11 @@ they were when it was made; a shipment's, where it went.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_BF0BB16A-7863-41BE-BA5D-DA6CF4BD5209" _Name="StockCountWasOnDate">
+				<orm:Notes>
+					<orm:Note id="_321DED98-E35F-424E-8478-D66A2F85E754">
+						<orm:Text>The day of the count.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_41B1362C-7FBB-4F3E-9E99-852BBBB46958" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BDAC07F4-38DC-4FBF-948D-8151BD545284" />
@@ -16852,6 +17261,11 @@ they were when it was made; a shipment's, where it went.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_0E65472E-DE3A-4667-809A-B8727CD99E44" _Name="StockCountHasNote">
+				<orm:Notes>
+					<orm:Note id="_84341FEE-E545-484B-B9E6-BD8FAB66EF1F">
+						<orm:Text>Anything worth keeping about the count.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_DEB066C6-AED9-4E85-9635-3A7187AB5594" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BDAC07F4-38DC-4FBF-948D-8151BD545284" />
@@ -18547,6 +18961,11 @@ shipped from a warehouse as it is saved.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_9250096B-AAB9-4230-B6BA-7872879D66C9" _Name="CustomerReturnWasReceivedOnDate">
+				<orm:Notes>
+					<orm:Note id="_0D4DA7EE-2EC1-4967-B979-E187753959A7">
+						<orm:Text>The day the goods came back.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_CF6ECBD1-063B-4018-A13D-566E6DD5CC7F" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_356991A4-9403-4A7B-86DA-AA955D302862" />
@@ -18576,6 +18995,11 @@ shipped from a warehouse as it is saved.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_AC38ABC5-3D7C-466A-BB83-A5E82FEA2F6B" _Name="CustomerReturnWasReceivedAtLocation">
+				<orm:Notes>
+					<orm:Note id="_EEC5F941-BE15-466F-B99D-B58B40AC8A14">
+						<orm:Text>Where the goods came back to.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_347051E3-1EF1-4A38-AD55-121123112917" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_356991A4-9403-4A7B-86DA-AA955D302862" />
@@ -18605,6 +19029,11 @@ shipped from a warehouse as it is saved.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_03DC1C7F-936C-4668-A5BB-1813E8EECBB1" _Name="CustomerReturnIsForReturnReason">
+				<orm:Notes>
+					<orm:Note id="_6A258188-9CC1-480E-A9F3-04BAB60EC617">
+						<orm:Text>Why it comes back: damaged, the wrong item, not wanted.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_8A4C6DC5-00F5-4B81-9009-1950C546137D" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_356991A4-9403-4A7B-86DA-AA955D302862" />
@@ -18635,6 +19064,11 @@ shipped from a warehouse as it is saved.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_1E9D35BB-E5B3-4E25-BCD9-13187E3D331C" _Name="CustomerReturnHasNote">
+				<orm:Notes>
+					<orm:Note id="_6023395E-E720-41C0-8CA2-EAC840A62EDD">
+						<orm:Text>Anything worth keeping about the return.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_F9038C9B-EF42-42DE-AA56-9B67E1D2E4F8" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_356991A4-9403-4A7B-86DA-AA955D302862" />
@@ -18827,6 +19261,11 @@ shipped from a warehouse as it is saved.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_AF334BE2-CD80-4268-9C23-C9EACE74FA86" _Name="SupplierReturnWasShippedOnDate">
+				<orm:Notes>
+					<orm:Note id="_E9C86AF1-8437-4F51-9CD3-67F102C05831">
+						<orm:Text>The day the goods went back.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_479C4571-155C-40B4-944F-91D529886378" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_540383FC-D030-4357-A5C0-6F6FD4419566" />
@@ -18856,6 +19295,11 @@ shipped from a warehouse as it is saved.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_B8A9C5C5-136C-4478-B624-DA8B43779A6C" _Name="SupplierReturnWasShippedFromLocation">
+				<orm:Notes>
+					<orm:Note id="_2A284070-406E-4FB8-AEE8-2487B97425B8">
+						<orm:Text>Where the goods went back from.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_3F655E1B-C27C-494E-8475-34967412A8AA" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_540383FC-D030-4357-A5C0-6F6FD4419566" />
@@ -18885,6 +19329,11 @@ shipped from a warehouse as it is saved.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_518161D7-4EBC-4741-BCCE-A67C8B6EC92D" _Name="SupplierReturnIsForReturnReason">
+				<orm:Notes>
+					<orm:Note id="_60C17532-7D5C-4479-BAF2-7EA61965BD1F">
+						<orm:Text>Why it goes back: damaged, the wrong item, not used.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_0F2F8737-9DE7-47AB-A9B5-FBBBCDA9160E" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_540383FC-D030-4357-A5C0-6F6FD4419566" />
@@ -18915,6 +19364,11 @@ shipped from a warehouse as it is saved.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_4D6123D7-6157-43B7-89A9-F6FF1E471B56" _Name="SupplierReturnHasNote">
+				<orm:Notes>
+					<orm:Note id="_0AE1F4A3-7DA0-49D3-BFEE-9C21F540B5D3">
+						<orm:Text>Anything worth keeping about the return.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_20B36C85-B829-4E07-9FD5-10D56DCBF123" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_540383FC-D030-4357-A5C0-6F6FD4419566" />
@@ -19356,6 +19810,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_1210EE1E-8B82-4B0F-A99B-58466A4E4A71" _Name="StockCountIsInCountState">
+				<orm:Notes>
+					<orm:Note id="_E38DC06B-7FB8-44DB-829F-293660D865B5">
+						<orm:Text>Posted adjusts what is held to what was counted; rejected sends it back to be counted again.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_49930B93-00AD-42BA-B146-E14CF54E92D8" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BDAC07F4-38DC-4FBF-948D-8151BD545284" />
@@ -19460,6 +19919,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_54A34F95-C98E-4A93-9B9E-F90530AD1193" _Name="CountLineIsForStockItem">
+				<orm:Notes>
+					<orm:Note id="_8BF4389A-1406-40FF-8B3E-04F5A8C944B0">
+						<orm:Text>The item you counted.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_BC1A450B-2FB0-4BF9-AFC5-B4A2F9E17156" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E4906AB2-B25B-4437-A8C7-F1BCDEE61B98" />
@@ -19490,6 +19954,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_41AFF415-5A2A-4E08-960F-37C05B75E4FA" _Name="CountLineIsAtLocation">
+				<orm:Notes>
+					<orm:Note id="_088157B3-31EC-4783-B5F5-C93DAE960809">
+						<orm:Text>Where you counted it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_5A00A24E-1B72-440E-A69E-F7491B731E0C" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E4906AB2-B25B-4437-A8C7-F1BCDEE61B98" />
@@ -19520,6 +19989,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_A8040E53-2E49-44AB-B5AB-62B1383722D3" _Name="CountLineFoundQuantity">
+				<orm:Notes>
+					<orm:Note id="_23D4648D-921B-472E-9327-F0E886582963">
+						<orm:Text>How many you counted there.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_BAA22476-96DB-4F0D-A9E3-B363A001335C" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E4906AB2-B25B-4437-A8C7-F1BCDEE61B98" />
@@ -19723,6 +20197,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_01B22CA2-4512-4BD3-84FC-28565FB27E2F" _Name="StockTransferIsOfQuantity">
+				<orm:Notes>
+					<orm:Note id="_606E55C9-9BD7-4E73-BEEC-268825EDE6B9">
+						<orm:Text>How many are moved.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_D71969F3-208E-4118-836C-FEF538171F4E" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_A82BF918-13B0-42DB-A570-EC641DFD935A" />
@@ -19753,6 +20232,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_E2ABA219-D6C2-4585-8931-7990E61DB4E0" _Name="StockTransferIsFromLocation">
+				<orm:Notes>
+					<orm:Note id="_4514046D-89FA-4074-A701-E82C33E2DA19">
+						<orm:Text>Where the goods are taken from.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_7B855389-0502-4568-86B7-8203F0595133" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_A82BF918-13B0-42DB-A570-EC641DFD935A" />
@@ -19783,6 +20267,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_B7E6953C-ECEE-4E0A-9058-6BAEBDF9B322" _Name="StockTransferIsToLocation">
+				<orm:Notes>
+					<orm:Note id="_BDB481B4-34DE-4A25-B0C6-7670C57A16AC">
+						<orm:Text>Where the goods go.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_D013D65C-05AE-4E9C-83F8-E7F3216B2B07" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_A82BF918-13B0-42DB-A570-EC641DFD935A" />
@@ -19873,6 +20362,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_A1289D6B-1DC1-48FB-A5AB-291B139F0398" _Name="StockTransferIsInTransferState">
+				<orm:Notes>
+					<orm:Note id="_AB51FD5E-A1AB-49DA-9F2B-B106EC9CDF97">
+						<orm:Text>Moved once the goods are there; cancelled if they are not to go.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_16A593B5-9E77-4446-840E-D9F4892A0FFB" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_A82BF918-13B0-42DB-A570-EC641DFD935A" />
@@ -19961,6 +20455,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_12EB1DD5-05F1-4AAC-9CA7-658A08E0B2AD" _Name="StockTransferHasNote">
+				<orm:Notes>
+					<orm:Note id="_4C69D1CF-D01D-4DE5-A7A2-D521D654F7E9">
+						<orm:Text>Anything worth keeping about the transfer.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_3E062A1B-D466-4287-A079-7E90E4AE306F" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_A82BF918-13B0-42DB-A570-EC641DFD935A" />
@@ -20019,6 +20518,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_5415984E-A419-4631-8119-9F1B8FDD1B66" _Name="CustomerReturnIsInReturnState">
+				<orm:Notes>
+					<orm:Note id="_5D52EC68-2668-424A-A2DB-CB849374FCD5">
+						<orm:Text>Returned once the goods are in; cancelled if they never come.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_DFF0654F-2255-48D0-B109-7D5998B68D16" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_356991A4-9403-4A7B-86DA-AA955D302862" />
@@ -20048,6 +20552,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_F5A20B08-089B-43BF-8843-7DAAF8C2DABD" _Name="SupplierReturnIsInReturnState">
+				<orm:Notes>
+					<orm:Note id="_C948B46E-341E-424B-9F73-D35D734B936D">
+						<orm:Text>Returned once the goods have gone; cancelled if they stay.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_7A0ABB6F-66E1-4ADB-9868-9EA127111DA6" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_540383FC-D030-4357-A5C0-6F6FD4419566" />
@@ -20331,6 +20840,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_041F1177-DF16-477D-BADA-283DE39DA3BC" _Name="CustomerReturnLineReturnsSaleLine">
+				<orm:Notes>
+					<orm:Note id="_554C5B51-6BB3-4189-B6A5-EC06C2BDBFFC">
+						<orm:Text>The line of the sale they were sold on.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_42B51AA6-E03B-460F-BA5D-D49C81004F48" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_EC99A4CE-9915-405C-B01D-90BC44FDE02F" />
@@ -20361,6 +20875,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_59024774-1C5E-4738-BCDC-C0AECA6E0396" _Name="CustomerReturnLineIsOfQuantity">
+				<orm:Notes>
+					<orm:Note id="_BE3A0087-ACFE-4A3C-8C04-26D1E5089021">
+						<orm:Text>How many come back.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_2CE5C6AE-BC77-4CC5-B32B-46E5D812C4FD" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_EC99A4CE-9915-405C-B01D-90BC44FDE02F" />
@@ -20466,6 +20985,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_F4A874C9-3CEE-473E-A1B8-F5A33B4038C3" _Name="SupplierReturnLineReturnsPurchaseLine">
+				<orm:Notes>
+					<orm:Note id="_36DF88DB-CB02-4CDC-8A7D-F388EB78F28D">
+						<orm:Text>The line of the order they were bought on.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_D51C17B0-5FD8-4B88-B50A-BA45FEA26FAB" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E8C5AECC-4932-4F74-A89F-13E78E3193D4" />
@@ -20496,6 +21020,11 @@ made by, and at.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_F7F88AE4-19D3-4FA7-A57D-74821B96CC8B" _Name="SupplierReturnLineIsOfQuantity">
+				<orm:Notes>
+					<orm:Note id="_B7F078DC-2CA0-426A-84FF-88831DBEA27C">
+						<orm:Text>How many go back.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_C2554111-D36C-456F-8900-D1CAF9D6175C" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E8C5AECC-4932-4F74-A89F-13E78E3193D4" />
@@ -20562,6 +21091,11 @@ at; none said, the latest event of its work (docs/PROCESSES.md 2).</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_AB703C08-5531-4325-8A05-B1837A8DBB7A" _Name="ScheduleWasLastDoneAtUsage">
+				<orm:Notes>
+					<orm:Note id="_CB600264-4A33-4790-9E68-410AE071FFBA">
+						<orm:Text>The meter reading it was last done at; the first reminder is counted from it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_0E6163B2-10FE-4AA9-A78A-BDB9891E0E46" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_B6AA67C5-64A7-4DEF-AC86-845569D27FB0" />
@@ -20626,6 +21160,11 @@ was moved (docs/PROCESSES.md 6).</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_FCEA1F09-A590-42FA-AAAF-6BD6E6A99764" _Name="ReschedulingMovedToUsage">
+				<orm:Notes>
+					<orm:Note id="_537668A4-091F-4998-A0E1-3D2AD99D33E2">
+						<orm:Text>The new meter reading it is due at.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_F8C69BAF-E3C8-448A-97E9-D257521399A1" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_F06E8F99-03FD-4349-A67A-BE369288C59E" />
@@ -21252,6 +21791,11 @@ worked out from it.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_EDC8CD64-2B35-4812-B26E-F94416045627" _Name="ComponentChangeFittedStockUnit">
+				<orm:Notes>
+					<orm:Note id="_A12DF929-08AE-42E4-9A0F-815E5BF60819">
+						<orm:Text>The unit put on: a tyre, a chain, a battery, from stock.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_C5429798-631A-42BC-9792-DD60251B7F43" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_43F02B05-3C17-4672-A866-284A19B253AC" />
@@ -21364,6 +21908,11 @@ worked out from it.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_92D4E4C0-FCAF-4C62-B372-3F5D00CB8EC3" _Name="ComponentChangeRemovedStockUnit">
+				<orm:Notes>
+					<orm:Note id="_5A0BBCB8-8DA5-41E2-AE7C-12BD2EEB7DD3">
+						<orm:Text>The unit taken off, if one was.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_CE2885E3-6940-4626-8BC5-9A4C1BD3C8FD" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_43F02B05-3C17-4672-A866-284A19B253AC" />
@@ -23065,6 +23614,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_0EAA0837-DC9B-422D-9628-B7D67C86EAED" _Name="LabourWasByUser">
+				<orm:Notes>
+					<orm:Note id="_29462CF1-4546-45F7-ADC5-A4FDC2A0BF3B">
+						<orm:Text>Who did the work.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_B863901D-A718-43FB-A1E9-C64BC11BC241" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_80C0AE40-5D6C-4EDA-9D13-AF7CA38921CA" />
@@ -23094,6 +23648,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_CFB6E475-774E-4EA7-A576-0F5B3422E41C" _Name="LabourWasByGarage">
+				<orm:Notes>
+					<orm:Note id="_EE0449B7-30CB-4985-A006-ACBDEA2650FF">
+						<orm:Text>The garage that did the work, if not a person.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_C9C4C634-03FD-47F6-B189-BFD28CB32853" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_80C0AE40-5D6C-4EDA-9D13-AF7CA38921CA" />
@@ -23123,6 +23682,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_561D89A1-0230-4B77-B840-892F65E954E8" _Name="LabourTookWorkTime">
+				<orm:Notes>
+					<orm:Note id="_C01ADAEF-2964-4FC2-BCB3-BDEB474F75F0">
+						<orm:Text>How long the work took.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_E0B4499D-3A42-4CC1-BCF2-0465EB4D0A65" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_80C0AE40-5D6C-4EDA-9D13-AF7CA38921CA" />
@@ -23152,6 +23716,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_607476D9-27AA-4241-892F-8D14DCEF4AD4" _Name="LabourCostMoney">
+				<orm:Notes>
+					<orm:Note id="_FB096F6E-C1ED-42C9-AC00-DDBA1B0A7C16">
+						<orm:Text>What the work cost.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_4AFB92C3-57F1-4E7F-BD80-1A43390BB1D6" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_80C0AE40-5D6C-4EDA-9D13-AF7CA38921CA" />
@@ -23331,6 +23900,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_A4B2A0B0-AE4C-4D22-BA5E-4BF4CF296F01" _Name="FailureIsOfFailureMode">
+				<orm:Notes>
+					<orm:Note id="_DA37EEC4-F104-4A27-B43B-737221748CB9">
+						<orm:Text>What went wrong, as it shows: leaks, will not start, noise.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_FEADF22A-0979-492E-AAFE-0AF63BE4615D" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_07F84587-7F2A-4EC7-8FE1-058505F5DAA1" />
@@ -23361,6 +23935,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_EA90A7FB-3AC0-424A-AB37-DF94CBB7C1B1" _Name="FailureHasFailureMechanism">
+				<orm:Notes>
+					<orm:Note id="_0573DC5F-D181-41A5-99FA-F7F8686F4B97">
+						<orm:Text>How it failed: worn, corroded, overheated, broke.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_FFB6C0D4-C7FA-4D1B-93C0-5C94218EDD69" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_07F84587-7F2A-4EC7-8FE1-058505F5DAA1" />
@@ -23390,6 +23969,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_4300A656-D286-47B8-96FD-860B0DA1CF90" _Name="FailureHasFailureCause">
+				<orm:Notes>
+					<orm:Note id="_8F5B23AC-EAC0-4EF6-BC70-CBBB8FD90326">
+						<orm:Text>Where it came from: its design, how it was made or fitted, used or maintained.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_EC4DBADE-A7E2-44E2-94A9-D181E95E4777" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_07F84587-7F2A-4EC7-8FE1-058505F5DAA1" />
@@ -23419,6 +24003,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_E662D9E1-AC78-476D-8DAD-5C844A590A2F" _Name="FailureWasFoundByDetectionMethod">
+				<orm:Notes>
+					<orm:Note id="_6C653B8C-1B16-4264-B261-02D9211E1A96">
+						<orm:Text>How it was found: in use, on an inspection, by a test.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_6630C6B4-E821-4D71-885E-77FE55FAC49E" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_07F84587-7F2A-4EC7-8FE1-058505F5DAA1" />
@@ -23448,6 +24037,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_96A800D3-C8B5-4EC3-9942-7421A53F27EE" _Name="FailureHadFailureImpact">
+				<orm:Notes>
+					<orm:Note id="_276FFCBD-C9B3-4AFF-9B95-EAAB7AFC2240">
+						<orm:Text>How bad it was: critical stops it, degraded weakens it, incipient is only starting.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_FB82BA3F-27CD-4811-81FB-6EF151B430A5" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_07F84587-7F2A-4EC7-8FE1-058505F5DAA1" />
@@ -23556,6 +24150,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_142AD5E0-8E54-44B8-9480-8C913E871619" _Name="DowntimeEndedAtMoment">
+				<orm:Notes>
+					<orm:Note id="_5944064A-886F-4F67-A689-41FAE9F34C32">
+						<orm:Text>When it was back in service; none while it is still down.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_65C0FB16-CD59-4607-B123-AA74065155E4" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E7030E62-29A3-4588-BDE2-418507126421" />
@@ -23585,6 +24184,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_88B1940D-487D-48AB-9D23-58BDC8280DDB" _Name="DowntimeWasForFailure">
+				<orm:Notes>
+					<orm:Note id="_30E0242A-67DA-429E-86C1-986CA5D3E16B">
+						<orm:Text>The failure that put it out of service, if one did.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_BC3E0527-4537-4370-97BD-0556BBBF61B3" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_E7030E62-29A3-4588-BDE2-418507126421" />
@@ -23643,6 +24247,11 @@ assets of a class are made of.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_2C3AB10E-2A0D-46C1-A788-37ACFC9D4CBC" _Name="DowntimeWasPlanned">
+				<orm:Notes>
+					<orm:Note id="_1790AD54-4C94-4687-BA88-D9F1EC2C4BC4">
+						<orm:Text>Ticked when it was taken out of service on purpose (a service), not by a failure.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_CD3C25A4-7BCA-4FFC-A160-25B276E12846" _IsMandatory="false" _Multiplicity="Unspecified" Name="">
 						<orm:RolePlayer ref="_E7030E62-29A3-4588-BDE2-418507126421" />
@@ -23826,6 +24435,11 @@ may take two visits. Of its asset, or of an asset fitted in it.</orm:Text>
 				<ormv:ReferenceData>true</ormv:ReferenceData>
 			</orm:Fact>
 			<orm:Fact id="_FC658D74-E229-4F2D-A536-F6C133787907" _Name="ServiceIsOfMaintenanceType">
+				<orm:Notes>
+					<orm:Note id="_1DABFE2D-9842-49D3-974E-153FCEE8B33C">
+						<orm:Text>Preventive or corrective, and whether it is urgent.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_253874EF-62FB-49CF-BD93-227F45641B82" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -23856,6 +24470,11 @@ may take two visits. Of its asset, or of an asset fitted in it.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_3F834124-B7DC-496A-B42A-38CB540568CD" _Name="ServiceIsInWorkState">
+				<orm:Notes>
+					<orm:Note id="_32E05596-6549-42FC-8CE2-09AADEE80CE7">
+						<orm:Text>Where the work stands: planned, released, in progress, done.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_A21DADB5-771E-4035-AABF-D6F50D72A675" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -23886,6 +24505,11 @@ may take two visits. Of its asset, or of an asset fitted in it.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_38EBEE55-0B6B-4263-90D6-E0E639AC1F54" _Name="ServiceIsPlannedForDate">
+				<orm:Notes>
+					<orm:Note id="_052CA7D3-7496-4917-8F77-FA38D6B28608">
+						<orm:Text>The day the work is planned for.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_2EA71EE3-03D1-4C25-BCA9-6E4C78932E4E" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -23915,6 +24539,11 @@ may take two visits. Of its asset, or of an asset fitted in it.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_0B71F0BF-6D1C-4E42-98D6-4D3FDBE75AAF" _Name="ServiceIsAssignedToUser">
+				<orm:Notes>
+					<orm:Note id="_82E7E20A-F9FC-4859-9F06-29D3EDCF547B">
+						<orm:Text>Who does the work.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_2F88C1BA-A898-4761-99A5-0B7816FC5ADD" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_C8ABD2FD-EC16-4E20-8F07-F2CB6B76AA45" />
@@ -24371,6 +25000,11 @@ limits, calls for a task; saved, it raises a work request for it.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_C9A025E1-0FEC-476F-8F21-D8A432311F81" _Name="AnswerMeasuredReading">
+				<orm:Notes>
+					<orm:Note id="_9D3185C5-BD87-4E11-9BFC-70DE80DEB6DD">
+						<orm:Text>What you measured.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_1736A1B8-F698-4096-90B2-60C3FAFB46E9" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_7026E947-A0DF-48B6-A00C-E4BA722AF64E" />
@@ -24466,6 +25100,11 @@ fitted to.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_96298E70-09DB-4CD7-8528-2C97349645C3" _Name="DocumentCoversStockUnit">
+				<orm:Notes>
+					<orm:Note id="_BD3DFE9B-59B3-4508-8093-58E5D95B1637">
+						<orm:Text>The unit it covers, if it is not the asset itself: a battery under warranty.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_48EEC35B-81C6-46DE-888A-D9D2194A9866" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_F5C1FDBA-BDED-4D2F-9FD6-06ABA859B63B" />
@@ -24576,6 +25215,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_3BC045E3-A685-422D-885B-494F395CCEEF" _Name="FunctionalLocationHasPlaceName">
+				<orm:Notes>
+					<orm:Note id="_945CE732-F7D1-4E13-BB78-C9F27DE647E4">
+						<orm:Text>What the place is called: Leipzig yard, Generator room.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_4E15E172-61B6-442E-96FB-552B6787DCDA" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
@@ -24606,6 +25250,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_10917613-0998-46D2-A6BF-4F035976F9C7" _Name="FunctionalLocationIsOfPlaceKind">
+				<orm:Notes>
+					<orm:Note id="_355EE0EA-58B1-4724-A962-56ACE53E54A3">
+						<orm:Text>A site stands on its own; an area or a system is within another place.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_51D7F2B6-FDC3-43A8-9807-6AA75BB9DBE1" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
@@ -24710,6 +25359,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:SubtypeFact>
 			<orm:Fact id="_D2046D4B-E5A4-4B5E-BB82-FEE5F22CF651" _Name="InstallationPutItAtFunctionalLocation">
+				<orm:Notes>
+					<orm:Note id="_ED7E68CB-0398-4D50-8855-7A82236E513B">
+						<orm:Text>The place it is installed at.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_10D28897-6A3F-4F5D-8F31-85FFA34C369F" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_78595ECD-9B41-496B-961D-E7054860C3C6" />
@@ -24829,6 +25483,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_980DBB4A-104A-4E5D-BE39-B9826D68FF58" _Name="CrewHasCrewName">
+				<orm:Notes>
+					<orm:Note id="_6C4E971B-65C4-40F3-A06B-C4F9C9778D84">
+						<orm:Text>What the crew is called: Night shift, Leipzig crew.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_DD417358-3C04-4898-AC7D-7FF8B09A2D21" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_CC7C6A66-640E-4876-9C9B-AF8B5E476CB2" />
@@ -24889,6 +25548,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_B8D4CBF1-D9E1-4C15-95B2-CDAE9A1536BD" _Name="CrewMembershipIsOfUser">
+				<orm:Notes>
+					<orm:Note id="_6F2509A7-00F0-4215-820C-D212095FE4CF">
+						<orm:Text>Who joins the crew.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_D1DBCE79-2229-4F71-A5F4-C3699CD4A083" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BF6F852C-71D0-404B-ABEC-486A5F356C07" />
@@ -24949,6 +25613,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_09EE08AC-CF33-44E5-BE77-9C4118AD4AD7" _Name="CrewMembershipIsFromDate">
+				<orm:Notes>
+					<orm:Note id="_00F43C53-E761-456C-9EA1-24A536AA2821">
+						<orm:Text>The first day they are in the crew.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_2DD337DD-6185-4630-97D2-8CA7F76F4843" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BF6F852C-71D0-404B-ABEC-486A5F356C07" />
@@ -24979,6 +25648,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_50D53A31-5E06-437E-A951-2E24D89A89F5" _Name="CrewMembershipIsUntilDate">
+				<orm:Notes>
+					<orm:Note id="_57665DBB-2C29-47B5-9A26-1AFE58898810">
+						<orm:Text>Their last day in the crew; none while they stay.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_9817F9E6-AF3C-409C-A3F8-C936EEE62083" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_BF6F852C-71D0-404B-ABEC-486A5F356C07" />
@@ -25325,6 +25999,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_B142A1DE-B18F-42B9-BC27-48C1AC72F5DC" _Name="JobHasTitle">
+				<orm:Notes>
+					<orm:Note id="_303E4BA3-61FF-401C-AAE4-68D565B22F47">
+						<orm:Text>What is to be done on each asset: Oil service, Spring check.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_F893E352-A2AE-4497-B10D-A8980BB5FC80" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_69DFF79E-A657-4C4B-9E00-42E567E3754C" />
@@ -25355,6 +26034,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_31D0BE11-FD5F-497E-A42A-19A7DD55E290" _Name="JobIsOfMaintenanceType">
+				<orm:Notes>
+					<orm:Note id="_C8CA1680-2778-472B-A466-AAB30A8B7C31">
+						<orm:Text>Preventive or corrective, and whether it is urgent.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_693DD7B8-20E8-454B-ACB7-777280ED4204" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_69DFF79E-A657-4C4B-9E00-42E567E3754C" />
@@ -25385,6 +26069,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_CEB90ACB-4EAF-4297-990E-E1EF5BA31C1F" _Name="JobIsPlannedForDate">
+				<orm:Notes>
+					<orm:Note id="_6E5867B1-588C-4FF5-A087-B11AD6831BCA">
+						<orm:Text>The day the job is planned for; each of its orders is planned for it.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_1559A267-1DF7-4824-8772-EB6F50BC7331" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_69DFF79E-A657-4C4B-9E00-42E567E3754C" />
@@ -25414,6 +26103,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_0B215721-7BB6-4368-8810-CD4C0C16A0F4" _Name="JobIsAssignedToCrew">
+				<orm:Notes>
+					<orm:Note id="_64BFD3B0-A17F-41B2-9565-FB75219F299B">
+						<orm:Text>The crew that does the job.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_85793460-584B-40BD-BB70-A165A52B0699" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_69DFF79E-A657-4C4B-9E00-42E567E3754C" />
@@ -25443,6 +26137,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_BACF6BFC-10EC-4650-BFFB-D8D20CD9B8F8" _Name="JobIsAssignedToUser">
+				<orm:Notes>
+					<orm:Note id="_BC1FACC2-B5CF-40DF-90A5-2446DDAA6A5B">
+						<orm:Text>Who does the job, of its crew.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_C93C9A1F-C726-4C88-BC05-35E80D025833" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_69DFF79E-A657-4C4B-9E00-42E567E3754C" />
@@ -25724,6 +26423,11 @@ of a migrated asset is to, until they say they have.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_B2A373C6-8971-410F-8E62-C62EFDD6854F" _Name="FunctionalLocationIsWithinFunctionalLocation">
+				<orm:Notes>
+					<orm:Note id="_F5D857A7-50F1-4EE2-89ED-BC450AC5AAD7">
+						<orm:Text>The place it is part of; none for a site.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_375C5CD7-6391-498E-B7D9-C8CE6D5F77F3" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
