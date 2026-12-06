@@ -74,4 +74,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+// The date pickers in the view that show a day alone (no hour), in UTC: a
+// model's day is its day in UTC (LBFormDays), as the form gives and takes it.
+FOUNDATION_EXPORT void LBDayPickersInUTC(NSView *_Nullable view);
+
 NS_ASSUME_NONNULL_END

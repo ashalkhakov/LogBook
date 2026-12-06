@@ -1,4 +1,5 @@
 #import "LBJobWindowController.h"
+#import "LBProcedures.h"
 #import "LBWorkOrderWindowController.h"
 #import "LBFormValues.h"
 #import "LBTasks.h"
@@ -36,6 +37,7 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    LBDayPickersInUTC(_planPanel.contentView);
     _ordersTable.target = self;
     _ordersTable.doubleAction = @selector(openOrder:);
 }
@@ -67,6 +69,8 @@
     }
     LBFormValues *values = [self valuesOfForm:step.formName given:step.given object:_job];
     if (!values) return;
+    /* Its day, today where none is yet: a picker shows one always. */
+    if (![values valueForKey:@"plannedDate"]) [values setValue:LBDay([NSDate date]) forKey:@"plannedDate"];
     self.planForm = values;
     [self.window beginSheet:_planPanel completionHandler:nil];
 }

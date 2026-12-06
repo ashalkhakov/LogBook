@@ -1,4 +1,5 @@
 #import "LBWorkOrderWindowController.h"
+#import "LBProcedures.h"
 #import "LBFormValues.h"
 #import "LBTasks.h"
 #import "LBWorkOrderSteps.h"
@@ -66,6 +67,8 @@
     if (!step) return [self reportError:error ?: _flowError];
     LBFormValues *values = [self valuesOfForm:step.formName given:step.given object:_service];
     if (!values) return;
+    /* A plan's day, today where none is yet: a picker shows one always. */
+    if ([step.formName hasPrefix:@"Plan"] && ![values valueForKey:@"plannedDate"]) [values setValue:LBDay([NSDate date]) forKey:@"plannedDate"];
     if ([step.formName isEqualToString:LBPlanWorkOrderForm]) {
         self.planForm = values;
         [self.window beginSheet:_planPanel completionHandler:nil];
@@ -81,6 +84,12 @@
     } else {
         [self refuse:[NSString stringWithFormat:@"%@ has no view in the work order's window.", step.formName]];
     }
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    LBDayPickersInUTC(_planPanel.contentView);
+    LBDayPickersInUTC(_planPlacePanel.contentView);
 }
 
 - (IBAction)planWork:(id)sender {

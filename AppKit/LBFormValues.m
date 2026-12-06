@@ -464,3 +464,10 @@ static void LBProblemLabels(NSView *view, NSMutableDictionary<NSArray<NSString *
 }
 
 @end
+
+void LBDayPickersInUTC(NSView *view) {
+    if ([view isKindOfClass:[NSDatePicker class]] && !(((NSDatePicker *)view).datePickerElements & NSDatePickerElementFlagHourMinute)) {
+        ((NSDatePicker *)view).timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    }
+    for (NSView *subview in view.subviews) LBDayPickersInUTC(subview);
+}

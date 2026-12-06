@@ -135,23 +135,19 @@
                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
               </textFieldCell>
             </textField>
-            <textField verticalHuggingPriority="750" identifier="planDate" id="planDate">
-              <rect key="frame" x="106" y="196" width="290" height="22"/>
-              <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-              <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="planDateCell">
-                <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="planDateFormatter"/>
+<datePicker verticalHuggingPriority="750" identifier="planDate" id="planDate">
+              <rect key="frame" x="106" y="193" width="140" height="27"/>
+              <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+              <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="planDateCell">
                 <font key="font" metaFont="system"/>
+                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                 <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-              </textFieldCell>
+                <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+              </datePickerCell>
               <connections>
-                <binding destination="PlanWorkOrderForm" name="value" keyPath="selection.plannedDate" id="planDateValue">
-                  <dictionary key="options">
-                    <bool key="NSValidatesImmediately" value="YES"/>
-                  </dictionary>
-                </binding>
+                <binding destination="PlanWorkOrderForm" name="value" keyPath="selection.plannedDate" id="planDateValue"/>
               </connections>
-            </textField>
+            </datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="planCrewLabel">
 <rect key="frame" x="4" y="166.5" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -356,23 +352,19 @@ Gw
                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
               </textFieldCell>
             </textField>
-            <textField verticalHuggingPriority="750" identifier="placePlanDate" id="placePlanDate">
-              <rect key="frame" x="106" y="196" width="290" height="22"/>
-              <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-              <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="placePlanDateCell">
-                <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="placePlanDateFormatter"/>
+<datePicker verticalHuggingPriority="750" identifier="placePlanDate" id="placePlanDate">
+              <rect key="frame" x="106" y="193" width="140" height="27"/>
+              <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+              <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="placePlanDateCell">
                 <font key="font" metaFont="system"/>
+                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                 <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-              </textFieldCell>
+                <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+              </datePickerCell>
               <connections>
-                <binding destination="PlanPlaceWorkOrderForm" name="value" keyPath="selection.plannedDate" id="placePlanDateValue">
-                  <dictionary key="options">
-                    <bool key="NSValidatesImmediately" value="YES"/>
-                  </dictionary>
-                </binding>
+                <binding destination="PlanPlaceWorkOrderForm" name="value" keyPath="selection.plannedDate" id="placePlanDateValue"/>
               </connections>
-            </textField>
+            </datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placePlanCrewLabel">
 <rect key="frame" x="4" y="166.5" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -524,23 +516,19 @@ Gw
                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
               </textFieldCell>
             </textField>
-            <textField verticalHuggingPriority="750" identifier="doTimestamp" id="doTimestamp">
-              <rect key="frame" x="106" y="380" width="290" height="22"/>
-              <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-              <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="doTimestampCell">
-                <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="doTimestampFormatter"/>
+<datePicker verticalHuggingPriority="750" identifier="doTimestamp" id="doTimestamp">
+              <rect key="frame" x="106" y="377" width="200" height="27"/>
+              <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+              <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="doTimestampCell">
                 <font key="font" metaFont="system"/>
+                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                 <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-              </textFieldCell>
+                <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+              </datePickerCell>
               <connections>
-                <binding destination="DoWorkOrderForm" name="value" keyPath="selection.timestamp" id="doTimestampValue">
-                  <dictionary key="options">
-                    <bool key="NSValidatesImmediately" value="YES"/>
-                  </dictionary>
-                </binding>
+                <binding destination="DoWorkOrderForm" name="value" keyPath="selection.timestamp" id="doTimestampValue"/>
               </connections>
-            </textField>
+            </datePicker>
             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="doMileageLabel">
               <rect key="frame" x="4" y="350.5" width="96" height="17"/>
               <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -798,23 +786,19 @@ Gw
                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
               </textFieldCell>
             </textField>
-            <textField verticalHuggingPriority="750" identifier="placeDoTimestamp" id="placeDoTimestamp">
-              <rect key="frame" x="106" y="380" width="290" height="22"/>
-              <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-              <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="placeDoTimestampCell">
-                <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="placeDoTimestampFormatter"/>
+<datePicker verticalHuggingPriority="750" identifier="placeDoTimestamp" id="placeDoTimestamp">
+              <rect key="frame" x="106" y="377" width="200" height="27"/>
+              <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+              <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="placeDoTimestampCell">
                 <font key="font" metaFont="system"/>
+                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                 <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-              </textFieldCell>
+                <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+              </datePickerCell>
               <connections>
-                <binding destination="DoPlaceWorkOrderForm" name="value" keyPath="selection.timestamp" id="placeDoTimestampValue">
-                  <dictionary key="options">
-                    <bool key="NSValidatesImmediately" value="YES"/>
-                  </dictionary>
-                </binding>
+                <binding destination="DoPlaceWorkOrderForm" name="value" keyPath="selection.timestamp" id="placeDoTimestampValue"/>
               </connections>
-            </textField>
+            </datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeDoDriverLabel">
 <rect key="frame" x="4" y="318.5" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>

@@ -90,6 +90,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"Maintenance";
+    LBDayPickersInUTC(_memberPanel.contentView);
     _calendar.windowController = _logbook;
     for (NSTableView *table in @[ _assetsTable, _workOrdersTable, _schedulesTable, _calendarEntriesTable, _placesTable, _crewsTable ]) {
         table.target = self;
@@ -852,6 +853,20 @@ static NSString *LBKindWithin(FunctionalLocation *container) {
     for (NSManagedObject *each in [crew.crewCoverages copy]) [_logbook.context deleteObject:each];
     [_logbook.context deleteObject:crew];
     [self saveChanges];
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingMemberEnds {
+    return [NSSet setWithObjects:@"memberForm", @"memberForm.untilDate", nil];
+}
+
+- (BOOL)memberEnds {
+    return [_memberForm valueForKey:@"untilDate"] != nil;
+}
+
+- (void)setMemberEnds:(BOOL)ends {
+    if (!_memberForm || ends == self.memberEnds) return;
+    NSDate *until = ends ? [_memberForm valueForKey:@"fromDate"] ?: LBDay([NSDate date]) : nil;
+    [_memberForm setValue:until forKey:@"untilDate"];
 }
 
 - (IBAction)addCrewMember:(id)sender {

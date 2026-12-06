@@ -2176,31 +2176,41 @@ Gw
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
-<textField verticalHuggingPriority="750" identifier="memberFrom" id="memberFrom">
-<rect key="frame" x="106" y="86" width="314" height="22"/>
-<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="memberFromCell">
-<dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="memberFromFormatter"/>
-<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-</textFieldCell>
-<connections><binding destination="AddCrewMemberForm" name="value" keyPath="selection.fromDate" id="memberFromValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
-</textField>
-<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="memberUntilLabel">
-<rect key="frame" x="4" y="58" width="96" height="17"/>
+<datePicker verticalHuggingPriority="750" identifier="memberFrom" id="memberFrom">
+  <rect key="frame" x="106" y="83" width="140" height="27"/>
+  <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+  <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="memberFromCell">
+    <font key="font" metaFont="system"/>
+    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+  </datePickerCell>
+  <connections>
+    <binding destination="AddCrewMemberForm" name="value" keyPath="selection.fromDate" id="memberFromValue"/>
+  </connections>
+</datePicker>
+<button verticalHuggingPriority="750" identifier="memberEnds" id="memberEnds">
+<rect key="frame" x="34" y="57" width="66" height="18"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Until:" id="memberUntilLabelCell">
-<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-</textFieldCell>
-</textField>
-<textField verticalHuggingPriority="750" identifier="memberUntil" id="memberUntil">
-<rect key="frame" x="106" y="56" width="314" height="22"/>
-<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="memberUntilCell">
-<dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="memberUntilFormatter"/>
-<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-</textFieldCell>
-<connections><binding destination="AddCrewMemberForm" name="value" keyPath="selection.untilDate" id="memberUntilValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
-</textField>
+<buttonCell key="cell" type="check" title="Until:" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="memberEndsCell">
+<behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections><binding destination="-2" name="value" keyPath="memberEnds" id="memberEndsValue"/></connections>
+</button>
+<datePicker verticalHuggingPriority="750" identifier="memberUntil" id="memberUntil">
+  <rect key="frame" x="106" y="53" width="140" height="27"/>
+  <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+  <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="memberUntilCell">
+    <font key="font" metaFont="system"/>
+    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+  </datePickerCell>
+  <connections>
+    <binding destination="AddCrewMemberForm" name="value" keyPath="selection.untilDate" id="memberUntilValue"/>
+    <binding destination="-2" name="enabled" keyPath="memberEnds" id="memberUntilEnabled"/>
+  </connections>
+</datePicker>
 <button verticalHuggingPriority="750" identifier="cancelMember" id="cancelMember">
 <rect key="frame" x="220" y="12" width="100" height="32"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
@@ -2296,15 +2306,19 @@ Gw
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
 </textFieldCell>
 </textField>
-<textField verticalHuggingPriority="750" identifier="installWhen" id="installWhen">
-<rect key="frame" x="106" y="84" width="314" height="22"/>
-<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="installWhenCell">
-<dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="installWhenFormatter"/>
-<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-</textFieldCell>
-<connections><binding destination="InstallAssetForm" name="value" keyPath="selection.timestamp" id="installWhenValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
-</textField>
+<datePicker verticalHuggingPriority="750" identifier="installWhen" id="installWhen">
+  <rect key="frame" x="106" y="81" width="200" height="27"/>
+  <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+  <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="installWhenCell">
+    <font key="font" metaFont="system"/>
+    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+  </datePickerCell>
+  <connections>
+    <binding destination="InstallAssetForm" name="value" keyPath="selection.timestamp" id="installWhenValue"/>
+  </connections>
+</datePicker>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installNoteLabel">
 <rect key="frame" x="4" y="56" width="96" height="17"/>
 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
