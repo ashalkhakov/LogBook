@@ -116,6 +116,16 @@
 
 /* The control of the identifier, in the view or under it. */
 static void LBSnapshot(NSWindow *window, NSString *name);
+static void LBSpin(void);
+/* What the field's ⚠ says (LBFieldIssues), and its ⓘ; "" for none. */
+static NSString *LBSaidAt(LBFieldIssues *issues, NSView *field) {
+    LBSpin();
+    return field ? [issues badgeOf:field].toolTip ?: @"" : @"";
+}
+static NSString *LBHintAt(LBFieldIssues *issues, NSView *field) {
+    LBSpin();
+    return field ? [issues hintBadgeOf:field].toolTip ?: @"" : @"";
+}
 static NSView *LBControl(NSView *view, NSString *identifier) {
     if ([view.identifier isEqualToString:identifier]) return view;
     /* The one window's page not shown (the logbook's, or another
@@ -392,13 +402,17 @@ static void LBRecordSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBChoose(window, @"FillUpDriver", @"None");
     LBCheck(@"no driver chosen: none is the fill-up's", fillUp.driver == nil, fillUp.driver.email);
     LBMenuCommand(window, @selector(save:));
-    LBCheck(@"saved with no driver: refused by the form, said under the driver, nothing saved",
-            [LBFormValues problemAt:@"driver" under:controller.recordForms].length > 0 && controller.store.context.hasChanges,
-            [LBFormValues problemAt:@"driver" under:controller.recordForms]);
+    NSView *driverField = LBControl(controller.recordForms, @"FillUpDriver");
+    LBCheck(@"saved with no driver: refused by the form, said at the driver, nothing saved",
+            LBSaidAt(controller.fieldIssues, driverField).length > 0 && controller.store.context.hasChanges,
+            LBSaidAt(controller.fieldIssues, driverField));
+    LBCheck(@"each field's hint beside it, from the model: the station's",
+            [LBHintAt(controller.fieldIssues, LBControl(controller.recordForms, @"FillUpStation")) isEqualToString:@"Where you filled up."],
+            LBHintAt(controller.fieldIssues, LBControl(controller.recordForms, @"FillUpStation")));
     LBChoose(window, @"FillUpDriver", user.lbTitle);
-    LBCheck(@"the driver chosen again: what was said under it gone",
-            fillUp.driver == user && [LBFormValues problemAt:@"driver" under:controller.recordForms].length == 0,
-            [LBFormValues problemAt:@"driver" under:controller.recordForms]);
+    LBCheck(@"the driver chosen again: what was said at it gone",
+            fillUp.driver == user && LBSaidAt(controller.fieldIssues, driverField).length == 0,
+            LBSaidAt(controller.fieldIssues, driverField));
     LBMenuCommand(window, @selector(save:));
     LBCheck(@"the fill-up saved", !controller.store.context.hasChanges && !controller.lastError,
             controller.lastError.localizedRecoverySuggestion ?: controller.lastError);
@@ -4166,16 +4180,17 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"New Crew…: the sheet, the form SetUpCrew", window.attachedSheet == maintenance.crewPanel
                 && [maintenance.crewForm.session.form.name isEqual:@"SetUpCrew"],
             maintenance.crewForm.session.form.name);
-    LBCheck(@"its name's hint as its tooltip, from the model",
-            [LBControl(maintenance.crewPanel.contentView, @"crewName").toolTip isEqualToString:@"What the crew is called: Night shift, Leipzig crew."],
-            LBControl(maintenance.crewPanel.contentView, @"crewName").toolTip);
+    NSView *crewNameField = LBControl(maintenance.crewPanel.contentView, @"crewName");
+    LBCheck(@"its name's hint beside it, from the model",
+            [LBHintAt(maintenance.fieldIssues, crewNameField) isEqualToString:@"What the crew is called: Night shift, Leipzig crew."],
+            LBHintAt(maintenance.fieldIssues, crewNameField));
     LBClick(maintenance.crewPanel, @"saveCrew");
-    LBCheck(@"Save with no name: refused, the name's problem said under it",
-            window.attachedSheet == maintenance.crewPanel && [LBFormValues problemAt:@"crewName" under:maintenance.crewPanel.contentView].length > 0,
+    LBCheck(@"Save with no name: refused, said at the name",
+            window.attachedSheet == maintenance.crewPanel && LBSaidAt(maintenance.fieldIssues, crewNameField).length > 0,
             maintenance.lastRefusal);
     LBType(maintenance.crewPanel, @"crewName", @"Leipzig crew");
-    LBCheck(@"the name typed: its problem cleared", [LBFormValues problemAt:@"crewName" under:maintenance.crewPanel.contentView].length == 0,
-            [LBFormValues problemAt:@"crewName" under:maintenance.crewPanel.contentView]);
+    LBCheck(@"the name typed: nothing said at it", LBSaidAt(maintenance.fieldIssues, crewNameField).length == 0,
+            LBSaidAt(maintenance.fieldIssues, crewNameField));
     LBClick(maintenance.crewPanel, @"saveCrew");
     Crew *crew = maintenance.crewsList.selectedObjects.firstObject;
     LBCheck(@"saved: the crew listed and chosen, the user's", !window.attachedSheet && [crew.crewName isEqual:@"Leipzig crew"] && crew.keeper == user,

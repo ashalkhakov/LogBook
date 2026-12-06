@@ -264,7 +264,7 @@ static NSPredicate *LBOf(NSString *key, id object) {
     LBFormValues *now = [self valuesOfForm:_requestForm.session.form.name given:_requestForm.session.given object:_requestForm.object];
     NSError *error = nil;
     if (!now || ![now.session save:&error]) {
-        if (now) [self refuseForm:now error:error under:_requestPanel.contentView];
+        if (now) [self refuseForm:now error:error];
         return;
     }
     [self endForm];

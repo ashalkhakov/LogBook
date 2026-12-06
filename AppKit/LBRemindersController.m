@@ -5,6 +5,7 @@
 #import "LBProcedures.h"
 #import "LogbookValidation.h"
 #import "LBFormValues.h"
+#import "LBFieldIssues.h"
 #import "Vehicle+CoreDataClass.h"
 #import "LBAlerts.h"
 #import <ORMRuntime/ORMForm.h>
@@ -160,12 +161,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
         [_windowController reportError:error];
         return nil;
     }
-    LBFormValues *values = [[LBFormValues alloc] initWithSession:session context:_windowController.context];
-    __weak NSTabView *forms = _forms;
-    values.changedHandler = ^(NSString *element) {
-        [LBFormValues clearProblemAt:element under:forms];
-    };
-    return values;
+    return [[LBFormValues alloc] initWithSession:session context:_windowController.context];
 }
 
 /* What the vehicle chosen and the user give a form that makes a record. */
@@ -324,7 +320,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
         [_windowController reportError:failure];
         return NO;
     }
-    NSArray<NSString *> *rest = [form showErrors:form.session.errors under:_forms];
+    NSArray<NSString *> *rest = [_windowController.fieldIssues showProblems:form.session.errors of:form];
     return [self refuse:rest.count ? [rest componentsJoinedByString:@"\n"] : @"Not saved: see under its fields."];
 }
 

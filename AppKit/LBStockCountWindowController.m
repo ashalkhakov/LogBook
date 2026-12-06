@@ -162,7 +162,7 @@
     LBFormValues *now = [self valuesOfForm:@"CountStock" given:_countForm.session.given object:_stockCount];
     NSError *error = nil;
     if (!now || ![now.session save:&error]) {
-        if (now) [self refuseForm:now error:error under:self.view];
+        if (now) [self refuseForm:now error:error];
         return;
     }
     _submitted = _stockCount;

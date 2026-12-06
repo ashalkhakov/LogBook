@@ -172,7 +172,6 @@ static void *LBRowChanged = &LBRowChanged;
 @implementation LBFormValues {
     NSDictionary<NSString *, id> *_choices;
     NSDictionary<NSString *, NSArray<NSString *> *> *_items;
-    NSDictionary<NSString *, id> *_hints;
     NSMutableDictionary<NSString *, NSArray<LBFormRow *> *> *_rows;
 }
 
@@ -376,7 +375,6 @@ static NSString *LBHasOf(NSString *key) {
             break;
         }
     }
-    if (_changedHandler) _changedHandler(name);
 }
 
 - (NSArray<NSManagedObject *> *)choicesNamed:(NSString *)name error:(NSError **)error {
@@ -392,53 +390,6 @@ static NSString *LBHasOf(NSString *key) {
 }
 
 #pragma mark Refusals at their controls
-
-/* The problem labels under the view: the elements each is for. */
-static void LBProblemLabels(NSView *view, NSMutableDictionary<NSArray<NSString *> *, NSTextField *> *found) {
-    for (NSView *subview in view.subviews) {
-        if ([subview.identifier hasPrefix:@"problem-"] && [subview isKindOfClass:[NSTextField class]]) {
-            found[[[subview.identifier substringFromIndex:[@"problem-" length]] componentsSeparatedByString:@"-"]] = (NSTextField *)subview;
-        }
-        LBProblemLabels(subview, found);
-    }
-}
-
-- (NSArray<NSString *> *)showErrors:(NSDictionary<NSString *, NSString *> *)errors under:(NSView *)view {
-    NSMutableDictionary *labels = [NSMutableDictionary dictionary];
-    LBProblemLabels(view, labels);
-    NSMutableDictionary *left = [errors mutableCopy];
-    [labels enumerateKeysAndObjectsUsingBlock:^(NSArray<NSString *> *elements, NSTextField *label, BOOL *stop) {
-        NSMutableArray *said = [NSMutableArray array];
-        for (NSString *element in elements) {
-            if (errors[element]) [said addObject:errors[element]];
-            [left removeObjectForKey:element];
-        }
-        label.stringValue = [said componentsJoinedByString:@" "];
-    }];
-    NSMutableArray *rest = [NSMutableArray array];
-    for (NSString *element in left) {
-        ORMFormElement *known = element.length ? [_session.form elementNamed:element] : nil;
-        [rest addObject:known ? [NSString stringWithFormat:@"%@: %@", known.label, left[element]] : left[element]];
-    }
-    return rest;
-}
-
-+ (NSString *)problemAt:(NSString *)element under:(NSView *)view {
-    NSMutableDictionary *labels = [NSMutableDictionary dictionary];
-    LBProblemLabels(view, labels);
-    for (NSArray<NSString *> *elements in labels) {
-        if ([elements containsObject:element]) return ((NSTextField *)labels[elements]).stringValue ?: @"";
-    }
-    return @"";
-}
-
-+ (void)clearProblemAt:(NSString *)element under:(NSView *)view {
-    NSMutableDictionary *labels = [NSMutableDictionary dictionary];
-    LBProblemLabels(view, labels);
-    for (NSArray<NSString *> *elements in labels) {
-        if ([elements containsObject:element]) ((NSTextField *)labels[elements]).stringValue = @"";
-    }
-}
 
 /* Kept, so that what observes a choice's objects (a pop-up's content,
    choices.driver) sees the same dictionary until they are read again: as
@@ -481,26 +432,6 @@ static void LBProblemLabels(NSView *view, NSMutableDictionary<NSArray<NSString *
         _items = items;
     }
     return _items;
-}
-
-static NSDictionary<NSString *, NSString *> *LBHintsOf(ORMForm *form) {
-    NSMutableDictionary *hints = [NSMutableDictionary dictionary];
-    for (ORMFormElement *element in form.elements)
-        if (element.hint.length) hints[element.name] = element.hint;
-    return hints;
-}
-
-/* The form's, kept, as items are. */
-- (NSDictionary<NSString *, id> *)hints {
-    if (!_hints) {
-        NSMutableDictionary *hints = [LBHintsOf(_session.form) mutableCopy];
-        for (NSString *repeat in [_session.form repeatNames]) {
-            NSDictionary *theirs = LBHintsOf([_session.form repeatNamed:repeat]);
-            if (theirs.count) hints[repeat] = theirs;
-        }
-        _hints = hints;
-    }
-    return _hints;
 }
 
 - (void)choicesChanged {

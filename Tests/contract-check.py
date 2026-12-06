@@ -21,7 +21,18 @@
 # Each binding names something the contract has, each element the
 # contract enters is bound by some control, and each reference it enters
 # offers the form's choices (a pop-up's content): the view implements the
-# form, no more and no less. And the app's flows (<Flow>.ormflow, ormtool
+# form, no more and no less. Each entered element's control is as its data
+# asks (docs/FORMS.md, Inputs):
+#
+#   a reference, or a value of the model's list   a pop-up
+#   a date (xsd:date)                              a date picker, days alone
+#   a moment (xsd:dateTime)                        a date picker with the time
+#   a number (xsd:decimal, xsd:integer)            a field with a number
+#                                                  formatter, or a quantity's
+#   a yes or no (xsd:boolean)                      a checkbox
+#
+# and has a hint in the model (its fact type's note), which LBFieldIssues
+# shows beside it. And the app's flows (<Flow>.ormflow, ormtool
 # xforms --flow, in the forms' directory): each screen's form has a view,
 # and each trigger from it is a control of that view's XIB (its
 # identifier), so the views implement the flow too. Fails (exit 1) saying
@@ -48,6 +59,55 @@ def choices_of(form):
 
 
 OFFERING = ('content', 'contentArray', 'contentSet')
+VALUE_BINDINGS = ('value', 'selectedObject', 'selectedValue', 'selectedIndex', 'selectedTag')
+
+
+def kind_of(control):
+    """What a control enters: a choice, a day, a moment, a number, a yes or
+    no, or text."""
+    tag = control.tag
+    if tag == 'datePicker':
+        elements = control.find('*[@key="cell"]/datePickerElements')
+        return 'moment' if elements is not None and elements.get('hour') == 'YES' else 'date'
+    if tag == 'popUpButton':
+        return 'choice'
+    if tag == 'button':
+        cell = control.find('buttonCell')
+        return 'check' if cell is not None and cell.get('type') == 'check' else 'button'
+    if tag == 'textField':
+        cell = control.find('textFieldCell')
+        if cell is not None and cell.find('numberFormatter') is not None:
+            return 'number'
+        if cell is not None and cell.find('dateFormatter') is not None:
+            return 'date-text'
+        return 'number' if control.get('customClass', '').endswith('QuantityField') else 'text'
+    if tag == 'customView' and 'Quantity' in (control.get('customClass') or ''):
+        return 'number'
+    return tag
+
+
+def wanted(element):
+    t = element.get('type', '')
+    if element.get('kind') == 'reference' or element.get('items'):
+        return ('choice',)
+    if t == 'xsd:date':
+        return ('date',)
+    if t == 'xsd:dateTime':
+        return ('moment',)
+    if t in ('xsd:decimal', 'xsd:integer', 'xsd:int', 'xsd:long', 'xsd:double'):
+        return ('number',)
+    if t == 'xsd:boolean':
+        return ('check',)
+    return ('text',)
+
+
+def check_input(problems, cid, owner, element):
+    kind = kind_of(owner)
+    if kind not in wanted(element) and not (kind == 'number' and 'choice' in wanted(element)):
+        problems.append('%s: %s enters %s (%s) in a %s control, where its data wants %s'
+                        % (cid, owner.get('id'), element['name'], element.get('type'), kind, ' or '.join(wanted(element))))
+    if not element.get('hint'):
+        problems.append('%s: %s has no hint in the model (its fact type\'s note)' % (cid, element['name']))
 
 
 def check_rows(problems, rid, label, repeat, bindings, offered):
@@ -116,16 +176,14 @@ def check_xib(xib, forms, problems):
                 continue
             if first.startswith('has_') and first[4:] in own:
                 continue  # whether an optional element has a value (LBFormValues has_<element>): a checkbox beside its picker
-            if first == 'hints':
-                if len(keys) < 2 or keys[1] not in own or not own[keys[1]].get('hint'):
-                    problems.append('%s: %s binds %s: %s has no hint for it' % (cid, owner.get('id'), path, name))
-                continue
             if first == 'items':
                 if len(keys) < 2 or keys[1] not in own or not own[keys[1]].get('items'):
                     problems.append('%s: %s binds %s: %s lists no such values' % (cid, owner.get('id'), path, name))
                 continue
             if first in own:
                 bound.add(first)
+                if len(keys) == 1 and binding in VALUE_BINDINGS and own[first].get('role') == 'entered':
+                    check_input(problems, cid, owner, own[first])
             elif first in repeats:
                 bound.add(first)
                 repeat_controllers[owner.get('id')] = first

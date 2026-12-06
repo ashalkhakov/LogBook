@@ -352,24 +352,17 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
         [self reportError:error];
         return nil;
     }
-    LBFormValues *values = [[LBFormValues alloc] initWithSession:session object:object];
-    /* A field's problem gone once it changes: in the sheet it is in, or
-       the screen. */
-    __weak LBStockEditor *weakSelf = self;
-    values.changedHandler = ^(NSString *element) {
-        [LBFormValues clearProblemAt:element under:weakSelf.window.attachedSheet.contentView ?: weakSelf.view];
-    };
-    return values;
+    return [[LBFormValues alloc] initWithSession:session object:object];
 }
 
-/* What a save refused, said: under its controls where the view has them,
-   the rest in the form's words. */
-- (void)refuseForm:(LBFormValues *)values error:(NSError *)error under:(NSView *)view {
+/* What a save refused, said: at its fields where they are shown, the rest
+   in the form's words. */
+- (void)refuseForm:(LBFormValues *)values error:(NSError *)error {
     /* What the store refused, each violation said (Core Data's own name
        the object and the property); else under the controls. */
     NSError *failure = error ?: [LBFormValues saveFailureOf:values.session];
     if (failure) return [self reportError:failure];
-    NSArray<NSString *> *rest = [values showErrors:values.session.errors under:view];
+    NSArray<NSString *> *rest = [_fieldIssues showProblems:values.session.errors of:values];
     [self refuse:rest.count ? [rest componentsJoinedByString:@"\n"] : @"Not saved: see under its fields."];
 }
 
@@ -381,7 +374,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
     LBFormValues *now = [self valuesOfForm:values.session.form.name given:values.session.given object:values.object];
     NSError *error = nil;
     if (!now || ![now.session save:&error]) {
-        if (now) [self refuseForm:now error:error under:sheet.contentView];
+        if (now) [self refuseForm:now error:error];
         return NO;
     }
     [self saveChanges];

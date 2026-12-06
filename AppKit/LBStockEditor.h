@@ -76,10 +76,11 @@ extern NSString *const LBStockCatalogKey;
 // Its forms (LBFormValues.h; ORMKit's docs/FORMS.md): the model's form of
 // the name opened on the object as the context has it now, given what it
 // comes with, saved as the store saves; nil, and why said, where it does
-// not open. A save refused said under its controls where the view has
-// them, the rest in the form's words.
+// not open. A save refused said at its fields where they are shown
+// (LBFieldIssues, the sheets over the screen too), the rest in the form's
+// words.
 - (nullable LBFormValues *)valuesOfForm:(NSString *)name given:(NSDictionary *)given object:(NSManagedObject *)object;
-- (void)refuseForm:(LBFormValues *)values error:(nullable NSError *)error under:(NSView *)view;
+- (void)refuseForm:(LBFormValues *)values error:(nullable NSError *)error;
 
 // The process's task it was opened for (LBTasksWindowController.h), named
 // in its title; nil: no task. What its processes are about: an order's,

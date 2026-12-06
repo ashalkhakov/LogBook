@@ -439,12 +439,7 @@ static CGFloat LBUsedHeight(NSView *view) {
     }];
     session.key = record.id.UUIDString;
     if (![session open:error]) return nil;
-    LBFormValues *values = [[LBFormValues alloc] initWithSession:session object:record];
-    __weak NSTabView *forms = _recordForms;
-    values.changedHandler = ^(NSString *element) {
-        [LBFormValues clearProblemAt:element under:forms];
-    };
-    return values;
+    return [[LBFormValues alloc] initWithSession:session object:record];
 }
 
 /* A record chosen as it was made, by another screen (the list chooses what
@@ -470,7 +465,6 @@ static CGFloat LBUsedHeight(NSView *view) {
                                                                 userInfo:@{ NSLocalizedDescriptionKey : @"The record's form does not open." }]];
     }
     self.chosenRecords = kind && _recordForm ? @{ kind: _recordForm } : @{};
-    [_recordForm showErrors:@{} under:_recordForms];
     NSInteger form = [_recordForms indexOfTabViewItemWithIdentifier:kind ?: @"none"];
     [_recordForms selectTabViewItemAtIndex:form == NSNotFound ? 0 : form];
     [self fitRecordPage];
@@ -784,7 +778,7 @@ static CGFloat LBUsedHeight(NSView *view) {
                                      errors:&errors error:&error];
         if (!saved) {
             BOOL theirs = changed.firstObject == chosen && _recordForm;
-            NSArray<NSString *> *rest = errors.count ? (theirs ? [_recordForm showErrors:errors under:_recordForms] : errors.allValues) : @[];
+            NSArray<NSString *> *rest = errors.count ? (theirs ? [_fieldIssues showProblems:errors of:_recordForm] : errors.allValues) : @[];
             if (!error && rest.count) {
                 error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSValidationMultipleErrorsError
                                         userInfo:@{ NSLocalizedDescriptionKey : @"The records were not saved.",
@@ -795,7 +789,7 @@ static CGFloat LBUsedHeight(NSView *view) {
                                               userInfo:@{ NSLocalizedDescriptionKey : @"The record was not saved: see under its fields." }];
             return NO;
         }
-        [_recordForm showErrors:@{} under:_recordForms];
+        if (_recordForm) [_fieldIssues showProblems:@{} of:_recordForm];
     }
     if ([_store save:&error]) {
         _lastError = nil;

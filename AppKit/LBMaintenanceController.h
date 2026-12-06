@@ -42,7 +42,7 @@
 #import <RDLKitUI/RDLKitUI.h>
 #import "LBScreen.h"
 
-@class LBMainWindowController, LBCalendarController, LBCalendarEntry, LBPicker, LBFormValues, Asset, Service, Schedule, MaintenanceType,
+@class LBFieldIssues, LBMainWindowController, LBCalendarController, LBCalendarEntry, LBPicker, LBFormValues, Asset, Service, Schedule, MaintenanceType,
     FunctionalLocation, Crew;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -150,6 +150,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSString *jobAssetsText;
 // What Create was refused for last, as its alert said it; nil once made.
 @property (nonatomic, readonly, copy, nullable) NSString *lastRefusal;
+// What its sheets' fields need said: their hints, the rules they break, a
+// refused save's problems (LBFieldIssues).
+@property (nonatomic, readonly, strong) LBFieldIssues *fieldIssues;
 
 // Locations: the places, a tree read top down (LBPlaceLists.h); the
 // assets in the place chosen.

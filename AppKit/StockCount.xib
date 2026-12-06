@@ -38,14 +38,14 @@
     </arrayController>
     <window title="Review the count" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="reviewPanel" customClass="NSPanel">
       <windowStyleMask key="styleMask" titled="YES"/>
-      <rect key="contentRect" x="200" y="200" width="420" height="356"/>
+      <rect key="contentRect" x="200" y="200" width="420" height="340"/>
       <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
       <view key="contentView" id="reviewPanelContent">
-        <rect key="frame" x="0" y="0" width="420" height="356"/>
+        <rect key="frame" x="0" y="0" width="420" height="340"/>
         <autoresizingMask key="autoresizingMask"/>
         <subviews>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="reviewCounterLabel">
-            <rect key="frame" x="14" y="319" width="90" height="17"/>
+            <rect key="frame" x="14" y="303" width="90" height="17"/>
             <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
             <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Counted by:" id="reviewCounterLabelCell">
               <font key="font" metaFont="system"/>
@@ -54,7 +54,7 @@
             </textFieldCell>
           </textField>
           <textField verticalHuggingPriority="750" identifier="reviewCounter" id="reviewCounter">
-            <rect key="frame" x="110" y="316" width="296" height="22"/>
+            <rect key="frame" x="110" y="300" width="296" height="22"/>
             <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
             <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" editable="NO" alignment="left" id="reviewCounterCell">
               <font key="font" metaFont="system"/>
@@ -66,7 +66,7 @@
             </connections>
           </textField>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="reviewCountedOnLabel">
-            <rect key="frame" x="14" y="289" width="90" height="17"/>
+            <rect key="frame" x="14" y="273" width="90" height="17"/>
             <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
             <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Counted on:" id="reviewCountedOnLabelCell">
               <font key="font" metaFont="system"/>
@@ -75,7 +75,7 @@
             </textFieldCell>
           </textField>
           <textField verticalHuggingPriority="750" identifier="reviewCountedOn" id="reviewCountedOn">
-            <rect key="frame" x="110" y="286" width="296" height="22"/>
+            <rect key="frame" x="110" y="270" width="296" height="22"/>
             <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
             <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" editable="NO" alignment="left" id="reviewCountedOnCell">
               <font key="font" metaFont="system"/>
@@ -87,7 +87,7 @@
             </connections>
           </textField>
           <scrollView autohidesScrollers="YES" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="reviewLinesTableScroll">
-            <rect key="frame" x="14" y="106" width="392" height="170"/>
+            <rect key="frame" x="14" y="90" width="392" height="170"/>
             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
             <clipView key="contentView" id="reviewLinesTableClip">
               <rect key="frame" x="1" y="1" width="390" height="168"/>
@@ -165,7 +165,7 @@
               </subviews>
             </clipView>
             <scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="reviewLinesTableHScroller">
-              <rect key="frame" x="1" y="170" width="390" height="15"/>
+              <rect key="frame" x="1" y="154" width="390" height="15"/>
               <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
             </scroller>
             <scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="reviewLinesTableVScroller">
@@ -178,7 +178,7 @@
             </tableHeaderView>
           </scrollView>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="reviewStateLabel">
-            <rect key="frame" x="14" y="75" width="90" height="17"/>
+            <rect key="frame" x="14" y="59" width="90" height="17"/>
             <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
             <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Review:" id="reviewStateLabelCell">
               <font key="font" metaFont="system"/>
@@ -187,7 +187,7 @@
             </textFieldCell>
           </textField>
           <popUpButton verticalHuggingPriority="750" identifier="reviewState" id="reviewState">
-            <rect key="frame" x="108" y="69" width="200" height="26"/>
+            <rect key="frame" x="108" y="53" width="200" height="26"/>
             <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
             <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="reviewStateCell">
               <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
@@ -197,7 +197,7 @@
             <connections>
               <binding destination="ReviewStockCountForm" name="content" keyPath="selection.items.countState" id="reviewStateContent"/>
               <binding destination="ReviewStockCountForm" name="selectedObject" keyPath="selection.countState" id="reviewStateSelectedObject"/>
-            <binding destination="ReviewStockCountForm" name="toolTip" keyPath="selection.hints.countState" id="reviewStateSelectedObjectTip"/></connections>
+            </connections>
           </popUpButton>
           <button verticalHuggingPriority="750" identifier="dismissReview" id="dismissReview">
             <rect key="frame" x="220" y="12" width="95" height="32"/>
@@ -224,8 +224,7 @@ Gw
               <action selector="submitReview:" target="-2" id="submitReviewAction"/>
             </connections>
           </button>
-        <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-countState" id="problem3countState"><rect key="frame" x="110" y="54" width="200" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem3countStateCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
-</subviews>
+        </subviews>
       </view>
     </window>
     <customView userLabel="Screen" id="content">
@@ -287,7 +286,7 @@ Gw
             </textFieldCell>
           </textField>
           <datePicker verticalHuggingPriority="750" identifier="countDay" id="countDay">
-            <rect key="frame" x="89" y="435" width="120" height="27"/>
+            <rect key="frame" x="89" y="451" width="120" height="27"/>
             <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
             <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="countDayCell">
               <font key="font" metaFont="system"/>
@@ -297,7 +296,7 @@ Gw
             </datePickerCell>
             <connections>
               <binding destination="CountStockForm" name="value" keyPath="selection.countedOn" id="countDayValue"/>
-            <binding destination="CountStockForm" name="toolTip" keyPath="selection.hints.countedOn" id="countDayValueTip"/></connections>
+            </connections>
           </datePicker>
           <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="countNoteLabel">
             <rect key="frame" x="215" y="455" width="40" height="17"/>
@@ -318,13 +317,13 @@ Gw
             </textFieldCell>
             <connections>
               <binding destination="CountStockForm" name="value" keyPath="selection.note" id="countNoteValue"/>
-            <binding destination="CountStockForm" name="toolTip" keyPath="selection.hints.note" id="countNoteValueTip"/></connections>
+            </connections>
           </textField>
           <scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="countRowsTableScroll">
-            <rect key="frame" x="14" y="40" width="632" height="370"/>
+            <rect key="frame" x="14" y="72" width="632" height="370"/>
             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
             <clipView key="contentView" id="countRowsTableClip">
-              <rect key="frame" x="1" y="-31" width="630" height="368"/>
+              <rect key="frame" x="1" y="1" width="630" height="368"/>
               <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
               <subviews>
                 <tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="countRowsTableHeader" identifier="countRowsTable" id="countRowsTable">
@@ -397,20 +396,20 @@ Gw
               </subviews>
             </clipView>
             <scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="countRowsTableHScroller">
-              <rect key="frame" x="1" y="304" width="630" height="15"/>
+              <rect key="frame" x="1" y="336" width="630" height="15"/>
               <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
             </scroller>
             <scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="countRowsTableVScroller">
-              <rect key="frame" x="616" y="-31" width="15" height="368"/>
+              <rect key="frame" x="616" y="1" width="15" height="368"/>
               <autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
             </scroller>
             <tableHeaderView key="headerView" id="countRowsTableHeader">
-              <rect key="frame" x="0" y="-32" width="630" height="23"/>
+              <rect key="frame" x="0" y="0" width="630" height="23"/>
               <autoresizingMask key="autoresizingMask" widthSizable="YES"/>
             </tableHeaderView>
           </scrollView>
           <button toolTip="Add Row" verticalHuggingPriority="750" identifier="addCountRow" id="addCountRow">
-            <rect key="frame" x="14" y="17" width="24" height="23"/>
+            <rect key="frame" x="14" y="49" width="24" height="23"/>
             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
             <buttonCell key="cell" type="smallSquare" title="" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="addCountRowCell">
               <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -421,7 +420,7 @@ Gw
             </connections>
           </button>
           <button toolTip="Remove Row" verticalHuggingPriority="750" identifier="removeCountRow" id="removeCountRow">
-            <rect key="frame" x="37" y="17" width="24" height="23"/>
+            <rect key="frame" x="37" y="49" width="24" height="23"/>
             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
             <buttonCell key="cell" type="smallSquare" title="" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="removeCountRowCell">
               <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -433,7 +432,7 @@ Gw
             </connections>
           </button>
           <button verticalHuggingPriority="750" identifier="submitCount" id="submitCount">
-            <rect key="frame" x="535" y="-24" width="115" height="32"/>
+            <rect key="frame" x="535" y="8" width="115" height="32"/>
             <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
             <buttonCell key="cell" type="push" title="Submit" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="submitCountCell">
               <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -444,9 +443,7 @@ Gw
               <binding destination="countRows" name="enabled" keyPath="arrangedObjects.@count" id="submitCountEnabled"/>
             </connections>
           </button>
-        <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-countedOn" id="problem1countedOn"><rect key="frame" x="89" y="420" width="120" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem1countedOnCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
-<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-note" id="problem2note"><rect key="frame" x="262" y="437" width="386" height="14"/><autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/><textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="problem2noteCell"><font key="font" metaFont="smallSystem"/><color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/></textFieldCell></textField>
-</subviews>
+        </subviews>
     </customView>
     <customView userLabel="Inspector" identifier="screenInspector" id="screenInspector">
         <rect key="frame" x="0" y="0" width="300" height="84"/>

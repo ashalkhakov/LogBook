@@ -161,7 +161,7 @@
     LBFormValues *now = [self valuesOfForm:self.orderFormName given:_orderForm.session.given object:_order];
     NSError *error = nil;
     if (!now || ![now.session save:&error]) {
-        if (now) [self refuseForm:now error:error under:self.view];
+        if (now) [self refuseForm:now error:error];
         return NO;
     }
     return [super saveChanges];
@@ -536,7 +536,7 @@
     LBFormValues *now = [self valuesOfForm:_returnAskForm.session.form.name given:_returnAskForm.session.given object:_returnAskForm.object];
     NSError *error = nil;
     if (!now || ![now.session save:&error]) {
-        if (now) [self refuseForm:now error:error under:_returnAskPanel.contentView];
+        if (now) [self refuseForm:now error:error];
         return;
     }
     [self endForm:@"SubmitDone"];

@@ -1,5 +1,6 @@
 #import "LBMaintenanceController.h"
 #import "LBMainWindowController.h"
+#import "LBFieldIssues.h"
 #import "LBWorkspace.h"
 #import "LBStore.h"
 #import "LBLocalStore.h"
@@ -91,6 +92,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [super viewDidLoad];
     self.title = @"Maintenance";
     LBDayPickersInUTC(_memberPanel.contentView);
+    _fieldIssues = [[LBFieldIssues alloc] initWithView:self.view];
     _calendar.windowController = _logbook;
     for (NSTableView *table in @[ _assetsTable, _workOrdersTable, _schedulesTable, _calendarEntriesTable, _placesTable, _crewsTable ]) {
         table.target = self;
@@ -353,12 +355,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     }];
     session.key = [[object valueForKey:@"id"] UUIDString];
     if (![session open:error]) return nil;
-    LBFormValues *values = [[LBFormValues alloc] initWithSession:session object:object];
-    __weak LBMaintenanceController *weakSelf = self;
-    values.changedHandler = ^(NSString *element) {
-        [LBFormValues clearProblemAt:element under:weakSelf.window.attachedSheet.contentView];
-    };
-    return values;
+    return [[LBFormValues alloc] initWithSession:session object:object];
 }
 
 - (IBAction)newWorkOrder:(id)sender {
@@ -544,13 +541,17 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [self dismissSheet:_jobPanel];
 }
 
-/* What a save refused, said over the sheet: each problem under its field
-   (problem-<element>), the rest in an alert. */
+/* What a save refused, said: each problem at its field (LBFieldIssues),
+   the rest in an alert over the sheet. */
 - (void)refuseOver:(NSWindow *)panel what:(NSString *)what values:(LBFormValues *)values error:(NSError *)error {
     ORMFormSession *session = values.session;
     NSError *failure = error ?: [LBFormValues saveFailureOf:session];
-    NSMutableArray *said = [[values showErrors:session.errors under:panel.contentView] mutableCopy];
+    NSMutableArray *said = [[_fieldIssues showProblems:session.errors of:values] mutableCopy];
     if (failure) [said insertObject:failure.localizedDescription ?: @"Not saved." atIndex:0];
+    if (!said.count) {
+        _lastRefusal = [what stringByAppendingString:@" See its fields."];
+        return;
+    }
     NSAlert *alert = [[NSAlert alloc] init];
     alert.messageText = what;
     alert.informativeText = [said componentsJoinedByString:@"\n"];

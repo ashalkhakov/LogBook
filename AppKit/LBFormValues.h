@@ -45,8 +45,6 @@ NS_ASSUME_NONNULL_BEGIN
 // The session's values changed (opened, saved): each element's bindings
 // told.
 - (void)reload;
-// Called with an element's name as a control changes its value.
-@property (nonatomic, copy, nullable) void (^changedHandler)(NSString *element);
 // A reference's choices, as the session has them, as objects of the
 // context, in order.
 - (nullable NSArray<NSManagedObject *> *)choicesNamed:(NSString *)name error:(NSError **)error;
@@ -60,21 +58,6 @@ NS_ASSUME_NONNULL_BEGIN
 // Each element's values the model lists (an order's states), by its name,
 // as a pop-up of them binds its content (items.orderState).
 @property (nonatomic, readonly, copy) NSDictionary<NSString *, NSArray<NSString *> *> *items;
-// Each element's hint (its fact type's note in the model), by its name, as
-// a control's tooltip binds it (hints.timestamp); a repeat's rows', under
-// its name (hints.purchaseLines.stockItem).
-@property (nonatomic, readonly, copy) NSDictionary<NSString *, id> *hints;
-
-// What a refused save said, under the controls of the view: in each label
-// a XIB names "problem-" and the elements it is for ("problem-driver",
-// "problem-mileageQuantity-mileageDistanceUnit"), what is said of them; the
-// rest, said of no element there or of the form, returned ("Driver: …"
-// by the element's label). An empty errors clears them.
-- (NSArray<NSString *> *)showErrors:(NSDictionary<NSString *, NSString *> *)errors under:(NSView *)view;
-// What is said under the element's control in the view now; "" for none.
-+ (NSString *)problemAt:(NSString *)element under:(NSView *)view;
-// What is said of the element there cleared, as its value changed.
-+ (void)clearProblemAt:(NSString *)element under:(NSView *)view;
 
 @end
 
