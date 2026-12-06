@@ -15,9 +15,6 @@ NSNotificationName const LBLocalStoreDidChangeNotification = @"LBLocalStoreDidCh
 NSNotificationName const LBLocalStoreDidSyncNotification = @"LBLocalStoreDidSyncNotification";
 NSNotificationName const LBLocalStoreSyncDidFailNotification = @"LBLocalStoreSyncDidFailNotification";
 
-NSDate *LBNow(void) {
-    return [NSDate dateWithTimeIntervalSinceReferenceDate:floor([NSDate timeIntervalSinceReferenceDate])];
-}
 
 /* What a generated class says of an object's deontic rules. */
 @protocol LBLocalWarned <NSObject>
@@ -354,7 +351,7 @@ static BOOL LBRefusedSignIn(NSError *error, NSUInteger depth) {
     if (_user && !_user.isDeleted && _user.managedObjectContext) return _user;
     NSString *email = [[self userEmail] lowercaseString];
     if (!email.length) return nil;
-    _user = LBUserWithEmail(_context, email);
+    _user = [User lb_withEmail:email inContext:_context];
     return _user;
 }
 
@@ -599,18 +596,6 @@ static void LBFlattenInto(NSError *error, NSMutableArray<NSString *> *into) {
         return [parts componentsJoinedByString:@", "];
     }
     return [value description];
-}
-
-#pragma mark Attachments
-
-- (Attachment *)attachImage:(NSData *)jpeg toRecord:(Record *)record {
-    Attachment *attachment = (Attachment *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Attachment class])
-                                                                         inManagedObjectContext:_context];
-    attachment.id = [NSUUID UUID];
-    attachment.fileName = [[attachment.id.UUIDString lowercaseString] stringByAppendingPathExtension:@"jpg"];
-    attachment.content = jpeg;
-    attachment.record = record;
-    return attachment;
 }
 
 @end

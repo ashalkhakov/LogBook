@@ -55,6 +55,7 @@
 #import "Option+CoreDataClass.h"
 #import "Question+CoreDataClass.h"
 #import "Answer+CoreDataClass.h"
+#import "ExpenseKind+CoreDataClass.h"
 #import "MaintenanceType+CoreDataClass.h"
 #import "Downtime+CoreDataClass.h"
 #import "Labour+CoreDataClass.h"
@@ -214,7 +215,7 @@ static Service *LBService(LBWorld *world, Vehicle *vehicle, unsigned n, NSString
     service.mileageQuantity = LBNumber(km);
     service.mileageDistanceUnit = world.km;
     service.garage = @"Garage Müller";
-    service.maintenanceType = LBMaintenanceType(world.context, LBPreventivePredetermined);
+    service.maintenanceType = [MaintenanceType lb_named:LBPreventivePredetermined inContext:world.context];
     service.workState = LBWorkDone;
     service.currency = @"EUR";
     unsigned i = 0;
@@ -1154,7 +1155,7 @@ static void LBFuelAndHierarchy(void) {
        it, the battery off it now; not one while it was off. */
     Service *repair = LBService(world, (Vehicle *)station, 46, @"2026-07-06 10:00", @"0", @[]);
     repair.mileageDistanceUnit = station.meterUnit;
-    repair.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveImmediate);
+    repair.maintenanceType = [MaintenanceType lb_named:LBCorrectiveImmediate inContext:world.context];
     [repair addFailuresObject:whileFitted];
     [repair addFailuresObject:ofTheCell];
     LBCheck(@"a repair of failures while fitted, the battery off it now: saved", LBSave(world.context, @"the station's repair"),
@@ -1533,7 +1534,7 @@ static void LBWorkOrders(void) {
     order.enteredBy = world.anna;
     order.currency = @"EUR";
     order.workState = LBWorkPlanned;
-    order.maintenanceType = LBMaintenanceType(world.context, LBPreventivePredetermined);
+    order.maintenanceType = [MaintenanceType lb_named:LBPreventivePredetermined inContext:world.context];
     order.plannedDate = LBMoment(@"2026-11-22");
     order.assignee = ben;
     order.workRequest = asked;
@@ -1558,7 +1559,7 @@ static void LBWorkOrders(void) {
     order.mileageDistanceUnit = world.km;
     LBCheck(@"done at 24000 km: it closes the oil's reminder", LBSave(world.context, @"done") && !due.lb_isOpen && due.event == order,
             LBDue(due));
-    order.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveImmediate);
+    order.maintenanceType = [MaintenanceType lb_named:LBCorrectiveImmediate inContext:world.context];
     LBCheck(@"made corrective: a Repair", LBSave(world.context, @"corrective") && [order.serviceKind.name isEqualToString:@"Repair"],
             order.serviceKind.name);
     asked.turnedDownOn = LBMoment(@"2026-11-21");
@@ -1593,7 +1594,7 @@ static void LBWorkOrders(void) {
     later.enteredBy = world.anna;
     later.currency = @"EUR";
     later.workState = LBWorkDraft;
-    later.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveDeferred);
+    later.maintenanceType = [MaintenanceType lb_named:LBCorrectiveDeferred inContext:world.context];
     [later addFailuresObject:broke];
     why = LBRefusedSave(world.context);
     LBCheck(@"a draft order repairing a failure: refused, only work done repairs", [why containsString:@"DoneService"] || [why containsString:@"repaired"], why);
@@ -1783,7 +1784,7 @@ static void LBMaintenanceIndicators(void) {
     stop.endedAt = LBMoment(@"2025-11-10 10:00");
     Service *repair = LBService(world, (Vehicle *)generator, 23, @"2025-11-22 10:00", @"214", @[ @"Spark plug replacement" ]);
     repair.mileageDistanceUnit = generator.meterUnit;
-    repair.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveImmediate);
+    repair.maintenanceType = [MaintenanceType lb_named:LBCorrectiveImmediate inContext:world.context];
     Labour *plug = LBInsert([Labour class], world.context);
     plug.id = LBID(24);
     plug.service = repair;
@@ -1793,7 +1794,7 @@ static void LBMaintenanceIndicators(void) {
        future; one cancelled. */
     Service *planned = LBInsert([Service class], world.context);
     LBEvent(world, planned, (Vehicle *)generator, 25, @"2025-11-27 09:00");
-    planned.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveDeferred);
+    planned.maintenanceType = [MaintenanceType lb_named:LBCorrectiveDeferred inContext:world.context];
     planned.workState = LBWorkPlanned;
     planned.plannedDate = LBMoment(@"2025-12-05");
     planned.currency = @"EUR";
@@ -1804,7 +1805,7 @@ static void LBMaintenanceIndicators(void) {
     planning.workTime = LBNumber(@"1.5");
     Service *cancelled = LBInsert([Service class], world.context);
     LBEvent(world, cancelled, (Vehicle *)generator, 27, @"2025-11-12 09:00");
-    cancelled.maintenanceType = LBMaintenanceType(world.context, LBCorrectiveDeferred);
+    cancelled.maintenanceType = [MaintenanceType lb_named:LBCorrectiveDeferred inContext:world.context];
     cancelled.workState = LBWorkCancelled;
     cancelled.currency = @"EUR";
     /* Reminders due in November: one done the day before, one two days
@@ -2071,6 +2072,45 @@ static void LBUnitSetAgainChangesNothing(void) {
 @interface LBProceduresTests : LBTestCase
 @end
 
+/* The lists' objects: each says why it stays, a checklist and a question
+   removed with their parts, questions and options added at the end. */
+static void LBListsKept(void) {
+    LBWorld *world = LBNewWorld();
+    NSManagedObjectContext *context = world.context;
+    LBCheck(@"a saved kind of expense stays", world.parking.lb_whyKept != nil, nil);
+    ExpenseKind *tolls = [ExpenseKind lb_newNamed:@"Tolls" inContext:context];
+    LBCheck(@"a new one, unused, may go", tolls.lb_whyKept == nil && [tolls.name isEqualToString:@"Tolls"], tolls.lb_whyKept);
+    Checklist *check = [Checklist lb_newNamed:@"Before a trip" of:world.anna inContext:context];
+    Question *lights = [check lb_addQuestion:@"Lights work?"];
+    Question *tyres = [check lb_addQuestion:@"Tyres?"];
+    tyres.answerKind = LBAnyOf;
+    Option *worn = [tyres lb_addOption:@"Worn"];
+    Option *flat = [tyres lb_addOption:@"Flat"];
+    LBCheck(@"questions and options at the end, yes or no at first",
+            lights.position == 1 && tyres.position == 2 && worn.position == 1 && flat.position == 2 && [lights.answerKind isEqualToString:LBYesOrNo]
+                && check.user == world.anna,
+            [NSString stringWithFormat:@"%d %d %d %d %@", lights.position, tyres.position, worn.position, flat.position, lights.answerKind]);
+    [lights lb_swapPlacesWith:tyres];
+    LBCheck(@"two questions swapped", lights.position == 2 && tyres.position == 1, nil);
+    Inspection *looked = LBInsert([Inspection class], context);
+    looked.checklist = check;
+    Answer *seen = LBInsert([Answer class], context);
+    seen.inspection = looked;
+    seen.question = tyres;
+    [seen addOptionsObject:worn];
+    LBCheck(@"answered, chosen, gone through: each stays", tyres.lb_whyKept && worn.lb_whyKept && check.lb_whyKept && !flat.lb_whyKept && !lights.lb_whyKept,
+            nil);
+    [context deleteObject:seen];
+    [context deleteObject:looked];
+    [context processPendingChanges];
+    LBCheck(@"none of it used: the checklist may go", check.lb_whyKept == nil, check.lb_whyKept);
+    [check lb_remove];
+    [context processPendingChanges];
+    NSArray *parts = @[ check, lights, tyres, worn, flat ];
+    LBCheck(@"removed with its questions and their options", [[parts filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"managedObjectContext != nil"]] count] == 0,
+            [parts valueForKey:@"managedObjectContext"]);
+}
+
 @implementation LBProceduresTests
 
 - (void)testNames {
@@ -2175,6 +2215,10 @@ static void LBUnitSetAgainChangesNothing(void) {
 
 - (void)testUnitSetAgainChangesNothing {
     LBUnitSetAgainChangesNothing();
+}
+
+- (void)testListsKept {
+    LBListsKept();
 }
 
 @end

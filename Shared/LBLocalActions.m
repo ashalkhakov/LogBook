@@ -35,11 +35,11 @@ static id LBGiven(NSDictionary *parameters, NSString *name) {
         Schedule *schedule = (Schedule *)object;
         if ([name isEqualToString:@"Start"]) {
             return [schedule lb_startFrom:LBGiven(p, @"LastDoneAt") mileage:LBQuantityOf(LBGiven(p, @"LastDoneMileage"))
-                                     unit:LBUnitWithCode(context, [DistanceUnit class], LBGiven(p, @"LastDoneMileageUnit")) by:user at:now error:error];
+                                     unit:[DistanceUnit lb_withCode:LBGiven(p, @"LastDoneMileageUnit") inContext:context] by:user at:now error:error];
         }
         if ([name isEqualToString:@"Continue"]) {
             return [schedule lb_continueWithTask:LBGiven(p, @"Task") expenseKind:LBGiven(p, @"ExpenseKind") checklist:LBGiven(p, @"Checklist")
-                                        interval:LBQuantityOf(LBGiven(p, @"Interval")) unit:LBUnitWithCode(context, [DistanceUnit class], LBGiven(p, @"IntervalUnit"))
+                                        interval:LBQuantityOf(LBGiven(p, @"Interval")) unit:[DistanceUnit lb_withCode:LBGiven(p, @"IntervalUnit") inContext:context]
                                           months:(int32_t)[LBGiven(p, @"Months") integerValue] note:LBGiven(p, @"Note") by:user at:now
                                        cancelled:NULL error:error];
         }
@@ -52,14 +52,14 @@ static id LBGiven(NSDictionary *parameters, NSString *name) {
         }
         if ([name isEqualToString:@"Reschedule"]) {
             return [reminder lb_rescheduleToDate:LBGiven(p, @"DueDate") mileage:LBQuantityOf(LBGiven(p, @"DueMileage"))
-                                            unit:LBUnitWithCode(context, [DistanceUnit class], LBGiven(p, @"DueMileageUnit")) note:LBGiven(p, @"Note") by:user at:now
+                                            unit:[DistanceUnit lb_withCode:LBGiven(p, @"DueMileageUnit") inContext:context] note:LBGiven(p, @"Note") by:user at:now
                                            error:error];
         }
         if ([name isEqualToString:@"Cancel"]) {
             Reminder *replacement = nil;
             return [reminder lb_cancelOn:LBGiven(p, @"CancelDate") replacementDueDate:LBGiven(p, @"ReplacementDueDate")
                                  mileage:LBQuantityOf(LBGiven(p, @"ReplacementDueMileage"))
-                                    unit:LBUnitWithCode(context, [DistanceUnit class], LBGiven(p, @"ReplacementDueMileageUnit")) by:user at:now
+                                    unit:[DistanceUnit lb_withCode:LBGiven(p, @"ReplacementDueMileageUnit") inContext:context] by:user at:now
                              replacement:&replacement error:error]
                        ? (replacement ?: (id)[NSNull null]) : nil;
         }
@@ -119,8 +119,8 @@ static id LBGiven(NSDictionary *parameters, NSString *name) {
         if ([name isEqualToString:@"Count"]) {
             NSMutableArray *counted = [NSMutableArray array];
             for (NSDictionary *said in LBGiven(p, @"Found") ?: @[]) {
-                StockItem *item = LBObjectWithID(context, [StockItem class], said[@"Item"]);
-                Location *place = LBObjectWithID(context, [Location class], said[@"Location"]);
+                StockItem *item = [StockItem lb_withID:said[@"Item"] inContext:context];
+                Location *place = [Location lb_withID:said[@"Location"] inContext:context];
                 NSDecimalNumber *quantity = LBQuantityOf(said[@"Quantity"]);
                 if (!item || !place || !quantity) {
                     if (error) *error = LBActionError(@"What was found is of this catalog's items, at its places.");

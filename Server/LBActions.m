@@ -7,7 +7,7 @@ NSString * const LBNextReminderTouchedCode = @"NextReminderTouched";
 
 User *LBActor(ODataReply *reply, User *owner, NSString *unowned) {
     NSString *email = LBEmailOf(reply.request);
-    if (email) return LBUserWithEmail(reply.request.context, email);
+    if (email) return [User lb_withEmail:email inContext:reply.request.context];
     if (!owner) [reply failWithError:ODataServiceError(400, unowned)];
     return owner;
 }
@@ -16,7 +16,7 @@ User *LBActor(ODataReply *reply, User *owner, NSString *unowned) {
 static BOOL LBUnitCoded(ODataReply *reply, NSString *code, DistanceUnit **unit) {
     *unit = nil;
     if (!code.length) return YES;
-    *unit = LBUnitWithCode(reply.request.context, [DistanceUnit class], code);
+    *unit = [DistanceUnit lb_withCode:code inContext:reply.request.context];
     if (!*unit) [reply failWithError:ODataServiceError(400, [NSString stringWithFormat:@"No distance unit is '%@'", code])];
     return *unit != nil;
 }

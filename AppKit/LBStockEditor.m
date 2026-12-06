@@ -110,20 +110,10 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 }
 
 - (NSArray *)fetch:(Class)cls where:(NSPredicate *)predicate sortedBy:(NSArray<NSSortDescriptor *> *)order {
-    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
-    request.predicate = predicate;
-    /* The rows fetched read into the objects already here (kept what this
-       screen changed), as the fetch brings them: not each object turned
-       back into a fault, which the bindings observing it would read while
-       Core Data fills it in. */
-    request.shouldRefreshRefetchedObjects = YES;
     NSError *error = nil;
-    NSArray *found = [_context executeFetchRequest:request error:&error];
-    if (!found) {
-        [self reportError:error];
-        return @[];
-    }
-    return order.count ? [found sortedArrayUsingDescriptors:order] : found;
+    NSArray *found = [cls lb_where:predicate sortedBy:order inContext:_context error:&error];
+    if (!found) [self reportError:error];
+    return found ?: @[];
 }
 
 - (void)stockDidChange:(NSNotification *)note {

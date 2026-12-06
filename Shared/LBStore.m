@@ -161,7 +161,7 @@
     if (_user || !_context) return _user;
     NSString *email = [self email];
     if (!email.length) return nil;
-    _user = LBUserWithEmail(_context, email);
+    _user = [User lb_withEmail:email inContext:_context];
     return _user;
 }
 

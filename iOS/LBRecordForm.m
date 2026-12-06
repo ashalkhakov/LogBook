@@ -11,6 +11,7 @@
 #import "FillUp+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
 #import "ServiceItem+CoreDataClass.h"
+#import "LBMaintenance.h"
 #import "Expense+CoreDataClass.h"
 #import "ExpenseKind+CoreDataClass.h"
 #import "Trip+CoreDataClass.h"
@@ -65,10 +66,8 @@ static LBField *LBMakeField(NSString *title, SEL key, LBFieldKind kind) {
 
 
 static NSArray *LBAll(NSManagedObjectContext *context, Class cls, NSPredicate *predicate, SEL sortedBy) {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
-    fetch.predicate = predicate;
-    fetch.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(sortedBy) ascending:YES] ];
-    return [context executeFetchRequest:fetch error:NULL] ?: @[];
+    return [cls lb_where:predicate sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(sortedBy) ascending:YES] ]
+               inContext:context error:NULL] ?: @[];
 }
 
 static NSString *LBTitleOf(id object) {
@@ -125,36 +124,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
     Vehicle *vehicle = phone.vehicle;
     User *user = store.user;
     if (!vehicle || !user) return nil;
-    Record *record = (Record *)[NSEntityDescription insertNewObjectForEntityForName:entityName inManagedObjectContext:store.context];
-    record.vehicle = vehicle;
-    record.enteredBy = user;
-    if ([record isKindOfClass:[Event class]]) {
-        Event *event = (Event *)record;
-        event.timestamp = LBNow();
-        /* Where it happens: its day is taken there. */
-        event.timeZone = [NSTimeZone localTimeZone].name;
-        event.driver = user;
-    }
-    if ([record isKindOfClass:[FillUp class]]) {
-        FillUp *fillUp = (FillUp *)record;
-        fillUp.fuel = vehicle.fuel;
-        fillUp.filledTheTank = YES;
-        fillUp.volumeVolumeUnit = LBVolumeUnitOf(phone.store.user);
-        fillUp.totalCurrency = LBCurrencyOf(phone.store.user);
-    }
-    if ([record isKindOfClass:[Service class]]) {
-        Service *service = (Service *)record;
-        service.currency = LBCurrencyOf(phone.store.user);
-        service.workState = LBWorkDone;
-        service.maintenanceType = LBMaintenanceType(store.context, LBPreventivePredetermined);
-    }
-    if ([record isKindOfClass:[Expense class]]) record.totalCurrency = LBCurrencyOf(phone.store.user);
-    if ([record isKindOfClass:[Trip class]]) {
-        Trip *trip = (Trip *)record;
-        trip.moment = LBNow();
-        trip.distanceDistanceUnit = LBDistanceUnitOf(phone.store.user);
-    }
-    return record;
+    return [Record lb_newOfKind:entityName of:vehicle by:user inContext:store.context];
 }
 
 + (NSManagedObject *)newVehicleForPhone:(LBPhone *)phone {
@@ -172,7 +142,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
        until another meter is chosen (a generator's, a tool's). */
     Asset *asset = LBMakeNewAsset([Asset class], phone.store.user, @"New asset", [NSDate date], NULL);
     if (!asset) return nil;
-    asset.meterUnit = LBUnitWithCode(phone.store.context, [DistanceUnit class], @"h");
+    asset.meterUnit = [DistanceUnit lb_withCode:@"h" inContext:phone.store.context];
     return asset;
 }
 
@@ -236,7 +206,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         [fields addObject:LBMakeField(@"Ended", @selector(moment), LBFieldDate)];
         LBField *distance = LBMakeField(@"Distance", @selector(distanceQuantity), LBFieldNumber);
         distance.unitKey = NSStringFromSelector(@selector(distanceDistanceUnit));
-        distance.unit = LBDistanceUnitOf(_phone.store.user);
+        distance.unit = _phone.store.user.lb_distanceUnit;
         [fields addObject:distance];
     } else if ([object isKindOfClass:[Event class]]) {
         [fields addObject:LBMakeField(@"When", @selector(timestamp), LBFieldDate)];
@@ -247,17 +217,17 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         Asset *asset = ((Event *)object).vehicle;
         LBField *odometer = LBMakeField(asset && !asset.lb_isVehicle ? @"Reading" : @"Odometer", @selector(mileageQuantity), LBFieldNumber);
         odometer.unitKey = NSStringFromSelector(@selector(mileageDistanceUnit));
-        odometer.unit = asset.meterUnit ?: LBDistanceUnitOf(_phone.store.user);
+        odometer.unit = asset.meterUnit ?: _phone.store.user.lb_distanceUnit;
         [fields addObject:odometer];
     }
     if ([object isKindOfClass:[FillUp class]]) {
         LBField *volume = LBMakeField(@"Volume", @selector(volumeQuantity), LBFieldNumber);
         volume.unitKey = NSStringFromSelector(@selector(volumeVolumeUnit));
-        volume.unit = LBVolumeUnitOf(_phone.store.user);
+        volume.unit = _phone.store.user.lb_volumeUnit;
         [fields addObject:volume];
         LBField *cost = LBMakeField(@"Cost", @selector(totalAmount), LBFieldNumber);
         cost.unitKey = NSStringFromSelector(@selector(totalCurrency));
-        cost.unit = LBCurrencyOf(_phone.store.user);
+        cost.unit = _phone.store.user.lbCurrency ?: LBDeviceCurrency();
         [fields addObject:cost];
         [fields addObject:LBMakeField(@"Full tank", @selector(filledTheTank), LBFieldSwitch)];
         [fields addObject:LBMakeField(@"Station", @selector(station), LBFieldText)];
@@ -275,7 +245,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
         [fields addObject:kind];
         LBField *cost = LBMakeField(@"Cost", @selector(totalAmount), LBFieldNumber);
         cost.unitKey = NSStringFromSelector(@selector(totalCurrency));
-        cost.unit = LBCurrencyOf(_phone.store.user);
+        cost.unit = _phone.store.user.lbCurrency ?: LBDeviceCurrency();
         [fields addObject:cost];
     }
     if ([object isKindOfClass:[Trip class]]) {
@@ -428,22 +398,10 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
                                                                                    ascending:YES] ]];
 }
 
-- (Answer *)answerTo:(Question *)question {
-    for (Answer *answer in self.inspection.answers) {
-        if (answer.question == question && !answer.isDeleted) return answer;
-    }
-    return nil;
-}
-
 - (void)addItemTask:(NSString *)task cost:(NSDecimalNumber *)cost {
     Service *service = self.service;
     if (!service || !task.length) return;
-    ServiceItem *item = (ServiceItem *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([ServiceItem class])
-                                                                     inManagedObjectContext:_object.managedObjectContext];
-    item.service = service;
-    item.task = task;
-    item.costAmount = cost;
-    item.costCurrency = service.currency ?: LBCurrencyOf(_phone.store.user);
+    [service lb_addTask:task cost:cost];
     if ([self isViewLoaded]) [self.tableView reloadData];
 }
 
@@ -451,15 +409,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 - (Answer *)answerMadeTo:(NSUInteger)index {
     NSArray *questions = [self questions];
     if (index >= questions.count) return nil;
-    Question *question = questions[index];
-    Answer *answer = [self answerTo:question];
-    if (!answer) {
-        answer = (Answer *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Answer class])
-                                                         inManagedObjectContext:_object.managedObjectContext];
-        answer.inspection = self.inspection;
-        answer.question = question;
-    }
-    return answer;
+    return [self.inspection lb_answerTo:questions[index]];
 }
 
 - (void)answer:(BOOL)yes toQuestionAt:(NSUInteger)index {
@@ -488,7 +438,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
 
 - (void)addImageData:(NSData *)jpeg {
     if (![_object isKindOfClass:[Record class]] || !jpeg) return;
-    [_phone.store attachImage:jpeg toRecord:(Record *)_object];
+    [(Record *)_object lb_attach:jpeg named:nil];
     if ([self isViewLoaded]) [self.tableView reloadData];
 }
 
@@ -846,7 +796,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
             field.keyboardType = UIKeyboardTypeDecimalPad;
             field.textAlignment = NSTextAlignmentRight;
             field.placeholder = question.measureUnit ?: @"";
-            field.text = [self answerTo:question].reading ? LBTextOfNumber([self answerTo:question].reading) : nil;
+            field.text = [self.inspection lb_answerOf:question].reading ? LBTextOfNumber([self.inspection lb_answerOf:question].reading) : nil;
             field.tag = row;
             field.accessibilityIdentifier = [NSString stringWithFormat:@"measure-%ld", (long)row];
             [field addTarget:self action:@selector(measurementChanged:) forControlEvents:UIControlEventEditingChanged];
@@ -854,7 +804,7 @@ enum { LBSectionFields, LBSectionItems, LBSectionParts, LBSectionPhotos, LBSecti
             return cell;
         }
         UISwitch *toggle = [[UISwitch alloc] init];
-        toggle.on = [[self answerTo:question].yesNo isEqualToString:@"Yes"];
+        toggle.on = [[self.inspection lb_answerOf:question].yesNo isEqualToString:@"Yes"];
         toggle.tag = row;
         [toggle addTarget:self action:@selector(answerChanged:) forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = toggle;

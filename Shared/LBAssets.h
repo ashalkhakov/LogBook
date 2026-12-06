@@ -73,6 +73,24 @@ FOUNDATION_EXPORT __kindof Asset *_Nullable LBMakeAsset(Class cls, User *owner, 
 // move on the day, put in service, as LBMakeAsset does.
 FOUNDATION_EXPORT __kindof Asset *_Nullable LBMakeNewAsset(Class cls, User *owner, NSString *name, NSDate *day, NSError **error);
 
+@class DistanceUnit;
+@interface User (LBAssets)
+// A new asset of theirs, named so, as New Asset… and the server's
+// MakeAsset make one: of its product by its make and model (LBMakeAsset),
+// or, neither said, of a product of its own (LBMakeNewAsset) with the
+// serial its unit's; a vehicle, or another asset of the class named
+// (made, a class of the taxonomy, where there is none of the name); of
+// the year (a vehicle's) and fuel; metered in the unit (nil: as
+// LBMakeAsset has it) from the reading, or with no meter. Nothing saved;
+// nil, and why, where LBMakeAsset refuses.
+- (nullable __kindof Asset *)lb_newAssetNamed:(NSString *)name vehicle:(BOOL)vehicle make:(nullable NSString *)make
+                                        model:(nullable NSString *)model serial:(nullable NSString *)serial acquired:(NSDate *)day
+                                        price:(nullable NSDecimalNumber *)price currency:(nullable NSString *)currency
+                                       seller:(nullable NSString *)seller kind:(nullable NSString *)kind year:(nullable NSNumber *)year
+                                         fuel:(nullable NSString *)fuel meter:(nullable DistanceUnit *)meter noMeter:(BOOL)noMeter
+                                      reading:(nullable NSDecimalNumber *)reading error:(NSError **)error;
+@end
+
 // A store from before assets (v0.7, its vehicles no assets, no units):
 // whether it is one, by the model it was saved with.
 FOUNDATION_EXPORT BOOL LBIsStoreBeforeAssets(NSString *type, NSURL *url, NSDictionary *_Nullable options);

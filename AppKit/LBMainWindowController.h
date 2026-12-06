@@ -171,8 +171,6 @@ NS_ASSUME_NONNULL_BEGIN
 // Its currency: what the export's amounts are in, where it says none (a
 // Drivvo export, MainTrack's store); the user's at first.
 @property (nonatomic, strong, nullable) IBOutlet NSPopUpButton *importCurrencyField;
-// The signed-in user's unit of distance, else kilometres.
-- (nullable DistanceUnit *)distanceUnit;
 // What is being typed kept: NO when a field holds what cannot be.
 - (BOOL)commitEdits;
 

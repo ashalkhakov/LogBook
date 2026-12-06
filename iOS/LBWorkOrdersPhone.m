@@ -439,7 +439,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
         _phone = phone;
         _asset = asset;
         _workText = @"";
-        _type = [LBMaintenance defaultTypeInContext:phone.store.context];
+        _type = [MaintenanceType lb_defaultInContext:phone.store.context];
         _rows = [[LBFormRows alloc] initWithForm:@"RaiseWorkOrder"];
         [_rows addField:@"vehicle" title:@"Asset"];
         [_rows addField:@"title" title:@"Work"];
@@ -498,7 +498,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
             [weakSelf.tableView reloadData];
         });
     } else if (field == 2) {
-        NSArray<MaintenanceType *> *types = [LBMaintenance typesInContext:_phone.store.context];
+        NSArray<MaintenanceType *> *types = [MaintenanceType lb_allInContext:_phone.store.context];
         LBPick(self, @"Type", [types valueForKey:@"name"], _type ? (NSInteger)[types indexOfObject:_type] : -1, ^(NSInteger index) {
             weakSelf.type = types[(NSUInteger)index];
             [weakSelf.tableView reloadData];
@@ -573,8 +573,8 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 - (NSArray<NSString *> *)shownRows {
     NSMutableArray *rows = [NSMutableArray array];
     for (NSArray<NSString *> *fact in [self facts]) [rows addObject:[NSString stringWithFormat:@"%@: %@", fact[0], fact[1]]];
-    if ([LBWorkOrderSteps mayPlan:_order]) [rows addObject:@"Plan…"];
-    if ([LBWorkOrderSteps mayDo:_order]) [rows addObject:@"Do the Work…"];
+    if (_order.lb_mayPlan) [rows addObject:@"Plan…"];
+    if (_order.lb_mayDo) [rows addObject:@"Do the Work…"];
     return rows;
 }
 
@@ -589,7 +589,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section == 0) return nil;
     if (!_order.lb_isOpenWorkOrder) return @"It is done with: nothing more to do here.";
-    return [LBWorkOrderSteps mayDo:_order] ? nil : @"Plan it first: when, and by whom.";
+    return _order.lb_mayDo ? nil : @"Plan it first: when, and by whom.";
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -597,15 +597,15 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
         NSArray<NSString *> *fact = [self facts][(NSUInteger)indexPath.row];
         return LBValueCell(fact[0], fact[1]);
     }
-    return indexPath.row == 0 ? LBActionCell(@"Plan…", [LBWorkOrderSteps mayPlan:_order])
-                              : LBActionCell(@"Do the Work…", [LBWorkOrderSteps mayDo:_order]);
+    return indexPath.row == 0 ? LBActionCell(@"Plan…", _order.lb_mayPlan)
+                              : LBActionCell(@"Do the Work…", _order.lb_mayDo);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     if (indexPath.section != 1) return;
-    if (indexPath.row == 0 && [LBWorkOrderSteps mayPlan:_order]) [self plan:nil];
-    if (indexPath.row == 1 && [LBWorkOrderSteps mayDo:_order]) [self doWork:nil];
+    if (indexPath.row == 0 && _order.lb_mayPlan) [self plan:nil];
+    if (indexPath.row == 1 && _order.lb_mayDo) [self doWork:nil];
 }
 
 - (UIViewController *)plan:(id)sender {
@@ -636,10 +636,10 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
         _phone = phone;
         _plannedDay = order.plannedDate ?: LBLocalDay([NSDate dateWithTimeIntervalSinceNow:86400]);
         _assignee = order.assignee ?: phone.store.user;
-        _type = order.maintenanceType ?: [LBMaintenance defaultTypeInContext:phone.store.context];
+        _type = order.maintenanceType ?: [MaintenanceType lb_defaultInContext:phone.store.context];
         _planned = YES;
         _note = order.note ?: @"";
-        _rows = [[LBFormRows alloc] initWithForm:[LBWorkOrderSteps planFormOfOrder:order]];
+        _rows = [[LBFormRows alloc] initWithForm:order.lb_planFormName];
         _rows.saving = order;
         [_rows addField:@"plannedDate" title:@"Planned for"];
         [_rows addField:@"assignee" title:@"Assigned to"];
@@ -692,13 +692,13 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     NSUInteger field = [_rows fieldAt:indexPath.row note:&note];
     if (note) return;
     if (field == 1) {
-        NSArray<User *> *users = [LBWorkOrderSteps assigneesOfOrder:_order];
+        NSArray<User *> *users = _order.lb_assignees;
         LBPick(self, @"Assigned to", [users valueForKey:@"lbTitle"], _assignee ? (NSInteger)[users indexOfObject:_assignee] : -1, ^(NSInteger index) {
             weakSelf.assignee = users[(NSUInteger)index];
             [weakSelf.tableView reloadData];
         });
     } else if (field == 2) {
-        NSArray<MaintenanceType *> *types = [LBMaintenance typesInContext:_phone.store.context];
+        NSArray<MaintenanceType *> *types = [MaintenanceType lb_allInContext:_phone.store.context];
         LBPick(self, @"Type", [types valueForKey:@"name"], _type ? (NSInteger)[types indexOfObject:_type] : -1, ^(NSInteger index) {
             weakSelf.type = types[(NSUInteger)index];
             [weakSelf.tableView reloadData];
@@ -721,7 +721,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     NSError *error = nil;
     BOOL saved = [store save:&error];
     if (!saved) [store.context rollback];
-    if (saved && ![LBWorkOrderSteps submitStep:[LBWorkOrderSteps planFormOfOrder:_order] ofOrder:_order store:store waiting:waiting error:&error])
+    if (saved && ![LBWorkOrderSteps submitStep:_order.lb_planFormName ofOrder:_order store:store waiting:waiting error:&error])
         saved = NO;
     NSArray *rest = [_rows showRefusal:saved ? nil : error in:self.isViewLoaded ? self.tableView : nil section:0];
     if (problems) *problems = rest;
@@ -770,7 +770,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
         _costs = costs;
         _done = YES;
         _note = order.note ?: @"";
-        _rows = [[LBFormRows alloc] initWithForm:[LBWorkOrderSteps doFormOfOrder:order]];
+        _rows = [[LBFormRows alloc] initWithForm:order.lb_doFormName];
         _rows.saving = order;
         [_rows addField:@"timestamp" title:@"Done at"];
         if (!order.workPlace)
@@ -788,7 +788,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (void)listTasks {
-    _taskRows = [[LBFormRows alloc] initWithForm:[LBWorkOrderSteps doFormOfOrder:_order]];
+    _taskRows = [[LBFormRows alloc] initWithForm:_order.lb_doFormName];
     _taskRows.saving = _order;
     for (NSUInteger i = 0; i < _tasks.count; i++) {
         [_taskRows addField:@"serviceItems.task" title:@""];
@@ -915,13 +915,12 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
             if (item) [context deleteObject:item];
             continue;
         }
+        NSDecimalNumber *cost = LBNumberOf(_costs[i]);
         if (!item) {
-            item = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([ServiceItem class]) inManagedObjectContext:context];
-            item.id = [NSUUID UUID];
-            item.service = _order;
+            [_order lb_addTask:task cost:cost];
+            continue;
         }
         item.task = task;
-        NSDecimalNumber *cost = LBNumberOf(_costs[i]);
         item.costAmount = cost;
         item.costCurrency = cost ? _order.currency : nil;
     }
@@ -929,7 +928,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     NSError *error = nil;
     BOOL saved = [store save:&error];
     if (!saved) [context rollback];
-    if (saved && ![LBWorkOrderSteps submitStep:[LBWorkOrderSteps doFormOfOrder:_order] ofOrder:_order store:store waiting:waiting error:&error])
+    if (saved && ![LBWorkOrderSteps submitStep:_order.lb_doFormName ofOrder:_order store:store waiting:waiting error:&error])
         saved = NO;
     NSArray *rest = [_rows showRefusal:saved ? nil : error in:self.isViewLoaded ? self.tableView : nil section:0];
     if (problems) *problems = rest;

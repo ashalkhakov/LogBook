@@ -75,11 +75,6 @@
     return YES;
 }
 
-/* What cannot be done, said as the logbook says it. */
-- (void)refuse:(NSString *)why {
-    [_logbook reportError:LBRefusal(why)];
-}
-
 /* The object new in a list chosen, its name ready to be typed over. */
 - (void)choose:(id)object in:(NSArrayController *)controller table:(NSTableView *)table {
     /* An entity's controller has it once the context has said so. */
@@ -103,59 +98,37 @@
     return free;
 }
 
-/* The next position at the end of a list kept in order. */
+/* The chosen object removed, unless it stays, which is said. */
+- (void)remove:(NSManagedObject *)object {
+    if (!object) return;
+    NSError *kept = object.lb_whyKept;
+    if (kept) return [_logbook reportError:kept];
+    [object lb_remove];
+}
+
 #pragma mark Kinds of expense
 
 - (IBAction)addExpenseKind:(id)sender {
     if (![self.window makeFirstResponder:nil]) return;
-    ExpenseKind *kind = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([ExpenseKind class])
-                                                      inManagedObjectContext:self.context];
-    kind.name = [self name:@"New kind" freeIn:_expenseKinds.arrangedObjects];
+    ExpenseKind *kind = [ExpenseKind lb_newNamed:[self name:@"New kind" freeIn:_expenseKinds.arrangedObjects] inContext:self.context];
     [self choose:kind in:_expenseKinds table:_expenseKindsTable];
 }
 
 - (IBAction)removeExpenseKind:(id)sender {
-    ExpenseKind *kind = [self chosenIn:_expenseKinds];
-    if (!kind) return;
-    if (!kind.isInserted) {
-        [self refuse:[NSString stringWithFormat:@"“%@” is saved: kinds of expense are kept once saved, as others' records may be of them.",
-                                                kind.name]];
-        return;
-    }
-    NSUInteger uses = kind.expenses.count + kind.schedules.count + kind.reminders.count;
-    if (uses) {
-        [self refuse:[NSString stringWithFormat:@"“%@” is the kind of %lu expenses, schedules or reminders: it stays.", kind.name,
-                                                (unsigned long)uses]];
-        return;
-    }
-    [self.context deleteObject:kind];
+    [self remove:[self chosenIn:_expenseKinds]];
 }
 
 #pragma mark Checklists
 
 - (IBAction)addChecklist:(id)sender {
     if (![self.window makeFirstResponder:nil]) return;
-    Checklist *checklist = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Checklist class])
-                                                         inManagedObjectContext:self.context];
-    checklist.user = _logbook.store.user;
-    checklist.checklistName = [self name:@"New checklist" freeIn:_checklists.arrangedObjects];
+    Checklist *checklist = [Checklist lb_newNamed:[self name:@"New checklist" freeIn:_checklists.arrangedObjects] of:_logbook.store.user
+                                        inContext:self.context];
     [self choose:checklist in:_checklists table:_checklistsTable];
 }
 
 - (IBAction)removeChecklist:(id)sender {
-    Checklist *checklist = [self chosenIn:_checklists];
-    if (!checklist) return;
-    NSUInteger uses = checklist.inspections.count + checklist.schedules.count + checklist.reminders.count;
-    if (uses) {
-        [self refuse:[NSString stringWithFormat:@"“%@” was gone through, or is planned, %lu times: it stays.", checklist.checklistName,
-                                                (unsigned long)uses]];
-        return;
-    }
-    for (Question *question in checklist.questions) {
-        for (Option *option in question.options) [self.context deleteObject:option];
-        [self.context deleteObject:question];
-    }
-    [self.context deleteObject:checklist];
+    [self remove:[self chosenIn:_checklists]];
 }
 
 #pragma mark Questions
@@ -163,25 +136,12 @@
 - (IBAction)addQuestion:(id)sender {
     Checklist *checklist = [self chosenIn:_checklists];
     if (!checklist || ![self.window makeFirstResponder:nil]) return;
-    Question *question = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Question class])
-                                                       inManagedObjectContext:self.context];
-    question.position = LBNextOf(checklist.questions, @"position");
-    question.questionText = @"New question";
-    question.answerKind = LBYesOrNo;
-    question.checklist = checklist;
+    Question *question = [checklist lb_addQuestion:@"New question"];
     [self choose:question in:_questions table:_questionsTable];
 }
 
 - (IBAction)removeQuestion:(id)sender {
-    Question *question = [self chosenIn:_questions];
-    if (!question) return;
-    if (question.answers.count) {
-        [self refuse:[NSString stringWithFormat:@"“%@” was answered in %lu inspections: it stays.", question.questionText,
-                                                (unsigned long)question.answers.count]];
-        return;
-    }
-    for (Option *option in question.options) [self.context deleteObject:option];
-    [self.context deleteObject:question];
+    [self remove:[self chosenIn:_questions]];
 }
 
 /* The chosen question changes places with the one before or after it. */
@@ -190,10 +150,7 @@
     NSArray<Question *> *ordered = _questions.arrangedObjects;
     NSUInteger at = question ? [ordered indexOfObjectIdenticalTo:question] : NSNotFound;
     if (at == NSNotFound || (step < 0 && at == 0) || (step > 0 && at + 1 >= ordered.count)) return;
-    Question *other = ordered[at + step];
-    int32_t position = question.position;
-    question.position = other.position;
-    other.position = position;
+    [question lb_swapPlacesWith:ordered[at + step]];
     [_questions rearrangeObjects];
     [_questions setSelectedObjects:@[ question ]];
 }
@@ -211,23 +168,12 @@
 - (IBAction)addOption:(id)sender {
     Question *question = [self chosenIn:_questions];
     if (!question.lbTakesOptions || ![self.window makeFirstResponder:nil]) return;
-    Option *option = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Option class])
-                                                   inManagedObjectContext:self.context];
-    option.position = LBNextOf(question.options, @"position");
-    option.optionText = @"New option";
-    option.question = question;
+    Option *option = [question lb_addOption:@"New option"];
     [self choose:option in:_options table:_optionsTable];
 }
 
 - (IBAction)removeOption:(id)sender {
-    Option *option = [self chosenIn:_options];
-    if (!option) return;
-    if (option.answers.count) {
-        [self refuse:[NSString stringWithFormat:@"“%@” was chosen in %lu inspections: it stays.", option.optionText,
-                                                (unsigned long)option.answers.count]];
-        return;
-    }
-    [self.context deleteObject:option];
+    [self remove:[self chosenIn:_options]];
 }
 
 #pragma mark Exchange rates
@@ -236,16 +182,7 @@
    are typed over. */
 - (IBAction)addExchangeRate:(id)sender {
     if (![self.window makeFirstResponder:nil]) return;
-    NSCalendar *utc = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
-    utc.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    NSDateComponents *today = [[NSCalendar currentCalendar] components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay
-                                                              fromDate:[NSDate date]];
-    ExchangeRate *rate = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([ExchangeRate class])
-                                                       inManagedObjectContext:self.context];
-    rate.date = [utc dateFromComponents:today];
-    rate.quoteCurrency = _logbook.store.user.lbCurrency;
-    rate.baseCurrency = [rate.quoteCurrency isEqualToString:@"EUR"] ? @"USD" : @"EUR";
-    rate.factor = [NSDecimalNumber one];
+    ExchangeRate *rate = [ExchangeRate lb_newTodayInto:_logbook.store.user.lbCurrency ?: LBDeviceCurrency() inContext:self.context];
     [self.context processPendingChanges];
     [_exchangeRates rearrangeObjects];
     [_exchangeRates setSelectedObjects:@[ rate ]];
@@ -257,10 +194,8 @@
 - (IBAction)removeExchangeRate:(id)sender {
     ExchangeRate *rate = [self chosenIn:_exchangeRates];
     if (!rate) return;
-    if (!rate.isInserted) {
-        [self refuse:@"This rate is saved: exchange rates are kept once saved, as costs are counted at them."];
-        return;
-    }
+    NSError *kept = rate.lb_whyKept;
+    if (kept) return [_logbook reportError:kept];
     /* Through the list (entity mode: deleted from the context too), so it
        is no longer listed at once, not after the context's pending
        changes are processed. */

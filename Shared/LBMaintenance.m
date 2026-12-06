@@ -10,6 +10,8 @@
 #import "User+CoreDataClass.h"
 #import "FunctionalLocation+CoreDataClass.h"
 #import "LBPlaceLists.h"
+#import "LBWorkOrderSteps.h"
+#import "VehicleDriver+CoreDataClass.h"
 #import "LogbookValidation.h"
 #import <ORMRuntime/ORMQueryInterpreter.h>
 
@@ -56,6 +58,82 @@ static BOOL LBIsState(Service *service, NSString *state) {
 - (NSString *)lbAssetText {
     if (self.workPlace) return self.workPlace.lbPath;
     return self.vehicle.lbTitle ?: @"";
+}
+
++ (Service *)lb_newDraftBy:(User *)user in:(NSManagedObjectContext *)context {
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.enteredBy = user;
+    order.currency = user.lbCurrency;
+    order.workState = LBWorkDraft;
+    order.maintenanceType = [MaintenanceType lb_defaultInContext:context];
+    return order;
+}
+
++ (Service *)lb_newDraftOfAsset:(Asset *)asset by:(User *)user {
+    Service *order = [self lb_newDraftBy:user in:asset.managedObjectContext];
+    order.vehicle = (Vehicle *)asset;
+    if (asset.owner) order.currency = asset.owner.lbCurrency;
+    return order;
+}
+
++ (Service *)lb_newDraftAtPlace:(FunctionalLocation *)place by:(User *)user {
+    Service *order = [self lb_newDraftBy:user in:place.managedObjectContext];
+    order.workPlace = place;
+    return order;
+}
+
+- (NSDictionary<NSString *, NSString *> *)lb_draftGiven {
+    NSMutableDictionary *given = [@{ @"workState": self.workState ?: LBWorkDraft, @"enteredBy": self.enteredBy.email ?: @"",
+                                     @"currency": self.currency ?: @"" } mutableCopy];
+    if (self.workPlace) given[@"workPlace"] = self.workPlace.id.UUIDString ?: @"";
+    return given;
+}
+
+- (NSString *)lb_flowName {
+    return self.workPlace ? @"PlaceWork" : @"Maintenance";
+}
+
+- (NSString *)lb_planFormName {
+    return self.workPlace ? LBPlanPlaceWorkOrderForm : LBPlanWorkOrderForm;
+}
+
+- (NSString *)lb_doFormName {
+    return self.workPlace ? LBDoPlaceWorkOrderForm : LBDoWorkOrderForm;
+}
+
+- (NSArray<User *> *)lb_assignees {
+    if (self.workPlace) return self.workPlace.lbAssignees;
+    Asset *asset = self.vehicle;
+    NSMutableArray<User *> *users = [NSMutableArray array];
+    if (asset.owner) [users addObject:asset.owner];
+    NSMutableArray<User *> *drivers = [NSMutableArray array];
+    for (VehicleDriver *driver in asset.vehicleDrivers) {
+        if (!driver.isDeleted && driver.user && ![users containsObject:driver.user] && ![drivers containsObject:driver.user])
+            [drivers addObject:driver.user];
+    }
+    [drivers sortUsingDescriptors:LBByTitle()];
+    [users addObjectsFromArray:drivers];
+    return users;
+}
+
+- (BOOL)lb_mayPlan {
+    return LBIsState(self, LBWorkDraft) || LBIsState(self, LBWorkPlanned);
+}
+
+- (BOOL)lb_mayDo {
+    return self.lb_isOpenWorkOrder && !LBIsState(self, LBWorkDraft);
+}
+
+- (ServiceItem *)lb_addTask:(NSString *)task cost:(NSDecimalNumber *)cost {
+    ServiceItem *item = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([ServiceItem class])
+                                                      inManagedObjectContext:self.managedObjectContext];
+    item.id = [NSUUID UUID];
+    item.service = self;
+    item.task = task;
+    item.costAmount = cost;
+    item.costCurrency = cost ? (self.currency.length ? self.currency : (self.enteredBy.lbCurrency ?: LBDeviceCurrency())) : nil;
+    return item;
 }
 
 @end
@@ -218,56 +296,6 @@ static BOOL LBPassesFilter(Service *service, LBWorkOrderFilter filter) {
         return [a.lbWork localizedCaseInsensitiveCompare:b.lbWork];
     }];
     return schedules;
-}
-
-+ (Service *)newWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(MaintenanceType *)type by:(User *)user error:(NSError **)error {
-    NSString *what = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    NSString *why = !asset ? @"Choose the asset the work is on." : !what.length ? @"Say what the work is for." : nil;
-    if (why) {
-        LBFail(error, why);
-        return nil;
-    }
-    NSManagedObjectContext *context = asset.managedObjectContext;
-    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
-    order.id = [NSUUID UUID];
-    order.vehicle = (Vehicle *)asset;
-    order.enteredBy = user;
-    order.currency = asset.owner.lbCurrency ?: user.lbCurrency;
-    order.workState = LBWorkDraft;
-    order.title = what;
-    order.maintenanceType = type ?: [self defaultTypeInContext:context];
-    return order;
-}
-
-+ (Service *)newWorkOrderAtPlace:(FunctionalLocation *)place title:(NSString *)title type:(MaintenanceType *)type by:(User *)user
-                           error:(NSError **)error {
-    NSString *what = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    NSString *why = !place ? @"Choose the place the work is at." : !what.length ? @"Say what the work is for." : nil;
-    if (why) {
-        LBFail(error, why);
-        return nil;
-    }
-    NSManagedObjectContext *context = place.managedObjectContext;
-    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
-    order.id = [NSUUID UUID];
-    order.workPlace = place;
-    order.enteredBy = user;
-    order.currency = user.lbCurrency;
-    order.workState = LBWorkDraft;
-    order.title = what;
-    order.maintenanceType = type ?: [self defaultTypeInContext:context];
-    return order;
-}
-
-+ (NSArray<MaintenanceType *> *)typesInContext:(NSManagedObjectContext *)context {
-    if (!context) return @[];
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([MaintenanceType class])];
-    fetch.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:@"name" ascending:YES] ];
-    return [context executeFetchRequest:fetch error:NULL] ?: @[];
-}
-
-+ (MaintenanceType *)defaultTypeInContext:(NSManagedObjectContext *)context {
-    return LBMaintenanceType(context, LBCorrectiveDeferred);
 }
 
 @end

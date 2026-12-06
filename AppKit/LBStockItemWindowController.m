@@ -45,13 +45,7 @@
         self.catalog = [self own:catalog];
         _item = [self own:item];
         if (!_item) {
-            _item = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([StockItem class])
-                                                  inManagedObjectContext:self.context];
-            _item.id = [NSUUID UUID];
-            _item.created = [NSDate date];
-            _item.itemName = @"New Item";
-            _item.catalog = self.catalog;
-            _item.sku = [self.catalog lb_nextSKU];
+            _item = [self.catalog lb_newItemNamed:@"New Item"];
         }
         _holdings = @[];
         _moves = @[];
@@ -237,15 +231,7 @@ static NSPredicate *LBOf(NSString *key, id object) {
     ORMFlowStep *step = [_flow beginAt:@"Request" key:nil error:&error];
     if (!step) return [self reportError:error ?: _flowError];
     NSDate *now = [NSDate date];
-    StockTransfer *transfer = [NSEntityDescription insertNewObjectForEntityForName:@"StockTransfer" inManagedObjectContext:self.context];
-    transfer.id = [NSUUID UUID];
-    transfer.stockItem = _item;
-    transfer.transferQuantity = quantity;
-    transfer.transferFrom = _stockAt;
-    transfer.transferTo = _stockTo;
-    transfer.askedBy = self.user;
-    transfer.asked = now;
-    transfer.transferState = @"Requested";
+    StockTransfer *transfer = [_item lb_newTransferOf:quantity from:_stockAt to:_stockTo by:self.user at:now];
     NSISO8601DateFormatter *moments = [[NSISO8601DateFormatter alloc] init];
     NSMutableDictionary *given = [@{ @"stockItem" : _item.id.UUIDString ?: @"", @"askedBy" : self.user.email ?: @"",
                                      @"asked" : [moments stringFromDate:now], @"transferState" : @"Requested" } mutableCopy];

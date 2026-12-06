@@ -126,8 +126,7 @@
                       sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"runningNumber" ascending:NO] ]];
     self.parties = [self fetch:_sale ? [Customer class] : [Supplier class] where:ofCatalog sortedBy:self.byTitle];
     self.catalogItems = [self fetch:[StockItem class] where:ofCatalog sortedBy:self.byTitle];
-    self.locations = [self fetch:[Location class] where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@", self.catalog]
-                        sortedBy:self.byTitle];
+    self.locations = self.catalog.lb_locations;
     if (![_locations containsObject:_moveAt]) self.moveAt = _locations.firstObject;
     /* The window, its form opened on the order as it is (its catalog
        given). */
@@ -273,19 +272,8 @@
 - (IBAction)addLine:(id)sender {
     if (![self commitEdits]) return;
     StockItem *item = _catalogItems.firstObject;
-    NSManagedObject *line = [NSEntityDescription insertNewObjectForEntityForName:_sale ? @"SaleLine" : @"PurchaseLine"
-                                                          inManagedObjectContext:self.context];
-    [line setValue:[NSUUID UUID] forKey:@"id"];
-    [line setValue:[NSDecimalNumber one] forKey:@"quantity"];
-    [line setValue:item forKey:@"stockItem"];
-    [line setValue:_order forKey:_sale ? @"saleOrder" : @"purchaseOrder"];
-    if (_sale) {
-        ((SaleLine *)line).linePriceAmount = item.priceAmount;
-        ((SaleLine *)line).linePriceCurrency = item.priceCurrency;
-    } else {
-        ((PurchaseLine *)line).lineUnitCostAmount = item.unitCostAmount;
-        ((PurchaseLine *)line).lineUnitCostCurrency = item.unitCostCurrency;
-    }
+    NSManagedObject *line = _sale ? [(SaleOrder *)_order lb_addLineOf:item quantity:[NSDecimalNumber one] price:nil currency:nil]
+                                  : [(PurchaseOrder *)_order lb_addLineOf:item quantity:[NSDecimalNumber one] cost:nil currency:nil];
     self.lines = [_lines arrayByAddingObject:line];
     [_lineList setSelectedObjects:@[ line ]];
 }
@@ -329,22 +317,9 @@
         [_flow beginAt:@"Order" key:[[_order valueForKey:@"id"] UUIDString] error:NULL];
         return [self refuse:@"Nothing of it is to be shipped."];
     }
-    int32_t number = LBNextOf([_order valueForKey:@"shipments"], @"runningNumber");
     NSDate *now = [NSDate date];
-    Shipment *shipment = [NSEntityDescription insertNewObjectForEntityForName:@"Shipment" inManagedObjectContext:self.context];
-    shipment.id = [NSUUID UUID];
-    shipment.saleOrder = (SaleOrder *)_order;
-    shipment.runningNumber = number;
-    shipment.shippedBy = self.user;
-    shipment.shipmentRecorded = now;
-    shipment.shippedFrom = _moveAt;
-    for (NSUInteger i = 0; i < lines.count; i++) {
-        Move *move = [NSEntityDescription insertNewObjectForEntityForName:@"Move" inManagedObjectContext:self.context];
-        move.id = [NSUUID UUID];
-        move.shipment = shipment;
-        move.saleLine = lines[i];
-        move.moved = quantities[i];
-    }
+    Shipment *shipment = [(SaleOrder *)_order lb_draftShipmentOf:lines quantities:quantities from:_moveAt by:self.user at:now];
+    int32_t number = shipment.runningNumber;
     NSISO8601DateFormatter *moments = [[NSISO8601DateFormatter alloc] init];
     NSMutableDictionary *given = [@{ @"saleOrder" : [[_order valueForKey:@"id"] UUIDString],
                                      @"runningNumber" : [NSString stringWithFormat:@"%d", number],
@@ -397,22 +372,10 @@
         [_flow beginAt:@"Order" key:[[_order valueForKey:@"id"] UUIDString] error:NULL];
         return [self refuse:@"Nothing of it is outstanding."];
     }
-    int32_t number = LBNextOf([_order valueForKey:@"receipts"], @"runningNumber");
     NSDate *now = [NSDate date];
-    Receipt *receipt = [NSEntityDescription insertNewObjectForEntityForName:@"Receipt" inManagedObjectContext:self.context];
-    receipt.id = [NSUUID UUID];
-    receipt.purchaseOrder = (PurchaseOrder *)_order;
-    receipt.runningNumber = number;
-    receipt.recordedBy = self.user;
-    receipt.recorded = now;
-    receipt.receivedAt = _moveAt ?: _locations.firstObject;
-    for (NSUInteger i = 0; i < lines.count; i++) {
-        Move *move = [NSEntityDescription insertNewObjectForEntityForName:@"Move" inManagedObjectContext:self.context];
-        move.id = [NSUUID UUID];
-        move.receipt = receipt;
-        move.purchaseLine = lines[i];
-        move.moved = quantities[i];
-    }
+    Receipt *receipt = [(PurchaseOrder *)_order lb_draftReceiptOf:lines quantities:quantities at:_moveAt ?: _locations.firstObject
+                                                               by:self.user at:now];
+    int32_t number = receipt.runningNumber;
     NSISO8601DateFormatter *moments = [[NSISO8601DateFormatter alloc] init];
     /* What the flow gives (the order), and the rest the app's: its next
        number, who records it, now. */
@@ -498,21 +461,10 @@
     NSDecimalNumber *quantity = _returnAskedQuantity;
     _returnAskedLine = nil;
     _returnAskedQuantity = nil;
-    NSString *kind = _sale ? @"CustomerReturn" : @"SupplierReturn";
-    int32_t number = LBNextOf([_order valueForKey:_sale ? @"customerReturns" : @"supplierReturns"], @"runningNumber");
-    NSManagedObject *back = [NSEntityDescription insertNewObjectForEntityForName:kind inManagedObjectContext:self.context];
-    [back setValue:[NSUUID UUID] forKey:@"id"];
-    [back setValue:_order forKey:_sale ? @"saleOrder" : @"purchaseOrder"];
-    [back setValue:@(number) forKey:@"runningNumber"];
-    [back setValue:self.user forKey:@"returnAskedBy"];
-    [back setValue:@"Requested" forKey:@"returnState"];
-    [back setValue:_returnReason ?: @"Other" forKey:@"returnReason"];
-    NSManagedObject *asked = [NSEntityDescription insertNewObjectForEntityForName:[kind stringByAppendingString:@"Line"]
-                                                           inManagedObjectContext:self.context];
-    [asked setValue:[NSUUID UUID] forKey:@"id"];
-    [asked setValue:back forKey:_sale ? @"customerReturn" : @"supplierReturn"];
-    [asked setValue:line forKey:_sale ? @"saleLine" : @"purchaseLine"];
-    [asked setValue:quantity forKey:@"askedQuantity"];
+    NSManagedObject *back = _sale ? [(SaleOrder *)_order lb_askReturnOf:(SaleLine *)line quantity:quantity reason:_returnReason by:self.user]
+                                  : [(PurchaseOrder *)_order lb_askReturnOf:(PurchaseLine *)line quantity:quantity reason:_returnReason
+                                                                         by:self.user];
+    int32_t number = [[back valueForKey:@"runningNumber"] intValue];
     NSMutableDictionary *given = [@{ _sale ? @"saleOrder" : @"purchaseOrder" : [[_order valueForKey:@"id"] UUIDString],
                                      @"runningNumber" : [NSString stringWithFormat:@"%d", number],
                                      @"returnAskedBy" : self.user.email ?: @"", @"returnState" : @"Requested" } mutableCopy];

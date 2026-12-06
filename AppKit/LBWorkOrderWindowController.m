@@ -2,6 +2,7 @@
 #import "LBProcedures.h"
 #import "LBFormValues.h"
 #import "LBTasks.h"
+#import "LBMaintenance.h"
 #import "LBWorkOrderSteps.h"
 #import "LBPartsPanelController.h"
 #import "Service+CoreDataClass.h"
@@ -25,7 +26,7 @@
     if ((self = [super initWithStore:store nibName:@"WorkOrder"])) {
         _service = [self own:service];
         NSError *error = nil;
-        _flow = [ORMFlowSession flowNamed:[LBWorkOrderSteps flowOfOrder:_service] error:&error];
+        _flow = [ORMFlowSession flowNamed:_service.lb_flowName error:&error];
         if (!_flow) _flowError = error;
     }
     return self;
@@ -55,7 +56,7 @@
 /* Opened for one of its tasks: that step's sheet over it at once. */
 - (void)screenDidShow {
     [super screenDidShow];
-    if (!self.task.entryName || ![self.task.flowName isEqualToString:[LBWorkOrderSteps flowOfOrder:_service]] || self.window.attachedSheet) return;
+    if (!self.task.entryName || ![self.task.flowName isEqualToString:_service.lb_flowName] || self.window.attachedSheet) return;
     [self openStep:self.task.entryName];
 }
 

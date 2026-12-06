@@ -33,9 +33,7 @@
 
 /* Of the user's assets, as the logbook has them. */
 - (NSArray *)fetch:(NSString *)entity where:(NSPredicate *)predicate {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:entity];
-    fetch.predicate = predicate;
-    return [_logbook.context executeFetchRequest:fetch error:NULL] ?: @[];
+    return [NSClassFromString(entity) lb_where:predicate sortedBy:nil inContext:_logbook.context error:NULL] ?: @[];
 }
 
 - (void)readAgain {

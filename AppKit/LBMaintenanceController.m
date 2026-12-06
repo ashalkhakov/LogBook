@@ -6,6 +6,7 @@
 #import "LBLocalStore.h"
 #import "LBDisplay.h"
 #import "LBMaintenance.h"
+#import "LBWorkOrderSteps.h"
 #import "LBProcedures.h"
 #import "LBCalendarController.h"
 #import "LBCalendar.h"
@@ -32,6 +33,7 @@
 #import "Installation+CoreDataClass.h"
 #import "Job+CoreDataClass.h"
 #import "LBJobLists.h"
+#import "LBPlaces.h"
 #import "LBJobWindowController.h"
 #import "LBTags.h"
 #import "LBLabelsView.h"
@@ -353,22 +355,13 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     if (!assets.count) return [self refuse:@"Add an asset first: a work order is work on one."];
     NSError *error = nil;
     if (!_flow) _flow = [ORMFlowSession flowNamed:@"Maintenance" error:&error];
-    ORMFlowStep *step = [_flow beginAt:@"WorkOrders" key:nil error:&error];
-    ORMFlowWay *way = step ? [_flow wayOn:@"Trigger" control:@"newWorkOrder"] : nil;
-    step = way ? [_flow take:way row:nil result:nil values:@{}] : nil;
-    if (![step.formName isEqualToString:@"RaiseWorkOrder"]) return [_logbook reportError:error ?: [self refusal:@"The flow has no New Work Order."]];
+    ORMFlowStep *step = _flow ? [LBWorkOrderSteps newWorkOrderStepOf:_flow error:&error] : nil;
+    if (!step) return [_logbook reportError:error];
     Asset *chosen = _chosenAssets.count == 1 ? _chosenAssets.firstObject : nil;
     if (!chosen) chosen = [[self chosenIn:_workOrdersList] vehicle] ?: [[self chosenIn:_schedulesList] vehicle] ?: [self chosenIn:_assetsList];
     if (![assets containsObject:chosen]) chosen = assets.firstObject;
-    User *user = _logbook.store.user;
-    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:_logbook.context];
-    order.id = [NSUUID UUID];
-    order.vehicle = (Vehicle *)chosen;
-    order.enteredBy = user;
-    order.currency = chosen.owner.lbCurrency ?: user.lbCurrency;
-    order.workState = LBWorkDraft;
-    order.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
-    NSMutableDictionary *given = [@{ @"workState": LBWorkDraft, @"enteredBy": user.email ?: @"", @"currency": order.currency ?: @"" } mutableCopy];
+    Service *order = [Service lb_newDraftOfAsset:chosen by:_logbook.store.user];
+    NSMutableDictionary *given = [order.lb_draftGiven mutableCopy];
     [given addEntriesFromDictionary:step.given];
     LBFormValues *values = [self valuesOfForm:step.formName given:given object:order error:&error];
     if (!values) {
@@ -427,17 +420,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 - (IBAction)newPlaceWorkOrder:(id)sender {
     FunctionalLocation *place = [self chosenIn:_placesList];
     if (!place) return [self refuse:@"Choose the place the work is at."];
-    User *user = _logbook.store.user;
-    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:_logbook.context];
-    order.id = [NSUUID UUID];
-    order.workPlace = place;
-    order.enteredBy = user;
-    order.currency = user.lbCurrency;
-    order.workState = LBWorkDraft;
-    order.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
-    NSDictionary *given = @{ @"workPlace": place.id.UUIDString ?: @"", @"workState": LBWorkDraft, @"enteredBy": user.email ?: @"",
-                             @"currency": order.currency ?: @"" };
-    self.placeWorkForm = [self beginForm:@"RaisePlaceWorkOrder" object:order given:given panel:_placeWorkPanel];
+    Service *order = [Service lb_newDraftAtPlace:place by:_logbook.store.user];
+    self.placeWorkForm = [self beginForm:LBRaisePlaceWorkOrderForm object:order given:order.lb_draftGiven panel:_placeWorkPanel];
     if (_placeWorkForm) [self.window beginSheet:_placeWorkPanel completionHandler:nil];
 }
 
@@ -505,10 +489,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return;
     if (![self allAssets].count) return [self refuse:@"Add an asset first: a job is work on several."];
     User *user = _logbook.store.user;
-    Job *job = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Job class]) inManagedObjectContext:_logbook.context];
-    job.id = [NSUUID UUID];
-    job.enteredBy = user;
-    job.maintenanceType = [LBMaintenance defaultTypeInContext:_logbook.context];
+    Job *job = [Job lb_newEnteredBy:user inContext:_logbook.context];
     self.jobAssets = _chosenAssets ?: @[];
     self.jobForm = [self beginForm:@"RaiseJob" object:job given:@{ @"enteredBy": user.email ?: @"" } panel:_jobPanel];
     if (_jobForm) [self.window beginSheet:_jobPanel completionHandler:nil];
@@ -564,21 +545,14 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     Job *job = (Job *)_jobForm.object;
     NSError *error = nil;
     if (![session save:&error]) return [self refuseOver:_jobPanel what:@"The job cannot be made." values:_jobForm error:error];
-    User *user = _logbook.store.user;
     for (Asset *asset in _jobAssets) {
-        Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class])
-                                                       inManagedObjectContext:_logbook.context];
-        order.id = [NSUUID UUID];
-        order.vehicle = (Vehicle *)asset;
+        Service *order = [Service lb_newDraftOfAsset:asset by:_logbook.store.user];
         order.job = job;
-        order.enteredBy = user;
-        order.currency = asset.owner.lbCurrency ?: user.lbCurrency;
-        order.workState = LBWorkDraft;
         order.title = job.title;
         order.maintenanceType = job.maintenanceType;
-        NSDictionary *given = @{ @"vehicle": asset.id.UUIDString ?: @"", @"job": job.id.UUIDString ?: @"", @"title": job.title ?: @"",
-                                 @"maintenanceType": job.maintenanceType.name ?: @"", @"workState": LBWorkDraft,
-                                 @"enteredBy": user.email ?: @"", @"currency": order.currency ?: @"" };
+        NSMutableDictionary *given = [order.lb_draftGiven mutableCopy];
+        [given addEntriesFromDictionary:@{ @"vehicle": asset.id.UUIDString ?: @"", @"job": job.id.UUIDString ?: @"", @"title": job.title ?: @"",
+                                           @"maintenanceType": job.maintenanceType.name ?: @"" }];
         LBFormValues *values = [self valuesOfForm:@"RaiseJobOrder" given:given object:order error:&error];
         if (!values || ![values.session save:&error]) {
             if (values) return [self refuseOver:_jobPanel what:@"The job's orders cannot be made." values:values error:error];
@@ -692,19 +666,9 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 
 /* What a place within the place is, by default: an area within a site, a
    system within an area or a system; a site at the top. */
-static NSString *LBKindWithin(FunctionalLocation *container) {
-    if (!container) return @"Site";
-    return [container.placeKind isEqualToString:@"Site"] ? @"Area" : @"System";
-}
-
 - (IBAction)newPlace:(id)sender {
     FunctionalLocation *within = [self chosenIn:_placesList];
-    FunctionalLocation *place = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([FunctionalLocation class])
-                                                               inManagedObjectContext:_logbook.context];
-    place.id = [NSUUID UUID];
-    place.keeper = _logbook.store.user;
-    place.container = within;
-    place.placeKind = LBKindWithin(within);
+    FunctionalLocation *place = [FunctionalLocation lb_newWithin:within keeper:_logbook.store.user inContext:_logbook.context];
     self.placeForm = [self beginForm:@"SetUpPlace" object:place given:@{ @"keeper": [self userEmail] } panel:_placePanel];
     if (_placeForm) [self.window beginSheet:_placePanel completionHandler:nil];
 }
@@ -742,14 +706,7 @@ static NSString *LBKindWithin(FunctionalLocation *container) {
    taken away), now, in its sheet. */
 - (void)install:(Asset *)asset at:(FunctionalLocation *)place {
     User *user = _logbook.store.user;
-    Installation *installation = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Installation class])
-                                                                inManagedObjectContext:_logbook.context];
-    installation.id = [NSUUID UUID];
-    installation.vehicle = (Vehicle *)asset;
-    installation.installedAt = place;
-    installation.timestamp = [NSDate date];
-    installation.driver = user;
-    installation.enteredBy = user;
+    Installation *installation = [asset lb_newInstallationAt:place by:user];
     NSDictionary *given = @{ @"driver": user.email ?: @"", @"enteredBy": user.email ?: @"" };
     self.installForm = [self beginForm:@"InstallAsset" object:installation given:given panel:_installPanel];
     if (_installForm) [self.window beginSheet:_installPanel completionHandler:nil];
@@ -796,9 +753,7 @@ static NSString *LBKindWithin(FunctionalLocation *container) {
 }
 
 - (IBAction)newCrew:(id)sender {
-    Crew *crew = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Crew class]) inManagedObjectContext:_logbook.context];
-    crew.id = [NSUUID UUID];
-    crew.keeper = _logbook.store.user;
+    Crew *crew = [Crew lb_newKeptBy:_logbook.store.user inContext:_logbook.context];
     self.crewForm = [self beginForm:@"SetUpCrew" object:crew given:@{ @"keeper": [self userEmail] } panel:_crewPanel];
     if (_crewForm) [self.window beginSheet:_crewPanel completionHandler:nil];
 }
@@ -829,11 +784,7 @@ static NSString *LBKindWithin(FunctionalLocation *container) {
 - (IBAction)addCrewMember:(id)sender {
     Crew *crew = [self chosenIn:_crewsList];
     if (!crew) return;
-    CrewMembership *membership = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([CrewMembership class])
-                                                                inManagedObjectContext:_logbook.context];
-    membership.id = [NSUUID UUID];
-    membership.crew = crew;
-    membership.fromDate = LBDay([NSDate date]);
+    CrewMembership *membership = [crew lb_newMembershipFrom:[NSDate date]];
     self.memberForm = [self beginForm:@"AddCrewMember" object:membership given:@{ @"crew": crew.id.UUIDString ?: @"" } panel:_memberPanel];
     if (_memberForm) [self.window beginSheet:_memberPanel completionHandler:nil];
 }
@@ -879,13 +830,7 @@ static NSString *LBKindWithin(FunctionalLocation *container) {
         if ([left containsObject:coverage.functionalLocation]) [left removeObject:coverage.functionalLocation];
         else [context deleteObject:coverage];
     }
-    for (FunctionalLocation *place in left) {
-        CrewCoverage *coverage = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([CrewCoverage class])
-                                                               inManagedObjectContext:context];
-        coverage.id = [NSUUID UUID];
-        coverage.crew = crew;
-        coverage.functionalLocation = place;
-    }
+    for (FunctionalLocation *place in left) [crew lb_cover:place];
     if (context.hasChanges) [self saveChanges];
 }
 

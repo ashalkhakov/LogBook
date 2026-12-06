@@ -1037,20 +1037,13 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
 }
 
 - (BOOL)shareWithEmail:(NSString *)typed problems:(NSArray<NSString *> **)problems {
-    NSString *email = [typed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].lowercaseString;
     Vehicle *vehicle = _phone.vehicle;
     LBLocalStore *store = _phone.store;
-    if (!vehicle || ![email containsString:@"@"]) {
-        if (problems) *problems = @[ @"An email, of whoever is to drive it." ];
+    NSError *refused = nil;
+    if (![vehicle lb_shareWithEmail:typed error:&refused]) {
+        if (problems) *problems = @[ refused.localizedDescription ?: @"An email, of whoever is to drive it." ];
         return NO;
     }
-    /* A user is named by their email: one the logbook has, else made (they
-       need not have signed in yet). */
-    User *user = LBUserWithEmail(store.context, email);
-    VehicleDriver *sharing = (VehicleDriver *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([VehicleDriver class])
-                                                                            inManagedObjectContext:store.context];
-    sharing.vehicle = vehicle;
-    sharing.user = user;
     NSError *error = nil;
     BOOL saved = [store save:&error];
     if (!saved) {

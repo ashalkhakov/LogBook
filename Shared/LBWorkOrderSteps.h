@@ -23,7 +23,7 @@ FOUNDATION_EXPORT NSString * const LBPlanPlaceWorkOrderForm;   // @"PlanPlaceWor
 FOUNDATION_EXPORT NSString * const LBDoPlaceWorkOrderForm;     // @"DoPlaceWorkOrder"
 FOUNDATION_EXPORT NSString * const LBRaisePlaceWorkOrderForm;  // @"RaisePlaceWorkOrder"
 
-@class Asset, MaintenanceType, FunctionalLocation;
+@class Asset, MaintenanceType, FunctionalLocation, ORMFlowSession, ORMFlowStep;
 
 @interface LBWorkOrderSteps : NSObject
 // New Work Order, as the flow Maintenance has it: from its list Work
@@ -37,26 +37,16 @@ FOUNDATION_EXPORT NSString * const LBRaisePlaceWorkOrderForm;  // @"RaisePlaceWo
 // RaisePlaceWorkOrder, in the user's currency.
 + (nullable Service *)raiseWorkOrderAtPlace:(FunctionalLocation *)place title:(NSString *)title type:(nullable MaintenanceType *)type
                                       store:(LBLocalStore *)store error:(NSError **)error;
-// The flow of the order's steps, and their forms: Maintenance's
-// (PlanWorkOrder, DoWorkOrder) for an asset's, PlaceWork's
-// (PlanPlaceWorkOrder, DoPlaceWorkOrder) for a place's.
-+ (NSString *)flowOfOrder:(Service *)order;
-+ (NSString *)planFormOfOrder:(Service *)order;
-+ (NSString *)doFormOfOrder:(Service *)order;
+// The flow Maintenance's New Work Order: from its list Work Orders, the
+// trigger newWorkOrder to Raise, whose form is RaiseWorkOrder; nil, and
+// why, where the flow has none.
++ (nullable ORMFlowStep *)newWorkOrderStepOf:(ORMFlowSession *)flow error:(NSError **)error;
 // The step of the form submitted for the order, its fields already set:
 // YES once submitted, or kept to be (waiting YES: offline, or the server
 // not reached). NO, and why: not saved, or the server has no such step of
 // it open (planned already, done, or another's).
 + (BOOL)submitStep:(NSString *)formName ofOrder:(Service *)order store:(LBLocalStore *)store waiting:(nullable BOOL *)waiting
              error:(NSError **)error;
-// Whom the order may be assigned to: its asset's owner, then its drivers,
-// by name; at a place, its keepers (of it and of what it is within), then
-// the members in force of the crews covering it, by name.
-+ (NSArray<User *> *)assigneesOfOrder:(Service *)order;
-// Whether the step may be taken now, by its state: Plan while it is a
-// draft or planned; Do while it is planned (or on its way).
-+ (BOOL)mayPlan:(Service *)order;
-+ (BOOL)mayDo:(Service *)order;
 @end
 
 NS_ASSUME_NONNULL_END

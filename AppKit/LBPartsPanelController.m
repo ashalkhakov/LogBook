@@ -34,10 +34,8 @@
 }
 
 - (NSArray *)all:(Class)cls in:(NSManagedObjectContext *)context sortedBy:(NSString *)key {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
-    NSArray *found = [context executeFetchRequest:fetch error:NULL] ?: @[];
-    return [found sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:key ascending:YES
-                                                                                selector:@selector(localizedCaseInsensitiveCompare:)] ]];
+    return [cls lb_where:nil sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:key ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ]
+               inContext:context error:NULL] ?: @[];
 }
 
 - (void)listParts {

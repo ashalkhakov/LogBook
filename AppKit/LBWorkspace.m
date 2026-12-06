@@ -204,10 +204,7 @@ static void *LBScreenTitled = &LBScreenTitled;
 }
 
 - (NSArray<Catalog *> *)catalogs {
-    NSManagedObjectContext *context = _windowController.context;
-    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Catalog class])];
-    NSArray *found = [context executeFetchRequest:request error:NULL] ?: @[];
-    return [found sortedArrayUsingDescriptors:_windowController.byTitle];
+    return [Catalog lb_where:nil sortedBy:_windowController.byTitle inContext:_windowController.context error:NULL] ?: @[];
 }
 
 - (void)reloadSidebar {

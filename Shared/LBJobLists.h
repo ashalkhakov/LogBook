@@ -5,6 +5,7 @@
 #import <Foundation/Foundation.h>
 #import "Job+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
+@class User;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -13,6 +14,8 @@ FOUNDATION_EXPORT NSString * const LBJobPlanned;  // @"Planned": a date, an orde
 FOUNDATION_EXPORT NSString * const LBJobDone;     // @"Done": each of its orders done or cancelled
 
 @interface Job (LBJobLists)
+// A new job entered by the user, of the default type. Nothing saved.
++ (Job *)lb_newEnteredBy:(nullable User *)user inContext:(NSManagedObjectContext *)context;
 @property (nonatomic, readonly) NSString *lbTitle;
 @property (nonatomic, readonly) NSString *lbStateText;
 // The day it is planned for, as the lists say a day; "" where it has none.

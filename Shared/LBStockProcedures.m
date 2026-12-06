@@ -135,6 +135,29 @@ static NSString *LBNumber(Catalog *catalog, NSString *kind, int32_t number) {
     return order;
 }
 
+- (StockItem *)lb_newItemNamed:(NSString *)name {
+    StockItem *item = LBNew([StockItem class], self.managedObjectContext, nil);
+    item.catalog = self;
+    item.itemName = name;
+    item.created = [NSDate dateWithTimeIntervalSinceReferenceDate:floor([NSDate timeIntervalSinceReferenceDate])];
+    item.sku = [self lb_nextSKU];
+    return item;
+}
+
+- (Contact *)lb_contactNamed:(NSString *)name made:(BOOL *)made {
+    for (Contact *each in self.contacts) {
+        if (!each.isDeleted && [each.contactName isEqualToString:name]) {
+            if (made) *made = NO;
+            return each;
+        }
+    }
+    Contact *contact = LBNew([Contact class], self.managedObjectContext, nil);
+    contact.catalog = self;
+    contact.contactName = name;
+    if (made) *made = YES;
+    return contact;
+}
+
 - (NSString *)lb_nextSKU {
     NSString *prefix = [(self.documentPrefix.length ? self.documentPrefix : @"SKU") stringByAppendingString:@"-"];
     long highest = 0;
@@ -238,7 +261,7 @@ static NSString *LBNumber(Catalog *catalog, NSString *kind, int32_t number) {
         if (holding.location == self && !holding.isDeleted) return holding;
     }
     NSUUID *uuid = LBNamedUUID([NSString stringWithFormat:@"%@ at %@", LBText(item.id), LBText(self.id)]);
-    Holding *holding = LBObjectWithID(self.managedObjectContext, [Holding class], uuid) ?: LBNew([Holding class], self.managedObjectContext, uuid);
+    Holding *holding = [Holding lb_withID:uuid inContext:self.managedObjectContext] ?: LBNew([Holding class], self.managedObjectContext, uuid);
     holding.stockItem = item;
     holding.location = self;
     return holding;
@@ -249,6 +272,25 @@ static NSString *LBNumber(Catalog *catalog, NSString *kind, int32_t number) {
 #pragma mark Items: transfers, adjustments, assemblies
 
 @implementation StockItem (LBStock)
+
+- (StockTransfer *)lb_newTransferOf:(NSDecimalNumber *)quantity from:(Location *)from to:(Location *)to by:(User *)user at:(NSDate *)moment {
+    StockTransfer *transfer = LBNew([StockTransfer class], self.managedObjectContext, nil);
+    transfer.stockItem = self;
+    transfer.transferQuantity = quantity;
+    transfer.transferFrom = from;
+    transfer.transferTo = to;
+    transfer.askedBy = user;
+    transfer.asked = moment;
+    transfer.transferState = @"Requested";
+    return transfer;
+}
+
+- (StockUnit *)lb_newUnitWithSerial:(NSString *)serial {
+    StockUnit *unit = LBNew([StockUnit class], self.managedObjectContext, nil);
+    unit.stockItem = self;
+    unit.serialNumber = serial.length ? serial : nil;
+    return unit;
+}
 
 - (Supplier *)lb_preferredSupplier {
     return self.preferredSupplierItem.supplier;
@@ -423,6 +465,49 @@ static NSArray *LBSupplierReturnLines(PurchaseOrder *order, NSDictionary<NSUUID 
 
 @implementation SaleOrder (LBStock)
 
+- (SaleLine *)lb_addLineOf:(StockItem *)item quantity:(NSDecimalNumber *)quantity price:(NSDecimalNumber *)price currency:(NSString *)currency {
+    SaleLine *line = LBNew([SaleLine class], self.managedObjectContext, nil);
+    line.saleOrder = self;
+    line.stockItem = item;
+    line.quantity = quantity;
+    line.linePriceAmount = price ?: item.priceAmount;
+    line.linePriceCurrency = currency ?: (price ? nil : item.priceCurrency) ?: self.catalog.currency;
+    return line;
+}
+
+- (Shipment *)lb_draftShipmentOf:(NSArray<SaleLine *> *)lines quantities:(NSArray<NSDecimalNumber *> *)quantities
+                            from:(Location *)location by:(User *)user at:(NSDate *)now {
+    NSManagedObjectContext *context = self.managedObjectContext;
+    Shipment *shipment = LBNew([Shipment class], context, nil);
+    shipment.saleOrder = self;
+    shipment.runningNumber = LBNextOf(self.shipments, @"runningNumber");
+    shipment.shippedBy = user;
+    shipment.shipmentRecorded = now;
+    shipment.shippedFrom = location;
+    for (NSUInteger i = 0; i < lines.count && i < quantities.count; i++) {
+        Move *move = LBNew([Move class], context, nil);
+        move.shipment = shipment;
+        move.saleLine = lines[i];
+        move.moved = quantities[i];
+    }
+    return shipment;
+}
+
+- (CustomerReturn *)lb_askReturnOf:(SaleLine *)line quantity:(NSDecimalNumber *)quantity reason:(NSString *)reason by:(User *)user {
+    NSManagedObjectContext *context = self.managedObjectContext;
+    CustomerReturn *back = LBNew([CustomerReturn class], context, nil);
+    back.saleOrder = self;
+    back.runningNumber = LBNextOf(self.customerReturns, @"runningNumber");
+    back.returnAskedBy = user;
+    back.returnState = @"Requested";
+    back.returnReason = reason ?: @"Other";
+    CustomerReturnLine *asked = LBNew([CustomerReturnLine class], context, nil);
+    asked.customerReturn = back;
+    asked.saleLine = line;
+    asked.askedQuantity = quantity;
+    return back;
+}
+
 - (NSString *)lb_number {
     return LBNumber(self.catalog, @"SO", self.runningNumber);
 }
@@ -492,7 +577,7 @@ static NSArray *LBSupplierReturnLines(PurchaseOrder *order, NSDictionary<NSUUID 
         for (NSArray *want in wanted.allValues) {
             StockItem *item = want[0];
             NSUUID *uuid = LBNamedUUID([NSString stringWithFormat:@"%@ component %@", LBText(kitLine.id), LBText(item.id)]);
-            SaleLine *component = LBObjectWithID(context, [SaleLine class], uuid) ?: LBNew([SaleLine class], context, uuid);
+            SaleLine *component = [SaleLine lb_withID:uuid inContext:context] ?: LBNew([SaleLine class], context, uuid);
             component.saleOrder = self;
             component.expandedFrom = kitLine;
             component.stockItem = item;
@@ -601,6 +686,49 @@ static NSArray *LBCustomerReturnLines(SaleOrder *order, NSDictionary<NSUUID *, N
 @end
 
 @implementation PurchaseOrder (LBStock)
+
+- (PurchaseLine *)lb_addLineOf:(StockItem *)item quantity:(NSDecimalNumber *)quantity cost:(NSDecimalNumber *)cost currency:(NSString *)currency {
+    PurchaseLine *line = LBNew([PurchaseLine class], self.managedObjectContext, nil);
+    line.purchaseOrder = self;
+    line.stockItem = item;
+    line.quantity = quantity;
+    line.lineUnitCostAmount = cost ?: item.unitCostAmount;
+    line.lineUnitCostCurrency = currency ?: (cost ? nil : item.unitCostCurrency) ?: self.catalog.currency;
+    return line;
+}
+
+- (Receipt *)lb_draftReceiptOf:(NSArray<PurchaseLine *> *)lines quantities:(NSArray<NSDecimalNumber *> *)quantities
+                            at:(Location *)location by:(User *)user at:(NSDate *)now {
+    NSManagedObjectContext *context = self.managedObjectContext;
+    Receipt *receipt = LBNew([Receipt class], context, nil);
+    receipt.purchaseOrder = self;
+    receipt.runningNumber = LBNextOf(self.receipts, @"runningNumber");
+    receipt.recordedBy = user;
+    receipt.recorded = now;
+    receipt.receivedAt = location;
+    for (NSUInteger i = 0; i < lines.count && i < quantities.count; i++) {
+        Move *move = LBNew([Move class], context, nil);
+        move.receipt = receipt;
+        move.purchaseLine = lines[i];
+        move.moved = quantities[i];
+    }
+    return receipt;
+}
+
+- (SupplierReturn *)lb_askReturnOf:(PurchaseLine *)line quantity:(NSDecimalNumber *)quantity reason:(NSString *)reason by:(User *)user {
+    NSManagedObjectContext *context = self.managedObjectContext;
+    SupplierReturn *back = LBNew([SupplierReturn class], context, nil);
+    back.purchaseOrder = self;
+    back.runningNumber = LBNextOf(self.supplierReturns, @"runningNumber");
+    back.returnAskedBy = user;
+    back.returnState = @"Requested";
+    back.returnReason = reason ?: @"Other";
+    SupplierReturnLine *asked = LBNew([SupplierReturnLine class], context, nil);
+    asked.supplierReturn = back;
+    asked.purchaseLine = line;
+    asked.askedQuantity = quantity;
+    return back;
+}
 
 - (NSString *)lb_number {
     return LBNumber(self.catalog, @"PO", self.runningNumber);
@@ -737,16 +865,21 @@ static BOOL LBWithin(Location *location, Location *counted) {
 
 @implementation Warehouse (LBStock)
 
-- (StockCount *)lb_countLocation:(Location *)location found:(NSArray<LBCounted *> *)found on:(NSDate *)day by:(User *)user
-                              at:(NSDate *)now error:(NSError **)error {
-    if (location && location.warehouse != self) return LBFail(error, @"That location is in another warehouse."), nil;
-    NSManagedObjectContext *context = self.managedObjectContext;
-    StockCount *count = LBNew([StockCount class], context, nil);
+- (StockCount *)lb_newCountAt:(Location *)location on:(NSDate *)day by:(User *)user {
+    StockCount *count = LBNew([StockCount class], self.managedObjectContext, nil);
     count.warehouse = self;
     count.countedLocation = location;
     count.countedOn = LBDay(day);
     count.counter = user;
     count.runningNumber = LBNextOf(self.stockCounts, @"runningNumber");
+    return count;
+}
+
+- (StockCount *)lb_countLocation:(Location *)location found:(NSArray<LBCounted *> *)found on:(NSDate *)day by:(User *)user
+                              at:(NSDate *)now error:(NSError **)error {
+    if (location && location.warehouse != self) return LBFail(error, @"That location is in another warehouse."), nil;
+    NSManagedObjectContext *context = self.managedObjectContext;
+    StockCount *count = [self lb_newCountAt:location on:day by:user];
     if (![count lb_postFound:found at:now error:error]) {
         [context deleteObject:count];
         return nil;
@@ -785,7 +918,7 @@ static BOOL LBWithin(Location *location, Location *counted) {
         if (!order) {
             NSUUID *uuid = LBNamedUUID([NSString stringWithFormat:@"reorder at %@ on %@ from %@", LBText(self.id), dayText,
                                                                   LBText(supplier.id)]);
-            order = LBObjectWithID(context, [PurchaseOrder class], uuid);
+            order = [PurchaseOrder lb_withID:uuid inContext:context];
             if (!order) {
                 order = [self.catalog lb_newPurchaseOrderFrom:supplier on:day];
                 order.id = uuid;
@@ -794,7 +927,7 @@ static BOOL LBWithin(Location *location, Location *counted) {
             [made addObject:order];
         }
         NSUUID *uuid = LBNamedUUID([NSString stringWithFormat:@"%@ for %@", LBText(order.id), LBText(item.id)]);
-        PurchaseLine *line = LBObjectWithID(context, [PurchaseLine class], uuid) ?: LBNew([PurchaseLine class], context, uuid);
+        PurchaseLine *line = [PurchaseLine lb_withID:uuid inContext:context] ?: LBNew([PurchaseLine class], context, uuid);
         line.purchaseOrder = order;
         line.stockItem = item;
         line.quantity = wanted;
@@ -820,7 +953,7 @@ static BOOL LBWithin(Location *location, Location *counted) {
     }
     NSManagedObjectContext *context = self.managedObjectContext;
     NSUUID *uuid = LBNamedUUID([NSString stringWithFormat:@"%@ contact of %@", LBText(self.id), user.email.lowercaseString ?: @""]);
-    Contact *contact = LBObjectWithID(context, [Contact class], uuid);
+    Contact *contact = [Contact lb_withID:uuid inContext:context];
     if (!contact) {
         contact = LBNew([Contact class], context, uuid);
         contact.catalog = self;
@@ -830,7 +963,7 @@ static BOOL LBWithin(Location *location, Location *counted) {
     }
     if (!contact.customer || contact.customer.isDeleted) {
         NSUUID *customerID = LBNamedUUID([NSString stringWithFormat:@"%@ customer", LBText(contact.id)]);
-        Customer *customer = LBObjectWithID(context, [Customer class], customerID) ?: LBNew([Customer class], context, customerID);
+        Customer *customer = [Customer lb_withID:customerID inContext:context] ?: LBNew([Customer class], context, customerID);
         customer.contact = contact;
         customer.catalog = self;
     }
@@ -867,7 +1000,7 @@ static BOOL LBWithin(Location *location, Location *counted) {
     NSManagedObjectContext *context = self.managedObjectContext;
     if (!sale) {
         NSUUID *uuid = LBNamedUUID([NSString stringWithFormat:@"parts of %@", LBText(self.id)]);
-        sale = LBObjectWithID(context, [SaleOrder class], uuid);
+        sale = [SaleOrder lb_withID:uuid inContext:context];
         if (!sale) {
             /* Ordered on the event's day; a work order not done yet has
                none: the day its parts are reserved, the owner's today. */
@@ -878,13 +1011,8 @@ static BOOL LBWithin(Location *location, Location *counted) {
         sale.shipsFrom = location;
         [self setValue:sale forKey:@"partsSale"];
     }
-    SaleLine *line = LBNew([SaleLine class], context, nil);
-    line.saleOrder = sale;
-    line.stockItem = item;
-    line.quantity = quantity;
-    line.linePriceAmount = costed ? item.unitCostAmount : item.priceAmount;
-    line.linePriceCurrency = (costed ? item.unitCostCurrency : item.priceCurrency) ?: catalog.currency;
-    return line;
+    return [sale lb_addLineOf:item quantity:quantity price:costed ? item.unitCostAmount : nil
+                     currency:costed ? item.unitCostCurrency : nil];
 }
 
 /* How many of the line have been shipped: its moves'. */
@@ -956,9 +1084,38 @@ static NSDecimalNumber *LBShippedOf(SaleLine *line) {
     return [sale lb_shipLines:left from:sale.shipsFrom on:LBEventDay(self) by:self.enteredBy at:moment error:error] != nil;
 }
 
+
+- (NSArray<SaleLine *> *)lb_parts {
+    NSMutableArray *lines = [NSMutableArray array];
+    for (SaleLine *line in self.lb_partsSale.saleLines) {
+        if (!line.isDeleted) [lines addObject:line];
+    }
+    return [lines sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"lbLineOrder" ascending:YES
+                                                                                selector:@selector(localizedCaseInsensitiveCompare:)] ]];
+}
+
 @end
 
 @implementation StockCount (LBStock)
+
+- (CountLine *)lb_newLineOf:(StockItem *)item at:(Location *)place {
+    CountLine *line = LBNew([CountLine class], self.managedObjectContext, nil);
+    line.stockCount = self;
+    line.stockItem = item;
+    line.location = place;
+    for (Holding *holding in place.holdings) {
+        if (holding.stockItem == item) line.held = holding.quantity;
+    }
+    return line;
+}
+
+- (void)lb_addLinesOfWhatIsHeldAt:(NSArray<Location *> *)places {
+    for (Location *place in places) {
+        for (Holding *holding in place.holdings) {
+            if (holding.stockItem && !holding.isDeleted) [self lb_newLineOf:holding.stockItem at:place];
+        }
+    }
+}
 
 - (BOOL)lb_postFound:(NSArray<LBCounted *> *)found at:(NSDate *)now error:(NSError **)error {
     Warehouse *warehouse = self.warehouse;
@@ -1240,7 +1397,7 @@ static BOOL LBLive(NSSet<NSManagedObject *> *objects) {
 
 - (void)setLb_hasNoMeter:(BOOL)none {
     self.hasNoMeter = none;
-    self.meterUnit = none ? nil : self.meterUnit ?: LBDistanceUnitOf(self.owner);
+    self.meterUnit = none ? nil : self.meterUnit ?: self.owner.lb_distanceUnit;
 }
 
 + (NSSet *)keyPathsForValuesAffectingLb_meterCode {
@@ -1380,12 +1537,8 @@ static Location *LBFirstLocation(Catalog *catalog) {
 }
 
 static StockItem *LBNewProduct(Catalog *catalog, NSString *make, NSString *model) {
-    StockItem *item = LBNew([StockItem class], catalog.managedObjectContext, nil);
-    item.catalog = catalog;
-    item.itemName = model;
+    StockItem *item = [catalog lb_newItemNamed:model];
     item.manufacturer = make.length ? make : nil;
-    item.created = [NSDate date];
-    item.sku = [catalog lb_nextSKU];
     return item;
 }
 
@@ -1407,6 +1560,47 @@ Asset *LBMakeNewAsset(Class cls, User *owner, NSString *name, NSDate *day, NSErr
     return LBMakeAssetOf(cls, nil, owner, catalog, LBNewProduct(catalog, nil, name), nil, day, nil, nil, nil, error);
 }
 
+@implementation User (LBAssets)
+
+- (Asset *)lb_newAssetNamed:(NSString *)name vehicle:(BOOL)vehicle make:(NSString *)make model:(NSString *)model serial:(NSString *)serial
+                   acquired:(NSDate *)day price:(NSDecimalNumber *)price currency:(NSString *)currency seller:(NSString *)seller
+                       kind:(NSString *)kind year:(NSNumber *)year fuel:(NSString *)fuel meter:(DistanceUnit *)meter noMeter:(BOOL)noMeter
+                    reading:(NSDecimalNumber *)reading error:(NSError **)error {
+    Class cls = vehicle ? [Vehicle class] : [Asset class];
+    NSString *serialSaid = serial.length ? serial : nil;
+    Asset *asset = make.length || model.length
+                       ? LBMakeAsset(cls, self, make ?: @"", model.length ? model : name, serialSaid, day, price, price ? currency : nil,
+                                     seller.length ? seller : nil, error)
+                       : LBMakeNewAsset(cls, self, name, day, error);
+    if (!asset) return nil;
+    if (!make.length && !model.length && serialSaid) asset.lb_serial = serialSaid;
+    asset.vehicleName = name;
+    NSString *kindSaid = [kind stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (kindSaid.length) {
+        asset.lb_kind = kindSaid;
+        if (!vehicle && !asset.equipmentClass) {
+            EquipmentClass *made = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([EquipmentClass class])
+                                                                 inManagedObjectContext:self.managedObjectContext];
+            made.name = kindSaid;
+            asset.equipmentClass = made;
+        }
+    }
+    if (vehicle && year) ((Vehicle *)asset).manufactureYear = year.intValue;
+    if (fuel.length) asset.fuel = fuel;
+    if (noMeter) {
+        asset.lb_hasNoMeter = YES;
+    } else {
+        if (meter) asset.meterUnit = meter;
+        if (reading) {
+            asset.purchaseMileageQuantity = reading;
+            asset.purchaseMileageDistanceUnit = asset.meterUnit;
+        }
+    }
+    return asset;
+}
+
+@end
+
 static Asset *LBMakeAssetOf(Class cls, Asset *existing, User *owner, Catalog *catalog, StockItem *item, NSString *serial, NSDate *day,
                             NSDecimalNumber *price, NSString *currency, NSString *seller, NSError **error) {
     NSManagedObjectContext *context = owner.managedObjectContext;
@@ -1414,32 +1608,17 @@ static Asset *LBMakeAssetOf(Class cls, Asset *existing, User *owner, Catalog *ca
     if (!location) {
         return LBFail(error, [NSString stringWithFormat:@"%@ has no location to bring the asset in at.", catalog.catalogName]), nil;
     }
-    StockUnit *unit = LBNew([StockUnit class], context, nil);
-    unit.stockItem = item;
-    unit.serialNumber = serial.length ? serial : nil;
+    StockUnit *unit = [item lb_newUnitWithSerial:serial];
     /* Midday of the day: its day wherever the owner lives. */
     NSDate *moment = [LBDay(day) dateByAddingTimeInterval:12 * 3600];
     Move *in = nil;
     if (price) {
         NSString *name = seller.length ? seller : @"Previous owner";
-        Supplier *supplier = nil;
-        for (Supplier *each in catalog.suppliers) {
-            if (!each.isDeleted && [each.contact.contactName isEqualToString:name]) supplier = each;
-        }
-        if (!supplier) {
-            Contact *contact = LBNew([Contact class], context, nil);
-            contact.catalog = catalog;
-            contact.contactName = name;
-            contact.lb_isSupplier = YES;
-            supplier = contact.supplier;
-        }
+        Contact *contact = [catalog lb_contactNamed:name made:NULL];
+        if (!contact.lb_isSupplier) contact.lb_isSupplier = YES;
+        Supplier *supplier = contact.supplier;
         PurchaseOrder *order = [catalog lb_newPurchaseOrderFrom:supplier on:day];
-        PurchaseLine *line = LBNew([PurchaseLine class], context, nil);
-        line.purchaseOrder = order;
-        line.stockItem = item;
-        line.quantity = [NSDecimalNumber one];
-        line.lineUnitCostAmount = price;
-        line.lineUnitCostCurrency = currency ?: catalog.currency;
+        PurchaseLine *line = [order lb_addLineOf:item quantity:[NSDecimalNumber one] cost:price currency:currency];
         if (![order lb_confirm:error]) return nil;
         Receipt *receipt = [order lb_receiveLines:@{ line.id: [NSDecimalNumber one] } at:location on:day by:owner at:moment error:error];
         if (!receipt) return nil;
@@ -1454,7 +1633,7 @@ static Asset *LBMakeAssetOf(Class cls, Asset *existing, User *owner, Catalog *ca
     asset.stockUnit = unit;
     /* A vehicle's meter counts in its owner's unit of distance (km, else);
        another asset's is the caller's to say. */
-    if (!existing && [asset isKindOfClass:[Vehicle class]]) asset.meterUnit = LBDistanceUnitOf(owner);
+    if (!existing && [asset isKindOfClass:[Vehicle class]]) asset.meterUnit = owner.lb_distanceUnit;
     Move *out = [item lb_adjust:[NSDecimalNumber decimalNumberWithString:@"-1"] at:location reason:@"Put in service" note:nil
                              by:owner at:[moment dateByAddingTimeInterval:60] error:error];
     if (!out) return nil;
@@ -1605,7 +1784,7 @@ static BOOL LBFillMigrated(NSManagedObjectContext *context, NSError **error) {
                     unit = event.mileageDistanceUnit;
                 }
             }
-            vehicle.meterUnit = unit ?: LBDistanceUnitOf(vehicle.owner);
+            vehicle.meterUnit = unit ?: vehicle.owner.lb_distanceUnit;
         }
         /* Its kind, the class of the name it had (seeded above). */
         NSString *kind = [vehicle valueForKey:@"vehicleKind"];
@@ -1629,7 +1808,7 @@ static BOOL LBFillMigrated(NSManagedObjectContext *context, NSError **error) {
         if (!service.workState) service.workState = LBWorkDone;
         if (!service.maintenanceType) {
             NSString *type = [service.serviceKind.name isEqualToString:@"Repair"] ? LBCorrectiveDeferred : LBPreventivePredetermined;
-            service.maintenanceType = LBMaintenanceType(context, type);
+            service.maintenanceType = [MaintenanceType lb_named:type inContext:context];
             if (!service.maintenanceType) return LBFail(error, [NSString stringWithFormat:@"No maintenance type %@ to give the services", type]);
         }
     }

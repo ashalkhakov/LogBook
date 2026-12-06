@@ -165,7 +165,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
 
 /* A distance's unit, where the form has none yet: the logbook's. */
 - (void)unit:(NSString *)element of:(LBFormValues *)form {
-    if (![form valueForKey:element] && [_windowController distanceUnit]) [form setValue:[_windowController distanceUnit] forKey:element];
+    if (![form valueForKey:element] && _windowController.store.user.lb_distanceUnit) [form setValue:_windowController.store.user.lb_distanceUnit forKey:element];
 }
 
 - (IBAction)newSchedule:(id)sender {
@@ -230,7 +230,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
     LBFormValues *form = [self form:@"CancelReminder" on:reminder given:nil];
     if (!form) return;
     [form setValue:LBLocalDay([NSDate date]) forKey:@"cancelDate"];
-    [form setValue:reminder.dueMileageDistanceUnit ?: [_windowController distanceUnit] forKey:@"replacement/dueMileageDistanceUnit"];
+    [form setValue:reminder.dueMileageDistanceUnit ?: _windowController.store.user.lb_distanceUnit forKey:@"replacement/dueMileageDistanceUnit"];
     self.cancelForm = form;
     [self show:@"cancel" about:reminder];
 }
@@ -344,10 +344,7 @@ static void LBNoLoneUnit(LBFormValues *form, NSString *element) {
         return NO;
     }
     NSManagedObjectContext *context = _windowController.context;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Schedule class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(id)),
-                                                       [[NSUUID alloc] initWithUUIDString:form.session.savedKey ?: @""]];
-    Schedule *schedule = [[context executeFetchRequest:fetch error:NULL] firstObject];
+    Schedule *schedule = [Schedule lb_withID:form.session.savedKey inContext:context];
     if (!schedule) return [self refuse:@"The schedule saved is not there to start"];
     NSMutableDictionary *parameters = [NSMutableDictionary dictionary];
     if (schedule.lastDoneOn) parameters[@"LastDoneAt"] = schedule.lastDoneOn;

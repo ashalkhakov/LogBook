@@ -20,6 +20,7 @@
 #import "Reminder+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
 #import "LBProcedures.h"
+#import "LBStockDisplay.h"
 #import "LBImport.h"
 #import "LBFieldIssues.h"
 #import <ODataSync/ODataSignIn.h>
@@ -485,34 +486,24 @@ static CGFloat LBUsedHeight(NSView *view) {
     NSInteger kind = [sender respondsToSelector:@selector(tag)] ? [sender tag] : -1;
     Vehicle *vehicle = [self chosenVehicle];
     if (kind < 0 || kind >= (NSInteger)kinds.count || !vehicle || ![self commitEdits]) return;
-    Record *record = [NSEntityDescription insertNewObjectForEntityForName:kinds[(NSUInteger)kind] inManagedObjectContext:self.context];
-    record.enteredBy = _store.user;
-    [self fillIn:record];
-    /* Into the vehicle's records, which the controller's content is: its
-       vehicle set with it, and it chosen. */
-    [_records addObject:record];
+    Record *record = [Record lb_newOfKind:kinds[(NSUInteger)kind] of:vehicle by:_store.user inContext:self.context];
+    /* In the vehicle's records, which the controller's content is: shown
+       there once its vehicle is set, and chosen. */
+    [_records rearrangeObjects];
+    [_records setSelectedObjects:@[ record ]];
 }
 
 - (IBAction)share:(id)sender {
     Vehicle *vehicle = [self chosenVehicle];
     if (![self commitEdits] || !vehicle) return;
-    NSString *email = [[_shareEmail stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] lowercaseString];
-    if (![email containsString:@"@"]) {
+    NSError *error = nil;
+    VehicleDriver *sharing = [vehicle lb_shareWithEmail:_shareEmail error:&error];
+    if (!sharing) {
         NSBeep();
         return;
     }
-    User *user = LBUserWithEmail(self.context, email);
-    if (user == vehicle.owner) {
-        NSBeep();
-        return;
-    }
-    for (VehicleDriver *shared in vehicle.vehicleDrivers) {
-        if (shared.user == user) return;
-    }
-    VehicleDriver *sharing = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([VehicleDriver class])
-                                                           inManagedObjectContext:self.context];
-    sharing.user = user;
-    [_vehicleDrivers addObject:sharing];
+    [_vehicleDrivers rearrangeObjects];
+    [_vehicleDrivers setSelectedObjects:@[ sharing ]];
     self.shareEmail = nil;
     [self vehicleChosen];
 }
@@ -550,11 +541,7 @@ static CGFloat LBUsedHeight(NSView *view) {
 - (Attachment *)attachFileAtURL:(NSURL *)url toRecord:(Record *)record error:(NSError **)error {
     NSData *content = [NSData dataWithContentsOfURL:url options:0 error:error];
     if (!content) return nil;
-    Attachment *attachment = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Attachment class])
-                                                           inManagedObjectContext:self.context];
-    attachment.fileName = url.lastPathComponent;
-    attachment.content = content;
-    attachment.record = record;
+    Attachment *attachment = [record lb_attach:content named:url.lastPathComponent];
     [_attachments setSelectedObjects:@[ attachment ]];
     return attachment;
 }
@@ -765,21 +752,12 @@ static CGFloat LBUsedHeight(NSView *view) {
 - (NSArray<NSString *> *)vehicleKinds {
     Asset *chosen = [self chosenVehicle];
     if (!chosen || chosen.lb_isVehicle) return @[ @"Car", @"Motorcycle", @"Bicycle" ];
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
-    NSMutableArray *names = [NSMutableArray array];
-    for (EquipmentClass *each in [self.context executeFetchRequest:fetch error:NULL]) {
-        if (each.name && ![each isKindOfClass:[VehicleKind class]]) [names addObject:each.name];
-    }
-    return [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+    return [EquipmentClass lb_namesOfVehicles:NO inContext:self.context];
 }
 
 - (NSArray<NSString *> *)meterUnitCodes {
     Asset *chosen = [self chosenVehicle];
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
-    if (!chosen || chosen.lb_isVehicle) fetch.predicate = [NSPredicate predicateWithFormat:@"dimension == %@", @"distance"];
-    fetch.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:@"code" ascending:YES] ];
-    NSArray *codes = [[self.context executeFetchRequest:fetch error:NULL] valueForKey:@"code"];
-    return codes ?: @[];
+    return [DistanceUnit lb_codesOf:!chosen || chosen.lb_isVehicle ? @"distance" : nil inContext:self.context];
 }
 
 - (NSArray<NSString *> *)criticalities {
@@ -790,7 +768,7 @@ static CGFloat LBUsedHeight(NSView *view) {
     id chosen = [_recordForm object];
     StockUnit *component = [chosen isKindOfClass:[ComponentChange class]] ? ((ComponentChange *)chosen).stockUnit : nil;
     if (!component) return @"";
-    DistanceUnit *unit = [self distanceUnit];
+    DistanceUnit *unit = _store.user.lb_distanceUnit;
     NSDecimalNumber *worn = unit ? [component lb_wornIn:unit] : nil;
     if (!worn) return @"At no reading yet.";
     NSString *distance = [NSString stringWithFormat:@"%@ %@", [NSNumberFormatter localizedStringFromNumber:worn
@@ -1025,55 +1003,6 @@ static CGFloat LBUsedHeight(NSView *view) {
     if (error && !_quiet) [self presentError:error];
 }
 
-/* What a new record most likely is: now, by whoever is signed in, in
-   their units and currency. */
-- (void)fillIn:(Record *)record {
-    User *user = _store.user;
-    NSString *currency = LBCurrencyOf(user);
-    if ([record isKindOfClass:[Event class]]) {
-        Event *event = (Event *)record;
-        event.timestamp = [NSDate date];
-        /* Where it happens: its day is taken there. */
-        event.timeZone = [NSTimeZone localTimeZone].name;
-        event.driver = user;
-    }
-    /* A metered event's odometer, in their unit (any event may have one:
-       an expense, an income). */
-    for (Class metered in @[ [FillUp class], [Service class], [Trip class], [TyreChange class], [MeterReading class],
-                             [Inspection class] ]) {
-        if ([record isKindOfClass:metered]) ((Event *)record).mileageDistanceUnit = [self distanceUnit];
-    }
-    if ([record isKindOfClass:[FillUp class]]) {
-        FillUp *fillUp = (FillUp *)record;
-        fillUp.volumeVolumeUnit = [self volumeUnit];
-        fillUp.filledTheTank = YES;
-        fillUp.totalCurrency = currency;
-    }
-    if ([record isKindOfClass:[Expense class]]) record.totalCurrency = currency;
-    if ([record isKindOfClass:[Service class]]) {
-        /* Entered after the fact: done, preventive unless it says not. */
-        Service *service = (Service *)record;
-        service.currency = currency;
-        service.workState = LBWorkDone;
-        service.maintenanceType = LBMaintenanceType(self.context, LBPreventivePredetermined);
-    }
-    if ([record isKindOfClass:[Income class]]) ((Income *)record).earnedCurrency = currency;
-    if ([record isKindOfClass:[Trip class]]) {
-        Trip *trip = (Trip *)record;
-        trip.moment = [NSDate date];
-        trip.distanceDistanceUnit = [self distanceUnit];
-    }
-}
-
-/* The user's unit, else the metric one. */
-- (nullable DistanceUnit *)distanceUnit {
-    return LBDistanceUnitOf(_store.user);
-}
-
-- (nullable VolumeUnit *)volumeUnit {
-    return LBVolumeUnitOf(_store.user);
-}
-
 /* What is being typed, kept: the field editor ended, the controllers told. */
 - (BOOL)commitEdits {
     if (![self.window makeFirstResponder:nil]) return NO;
@@ -1091,11 +1020,11 @@ static CGFloat LBUsedHeight(NSView *view) {
     for (NSManagedObject *object in changed) {
         if (![object isKindOfClass:[Event class]]) continue;
         Event *event = (Event *)object;
-        if (event.mileageQuantity && !event.mileageDistanceUnit) event.mileageDistanceUnit = [self distanceUnit];
+        if (event.mileageQuantity && !event.mileageDistanceUnit) event.mileageDistanceUnit = _store.user.lb_distanceUnit;
         /* A trip's length typed with no unit: its readings', else the user's. */
         if ([event isKindOfClass:[Trip class]]) {
             Trip *trip = (Trip *)event;
-            if (trip.lengthQuantity && !trip.lengthDistanceUnit) trip.lengthDistanceUnit = trip.distanceDistanceUnit ?: [self distanceUnit];
+            if (trip.lengthQuantity && !trip.lengthDistanceUnit) trip.lengthDistanceUnit = trip.distanceDistanceUnit ?: _store.user.lb_distanceUnit;
         }
     }
 }

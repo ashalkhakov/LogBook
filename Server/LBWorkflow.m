@@ -42,7 +42,7 @@ static NSError *LBWorkflowError(NSString *message) {
     __block BOOL done = NO;
     __block NSError *failure = nil;
     [context performBlockAndWait:^{
-        NSManagedObject *order = LBObjectWithID(context, self.orderClass, orderId);
+        NSManagedObject *order = [self.orderClass lb_withID:orderId inContext:context];
         if (!order) {
             failure = LBWorkflowError([NSString stringWithFormat:@"There is no %@ %@.", variable, orderId.UUIDString]);
             return;

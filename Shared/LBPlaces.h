@@ -9,8 +9,11 @@
 
 #pragma once
 #import <CoreData/CoreData.h>
+#import "FunctionalLocation+CoreDataClass.h"
+#import "Crew+CoreDataClass.h"
+#import "Asset+CoreDataClass.h"
 
-@class CrewMembership;
+@class CrewMembership, CrewCoverage, Installation, User;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -28,6 +31,30 @@ FOUNDATION_EXPORT NSString *LBStandingOf(NSDate *from, NSDate *_Nullable until, 
 // Every membership's standing as of the moment, where it is not so: how
 // many changed (not saved).
 - (NSUInteger)lb_restandMembershipsAsOf:(NSDate *)now;
+@end
+
+@interface FunctionalLocation (LBPlaces)
+// A new place within the one given (nil: a site, at the top), kept by the
+// user: a site's an area, an area's a system (ISO 14224's levels 3 to 5).
+// Nothing saved.
++ (FunctionalLocation *)lb_newWithin:(nullable FunctionalLocation *)within keeper:(nullable User *)keeper
+                           inContext:(NSManagedObjectContext *)context;
+@end
+
+@interface Crew (LBPlaces)
+// A new crew, kept by the user. Nothing saved.
++ (Crew *)lb_newKeptBy:(nullable User *)keeper inContext:(NSManagedObjectContext *)context;
+// A membership of it from the day (its member the caller's). Nothing
+// saved.
+- (CrewMembership *)lb_newMembershipFrom:(NSDate *)day;
+// It covering the place. Nothing saved.
+- (CrewCoverage *)lb_cover:(FunctionalLocation *)place;
+@end
+
+@interface Asset (LBPlaces)
+// It installed at the place (nil: taken away) now, recorded by the user.
+// Nothing saved.
+- (Installation *)lb_newInstallationAt:(nullable FunctionalLocation *)place by:(nullable User *)user;
 @end
 
 NS_ASSUME_NONNULL_END

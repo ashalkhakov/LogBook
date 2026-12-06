@@ -5,10 +5,31 @@
 #import "User+CoreDataClass.h"
 #import "Installation+CoreDataClass.h"
 #import "CrewCoverage+CoreDataClass.h"
+#import "CrewMembership+CoreDataClass.h"
+#import "Crew+CoreDataClass.h"
 #import "PlaceOversight+CoreDataClass.h"
 #import <ORMRuntime/ORMQueryInterpreter.h>
 
 @implementation FunctionalLocation (LBPlaceLists)
+
+- (NSArray<User *> *)lbAssignees {
+    NSMutableArray<User *> *keepers = [NSMutableArray array];
+    NSMutableArray<User *> *members = [NSMutableArray array];
+    for (FunctionalLocation *up = self; up; up = up.container) {
+        if (up.keeper && ![keepers containsObject:up.keeper]) [keepers addObject:up.keeper];
+        for (CrewCoverage *coverage in up.crewCoverages) {
+            for (CrewMembership *membership in coverage.crew.crewMemberships) {
+                User *member = membership.member;
+                if (!membership.isDeleted && member && [membership.standing isEqualToString:LBStandingMember] && ![members containsObject:member])
+                    [members addObject:member];
+            }
+        }
+    }
+    [members removeObjectsInArray:keepers];
+    [keepers sortUsingDescriptors:LBByTitle()];
+    [members sortUsingDescriptors:LBByTitle()];
+    return [keepers arrayByAddingObjectsFromArray:members];
+}
 
 - (NSString *)lbTitle {
     return self.placeName ?: @"";

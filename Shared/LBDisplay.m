@@ -31,7 +31,6 @@
 @implementation User (LBDisplay)
 - (NSString *)lbTitle { return self.personName.length ? self.personName : self.email ?: @""; }
 
-- (NSString *)lbCurrency { return self.currency.length ? self.currency : LBCurrencyOf(nil); }
 
 - (BOOL)lbTakeDeviceSettings {
     BOOL taken = NO;
@@ -40,15 +39,15 @@
     NSString *system = [[NSLocale currentLocale] objectForKey:NSLocaleMeasurementSystem];
     BOOL miles = [system isEqualToString:@"U.S."] || [system isEqualToString:@"U.K."];
     if (!self.distanceUnit) {
-        self.distanceUnit = LBUnitWithCode(self.managedObjectContext, [DistanceUnit class], miles ? @"mi" : @"km");
+        self.distanceUnit = [DistanceUnit lb_withCode:miles ? @"mi" : @"km" inContext:self.managedObjectContext];
         taken = taken || self.distanceUnit != nil;
     }
     if (!self.volumeUnit) {
-        self.volumeUnit = LBUnitWithCode(self.managedObjectContext, [VolumeUnit class], [system isEqualToString:@"U.S."] ? @"gal (US)" : @"L");
+        self.volumeUnit = [VolumeUnit lb_withCode:[system isEqualToString:@"U.S."] ? @"gal (US)" : @"L" inContext:self.managedObjectContext];
         taken = taken || self.volumeUnit != nil;
     }
     if (!self.currency.length) {
-        self.currency = LBCurrencyOf(nil);
+        self.currency = LBDeviceCurrency();
         taken = YES;
     }
     if (!self.timeZone.length) {
@@ -103,9 +102,6 @@
 @implementation Checklist (LBDisplay)
 - (NSString *)lbTitle { return self.checklistName ?: @""; }
 @end
-
-NSString * const LBYesOrNo = @"Yes or no";
-NSString * const LBAnyOf = @"Any of";
 
 @implementation Question (LBDisplay)
 - (BOOL)lbTakesOptions { return [self.answerKind isEqualToString:LBAnyOf]; }
@@ -338,11 +334,6 @@ NSArray *LBChosenAmong(NSArray *all, NSArray *chosen) {
         if ([chosen containsObject:each]) [shown addObject:each];
     }
     return shown.count ? shown : all;
-}
-
-NSString *LBCurrencyOf(User *user) {
-    if (user) return user.lbCurrency;
-    return [[NSLocale currentLocale] objectForKey:NSLocaleCurrencyCode] ?: @"EUR";
 }
 
 id LBKeptAmong(NSArray *all, NSString *key) {

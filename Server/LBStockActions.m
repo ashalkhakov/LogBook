@@ -91,40 +91,10 @@ static NSDate *LBToday(NSDate *day) {
         return nil;
     }
     NSError *error = nil;
-    Asset *asset = LBMakeAsset(vehicle ? [Vehicle class] : [Asset class], self, make, model, serial, LBToday(day),
-                               price ? LBQuantityOf(price) : nil, currency, seller, &error);
-    if (!asset) {
-        LBRefuseReply(reply, error);
-        return nil;
-    }
-    asset.vehicleName = name;
-    /* Its class: a vehicle's kind; another's class, made where there is
-       none of the name, as New Asset… makes one. */
-    if (!vehicle && kind.length) {
-        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
-        fetch.predicate = [NSPredicate predicateWithFormat:@"name == %@", kind];
-        BOOL found = NO;
-        for (EquipmentClass *each in [self.managedObjectContext executeFetchRequest:fetch error:NULL]) {
-            if (![each isKindOfClass:[VehicleKind class]]) found = YES;
-        }
-        if (!found) {
-            EquipmentClass *made = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([EquipmentClass class])
-                                                                 inManagedObjectContext:self.managedObjectContext];
-            made.name = kind;
-        }
-    }
-    if (kind) asset.lb_kind = kind;
-    if (vehicle && year) ((Vehicle *)asset).manufactureYear = year.intValue;
-    if (fuel.length) asset.fuel = fuel;
-    if (noMeter) {
-        asset.lb_hasNoMeter = YES;
-    } else {
-        if (unit) asset.meterUnit = unit;
-        if (reading) {
-            asset.purchaseMileageQuantity = reading;
-            asset.purchaseMileageDistanceUnit = asset.meterUnit;
-        }
-    }
+    Asset *asset = [self lb_newAssetNamed:name vehicle:vehicle make:make model:model serial:serial acquired:LBToday(day)
+                                    price:price ? LBQuantityOf(price) : nil currency:currency seller:seller kind:kind year:year fuel:fuel
+                                    meter:unit noMeter:noMeter reading:reading error:&error];
+    if (!asset) LBRefuseReply(reply, error);
     return asset;
 }
 
@@ -292,8 +262,8 @@ static NSDate *LBToday(NSDate *day) {
     NSMutableArray *counted = [NSMutableArray array];
     for (id each in [found isKindOfClass:[NSArray class]] ? found : @[ [NSNull null] ]) {
         NSDictionary *said = [each isKindOfClass:[NSDictionary class]] ? each : nil;
-        StockItem *item = LBObjectWithID(self.managedObjectContext, [StockItem class], said[@"Item"]);
-        Location *place = LBObjectWithID(self.managedObjectContext, [Location class], said[@"Location"]);
+        StockItem *item = [StockItem lb_withID:said[@"Item"] inContext:self.managedObjectContext];
+        Location *place = [Location lb_withID:said[@"Location"] inContext:self.managedObjectContext];
         NSDecimalNumber *quantity = LBQuantityOf(said[@"Quantity"]);
         if (!item || !place || !quantity || item.catalog != self.catalog) {
             [reply failWithError:ODataServiceError(400, @"Found is [{\"Item\": <id>, \"Location\": <id>, \"Quantity\": n}, ...], "

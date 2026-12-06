@@ -28,6 +28,10 @@ NS_ASSUME_NONNULL_BEGIN
 // The crews that cover it, or a place it is within, by name ("Leipzig
 // crew, Berlin crew").
 @property (nonatomic, readonly) NSArray<Crew *> *lbCrews;
+// Whom work at it may be assigned to: its keepers (of it and of what it
+// is within), then the members in force of the crews covering those, by
+// name.
+@property (nonatomic, readonly) NSArray<User *> *lbAssignees;
 @property (nonatomic, readonly) NSString *lbCrewsText;
 @end
 

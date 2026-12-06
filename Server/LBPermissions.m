@@ -108,7 +108,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
 @implementation LBVehicleHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    ((Vehicle *)made).owner = LBUserWithEmail(made.managedObjectContext, email);
+    ((Vehicle *)made).owner = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 @end
@@ -120,7 +120,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
 @implementation LBRecordHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    ((Record *)made).enteredBy = LBUserWithEmail(made.managedObjectContext, email);
+    ((Record *)made).enteredBy = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 - (NSDictionary<NSString *, id> *)changeable:(NSDictionary<NSString *, id> *)values {
@@ -138,7 +138,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
 @implementation LBReschedulingHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    ((Rescheduling *)made).madeBy = LBUserWithEmail(made.managedObjectContext, email);
+    ((Rescheduling *)made).madeBy = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 - (NSDictionary<NSString *, id> *)changeable:(NSDictionary<NSString *, id> *)values {
@@ -221,7 +221,7 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 @implementation LBChecklistHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    ((Checklist *)made).user = LBUserWithEmail(made.managedObjectContext, email);
+    ((Checklist *)made).user = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 @end
@@ -233,7 +233,7 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 @implementation LBPlacesHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    User *user = LBUserWithEmail(made.managedObjectContext, email);
+    User *user = [User lb_withEmail:email inContext:made.managedObjectContext];
     if ([made isKindOfClass:[FunctionalLocation class]]) ((FunctionalLocation *)made).keeper = user;
     else if ([made isKindOfClass:[Crew class]]) ((Crew *)made).keeper = user;
     else if ([made isKindOfClass:[Job class]]) ((Job *)made).enteredBy = user;
@@ -267,7 +267,7 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 @implementation LBStockHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    if ([made isKindOfClass:[Catalog class]]) ((Catalog *)made).catalogOwner = LBUserWithEmail(made.managedObjectContext, email);
+    if ([made isKindOfClass:[Catalog class]]) ((Catalog *)made).catalogOwner = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 - (NSManagedObject *)insertObjectWithValues:(NSDictionary<NSString *, id> *)values request:(ODataRequest *)request reply:(ODataReply *)reply {

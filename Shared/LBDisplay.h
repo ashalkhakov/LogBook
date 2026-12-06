@@ -34,9 +34,6 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MaintenanceType (LBDisplay) <LBTitled>
 @end
 @interface User (LBDisplay) <LBTitled>
-// What the user's costs are in: the currency they prefer, else this
-// device's locale's.
-- (NSString *)lbCurrency;
 // What a user has not said, taken from this device: the locale's currency
 // (what costs by month are reported in), the time zone (where their today
 // is, and the day of what they log with no zone of its own), and the units
@@ -54,9 +51,6 @@ NS_ASSUME_NONNULL_BEGIN
 // (ServiceKindRule) finds them in the context, by name.
 + (NSArray<CostKind *> *)lbServiceKindsInContext:(NSManagedObjectContext *)context;
 @end
-// What a question is answered by, as the model names them (AnswerKind).
-extern NSString * const LBYesOrNo;
-extern NSString * const LBAnyOf;
 @interface Question (LBDisplay)
 // An any-of question: the one kind with options to choose from.
 @property (nonatomic, readonly) BOOL lbTakesOptions;
@@ -142,9 +136,6 @@ FOUNDATION_EXPORT NSArray *LBChosenAmong(NSArray *all, NSArray *_Nullable chosen
 // The one of all whose id the defaults keep under key, else the first.
 FOUNDATION_EXPORT id _Nullable LBKeptAmong(NSArray *all, NSString *key);
 
-// What costs are in for the user (or no one): their -lbCurrency, else the
-// device's locale's.
-FOUNDATION_EXPORT NSString *LBCurrencyOf(User *_Nullable user);
 // A list's sort: by title (lbTitle), as the user reads it.
 FOUNDATION_EXPORT NSArray<NSSortDescriptor *> *LBByTitle(void);
 

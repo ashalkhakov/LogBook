@@ -100,40 +100,17 @@
 }
 
 - (CountLine *)lineOf:(StockItem *)item at:(Location *)place {
-    CountLine *line = [NSEntityDescription insertNewObjectForEntityForName:@"CountLine" inManagedObjectContext:self.context];
-    line.id = [NSUUID UUID];
-    line.stockCount = _stockCount;
-    line.stockItem = item;
-    line.location = place;
-    /* What the place holds of it, as the model works it out when it saves
-       (CountLineHeld): shown while the count is taken. */
-    for (Holding *holding in place.holdings) {
-        if (holding.stockItem == item) line.held = holding.quantity;
-    }
-    return line;
+    return [_stockCount lb_newLineOf:item at:place];
 }
 
 - (IBAction)startCount:(id)sender {
     if (!_countPlace || ![self commitEdits]) return;
     if (_stockCount.isInserted) [self.context rollback];
     Warehouse *warehouse = _countPlace.warehouse;
-    int32_t number = 0;
-    for (StockCount *each in warehouse.stockCounts) number = MAX(number, each.runningNumber);
-    StockCount *count = [NSEntityDescription insertNewObjectForEntityForName:@"StockCount" inManagedObjectContext:self.context];
-    count.id = [NSUUID UUID];
-    count.warehouse = warehouse;
-    count.countedLocation = _countPlace.location;
-    count.countedOn = [NSDate date];
-    count.counter = self.user;
-    count.runningNumber = number + 1;
+    StockCount *count = [warehouse lb_newCountAt:_countPlace.location on:[NSDate date] by:self.user];
     count.countState = @"Counted";
     self.stockCount = count;
-    NSMutableArray *at = [NSMutableArray array];
-    for (Location *place in _countPlace.locations) [at addObject:[NSPredicate predicateWithFormat:@"location == %@", place]];
-    NSArray *holdings = [self fetch:[Holding class] where:[NSCompoundPredicate orPredicateWithSubpredicates:at] sortedBy:nil];
-    for (Holding *holding in holdings) {
-        if (holding.stockItem && holding.location) [self lineOf:holding.stockItem at:holding.location];
-    }
+    [count lb_addLinesOfWhatIsHeldAt:_countPlace.locations];
     [self openCountForm];
 }
 

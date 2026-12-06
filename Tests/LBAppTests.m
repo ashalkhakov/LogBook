@@ -2339,7 +2339,7 @@ static void LBReservedPartsSteps(LBMainWindowController *controller, StockItem *
     order.currency = @"EUR";
     order.workState = LBWorkDraft;
     order.title = @"Loose bracket";
-    order.maintenanceType = LBMaintenanceType(context, LBCorrectiveDeferred);
+    order.maintenanceType = [MaintenanceType lb_named:LBCorrectiveDeferred inContext:context];
     LBCheck(@"a work order to reserve parts for, saved as a draft", [controller saveChanges], controller.lastError);
     LBTasksWindowController *tasks = LBTasksWindow();
     LBTasksOf(tasks, order, @[ @"Plan the work" ]);
@@ -3592,7 +3592,7 @@ static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept) 
     order.currency = @"EUR";
     order.workState = LBWorkDraft;
     order.title = @"Brakes squeal";
-    order.maintenanceType = LBMaintenanceType(context, LBCorrectiveDeferred);
+    order.maintenanceType = [MaintenanceType lb_named:LBCorrectiveDeferred inContext:context];
     LBCheck(@"a work order saved as a draft", [controller saveChanges], controller.lastError);
     LBTasksWindowController *tasks = LBTasksWindow();
     NSArray *names = LBTasksOf(tasks, order, @[ @"Plan the work" ]);
@@ -3677,7 +3677,6 @@ static void LBImportSteps(LBMainWindowController *controller) {
     controller.importMakeField = nil;
     controller.importYearField = nil;
 
-    NSManagedObjectContext *context = controller.context;
     Vehicle *damas = LBMakeAsset([Vehicle class], controller.store.user, @"Daewoo", @"Damas", nil, [NSDate dateWithTimeIntervalSince1970:946684800], nil, nil, nil, NULL);
     damas.id = [NSUUID UUID];
     damas.vehicleName = @"Self-test Damas";

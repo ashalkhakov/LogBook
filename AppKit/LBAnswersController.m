@@ -4,6 +4,7 @@
 #import "Answer+CoreDataClass.h"
 #import "Question+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
+#import "LBProcedures.h"
 
 static void *LBChecklistChanged = &LBChecklistChanged;
 static void *LBOptionsChosen = &LBOptionsChosen;
@@ -123,19 +124,7 @@ static void *LBAnswerChosen = &LBAnswerChosen;
 /* An answer, not yet said, for each question of its checklist that has
    none: the form's rows. */
 - (void)answerEachQuestion {
-    NSMutableSet *answered = [NSMutableSet set];
-    for (Answer *answer in _inspection.answers) {
-        if (answer.question && !answer.isDeleted) [answered addObject:answer.question];
-    }
-    for (Question *question in _inspection.checklist.questions) {
-        if ([answered containsObject:question]) continue;
-        Answer *answer = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Answer class])
-                                                       inManagedObjectContext:_inspection.managedObjectContext];
-        answer.id = [NSUUID UUID];
-        /* Its question first: the form's rows have it as it is one. */
-        answer.question = question;
-        answer.inspection = _inspection;
-    }
+    for (Question *question in _inspection.checklist.questions) [_inspection lb_answerTo:question];
     [_answers rearrangeObjects];
 }
 

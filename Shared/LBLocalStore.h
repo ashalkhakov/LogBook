@@ -139,15 +139,8 @@ FOUNDATION_EXPORT NSNotificationName const LBLocalStoreSyncDidFailNotification;
 // related object's title.
 - (NSString *)textOfValue:(nullable id)value property:(NSString *)name ofConflict:(LBPendingConflict *)conflict;
 
-// A receipt's photo, as an Attachment of the record: named by its id
-// (.jpg), the image its content, which syncs with it.
-- (Attachment *)attachImage:(NSData *)jpeg toRecord:(Record *)record;
 
 @end
 
-// Now, to the second: what a record made now is at. A moment the server
-// sends back as JSON keeps milliseconds; one of whole seconds compares the
-// same on both sides.
-FOUNDATION_EXPORT NSDate *LBNow(void);
 
 NS_ASSUME_NONNULL_END

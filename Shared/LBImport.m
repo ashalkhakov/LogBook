@@ -1308,12 +1308,7 @@ static NSString *LBDecimal(double value) {
         NSArray<LBPart *> *group = byItem[itemName];
         StockItem *item = items[itemName];
         if (!item) {
-            item = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([StockItem class]) inManagedObjectContext:context];
-            item.id = [NSUUID UUID];
-            item.itemName = itemName;
-            item.catalog = catalog;
-            item.created = [NSDate date];
-            item.sku = [catalog lb_nextSKU];
+            item = [catalog lb_newItemNamed:itemName];
             LBPart *first = group.firstObject;
             if (first.category) {
                 Category *category = categories[first.category];
@@ -1361,10 +1356,7 @@ static NSString *LBDecimal(double value) {
             if (unit) {
                 if (skipped) (*skipped)++;
             } else {
-                unit = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([StockUnit class]) inManagedObjectContext:context];
-                unit.id = [NSUUID UUID];
-                unit.stockItem = item;
-                unit.serialNumber = part.serial;
+                unit = [item lb_newUnitWithSerial:part.serial];
                 unit.note = part.note;
                 if (made) (*made)++;
             }
@@ -1773,13 +1765,10 @@ static NSDictionary *LBCostOf(NSArray<NSDictionary *> *paid) {
         companies[row[@"pk"]] = row;
         if (![LBNull(row[@"is_supplier"]) boolValue]) continue;
         NSString *name = LBField(row, @"name");
-        Contact *contact = nil;
-        for (Contact *each in catalog.contacts) if ([each.contactName isEqualToString:name] && !each.isDeleted) contact = each;
-        count(!contact);
-        if (!contact) {
-            contact = insert([Contact class]);
-            contact.contactName = name;
-            contact.catalog = catalog;
+        BOOL made = NO;
+        Contact *contact = [catalog lb_contactNamed:name made:&made];
+        count(made);
+        if (made) {
             contact.isACompany = YES;
             contact.emailAddress = LBField(row, @"email");
             contact.phoneNumber = LBField(row, @"phone");

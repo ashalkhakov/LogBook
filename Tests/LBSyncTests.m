@@ -418,7 +418,7 @@ static LBPendingConflict *LBConflict(LBLocalStore *anna, LBLocalStore *tablet, N
     service.mileageQuantity = LBNumber(@"148500");
     service.mileageDistanceUnit = LBFetch([DistanceUnit class], @selector(code), @"km", _anna);
     service.garage = @"Garage Müller";
-    service.maintenanceType = LBMaintenanceType(_anna.context, LBPreventivePredetermined);
+    service.maintenanceType = [MaintenanceType lb_named:LBPreventivePredetermined inContext:_anna.context];
     service.workState = LBWorkDone;
     service.currency = @"EUR";
     ServiceItem *item = LBInsert([ServiceItem class], _anna);
@@ -488,7 +488,7 @@ static LBPendingConflict *LBConflict(LBLocalStore *anna, LBLocalStore *tablet, N
     NSData *jpeg = [NSData dataWithContentsOfFile:[LBTestCase fixture:@"receipt-photo.jpg"]];
     LBCheck(@"a photo of a receipt", jpeg.length > 0, nil);
     if (!jpeg.length) return;
-    Attachment *receipt = [_anna attachImage:jpeg toRecord:_fillUp];
+    Attachment *receipt = [_fillUp lb_attach:jpeg named:nil];
     LBSave(_anna, @"a receipt attached");
     LBSync(_anna, @"synced");
     LBCheck(@"it went", [_anna pendingCount] == 0 && _anna.issues.count == 0, LBIssues(_anna));

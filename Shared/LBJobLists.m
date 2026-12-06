@@ -12,6 +12,14 @@ NSString * const LBJobDone = @"Done";
 
 @implementation Job (LBJobLists)
 
++ (Job *)lb_newEnteredBy:(User *)user inContext:(NSManagedObjectContext *)context {
+    Job *job = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Job class]) inManagedObjectContext:context];
+    job.id = [NSUUID UUID];
+    job.enteredBy = user;
+    job.maintenanceType = [MaintenanceType lb_defaultInContext:context];
+    return job;
+}
+
 - (NSString *)lbTitle {
     return self.title ?: @"";
 }

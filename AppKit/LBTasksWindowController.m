@@ -166,7 +166,7 @@
     if (!orderId) return nil;
     for (Class kind in @[ [PurchaseOrder class], [SaleOrder class], [StockCount class], [StockTransfer class], [CustomerReturn class],
                          [SupplierReturn class], [Service class], [Job class] ]) {
-        NSManagedObject *order = LBObjectWithID(_store.context, kind, orderId);
+        NSManagedObject *order = [kind lb_withID:orderId inContext:_store.context];
         if (order) return order;
     }
     return nil;

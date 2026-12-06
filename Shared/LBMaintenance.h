@@ -11,7 +11,7 @@
 #import "Service+CoreDataClass.h"
 #import "Schedule+CoreDataClass.h"
 
-@class MaintenanceType, User, FunctionalLocation;
+@class MaintenanceType, User, FunctionalLocation, ServiceItem;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -39,6 +39,32 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 @property (nonatomic, readonly) NSString *lbPlannedText;
 @property (nonatomic, readonly) NSString *lbAssigneeText;
 @property (nonatomic, readonly) NSString *lbAssetText;
+// A new draft work order on the asset, entered by the user: in the
+// asset's owner's currency (else the user's), of the default type.
+// Inserted, not saved: its title and the rest are its form's.
++ (Service *)lb_newDraftOfAsset:(Asset *)asset by:(nullable User *)user;
+// The same at a place (docs/CSDP.md, Work at a place), in the user's
+// currency.
++ (Service *)lb_newDraftAtPlace:(FunctionalLocation *)place by:(nullable User *)user;
+// What a draft gives the form that raises it: its asset or place, its
+// state, who entered it, its currency.
+@property (nonatomic, readonly) NSDictionary<NSString *, NSString *> *lb_draftGiven;
+// The flow of its steps, and their forms: Maintenance's (PlanWorkOrder,
+// DoWorkOrder) on an asset, PlaceWork's (PlanPlaceWorkOrder,
+// DoPlaceWorkOrder) at a place.
+@property (nonatomic, readonly) NSString *lb_flowName;
+@property (nonatomic, readonly) NSString *lb_planFormName;
+@property (nonatomic, readonly) NSString *lb_doFormName;
+// Whom it may be assigned to: its asset's owner, then its drivers, by
+// name; at a place, the place's (FunctionalLocation lbAssignees).
+@property (nonatomic, readonly) NSArray<User *> *lb_assignees;
+// Whether its step may be taken now, by its state: Plan while it is a
+// draft or planned; Do while it is planned (or on its way).
+@property (nonatomic, readonly) BOOL lb_mayPlan;
+@property (nonatomic, readonly) BOOL lb_mayDo;
+// A task of the work done, at the cost (nil: not known), in its currency
+// (else its enterer's). Nothing saved.
+- (ServiceItem *)lb_addTask:(NSString *)task cost:(nullable NSDecimalNumber *)cost;
 @end
 
 @interface Schedule (LBMaintenanceRow)
@@ -75,20 +101,6 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 // not ended, not carried on by another): by when they are next due, the
 // soonest first, then by asset and work.
 + (NSArray<Schedule *> *)schedulesOfAssets:(NSArray<Asset *> *)assets;
-// A new work order on the asset, entered by the user now: a service, a
-// draft (its process started once the server has it: Plan the work, Do
-// the work), of what it is for and its type; in the asset's owner's
-// currency. Inserted, not saved; nil, and why, where it cannot be.
-+ (nullable Service *)newWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(nullable MaintenanceType *)type
-                                       by:(User *)user error:(NSError **)error;
-// The same at a place (docs/CSDP.md, Work at a place): in the user's
-// currency.
-+ (nullable Service *)newWorkOrderAtPlace:(FunctionalLocation *)place title:(NSString *)title type:(nullable MaintenanceType *)type
-                                       by:(User *)user error:(NSError **)error;
-// The maintenance types (EN 13306), by name; the one a new work order is
-// of unless it says otherwise: corrective, deferred.
-+ (NSArray<MaintenanceType *> *)typesInContext:(NSManagedObjectContext *)context;
-+ (nullable MaintenanceType *)defaultTypeInContext:(NSManagedObjectContext *)context;
 @end
 
 NS_ASSUME_NONNULL_END
