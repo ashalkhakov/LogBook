@@ -3674,6 +3674,12 @@ static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept) 
     LBClick(doing.doPanel, @"addWorkItem");
     LBTypeInCell(doing.doPanel, @"workItemsTable", 0, @"Brake pads");
     LBTypeInCell(doing.doPanel, @"workItemsTable", 1, @"85");
+    NSTableView *itemsTable = (NSTableView *)LBControl(doing.doPanel.contentView, @"workItemsTable");
+    NSTableColumn *currencyColumn = [itemsTable tableColumnWithIdentifier:@"costCurrency"];
+    NSString *shownCurrency = [[itemsTable preparedCellAtColumn:[itemsTable columnWithIdentifier:@"costCurrency"] row:0] stringValue];
+    LBCheck(@"the task's Currency column: the order's currency, shown as the row is added",
+            [currencyColumn.headerCell.stringValue isEqualToString:@"Currency"] && [shownCurrency isEqualToString:order.currency],
+            [NSString stringWithFormat:@"%@ %@", currencyColumn.headerCell.stringValue, shownCurrency]);
     LBClick(doing.doPanel, @"submitDo");
     names = LBTasksOf(tasks, order, @[]);
     there = LBServerOf(order);
@@ -3950,7 +3956,7 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     NSString *said = controller.lastError.localizedRecoverySuggestion ?: controller.lastError.localizedDescription ?: @"";
     /* A bicycle uses no fuel: what is never filled up. */
     LBCheck(@"a fill-up of a bicycle refused, in the model's words", controller.store.context.hasChanges && controller.lastError
-                && [said rangeOfString:@"uses some Fuel"].location != NSNotFound,
+                && [said rangeOfString:@"Only an asset that uses a fuel is filled up."].location != NSNotFound,
             said);
     [controller.store.context rollback];
     [controller readAgain];

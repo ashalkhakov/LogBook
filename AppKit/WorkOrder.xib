@@ -686,8 +686,8 @@ Gw
                         <binding destination="workItems" name="value" keyPath="arrangedObjects.costAmount" id="workItemsTableCostValue"/>
                       </connections>
                     </tableColumn>
-                    <tableColumn identifier="costCurrency" width="60" minWidth="30" maxWidth="1000" id="workItemsTableCurrencyColumn">
-                      <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="">
+                    <tableColumn identifier="costCurrency" width="60" minWidth="30" maxWidth="1000" headerToolTip="A task's cost is in the work order's currency." id="workItemsTableCurrencyColumn">
+                      <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Currency">
                         <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                         <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
                       </tableHeaderCell>
@@ -697,7 +697,7 @@ Gw
                         <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                       </textFieldCell>
                       <connections>
-                        <binding destination="workItems" name="value" keyPath="arrangedObjects.costCurrency" id="workItemsTableCurrencyValue"/>
+                        <binding destination="workItems" name="value" keyPath="arrangedObjects.service.currency" id="workItemsTableCurrencyValue"/>
                       </connections>
                     </tableColumn>
                     </tableColumns>
@@ -918,8 +918,8 @@ Gw
                         <binding destination="placeWorkItems" name="value" keyPath="arrangedObjects.costAmount" id="placeWorkItemsTableCostValue"/>
                       </connections>
                     </tableColumn>
-                    <tableColumn identifier="costCurrency" width="60" minWidth="30" maxWidth="1000" id="placeWorkItemsTableCurrencyColumn">
-                      <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="">
+                    <tableColumn identifier="costCurrency" width="60" minWidth="30" maxWidth="1000" headerToolTip="A task's cost is in the work order's currency." id="placeWorkItemsTableCurrencyColumn">
+                      <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Currency">
                         <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                         <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
                       </tableHeaderCell>
@@ -929,7 +929,7 @@ Gw
                         <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                       </textFieldCell>
                       <connections>
-                        <binding destination="placeWorkItems" name="value" keyPath="arrangedObjects.costCurrency" id="placeWorkItemsTableCurrencyValue"/>
+                        <binding destination="placeWorkItems" name="value" keyPath="arrangedObjects.service.currency" id="placeWorkItemsTableCurrencyValue"/>
                       </connections>
                     </tableColumn>
                     </tableColumns>

@@ -1463,6 +1463,10 @@ static void LBFailuresAndDowntime(void) {
     LBCheck(@"a task done with a cost and a price, no currency given: saved, both in the service's currency",
             LBSave(world.context, @"item") && [plugs.costCurrency isEqualToString:@"EUR"] && [plugs.chargedCurrency isEqualToString:@"EUR"],
             [NSString stringWithFormat:@"%@ %@", plugs.costCurrency, plugs.chargedCurrency]);
+    plugs.costCurrency = @"USD";
+    why = LBRefusedSave(world.context);
+    LBCheck(@"a task's cost in another currency than the service's: refused, said in the rule's note",
+            [why containsString:@"A task's cost is in its work order's currency."], why);
     bill.worker = ben;
     why = LBRefusedSave(world.context);
     LBCheck(@"a labour by a user and a garage: refused", why.length && [why containsString:@"Labour"], why);
