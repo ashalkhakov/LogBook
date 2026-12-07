@@ -1,6 +1,9 @@
 #import "LBWorkOrderWindowController.h"
+#import "LBProcedures.h"
 #import "LBFormValues.h"
 #import "LBTasks.h"
+#import "LBMaintenance.h"
+#import "LBWorkOrderSteps.h"
 #import "LBPartsPanelController.h"
 #import "Service+CoreDataClass.h"
 #import "Asset+CoreDataClass.h"
@@ -9,6 +12,8 @@
 @interface LBWorkOrderWindowController ()
 @property (nonatomic, readwrite, strong) LBFormValues *planForm;
 @property (nonatomic, readwrite, strong) LBFormValues *doForm;
+@property (nonatomic, readwrite, strong) LBFormValues *planPlaceForm;
+@property (nonatomic, readwrite, strong) LBFormValues *doPlaceForm;
 @property (nonatomic, readwrite, strong) LBPartsPanelController *partsPanel;
 @end
 
@@ -21,7 +26,7 @@
     if ((self = [super initWithStore:store nibName:@"WorkOrder"])) {
         _service = [self own:service];
         NSError *error = nil;
-        _flow = [ORMFlowSession flowNamed:@"Maintenance" error:&error];
+        _flow = [ORMFlowSession flowNamed:_service.lb_flowName error:&error];
         if (!_flow) _flowError = error;
     }
     return self;
@@ -36,7 +41,10 @@
 }
 
 - (NSArray<NSArrayController *> *)editedControllers {
-    return _workItems ? @[ _workItems ] : @[];
+    NSMutableArray *edited = [NSMutableArray array];
+    if (_workItems) [edited addObject:_workItems];
+    if (_placeWorkItems) [edited addObject:_placeWorkItems];
+    return edited;
 }
 
 - (void)readAgain {
@@ -48,7 +56,7 @@
 /* Opened for one of its tasks: that step's sheet over it at once. */
 - (void)screenDidShow {
     [super screenDidShow];
-    if (!self.task.entryName || ![self.task.flowName isEqualToString:@"Maintenance"] || self.window.attachedSheet) return;
+    if (!self.task.entryName || ![self.task.flowName isEqualToString:_service.lb_flowName] || self.window.attachedSheet) return;
     [self openStep:self.task.entryName];
 }
 
@@ -60,15 +68,29 @@
     if (!step) return [self reportError:error ?: _flowError];
     LBFormValues *values = [self valuesOfForm:step.formName given:step.given object:_service];
     if (!values) return;
-    if ([step.formName isEqualToString:@"PlanWorkOrder"]) {
+    /* A plan's day, today where none is yet: a picker shows one always. */
+    if ([step.formName hasPrefix:@"Plan"] && ![values valueForKey:@"plannedDate"]) [values setValue:LBDay([NSDate date]) forKey:@"plannedDate"];
+    if ([step.formName isEqualToString:LBPlanWorkOrderForm]) {
         self.planForm = values;
         [self.window beginSheet:_planPanel completionHandler:nil];
-    } else if ([step.formName isEqualToString:@"DoWorkOrder"]) {
+    } else if ([step.formName isEqualToString:LBPlanPlaceWorkOrderForm]) {
+        self.planPlaceForm = values;
+        [self.window beginSheet:_planPlacePanel completionHandler:nil];
+    } else if ([step.formName isEqualToString:LBDoWorkOrderForm]) {
         self.doForm = values;
         [self.window beginSheet:_doPanel completionHandler:nil];
+    } else if ([step.formName isEqualToString:LBDoPlaceWorkOrderForm]) {
+        self.doPlaceForm = values;
+        [self.window beginSheet:_doPlacePanel completionHandler:nil];
     } else {
         [self refuse:[NSString stringWithFormat:@"%@ has no view in the work order's window.", step.formName]];
     }
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    LBDayPickersInUTC(_planPanel.contentView);
+    LBDayPickersInUTC(_planPlacePanel.contentView);
 }
 
 - (IBAction)planWork:(id)sender {
@@ -80,14 +102,14 @@
 }
 
 - (IBAction)submitStep:(id)sender {
-    LBFormValues *values = _planForm ?: _doForm;
-    NSWindow *sheet = _planForm ? _planPanel : _doPanel;
+    LBFormValues *values = _planForm ?: _planPlaceForm ?: _doForm ?: _doPlaceForm;
+    NSWindow *sheet = _planForm ? _planPanel : _planPlaceForm ? _planPlacePanel : _doForm ? _doPanel : _doPlacePanel;
     if (!values || ![self submitForm:values sheet:sheet]) return;
     [self endStep];
 }
 
 - (IBAction)reserveParts:(id)sender {
-    if (!_planForm) return;
+    if (!_planForm && !_planPlaceForm) return;
     if (!_partsPanel) self.partsPanel = [[LBPartsPanelController alloc] initWithEvent:_service];
     [_partsPanel showWindow:sender];
 }
@@ -99,7 +121,9 @@
     if (sheet) [self.window endSheet:sheet];
     [sheet orderOut:nil];
     self.planForm = nil;
+    self.planPlaceForm = nil;
     self.doForm = nil;
+    self.doPlaceForm = nil;
     [self readAgain];
 }
 

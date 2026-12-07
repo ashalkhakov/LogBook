@@ -100,6 +100,11 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 // The next SKU given an item: the catalog's prefix (else "SKU"), a dash,
 // and one more than the highest number so made (GAR-00042).
 - (NSString *)lb_nextSKU;
+// A new item of it, named so, made now (to the second), its SKU its next. Nothing saved.
+- (StockItem *)lb_newItemNamed:(NSString *)name;
+// Its contact of the name; made, a contact of it, where it has none
+// (made YES). Nothing saved.
+- (Contact *)lb_contactNamed:(NSString *)name made:(nullable BOOL *)made;
 // The next running number of the documents (orders of the catalog, a
 // warehouse's counts, an order's shipments): one more than the highest.
 - (int32_t)lb_nextNumberOf:(NSSet *)documents;
@@ -173,6 +178,11 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 // counted. Refused for a line of a place it does not cover, or less than
 // none found.
 - (BOOL)lb_post:(NSError **)error;
+// A new line of it, of the item at the place, what the place holds of it
+// as held (as CountLineHeld works it out on saving).
+- (CountLine *)lb_newLineOf:(StockItem *)item at:(Location *)place;
+// A new line of each item each of the places holds.
+- (void)lb_addLinesOfWhatIsHeldAt:(NSArray<Location *> *)places;
 - (BOOL)lb_postFound:(NSArray<LBCounted *> *)found at:(NSDate *)now error:(NSError **)error;
 @end
 
@@ -212,6 +222,8 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 // changed to less than has been shipped (-lb_setUsed: says fewer).
 // Nothing to do: YES.
 - (BOOL)lb_shipParts:(NSError **)error;
+// Its parts sale's lines, those not deleted, in their order.
+@property (nonatomic, readonly, copy) NSArray<SaleLine *> *lb_parts;
 @end
 
 @interface Contact (LBStock)
@@ -239,6 +251,12 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 @end
 
 @interface StockItem (LBStock)
+// A new unit of it, of the serial (none: nil). Nothing saved.
+- (StockUnit *)lb_newUnitWithSerial:(nullable NSString *)serial;
+// A transfer of the quantity of it from one place to another, asked for
+// by the user at the moment: Requested. Nothing saved.
+- (StockTransfer *)lb_newTransferOf:(NSDecimalNumber *)quantity from:(Location *)from to:(Location *)to
+                              by:(nullable User *)user at:(NSDate *)moment;
 // Whom it is preferably bought from: set, its supplier item from them made
 // where it has none, and preferred.
 @property (nonatomic, strong, nullable) Supplier *lb_preferredSupplier;
@@ -289,6 +307,21 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 @end
 
 @interface SaleOrder (LBStock)
+// A line of so many of the item, at the price (nil: the item's), in the
+// currency (nil: the price's, else the catalog's). Nothing saved.
+- (SaleLine *)lb_addLineOf:(StockItem *)item quantity:(NSDecimalNumber *)quantity price:(nullable NSDecimalNumber *)price
+                  currency:(nullable NSString *)currency;
+// A shipment of it for its form to fill in (ShipGoods): its next,
+// recorded by the user now, from the location, a move of each line so
+// many; each move's item, place, moment and maker worked out as it saves.
+// Nothing saved.
+- (Shipment *)lb_draftShipmentOf:(NSArray<SaleLine *> *)lines quantities:(NSArray<NSDecimalNumber *> *)quantities
+                            from:(nullable Location *)location by:(nullable User *)user at:(NSDate *)now;
+// A return of the line asked for (RequestCustomerReturn): its next, by
+// the user, so many, for the reason (nil: Other), requested; nothing
+// moved yet. Nothing saved.
+- (CustomerReturn *)lb_askReturnOf:(SaleLine *)line quantity:(NSDecimalNumber *)quantity reason:(nullable NSString *)reason
+                                by:(nullable User *)user;
 // Confirmed (a draft): its phantom kits' lines expanded. Refused for one
 // that is not a draft, or has no lines.
 - (BOOL)lb_confirm:(NSError **)error;
@@ -336,6 +369,18 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 @end
 
 @interface PurchaseOrder (LBStock)
+// A line of so many of the item, at the unit cost (nil: the item's), in
+// the currency (nil: the cost's, else the catalog's). Nothing saved.
+- (PurchaseLine *)lb_addLineOf:(StockItem *)item quantity:(NSDecimalNumber *)quantity cost:(nullable NSDecimalNumber *)cost
+                      currency:(nullable NSString *)currency;
+// A receipt of it for its form to fill in (ReceiveGoods): its next,
+// recorded by the user now, at the location, a move of each line so many.
+// Nothing saved.
+- (Receipt *)lb_draftReceiptOf:(NSArray<PurchaseLine *> *)lines quantities:(NSArray<NSDecimalNumber *> *)quantities
+                            at:(nullable Location *)location by:(nullable User *)user at:(NSDate *)now;
+// A return of the line asked for (RequestSupplierReturn), as a sale's.
+- (SupplierReturn *)lb_askReturnOf:(PurchaseLine *)line quantity:(NSDecimalNumber *)quantity reason:(nullable NSString *)reason
+                                by:(nullable User *)user;
 - (BOOL)lb_confirm:(NSError **)error;
 - (BOOL)lb_close:(NSError **)error;
 // Refused once something of it is received.
@@ -367,6 +412,10 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 @end
 
 @interface Warehouse (LBStock)
+// A count of the location (nil: the whole warehouse), its next, on the
+// day by the user: a draft, its lines and state the caller's. Nothing
+// saved.
+- (StockCount *)lb_newCountAt:(nullable Location *)location on:(NSDate *)day by:(nullable User *)user;
 // A count of the warehouse (location nil) or one of its locations, on the
 // day, by the user: what was found of each item where. What is held in
 // what it counts and not found is counted none. Each difference an

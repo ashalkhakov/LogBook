@@ -1,4 +1,5 @@
 #import "LBFormValues.h"
+#import "LBProcedures.h"
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
 #import <objc/runtime.h>
@@ -189,6 +190,19 @@ static char LBSaveFailureKey;
     }];
 }
 
++ (instancetype)valuesOfForm:(NSString *)name on:(NSManagedObject *)object given:(NSDictionary *)given
+                     writing:(BOOL)writing context:(NSManagedObjectContext *)context
+                      saving:(BOOL (^)(NSManagedObjectContext *context, NSError **failure))saving
+                       error:(NSError **)error {
+    ORMForm *form = [ORMForm formNamed:name error:error];
+    if (!form) return nil;
+    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form given:given ?: @{}];
+    [self session:session useContext:context saving:saving];
+    session.key = [[object valueForKey:@"id"] UUIDString];
+    if (![session open:error]) return nil;
+    return writing && object ? [[self alloc] initWithSession:session object:object] : [[self alloc] initWithSession:session context:context];
+}
+
 + (NSError *)saveFailureOf:(ORMFormSession *)session {
     return session ? objc_getAssociatedObject(session, &LBSaveFailureKey) : nil;
 }
@@ -286,7 +300,20 @@ static char LBSaveFailureKey;
     return NO;
 }
 
+/* has_<element>: whether an optional element has a value, as a checkbox
+   beside its picker says it (a picker always shows one). */
+static NSString *LBHasOf(NSString *key) {
+    return [key hasPrefix:@"has_"] ? [key substringFromIndex:4] : nil;
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingValueForKey:(NSString *)key {
+    NSString *element = LBHasOf(key);
+    return element.length ? [NSSet setWithObject:element] : [super keyPathsForValuesAffectingValueForKey:key];
+}
+
 - (id)valueForKey:(NSString *)name {
+    NSString *had = LBHasOf(name);
+    if (had.length && [_session.form elementNamed:had]) return @([self valueForKey:had] != nil);
     if ([self rowsAre:name] && [self rowsChooseOfTheirOwn:name]) {
         if (!_rows) _rows = [NSMutableDictionary dictionary];
         if (!_rows[name]) {
@@ -317,6 +344,17 @@ static char LBSaveFailureKey;
 }
 
 - (void)setValue:(id)value forKey:(NSString *)name {
+    NSString *had = LBHasOf(name);
+    ORMFormElement *optional = had.length ? [_session.form elementNamed:had] : nil;
+    if (optional) {
+        /* Checked: today (a day) or now (a moment), where it had none;
+           unchecked: none. */
+        BOOL has = [value boolValue];
+        if (has == ([self valueForKey:had] != nil)) return;
+        NSDate *now = [NSDate date];
+        [self setValue:has ? ([optional.schemaType hasSuffix:@":date"] ? LBDay(now) : now) : nil forKey:had];
+        return;
+    }
     if ([self rowsAre:name]) {
         [_object setValue:value forKey:name];
         return;
@@ -350,7 +388,6 @@ static char LBSaveFailureKey;
             break;
         }
     }
-    if (_changedHandler) _changedHandler(name);
 }
 
 - (NSArray<NSManagedObject *> *)choicesNamed:(NSString *)name error:(NSError **)error {
@@ -366,53 +403,6 @@ static char LBSaveFailureKey;
 }
 
 #pragma mark Refusals at their controls
-
-/* The problem labels under the view: the elements each is for. */
-static void LBProblemLabels(NSView *view, NSMutableDictionary<NSArray<NSString *> *, NSTextField *> *found) {
-    for (NSView *subview in view.subviews) {
-        if ([subview.identifier hasPrefix:@"problem-"] && [subview isKindOfClass:[NSTextField class]]) {
-            found[[[subview.identifier substringFromIndex:[@"problem-" length]] componentsSeparatedByString:@"-"]] = (NSTextField *)subview;
-        }
-        LBProblemLabels(subview, found);
-    }
-}
-
-- (NSArray<NSString *> *)showErrors:(NSDictionary<NSString *, NSString *> *)errors under:(NSView *)view {
-    NSMutableDictionary *labels = [NSMutableDictionary dictionary];
-    LBProblemLabels(view, labels);
-    NSMutableDictionary *left = [errors mutableCopy];
-    [labels enumerateKeysAndObjectsUsingBlock:^(NSArray<NSString *> *elements, NSTextField *label, BOOL *stop) {
-        NSMutableArray *said = [NSMutableArray array];
-        for (NSString *element in elements) {
-            if (errors[element]) [said addObject:errors[element]];
-            [left removeObjectForKey:element];
-        }
-        label.stringValue = [said componentsJoinedByString:@" "];
-    }];
-    NSMutableArray *rest = [NSMutableArray array];
-    for (NSString *element in left) {
-        ORMFormElement *known = element.length ? [_session.form elementNamed:element] : nil;
-        [rest addObject:known ? [NSString stringWithFormat:@"%@: %@", known.label, left[element]] : left[element]];
-    }
-    return rest;
-}
-
-+ (NSString *)problemAt:(NSString *)element under:(NSView *)view {
-    NSMutableDictionary *labels = [NSMutableDictionary dictionary];
-    LBProblemLabels(view, labels);
-    for (NSArray<NSString *> *elements in labels) {
-        if ([elements containsObject:element]) return ((NSTextField *)labels[elements]).stringValue ?: @"";
-    }
-    return @"";
-}
-
-+ (void)clearProblemAt:(NSString *)element under:(NSView *)view {
-    NSMutableDictionary *labels = [NSMutableDictionary dictionary];
-    LBProblemLabels(view, labels);
-    for (NSArray<NSString *> *elements in labels) {
-        if ([elements containsObject:element]) ((NSTextField *)labels[elements]).stringValue = @"";
-    }
-}
 
 /* Kept, so that what observes a choice's objects (a pop-up's content,
    choices.driver) sees the same dictionary until they are read again: as
@@ -464,3 +454,28 @@ static void LBProblemLabels(NSView *view, NSMutableDictionary<NSArray<NSString *
 }
 
 @end
+
+void LBDayPickersInUTC(NSView *view) {
+    if ([view isKindOfClass:[NSDatePicker class]] && !(((NSDatePicker *)view).datePickerElements & NSHourMinuteDatePickerElementFlag)) {
+        ((NSDatePicker *)view).timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    }
+    for (NSView *subview in view.subviews) LBDayPickersInUTC(subview);
+}
+
+BOOL LBTyping(NSWindow *window) {
+    for (NSWindow *each in @[ window ?: [NSNull null], window.attachedSheet ?: [NSNull null] ]) {
+        if (![each isKindOfClass:[NSWindow class]]) continue;
+        id responder = each.firstResponder;
+        if ([responder isKindOfClass:[NSText class]] && [(NSText *)responder isFieldEditor]) return YES;
+    }
+    return NO;
+}
+
+NSView *LBControlOf(NSString *identifier, NSView *view) {
+    if ([view.identifier isEqualToString:identifier]) return view;
+    for (NSView *subview in view.subviews) {
+        NSView *found = LBControlOf(identifier, subview);
+        if (found) return found;
+    }
+    return nil;
+}

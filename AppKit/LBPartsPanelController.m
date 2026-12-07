@@ -5,9 +5,6 @@
 #import "LBProcedures.h"
 #import "Service+CoreDataClass.h"
 
-/* Defaults: where parts were last taken from (a location's id). */
-static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
-
 @interface LBPartsPanelController ()
 @property (nonatomic, readwrite, copy) NSArray<SaleLine *> *parts;
 @end
@@ -37,41 +34,26 @@ static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
 }
 
 - (NSArray *)all:(Class)cls in:(NSManagedObjectContext *)context sortedBy:(NSString *)key {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
-    NSArray *found = [context executeFetchRequest:fetch error:NULL] ?: @[];
-    return [found sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:key ascending:YES
-                                                                                selector:@selector(localizedCaseInsensitiveCompare:)] ]];
+    return [cls lb_where:nil sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:key ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ]
+               inContext:context error:NULL] ?: @[];
 }
 
 - (void)listParts {
-    NSMutableArray *lines = [NSMutableArray array];
-    for (SaleLine *line in _event.lb_partsSale.saleLines) {
-        if (!line.isDeleted) [lines addObject:line];
-    }
-    self.parts = [lines sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"lbLineOrder" ascending:YES
-                                                                                       selector:@selector(localizedCaseInsensitiveCompare:)] ]];
+    self.parts = _event.lb_parts;
 }
 
 - (Location *)partsLocation {
-    Location *from = _event.lb_partsSale.shipsFrom;
-    if (from) return from;
-    NSString *kept = [[NSUserDefaults standardUserDefaults] stringForKey:LBPartsLocationDefaultsKey];
-    for (Location *location in _locations) {
-        if ([location.id.UUIDString isEqualToString:kept]) return location;
-    }
-    return _locations.firstObject;
+    return [_event lb_partsLocationAmong:_locations];
 }
 
 - (void)setPartsLocation:(Location *)location {
     [self willChangeValueForKey:@"partsLocation"];
-    [[NSUserDefaults standardUserDefaults] setObject:location.id.UUIDString forKey:LBPartsLocationDefaultsKey];
-    SaleOrder *sale = _event.lb_partsSale;
-    if (sale && location.warehouse.catalog == sale.catalog) sale.shipsFrom = location;
+    [_event lb_takePartsFrom:location];
     [self didChangeValueForKey:@"partsLocation"];
 }
 
 - (void)refuse:(NSString *)why {
-    _lastError = [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused userInfo:@{ NSLocalizedDescriptionKey: why }];
+    _lastError = LBRefusal(why);
     if (!_quiet) [self presentError:_lastError];
 }
 
@@ -81,16 +63,8 @@ static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
     NSDecimalNumber *quantity = _quantityText.length ? [NSDecimalNumber decimalNumberWithString:_quantityText locale:[NSLocale currentLocale]] : nil;
     if (!item) return [self refuse:@"Choose what was used."];
     if (!quantity || quantity == [NSDecimalNumber notANumber]) return [self refuse:@"Say how many: a number."];
-    Location *from = self.partsLocation;
-    if (from.warehouse.catalog != item.catalog) {
-        from = nil;
-        for (Location *location in _locations) {
-            if (!from && location.warehouse.catalog == item.catalog) from = location;
-        }
-    }
-    if (!from) return [self refuse:@"Its catalog has no location to take it from."];
     NSError *error = nil;
-    if (![_event lb_usePart:item quantity:quantity from:from error:&error]) return [self refuse:error.localizedDescription];
+    if (![_event lb_usePart:item quantity:quantity among:_locations error:&error]) return [self refuse:error.localizedDescription];
     _lastError = nil;
     [self willChangeValueForKey:@"partsLocation"];
     [self didChangeValueForKey:@"partsLocation"];

@@ -1,10 +1,14 @@
 #import "LBPermissions.h"
+#import "LBProcedures.h"
 #import <ODataKit/ODataError.h>
 #import "Vehicle+CoreDataClass.h"
 #import "Record+CoreDataClass.h"
 #import "User+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
+#import "FunctionalLocation+CoreDataClass.h"
+#import "Crew+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
 #import "LBStockProcedures.h"
 
 /* The name of a property as a write's values and a predicate have it: the
@@ -21,18 +25,6 @@ NSString *LBEmailOf(ODataRequest *request) {
     if (!principal) return nil;
     id email = principal.claims[@"email"];
     return [email isKindOfClass:[NSString class]] && [email length] ? email : principal.subject;
-}
-
-/* The user of the email, made when there is none and make says so. */
-User *LBUserNamed(NSManagedObjectContext *context, NSString *email, BOOL make) {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:LBEntity(User)];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", LBKey(email), email];
-    User *user = [[context executeFetchRequest:fetch error:NULL] firstObject];
-    if (!user && make) {
-        user = [NSEntityDescription insertNewObjectForEntityForName:LBEntity(User) inManagedObjectContext:context];
-        user.email = email;
-    }
-    return user;
 }
 
 BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object) {
@@ -116,7 +108,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
 @implementation LBVehicleHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    ((Vehicle *)made).owner = LBUserNamed(made.managedObjectContext, email, YES);
+    ((Vehicle *)made).owner = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 @end
@@ -128,7 +120,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
 @implementation LBRecordHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    ((Record *)made).enteredBy = LBUserNamed(made.managedObjectContext, email, YES);
+    ((Record *)made).enteredBy = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 - (NSDictionary<NSString *, id> *)changeable:(NSDictionary<NSString *, id> *)values {
@@ -146,7 +138,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
 @implementation LBReschedulingHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    ((Rescheduling *)made).madeBy = LBUserNamed(made.managedObjectContext, email, YES);
+    ((Rescheduling *)made).madeBy = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 - (NSDictionary<NSString *, id> *)changeable:(NSDictionary<NSString *, id> *)values {
@@ -229,7 +221,22 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 @implementation LBChecklistHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    ((Checklist *)made).user = LBUserNamed(made.managedObjectContext, email, YES);
+    ((Checklist *)made).user = [User lb_withEmail:email inContext:made.managedObjectContext];
+}
+
+@end
+
+/* A place and a crew: their maker keeps them; a job: entered by its maker. */
+@interface LBPlacesHandler : LBPermissionHandler
+@end
+
+@implementation LBPlacesHandler
+
+- (void)made:(NSManagedObject *)made by:(NSString *)email {
+    User *user = [User lb_withEmail:email inContext:made.managedObjectContext];
+    if ([made isKindOfClass:[FunctionalLocation class]]) ((FunctionalLocation *)made).keeper = user;
+    else if ([made isKindOfClass:[Crew class]]) ((Crew *)made).keeper = user;
+    else if ([made isKindOfClass:[Job class]]) ((Job *)made).enteredBy = user;
 }
 
 @end
@@ -260,7 +267,7 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 @implementation LBStockHandler
 
 - (void)made:(NSManagedObject *)made by:(NSString *)email {
-    if ([made isKindOfClass:[Catalog class]]) ((Catalog *)made).catalogOwner = LBUserNamed(made.managedObjectContext, email, YES);
+    if ([made isKindOfClass:[Catalog class]]) ((Catalog *)made).catalogOwner = [User lb_withEmail:email inContext:made.managedObjectContext];
 }
 
 - (NSManagedObject *)insertObjectWithValues:(NSDictionary<NSString *, id> *)values request:(ODataRequest *)request reply:(ODataReply *)reply {
@@ -301,6 +308,9 @@ void LBServePermissions(ODataService *service) {
         LBEntity(Rescheduling): [LBReschedulingHandler class],
         LBEntity(User): [LBUserHandler class],
         LBEntity(Checklist): [LBChecklistHandler class],
+        LBEntity(FunctionalLocation): [LBPlacesHandler class],
+        LBEntity(Crew): [LBPlacesHandler class],
+        LBEntity(Job): [LBPlacesHandler class],
         LBEntity(Catalog): [LBStockHandler class],
         LBEntity(StockItem): [LBStockHandler class],
         LBEntity(SaleOrder): [LBStockHandler class],

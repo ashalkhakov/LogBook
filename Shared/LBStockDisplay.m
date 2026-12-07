@@ -1,7 +1,33 @@
 #import "LBStockDisplay.h"
+#import "VehicleKind+CoreDataClass.h"
 #import "LBProcedures.h"
 
 @implementation Catalog (LBStockDisplay)
+
+- (NSArray<StockItem *> *)lb_itemsMatching:(NSString *)text {
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"catalog == %@", self];
+    NSPredicate *matching = [StockItem lb_matching:text];
+    if (matching) predicate = [NSCompoundPredicate andPredicateWithSubpredicates:@[ predicate, matching ]];
+    NSArray *byName = @[ [NSSortDescriptor sortDescriptorWithKey:@"itemName" ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ];
+    return [StockItem lb_where:predicate sortedBy:byName inContext:self.managedObjectContext error:NULL] ?: @[];
+}
+
+- (NSArray<Warehouse *> *)lb_warehouses {
+    return [Warehouse lb_where:[NSPredicate predicateWithFormat:@"catalog == %@", self] sortedBy:LBByTitle()
+                     inContext:self.managedObjectContext error:NULL] ?: @[];
+}
+
+- (NSArray<Location *> *)lb_locations {
+    return [Location lb_where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@", self] sortedBy:LBByTitle()
+                    inContext:self.managedObjectContext error:NULL] ?: @[];
+}
+
+- (NSArray<ReorderRule *> *)lb_reorderRulesDue {
+    return [ReorderRule lb_where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@ AND isDue == YES", self]
+                        sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"stockItem.itemName" ascending:YES
+                                                                          selector:@selector(localizedCaseInsensitiveCompare:)] ]
+                       inContext:self.managedObjectContext error:NULL] ?: @[];
+}
 - (NSString *)lbTitle { return self.catalogName ?: @""; }
 @end
 
@@ -19,6 +45,13 @@ static NSString *LBToldTitle(NSManagedObject *object, NSString *title, Catalog *
 }
 
 @implementation StockItem (LBStockDisplay)
+
++ (NSPredicate *)lb_matching:(NSString *)text {
+    if (!text.length) return nil;
+    return [NSPredicate predicateWithFormat:@"itemName CONTAINS[cd] %@ OR sku CONTAINS[cd] %@ OR descriptionValue CONTAINS[cd] %@ "
+                                            @"OR ANY itemCodes.codeText ==[c] %@ OR ANY stockUnits.serialNumber ==[c] %@",
+                                            text, text, text, text, text];
+}
 - (NSString *)lbToldTitle {
     return LBToldTitle(self, self.lbTitle ?: @"", self.catalog, ^Catalog *(StockItem *other) { return other.catalog; });
 }
@@ -336,4 +369,52 @@ static NSDecimalNumber *LBRounded(NSDecimalNumber *number) {
     return _warehouse.hash ^ _location.hash;
 }
 
+@end
+
+/* Defaults: where parts were last taken from (a location's id). */
+static NSString * const LBPartsLocationDefaultsKey = @"LBPartsLocation";
+
+@implementation Event (LBPartsChoice)
+
+- (Location *)lb_partsLocationAmong:(NSArray<Location *> *)locations {
+    Location *from = self.lb_partsSale.shipsFrom;
+    if (from) return from;
+    return LBKeptAmong(locations, LBPartsLocationDefaultsKey);
+}
+
+- (void)lb_takePartsFrom:(Location *)location {
+    [[NSUserDefaults standardUserDefaults] setObject:location.id.UUIDString forKey:LBPartsLocationDefaultsKey];
+    SaleOrder *sale = self.lb_partsSale;
+    if (sale && location.warehouse.catalog == sale.catalog) sale.shipsFrom = location;
+}
+
+- (SaleLine *)lb_usePart:(StockItem *)item quantity:(NSDecimalNumber *)quantity among:(NSArray<Location *> *)locations error:(NSError **)error {
+    Location *from = [self lb_partsLocationAmong:locations];
+    if (from.warehouse.catalog != item.catalog) {
+        from = nil;
+        for (Location *location in locations) {
+            if (!from && location.warehouse.catalog == item.catalog) from = location;
+        }
+    }
+    if (!from) {
+        LBFail(error, @"Its catalog has no location to take it from.");
+        return nil;
+    }
+    return [self lb_usePart:item quantity:quantity from:from error:error];
+}
+
+@end
+
+NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
+    return @[ [NSSortDescriptor sortDescriptorWithKey:@"runningNumber" ascending:NO] ];
+}
+
+@implementation EquipmentClass (LBStockDisplay)
++ (NSArray<NSString *> *)lb_namesOfVehicles:(BOOL)vehicles inContext:(NSManagedObjectContext *)context {
+    NSMutableArray *names = [NSMutableArray array];
+    for (EquipmentClass *each in [self lb_where:nil sortedBy:nil inContext:context error:NULL]) {
+        if (each.name && [each isKindOfClass:[VehicleKind class]] == vehicles) [names addObject:each.name];
+    }
+    return [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+}
 @end

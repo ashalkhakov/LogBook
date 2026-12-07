@@ -5,6 +5,7 @@
 #import "LBProcedures.h"
 #import "LogbookValidation.h"
 #import "LBFormValues.h"
+#import "LBFieldIssues.h"
 #import "Vehicle+CoreDataClass.h"
 #import "LBAlerts.h"
 #import <ORMRuntime/ORMForm.h>
@@ -13,26 +14,6 @@
 static void *LBReminderChosen = &LBReminderChosen;
 static void *LBScheduleChosen = &LBScheduleChosen;
 static NSString * const LBNoForm = @"none";
-
-/* Today here (the calendar's, this Mac's) as the model's day of the same
-   date, a UTC one: what a form's day is, as its field says it. */
-static NSDate *LBToday(void) {
-    NSDateComponents *parts = [[NSCalendar currentCalendar] components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay
-                                                              fromDate:[NSDate date]];
-    NSCalendar *utc = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
-    utc.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    return [utc dateFromComponents:parts];
-}
-
-/* The control of the identifier in the view, or under it. */
-static NSView *LBControlOf(NSString *identifier, NSView *view) {
-    if ([view.identifier isEqualToString:identifier]) return view;
-    for (NSView *subview in view.subviews) {
-        NSView *found = LBControlOf(identifier, subview);
-        if (found) return found;
-    }
-    return nil;
-}
 
 /* Events latest first. */
 static NSInteger LBLatestFirst(id a, id b, void *context) {
@@ -59,16 +40,9 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
 
 - (void)awakeFromNib {
     [super awakeFromNib];
-    /* A day of the model (due on, cancelled on) is a UTC day: its field
-       reads and says it so, whatever the zone here. */
-    for (NSTabViewItem *form in _forms.tabViewItems) {
-        for (NSString *identifier in @[ @"scheduleDate", @"reminderDate", @"rescheduleDate", @"cancelDate", @"cancelReplacementDate" ]) {
-            NSTextField *field = (NSTextField *)LBControlOf(identifier, form.view);
-            if ([field.formatter isKindOfClass:[NSDateFormatter class]]) {
-                ((NSDateFormatter *)field.formatter).timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-            }
-        }
-    }
+    /* A day of the model (due on, cancelled on) is a UTC day: its picker
+       shows it so, whatever the zone here. */
+    for (NSTabViewItem *form in _forms.tabViewItems) LBDayPickersInUTC(form.view);
     /* A vehicle's records, each list those of its kind. */
     NSString *kind = [NSString stringWithFormat:@"%@.%@", NSStringFromSelector(@selector(entity)), NSStringFromSelector(@selector(name))];
     /* The schedules in force: one changed went on in another (its past is
@@ -155,23 +129,13 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
    submitted to the procedure it stands for. nil, and why said, where it
    does not open. */
 - (LBFormValues *)form:(NSString *)name on:(NSManagedObject *)object given:(NSDictionary *)given {
-    NSError *error = nil;
-    ORMForm *form = [ORMForm formNamed:name error:&error];
-    ORMFormSession *session = form ? [[ORMFormSession alloc] initWithForm:form given:given ?: @{}] : nil;
     LBStore *store = _windowController.store;
-    if (session) [LBFormValues session:session useContext:_windowController.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+    NSError *error = nil;
+    LBFormValues *values = [LBFormValues valuesOfForm:name on:object given:given writing:NO context:_windowController.context
+                                               saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
         return [store save:failure];
-    }];
-    session.key = [[object valueForKey:@"id"] UUIDString];
-    if (!session || ![session open:&error]) {
-        [_windowController reportError:error];
-        return nil;
-    }
-    LBFormValues *values = [[LBFormValues alloc] initWithSession:session context:_windowController.context];
-    __weak NSTabView *forms = _forms;
-    values.changedHandler = ^(NSString *element) {
-        [LBFormValues clearProblemAt:element under:forms];
-    };
+    } error:&error];
+    if (!values) [_windowController reportError:error];
     return values;
 }
 
@@ -201,7 +165,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
 
 /* A distance's unit, where the form has none yet: the logbook's. */
 - (void)unit:(NSString *)element of:(LBFormValues *)form {
-    if (![form valueForKey:element] && [_windowController distanceUnit]) [form setValue:[_windowController distanceUnit] forKey:element];
+    if (![form valueForKey:element] && _windowController.store.user.lb_distanceUnit) [form setValue:_windowController.store.user.lb_distanceUnit forKey:element];
 }
 
 - (IBAction)newSchedule:(id)sender {
@@ -265,8 +229,8 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
     [self putAway];
     LBFormValues *form = [self form:@"CancelReminder" on:reminder given:nil];
     if (!form) return;
-    [form setValue:LBToday() forKey:@"cancelDate"];
-    [form setValue:reminder.dueMileageDistanceUnit ?: [_windowController distanceUnit] forKey:@"replacement/dueMileageDistanceUnit"];
+    [form setValue:LBLocalDay([NSDate date]) forKey:@"cancelDate"];
+    [form setValue:reminder.dueMileageDistanceUnit ?: _windowController.store.user.lb_distanceUnit forKey:@"replacement/dueMileageDistanceUnit"];
     self.cancelForm = form;
     [self show:@"cancel" about:reminder];
 }
@@ -315,8 +279,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
 
 /* What the form says that cannot be done, said. */
 - (BOOL)refuse:(NSString *)why {
-    [_windowController reportError:[NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                                   userInfo:@{ NSLocalizedDescriptionKey: why }]];
+    [_windowController reportError:LBRefusal(why)];
     return NO;
 }
 
@@ -331,7 +294,7 @@ static NSInteger LBLatestFirst(id a, id b, void *context) {
         [_windowController reportError:failure];
         return NO;
     }
-    NSArray<NSString *> *rest = [form showErrors:form.session.errors under:_forms];
+    NSArray<NSString *> *rest = [_windowController.fieldIssues showProblems:form.session.errors of:form];
     return [self refuse:rest.count ? [rest componentsJoinedByString:@"\n"] : @"Not saved: see under its fields."];
 }
 
@@ -381,10 +344,7 @@ static void LBNoLoneUnit(LBFormValues *form, NSString *element) {
         return NO;
     }
     NSManagedObjectContext *context = _windowController.context;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Schedule class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(id)),
-                                                       [[NSUUID alloc] initWithUUIDString:form.session.savedKey ?: @""]];
-    Schedule *schedule = [[context executeFetchRequest:fetch error:NULL] firstObject];
+    Schedule *schedule = [Schedule lb_withID:form.session.savedKey inContext:context];
     if (!schedule) return [self refuse:@"The schedule saved is not there to start"];
     NSMutableDictionary *parameters = [NSMutableDictionary dictionary];
     if (schedule.lastDoneOn) parameters[@"LastDoneAt"] = schedule.lastDoneOn;
@@ -464,7 +424,7 @@ static void LBNoLoneUnit(LBFormValues *form, NSString *element) {
     BOOL replaces = _replaces;
     return [self submit:_cancelForm action:@"Cancel" on:reminder parameters:^NSDictionary *(LBFormValues *values) {
         NSMutableDictionary *parameters = [NSMutableDictionary dictionary];
-        parameters[@"CancelDate"] = [values valueForKey:@"cancelDate"] ?: LBToday();
+        parameters[@"CancelDate"] = [values valueForKey:@"cancelDate"] ?: LBLocalDay([NSDate date]);
         if (replaces) {
             if ([values valueForKey:@"replacement/dueDate"]) parameters[@"ReplacementDueDate"] = [values valueForKey:@"replacement/dueDate"];
             LBDistance(values, @"replacement/dueMileage", parameters, @"ReplacementDueMileage");

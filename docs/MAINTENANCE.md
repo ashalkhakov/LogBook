@@ -41,24 +41,103 @@ the Go menu:
   the reminder due first and its open work orders. **+** is New Asset…;
   **Open** (or a double click) shows the asset's page, with Assets still
   chosen in the sidebar.
+- **Locations**: the places (below), as a tree, each with the assets in
+  it and the crews covering it.
 - **Work Orders**: the work orders of the assets chosen, Open, Done or
   All. **+** is New Work Order… (also File > New Work Order… and the
-  sidebar's +); **Open** shows the work order.
+  sidebar's +); **New Job…** is the same work on several assets (below);
+  **Open** shows the work order.
 - **Preventive Maintenance**: every schedule in force, the maker's plans'
   and the owner's own, the one due soonest first. **Open** shows the
   asset's reminders, where schedules are kept.
 - **Calendar**: a day, a week or a month of the reminders (done, open,
   overdue, planned) and of the work orders not done yet, each on its
-  planned day. **Open** (or a double click) on a row of the list beneath
+  planned day; of several assets, a job's orders on a day are one row,
+  the job ("0 of 20 done"), which opens the job's page. **Open** (or a double click) on a row of the list beneath
   shows its work order, or its schedule and reminder among the asset's
   reminders.
+- **Crews**: the crews (below), each with its members and the places it
+  covers.
 - **Indicators**: the Maintenance report (below).
 
 The **Assets** field of Work Orders, Preventive Maintenance and the
 Calendar says the assets they show; its **Choose…** opens a picker of
 every asset, searched, each with a box to tick: all (none ticked), one,
-or several. The choice is the same on all three. Each list has a search
+or several. Its **Area** column says where each asset is, and its **Area**
+pop-up narrows it to a place, the places within it included. The choice
+is the same on all three. Each list has a search
 field, and the inspector shows its chosen row.
+
+## Places and crews
+
+A **place** is a site, an area within a site, or a system within an area
+(ISO 14224's levels 3 to 5): the Leipzig yard, its generator room. Places
+are their own tree, apart from stock's locations; a warehouse may be at a
+site.
+
+On **Locations**, **New Place…** adds a site, or an area within the place
+chosen. **Install…** puts an asset at the place chosen, and **Take
+Away…** takes the asset chosen away from it. Each is an installation,
+kept among the asset's records with its moment and a note, so the asset's
+page says where it was and when. An asset lies in the place it is
+installed at and in every place that is within. A place with assets or
+places in it is not removed.
+
+![Locations on macOS: the house and its garage, the generator installed there](images/macos-locations.png)
+
+A **crew** keeps the places it covers. On **Crews**, **New Crew…** adds
+one; **+** under Members adds a member from a day, until a day or for
+good; **+** under Covers picks the places it covers. A membership is in
+force from its first day to its last. While it is in force, the member
+sees the assets in the crew's places, those within them too, and records
+on them; the work orders assigned to them are theirs to do. Before it starts and after it ends, the member
+sees none of it. Whoever **oversees** a place sees the same, and changes
+nothing.
+
+![Crews on macOS: the weekend crew, its members in force, the house it covers](images/macos-crews.png)
+
+## Work at a place
+
+A work order is on an asset or at a place, never both: cleaning the
+generator room is the room's, a generator's repair the generator's,
+wherever it stands. On **Locations**, **New Work Order…** makes one at the
+place chosen: what it is for and its type. Its process
+(`Model/PlaceWorkOrder.bpmn`) is an asset's work order's: **Plan the work**,
+the task of the place's keeper (or the keeper of what it is within), sets
+when, which crew and whom; **Do the work**, theirs or the assignee's, says
+when it was done, by whom, and the tasks; done, it is closed. It has no
+reading. Work Orders and the Calendar list it beside the assets' work, at
+its place, with every asset shown. Whoever works at the place sees it
+and records on it; whoever oversees the place sees it. A place's work
+counts in no asset's indicators, and a place with work is not removed.
+
+## Jobs
+
+A **job** is the same work on several assets, often identical units: the
+oil service of twenty generators. **New Job…** (Work Orders) asks for its
+assets (those the Assets field has chosen, or Choose…), its title and
+type, and makes the job and a work order of each asset. The job's page
+lists its orders, and **Plan…** plans the job once (`Model/MaintenanceJob.bpmn`,
+**Plan the job**, the task of whoever raised it): its date, crew, person
+and type become each order's, and each order is planned, its own Plan the
+work done. Each order is then done on its own, at its own reading, with
+its own parts and failures, so that each asset's history and indicators
+are its own. A job is done once each of its orders is done or cancelled.
+
+![A job's page on macOS: the spring check of two cars, its orders](images/macos-job.png)
+
+## Tags
+
+An asset's **tag** is on a label stuck to it, its QR code read by a
+phone's camera. It is the asset's unit's, and no other unit has it. The
+asset's page has it under **Tag**: one already on a label is typed there
+as it reads.
+
+**Print Labels…** (Assets) asks which assets, those the Assets field has
+chosen ticked, and prints a label of each: its tag's QR code, its name
+and its tag, on A4 sheets of 3 by 8 labels of 70 by 37 mm (as Avery
+3474's). An asset with no tag is given one first, made from its unit
+("LB-1A2B3C4D"), and saved.
 
 ## Meters
 
@@ -134,6 +213,10 @@ Each step is submitted to its task; without a connection it waits, and
 goes after the next sync. The **Calendar** tab shows a month of the
 chosen assets' reminders and work orders; a work order's row opens it.
 Plans, schedules and the assets' data are the desktop's.
+
+Work Orders' **Areas** lists your areas, each with its assets and open
+work orders, the open work at them, and the open jobs. A job's page is its checklist of units;
+**Scan** reads a unit's label and opens its order in the job.
 
 A **work request** asks for work on an asset: what is wanted, how
 urgently. Inspections raise them (below); an order may say the request it

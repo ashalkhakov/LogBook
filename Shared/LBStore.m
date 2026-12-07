@@ -1,4 +1,5 @@
 #import "LBStore.h"
+#import "LBProcedures.h"
 #import <ODataIncrementalStore/ODataIncrementalStore.h>
 #import <ODataIncrementalStore/ODataOperationCall.h>
 #import "LogbookValidation.h"
@@ -160,13 +161,7 @@
     if (_user || !_context) return _user;
     NSString *email = [self email];
     if (!email.length) return nil;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)), email];
-    _user = [[_context executeFetchRequest:fetch error:NULL] firstObject];
-    if (!_user) {
-        _user = (User *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:_context];
-        _user.email = email;
-    }
+    _user = [User lb_withEmail:email inContext:_context];
     return _user;
 }
 
@@ -195,7 +190,7 @@
        objects' IDs the store's before they go into the main one, so that
        another window finds them by them. */
     if (![context lb_confirmChangedOrders:error] || ![context lb_completeShippedMoves:error] || ![context lb_postChangedCounts:error] || ![context lb_moveChangedTransfers:error] || ![context lb_returnChangedReturns:error] || ![context lb_holdMovedItems:error]
-        || ![context orm_prepareForSave:error])
+        || ![context lb_prepareForSave:error])
         return NO;
     /* The permanent IDs after the stock's hooks, which make objects too (a
        transfer's moves, a holding): none goes into the main one under a

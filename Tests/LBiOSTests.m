@@ -2,6 +2,14 @@
 #import "Event+CoreDataClass.h"
 #import "LBiOSApp.h"
 #import "LBWorkOrdersPhone.h"
+#import "LBFormRows.h"
+#import "LBAreasPhone.h"
+#import "LBWorkOrderSteps.h"
+#import "FunctionalLocation+CoreDataClass.h"
+#import "Installation+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
+#import "Vehicle+CoreDataClass.h"
+#import "User+CoreDataClass.h"
 #import "LBMaintenance.h"
 #import "LBTestCase.h"
 #import "LBDisplay.h"
@@ -246,6 +254,8 @@ static void LBEndServer(NSURL *root) {
     [form enter:@"40.5" intoField:@"Volume"];
     [form enter:@"68.40" intoField:@"Cost"];
     [form enter:@"Shell" intoField:@"Station"];
+    LBSay([[form hintOfField:@"Station"] isEqualToString:@"Where you filled up."] && [form hintOfField:@"Odometer"].length > 0,
+          [NSString stringWithFormat:@"each field's hint under its title, from the model (%@)", [form hintOfField:@"Station"]]);
     [form save:nil];
     FillUp *fillUp = (FillUp *)form.object;
     /* Saved once it is in the store (a slow runner takes a while). */
@@ -561,6 +571,15 @@ static BOOL LBSame(id number, NSString *value) {
           [NSString stringWithFormat:@"5 moved to Shelf A (%@)", [[card holdingRows] componentsJoinedByString:@"; "]]);
     LBSay(![card adjust:@"-30" at:defaultPlace reason:@"Lost" problems:&problems] && [[problems componentsJoinedByString:@" "] containsString:@"15"],
           [NSString stringWithFormat:@"30 lost of the 15 there: refused, in the procedure's words (%@)", [problems componentsJoinedByString:@"; "]]);
+    /* Transfer's form: the hints of RequestTransfer's fields under them;
+       no quantity given, said under Quantity instead. */
+    LBStockMoveViewController *transfer = [[LBStockMoveViewController alloc] initWithItemController:card transfer:YES];
+    [transfer loadViewIfNeeded];
+    LBFormRows *moving = transfer.formRows;
+    LBSay([moving hintOf:0].length && [moving hintOf:1].length && [moving hintOf:2].length && [[moving noteOf:0] isEqualToString:[moving hintOf:0]],
+          [NSString stringWithFormat:@"Transfer: each field's hint under it (%@)", [moving noteOf:0]]);
+    [transfer done:nil];
+    LBSay([[moving noteOf:0] isEqualToString:@"Say how many: a number."], [NSString stringWithFormat:@"no quantity: said under Quantity (%@)", [moving noteOf:0]]);
     LBSpin(0.5);
     LBSay([[items shownRows] isEqualToArray:@[ @"PH-00001 Bolt: 20" ]], [NSString stringWithFormat:@"the items list it (%@)", [items shownRows]]);
 
@@ -788,10 +807,10 @@ static BOOL const LBSyncSendsCycles = NO;
     [form enter:@"Golf VII" intoField:@"Model"];
     [form enter:@"2016" intoField:@"Year"];
     /* A car of no fuel: the rule it breaks under its field, its title
-       "Fuel *" (LBRuleIssues, as XFormsKit's UIKit forms say it). */
+       after a ✱ (LBRuleIssues: required while the rule holds). */
     [form enter:@"" intoField:@"Fuel"];
-    LBSay([form issuesOfField:@"Fuel"].count > 0 && [[form shownTitleOf:@"Fuel"] isEqualToString:@"Fuel *"],
-          [NSString stringWithFormat:@"no fuel: said under Fuel, its title Fuel * (%@, %@)", [form shownTitleOf:@"Fuel"],
+    LBSay([form issuesOfField:@"Fuel"].count > 0 && [[form shownTitleOf:@"Fuel"] isEqualToString:[NSString stringWithFormat:@"%C Fuel", (unichar)NSAttachmentCharacter]],
+          [NSString stringWithFormat:@"no fuel: said under Fuel, its title after a ✱ (%@, %@)", [form shownTitleOf:@"Fuel"],
                                      [form issuesOfField:@"Fuel"]]);
     [form enter:@"Petrol" intoField:@"Fuel"];
     LBSay([form issuesOfField:@"Fuel"].count == 0 && [[form shownTitleOf:@"Fuel"] isEqualToString:@"Fuel"], @"given a fuel: nothing said");
@@ -998,6 +1017,33 @@ static BOOL const LBSyncSendsCycles = NO;
     Service *nothing = [orders createWorkOrderOfAsset:golf title:@"  " type:nil problems:&problems];
     LBSay(!nothing && [[problems componentsJoinedByString:@" "] containsString:@"Say what the work is for"],
           [NSString stringWithFormat:@"nothing said of the work: not made (%@)", [problems componentsJoinedByString:@"; "]]);
+    /* New Work Order's form: each field's hint in the note under it; what
+       the work is for left out, said there in its place, in red. */
+    LBNewWorkOrderViewController *raise = [[LBNewWorkOrderViewController alloc] initWithPhone:self.app.phone asset:golf];
+    [raise loadViewIfNeeded];
+    LBFormRows *fields = raise.formRows;
+    NSUInteger work = [fields.elements indexOfObject:@"title"];
+    LBSay(work != NSNotFound && [fields hintOf:work].length && [[fields noteOf:work] isEqualToString:[fields hintOf:work]]
+              && [fields rowOfField:work + 1] == [fields rowOfField:work] + 2,
+          [NSString stringWithFormat:@"New Work Order: Work's hint under it (%@)", [fields noteOf:work]]);
+    NSUInteger required = 0;
+    for (NSUInteger field = 0; field < fields.elements.count; field++) {
+        UITableViewCell *cell = LBValueCell(@"", nil);
+        [fields styleTitleOf:cell field:field];
+        NSAttributedString *title = cell.textLabel.attributedText;
+        __block BOOL marked = NO;
+        [title enumerateAttribute:NSAttachmentAttributeName inRange:NSMakeRange(0, title.length) options:0
+                       usingBlock:^(id value, NSRange range, BOOL *stop) { if (value && range.location == 0) marked = YES; }];
+        if ([fields isRequired:field]) required++;
+        LBSay(marked == [fields isRequired:field] && ![cell.textLabel.text containsString:@"*"],
+              [NSString stringWithFormat:@"New Work Order: a ✱ before %@ exactly when it is required, no \" *\"", cell.textLabel.text]);
+    }
+    LBSay(required > 0, @"New Work Order: some field required");
+    raise.workText = @"  ";
+    [raise create:nil];
+    LBSpin(0.3);
+    LBSay([[fields noteOf:work] containsString:@"Say what the work is for"] && [fields issuesOf:work].count == 1,
+          [NSString stringWithFormat:@"nothing said of the work: said under Work (%@)", [fields noteOf:work]]);
     Service *order = [orders createWorkOrderOfAsset:golf title:@"Wipers smear" type:nil problems:&problems];
     LBSay(order && [order.workState isEqual:LBWorkDraft] && [[orders shownRows].firstObject hasPrefix:@"Wipers smear — "],
           [NSString stringWithFormat:@"made, a draft, listed open (%@; %@)", [orders shownRows], [problems componentsJoinedByString:@"; "]]);
@@ -1061,6 +1107,135 @@ static BOOL const LBSyncSendsCycles = NO;
     LBSay(ticked && !app.phone.chosenAssets && [app.phone shownAssets].count == [app.phone vehicles].count,
           @"the picker again: the Golf ticked; Clear, Choose: all again");
     (void)store;
+}
+
+/* A crew's work on the phone: a place of the user's (kept by them), the
+   Golf installed at it and tagged; a job with an order of the Golf. The app
+   opens on Areas: the place, its asset and open order, the job; the job's
+   checklist; its label scanned there and from Areas, the order shown; a
+   tag of no asset said; the place chosen, its assets' work orders. */
+- (void)testAreasAndJobs {
+    LBiOSAppDelegate *app = self.app;
+    LBMainViewController *main = [self signedIn];
+    LBLocalStore *store = app.store;
+    Vehicle *golf = [self addGolf];
+    NSManagedObjectContext *context = store.context;
+    User *user = store.user;
+    LBSay(golf.stockUnit != nil, @"the Golf is a unit in stock");
+    if (!golf.stockUnit) return;
+    FunctionalLocation *yard = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([FunctionalLocation class])
+                                                             inManagedObjectContext:context];
+    yard.id = [NSUUID UUID];
+    yard.placeName = @"Leipzig yard";
+    yard.placeKind = @"Site";
+    yard.keeper = user;
+    Installation *installation = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Installation class])
+                                                               inManagedObjectContext:context];
+    installation.id = [NSUUID UUID];
+    installation.vehicle = golf;
+    installation.installedAt = yard;
+    installation.timestamp = [NSDate dateWithTimeIntervalSinceNow:-60];
+    installation.driver = user;
+    installation.enteredBy = user;
+    golf.stockUnit.assetTag = @"GOLF-01";
+    Job *job = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Job class]) inManagedObjectContext:context];
+    job.id = [NSUUID UUID];
+    job.title = @"Oil service";
+    job.enteredBy = user;
+    job.maintenanceType = [MaintenanceType lb_defaultInContext:context];
+    Service *order = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Service class]) inManagedObjectContext:context];
+    order.id = [NSUUID UUID];
+    order.vehicle = golf;
+    order.job = job;
+    order.title = @"Oil service";
+    order.maintenanceType = job.maintenanceType;
+    order.workState = LBWorkDraft;
+    order.enteredBy = user;
+    order.currency = @"EUR";
+    NSError *error = nil;
+    LBSay([store save:&error], [NSString stringWithFormat:@"the yard, the Golf installed and tagged, a job of it, saved (%@)", error.localizedDescription]);
+    LBSync(store, @"synced");
+    LBSay(golf.installedAt == yard && [golf.functionalLocations containsObject:yard], @"the Golf at the yard, and in it");
+
+    /* Opened on them once the sync brought the yard (else now). */
+    [main openOnAreas];
+    UINavigationController *ordersTab = (UINavigationController *)main.viewControllers[3];
+    LBAreasViewController *areas = (LBAreasViewController *)ordersTab.topViewController;
+    LBSpin(0.5);
+    LBSay(main.selectedIndex == 3 && [areas isKindOfClass:[LBAreasViewController class]] && ![main openOnAreas],
+          [NSString stringWithFormat:@"the app on the user's areas, once: Work Orders, Areas over it (%@)", ordersTab.topViewController]);
+    if (![areas isKindOfClass:[LBAreasViewController class]]) return;
+    [areas reload];
+    NSArray *rows = [areas shownRows];
+    LBSay([rows containsObject:@"Leipzig yard — 1 asset · 1 open order"] && [rows containsObject:@"Job: Oil service — Not planned · 0 of 1 done"],
+          [NSString stringWithFormat:@"Areas: the yard, its asset and open order; the job (%@)", rows]);
+    LBJobViewController *page = (LBJobViewController *)[areas showJob:job];
+    LBSpin(0.5);
+    rows = [page shownRows];
+    LBSay([rows containsObject:@"○ Golf — Leipzig yard · Draft"] && [rows containsObject:@"Done: 0 of 1 done"],
+          [NSString stringWithFormat:@"the job: its unit not done yet, the yard (%@)", rows]);
+    UIViewController *shown = [page scanned:@"GOLF-01"];
+    LBSpin(0.8);
+    LBSay([shown isKindOfClass:[LBWorkOrderViewController class]] && ordersTab.topViewController == shown,
+          [NSString stringWithFormat:@"the Golf's label scanned in the job: its order shown (%@)", shown]);
+    [ordersTab popViewControllerAnimated:NO];
+    LBSay(![page scanned:@"NOPE-9"] && [page.lastSaid isEqual:@"No asset has the tag NOPE-9."], page.lastSaid ?: @"a tag of no asset: said");
+    [ordersTab popToViewController:areas animated:NO];
+    shown = [areas scanned:@"GOLF-01"];
+    LBSpin(0.8);
+    LBSay([shown isKindOfClass:[LBWorkOrderViewController class]] && ordersTab.topViewController == shown
+              && [ordersTab.viewControllers[ordersTab.viewControllers.count - 2] isKindOfClass:[LBJobViewController class]],
+          @"scanned from Areas: the order of its open job shown, over the job's page");
+    [ordersTab popToViewController:areas animated:NO];
+    LBSpin(0.3);
+    [areas choosePlace:yard];
+    LBSpin(0.5);
+    LBWorkOrdersViewController *orders = (LBWorkOrdersViewController *)ordersTab.viewControllers.firstObject;
+    [orders reload];
+    LBSay([app.phone.chosenAssets isEqualToArray:@[ golf ]] && [orders.orders containsObject:order] && ordersTab.topViewController == orders,
+          [NSString stringWithFormat:@"the yard chosen: its asset chosen, its work orders shown (chosen %@, orders %@, top %@)",
+                                     [[app.phone.chosenAssets valueForKey:@"vehicleName"] componentsJoinedByString:@", "],
+                                     [[orders shownRows] componentsJoinedByString:@"; "], NSStringFromClass([ordersTab.topViewController class])]);
+
+    /* Work at the yard, on no one asset: raised here, listed in Areas,
+       planned, and done with no reading; closed by its process. */
+    error = nil;
+    Service *sweep = [LBWorkOrderSteps raiseWorkOrderAtPlace:yard title:@"Sweep the yard" type:nil store:store error:&error];
+    LBSay(sweep && sweep.workPlace == yard && !sweep.vehicle, [NSString stringWithFormat:@"work at the yard raised (%@)", error.localizedDescription]);
+    if (!sweep) return;
+    LBSync(store, @"synced");
+    areas = (LBAreasViewController *)[orders showAreas:nil];
+    LBSpin(0.5);
+    [areas reload];
+    rows = [areas shownRows];
+    LBSay([rows containsObject:@"Work: Sweep the yard — Leipzig yard · Draft"] && [rows containsObject:@"Leipzig yard — 1 asset · 2 open orders"],
+          [NSString stringWithFormat:@"Areas: the yard's work, counted with its asset's (%@)", [rows componentsJoinedByString:@"; "]]);
+    LBWorkOrderViewController *workPage = (LBWorkOrderViewController *)[areas showOrder:sweep];
+    LBSpin(0.5);
+    LBSay([[workPage shownRows] containsObject:@"At: Leipzig yard"] && [[workPage shownRows] containsObject:@"Plan…"],
+          [NSString stringWithFormat:@"its page: at the yard, Plan… offered (%@)", [[workPage shownRows] componentsJoinedByString:@"; "]]);
+    LBPlanWorkOrderViewController *plan = (LBPlanWorkOrderViewController *)[workPage plan:nil];
+    plan.plannedDay = LBDayIn([NSDate dateWithTimeIntervalSinceNow:86400], [NSTimeZone localTimeZone].name);
+    NSArray *problems = nil;
+    BOOL waiting = YES;
+    LBSay([plan submitWithProblems:&problems waiting:&waiting] && !waiting,
+          [NSString stringWithFormat:@"its Plan the work submitted (%@)", [problems componentsJoinedByString:@"; "]]);
+    NSDictionary *there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(sweep.id)]);
+    LBSay([there[@"WorkState"] isEqual:@"Planned"], [NSString stringWithFormat:@"planned at the server (%@)", there[@"WorkState"]]);
+    LBDoWorkOrderViewController *doing = (LBDoWorkOrderViewController *)[workPage doWork:nil];
+    [doing loadViewIfNeeded];
+    LBSay(doing.formRows.elements.count == 3 && ![doing.formRows.elements containsObject:@"mileageQuantity"],
+          [NSString stringWithFormat:@"its Do the Work: no reading at a place (%@)", doing.formRows.elements]);
+    doing.tasks = @[ @"Swept" ];
+    doing.costs = @[ @"" ];
+    LBSay([doing submitWithProblems:&problems waiting:&waiting] && !waiting,
+          [NSString stringWithFormat:@"its Do the work submitted (%@)", [problems componentsJoinedByString:@"; "]]);
+    for (int i = 0; i < 40; i++) {
+        there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(sweep.id)]);
+        if ([there[@"WorkState"] isEqual:@"Closed"]) break;
+        LBSpin(0.25);
+    }
+    LBSay([there[@"WorkState"] isEqual:@"Closed"], [NSString stringWithFormat:@"done: closed by its process (%@)", there[@"WorkState"]]);
 }
 
 /* A record changed here and at the server, each way of settling the conflict. */

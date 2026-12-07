@@ -1,4 +1,5 @@
 #import "LBStockEditor.h"
+#import "LBDisplay.h"
 #import "LBFieldIssues.h"
 #import "LBStore.h"
 #import "LBLocalStore.h"
@@ -15,17 +16,6 @@
 #import "LBAlerts.h"
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
-
-/* Something being typed in the window, or in its sheet: a field's editor
-   open. Read again then, its row or field would be taken from under it. */
-static BOOL LBTyping(NSWindow *window) {
-    for (NSWindow *each in @[ window ?: [NSNull null], window.attachedSheet ?: [NSNull null] ]) {
-        if (![each isKindOfClass:[NSWindow class]]) continue;
-        id responder = each.firstResponder;
-        if ([responder isKindOfClass:[NSText class]] && [(NSText *)responder isFieldEditor]) return YES;
-    }
-    return NO;
-}
 
 NSNotificationName const LBStockDidChangeNotification = @"LBStockDidChangeNotification";
 NSString *const LBStockCatalogKey = @"LBStockCatalog";
@@ -53,6 +43,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    LBDayPickersInUTC(self.view);
     [self readAgain];
     /* The rules what is edited breaks, at its fields. */
     _fieldIssues = self.inspectorView ? [[LBFieldIssues alloc] initWithViews:@[ self.view, self.inspectorView ]]
@@ -110,7 +101,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 }
 
 - (NSArray<NSSortDescriptor *> *)byTitle {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:@"lbTitle" ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ];
+    return LBByTitle();
 }
 
 #pragma mark Reading
@@ -119,20 +110,10 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 }
 
 - (NSArray *)fetch:(Class)cls where:(NSPredicate *)predicate sortedBy:(NSArray<NSSortDescriptor *> *)order {
-    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
-    request.predicate = predicate;
-    /* The rows fetched read into the objects already here (kept what this
-       screen changed), as the fetch brings them: not each object turned
-       back into a fault, which the bindings observing it would read while
-       Core Data fills it in. */
-    request.shouldRefreshRefetchedObjects = YES;
     NSError *error = nil;
-    NSArray *found = [_context executeFetchRequest:request error:&error];
-    if (!found) {
-        [self reportError:error];
-        return @[];
-    }
-    return order.count ? [found sortedArrayUsingDescriptors:order] : found;
+    NSArray *found = [cls lb_where:predicate sortedBy:order inContext:_context error:&error];
+    if (!found) [self reportError:error];
+    return found ?: @[];
 }
 
 - (void)stockDidChange:(NSNotification *)note {
@@ -339,29 +320,24 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
    what it comes with, saved as the store saves; its values as a view binds
    them (LBFormValues.h). nil, and why said, where it does not open. */
 - (LBFormValues *)valuesOfForm:(NSString *)name given:(NSDictionary *)given object:(NSManagedObject *)object {
-    NSError *error = nil;
-    ORMForm *form = [ORMForm formNamed:name error:&error];
-    ORMFormSession *session = form ? [[ORMFormSession alloc] initWithForm:form given:given] : nil;
     LBStore *store = self.store;
-    if (session) [LBFormValues session:session useContext:self.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+    NSError *error = nil;
+    LBFormValues *values = [LBFormValues valuesOfForm:name on:object given:given writing:YES context:self.context
+                                               saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
         return [store saveContext:context error:failure];
-    }];
-    session.key = [[object valueForKey:@"id"] UUIDString];
-    if (!session || ![session open:&error]) {
-        [self reportError:error];
-        return nil;
-    }
-    return [[LBFormValues alloc] initWithSession:session object:object];
+    } error:&error];
+    if (!values) [self reportError:error];
+    return values;
 }
 
-/* What a save refused, said: under its controls where the view has them,
-   the rest in the form's words. */
-- (void)refuseForm:(LBFormValues *)values error:(NSError *)error under:(NSView *)view {
+/* What a save refused, said: at its fields where they are shown, the rest
+   in the form's words. */
+- (void)refuseForm:(LBFormValues *)values error:(NSError *)error {
     /* What the store refused, each violation said (Core Data's own name
        the object and the property); else under the controls. */
     NSError *failure = error ?: [LBFormValues saveFailureOf:values.session];
     if (failure) return [self reportError:failure];
-    NSArray<NSString *> *rest = [values showErrors:values.session.errors under:view];
+    NSArray<NSString *> *rest = [_fieldIssues showProblems:values.session.errors of:values];
     [self refuse:rest.count ? [rest componentsJoinedByString:@"\n"] : @"Not saved: see under its fields."];
 }
 
@@ -373,7 +349,7 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
     LBFormValues *now = [self valuesOfForm:values.session.form.name given:values.session.given object:values.object];
     NSError *error = nil;
     if (!now || ![now.session save:&error]) {
-        if (now) [self refuseForm:now error:error under:sheet.contentView];
+        if (now) [self refuseForm:now error:error];
         return NO;
     }
     [self saveChanges];
@@ -427,6 +403,33 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
     if (![_task.formName isEqualToString:form]) return;
     self.task = nil;
     [_tasks noteChange];
+}
+
+#pragma mark Lists edited
+
+/* A new object of the class, its key given. */
+- (id)newOf:(Class)cls {
+    NSManagedObject *made = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass(cls) inManagedObjectContext:self.context];
+    [made setValue:[NSUUID UUID] forKey:@"id"];
+    return made;
+}
+
+/* A new row of the list (the key of one of its lists): listed, chosen,
+   the column's cell ready to be typed. */
+- (void)add:(NSManagedObject *)row list:(NSString *)key to:(NSArrayController *)controller editing:(NSInteger)column of:(NSTableView *)table {
+    [self setValue:[[self valueForKey:key] arrayByAddingObject:row] forKey:key];
+    [controller setSelectedObjects:@[ row ]];
+    NSUInteger index = [controller.arrangedObjects indexOfObjectIdenticalTo:row];
+    if (table && index != NSNotFound) [table editColumn:column row:(NSInteger)index withEvent:nil select:YES];
+}
+
+/* The chosen ones of the controller deleted, and no longer listed. */
+- (void)remove:(NSArrayController *)controller list:(NSString *)key {
+    NSArray *chosen = controller.selectedObjects;
+    for (NSManagedObject *row in chosen) [self.context deleteObject:row];
+    NSMutableArray *left = [[self valueForKey:key] mutableCopy];
+    [left removeObjectsInArray:chosen];
+    [self setValue:left forKey:key];
 }
 
 @end

@@ -1,45 +1,8 @@
 #import "LBStockControllers.h"
 #import "LBSyncStatus.h"
 #import "LBDisplay.h"
-
-static void LBStockTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:[lines componentsJoinedByString:@"\n\n"]
-                                                            preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
-    [controller presentViewController:alert animated:YES completion:nil];
-}
-
-/* A cell of a title and, at its right, a detail. */
-static UITableViewCell *LBValueCell(NSString *title, NSString *detail) {
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
-    cell.textLabel.text = title;
-    cell.textLabel.numberOfLines = 0;
-    cell.detailTextLabel.text = detail;
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    return cell;
-}
-
-/* A row that does something when tapped, in the tint. */
-static UITableViewCell *LBActionCell(UIViewController *controller, NSString *title) {
-    UITableViewCell *cell = LBValueCell(title, @"");
-    cell.textLabel.textColor = controller.view.tintColor;
-    cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    return cell;
-}
-
-/* A row that opens a screen of its own: a chevron, and highlighted as
-   tapped. */
-static UITableViewCell *LBOpeningCell(UITableViewCell *cell) {
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    return cell;
-}
-
-/* A quantity as typed: a decimal number; nil for anything else. */
-static NSDecimalNumber *LBTyped(NSString *text) {
-    NSDecimalNumber *number = text.length ? [NSDecimalNumber decimalNumberWithString:text locale:[NSLocale currentLocale]] : nil;
-    return number == [NSDecimalNumber notANumber] ? nil : number;
-}
+#import "LBiOSControllers.h"
+#import "LBFormRows.h"
 
 static NSString *LBNumber(NSDecimalNumber *number) {
     return number ? number.stringValue : @"0";
@@ -183,7 +146,7 @@ static void LBOffer(UIViewController *over, UITableViewCell *cell, NSString *tit
 
 - (LBStockItemViewController *)addItem {
     if (!_phone.catalog) {
-        LBStockTell(self, @"No Catalog", @[ @"A catalog is set up on the desktop: it comes here as the phone syncs." ]);
+        LBTell(self, @"No Catalog", @[ @"A catalog is set up on the desktop: it comes here as the phone syncs." ]);
         return nil;
     }
     return [self openItem:[_phone newItem]];
@@ -256,7 +219,7 @@ static NSArray<NSArray *> *LBItemFields(void) {
     for (NSArray *field in LBItemFields()) {
         if (![field[0] isEqualToString:title]) continue;
         if ([field[2] boolValue]) {
-            NSDecimalNumber *number = LBTyped(text);
+            NSDecimalNumber *number = LBNumberOf(text);
             if (text.length && !number) return NO;
             [_item setValue:number forKey:field[1]];
         } else {
@@ -278,7 +241,7 @@ static NSArray<NSArray *> *LBItemFields(void) {
 
 - (IBAction)save:(id)sender {
     NSArray *problems = nil;
-    if (![self saveProblems:&problems]) LBStockTell(self, @"Not Saved", problems ?: @[]);
+    if (![self saveProblems:&problems]) LBTell(self, @"Not Saved", problems ?: @[]);
 }
 
 - (void)cancel:(id)sender {
@@ -306,7 +269,7 @@ static NSArray<NSArray *> *LBItemFields(void) {
 }
 
 - (BOOL)adjust:(NSString *)quantity at:(Location *)location reason:(NSString *)reason problems:(NSArray<NSString *> **)problems {
-    NSDecimalNumber *number = LBTyped(quantity);
+    NSDecimalNumber *number = LBNumberOf(quantity);
     if (!number || !location) {
         if (problems) *problems = @[ number ? @"Choose where." : @"Say how many: a number." ];
         return NO;
@@ -317,7 +280,7 @@ static NSArray<NSArray *> *LBItemFields(void) {
 }
 
 - (BOOL)transfer:(NSString *)quantity from:(Location *)from to:(Location *)to problems:(NSArray<NSString *> **)problems {
-    NSDecimalNumber *number = LBTyped(quantity);
+    NSDecimalNumber *number = LBNumberOf(quantity);
     if (!number || !from || !to) {
         if (problems) *problems = @[ number ? @"Choose where from, and where to." : @"Say how many: a number." ];
         return NO;
@@ -370,7 +333,7 @@ static NSArray<NSArray *> *LBItemFields(void) {
             return LBValueCell(parts[0], parts[1]);
         }
         case LBItemSectionStock:
-            return LBActionCell(self, row == 0 ? @"Adjust…" : @"Transfer…");
+            return LBActionCell(row == 0 ? @"Adjust…" : @"Transfer…", YES);
         case LBItemSectionHoldings: {
             Holding *holding = _holdings[row];
             return LBOpeningCell(LBValueCell(holding.lbLocationTitle, LBNumber(holding.quantity)));
@@ -556,6 +519,7 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
     Location *_at, *_to;
     NSString *_reason;
     NSArray<Location *> *_locations;
+    LBFormRows *_rows;
 }
 
 - (instancetype)initWithItemController:(LBStockItemViewController *)item transfer:(BOOL)transfer {
@@ -566,6 +530,12 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
         _locations = [(LBStockPhone *)[item valueForKey:@"phone"] locations];
         _at = _locations.firstObject;
         _to = _locations.count > 1 ? _locations[1] : nil;
+        /* A transfer as its form (RequestTransfer) has it; an adjustment
+           as the move it makes. */
+        _rows = [[LBFormRows alloc] initWithForm:transfer ? @"RequestTransfer" : nil];
+        NSArray<NSString *> *elements = transfer ? @[ @"transferQuantity", @"transferFrom", @"transferTo" ] : @[ @"moved", @"destination", @"adjustmentReason" ];
+        NSArray<NSString *> *titles = transfer ? @[ @"Quantity", @"From", @"To" ] : @[ @"Quantity (less than none: out)", @"At", @"Reason" ];
+        for (NSUInteger i = 0; i < elements.count; i++) [_rows addField:elements[i] title:titles[i]];
         self.title = transfer ? @"Transfer" : @"Adjust";
         self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self
                                                                                               action:@selector(cancel:)];
@@ -575,18 +545,21 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
     return self;
 }
 
-- (NSArray<NSString *> *)rowTitles {
-    return _transfer ? @[ @"Quantity", @"From", @"To" ] : @[ @"Quantity (less than none: out)", @"At", @"Reason" ];
+- (LBFormRows *)formRows {
+    return _rows;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return 3;
+    return _rows.count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    NSString *title = [self rowTitles][(NSUInteger)indexPath.row];
-    if (indexPath.row == 0) {
-        UITableViewCell *cell = LBValueCell(title, @"");
+    BOOL note = NO;
+    NSUInteger field = [_rows fieldAt:indexPath.row note:&note];
+    if (note) return [_rows noteCellAt:indexPath.row];
+    UITableViewCell *cell;
+    if (field == 0) {
+        cell = LBValueCell(@"", nil);
         UITextField *text = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, 120, 30)];
         text.textAlignment = NSTextAlignmentRight;
         text.keyboardType = UIKeyboardTypeNumbersAndPunctuation;
@@ -594,12 +567,11 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
         text.delegate = self;
         [text addTarget:self action:@selector(typed:) forControlEvents:UIControlEventEditingChanged];
         cell.accessoryView = text;
-        return cell;
+    } else {
+        NSString *detail = field == 1 ? _at.lbTitle : _transfer ? _to.lbTitle : _reason;
+        cell = LBOpeningCell(LBValueCell(@"", detail ?: @"Choose"));
     }
-    NSString *detail = indexPath.row == 1 ? _at.lbTitle : _transfer ? _to.lbTitle : _reason;
-    UITableViewCell *cell = LBValueCell(title, detail ?: @"Choose");
-    cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    [_rows styleTitleOf:cell field:field];
     return cell;
 }
 
@@ -610,9 +582,12 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-    if (indexPath.row == 1) LBOffer(self, cell, _transfer ? @"From" : @"At", _locations, self, @selector(chooseAt:));
-    else if (indexPath.row == 2 && _transfer) LBOffer(self, cell, @"To", _locations, self, @selector(chooseTo:));
-    else if (indexPath.row == 2) LBOffer(self, cell, @"Why", @[ @"Opening", @"Found", @"Damaged", @"Lost", @"Expired", @"Other" ], self,
+    BOOL note = NO;
+    NSUInteger field = [_rows fieldAt:indexPath.row note:&note];
+    if (note) return;
+    if (field == 1) LBOffer(self, cell, _transfer ? @"From" : @"At", _locations, self, @selector(chooseAt:));
+    else if (field == 2 && _transfer) LBOffer(self, cell, @"To", _locations, self, @selector(chooseTo:));
+    else if (field == 2) LBOffer(self, cell, @"Why", @[ @"Opening", @"Found", @"Damaged", @"Lost", @"Expired", @"Other" ], self,
                                          @selector(chooseReason:));
 }
 
@@ -637,11 +612,18 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
 
 - (void)done:(id)sender {
     [self.view endEditing:YES];
+    NSArray<NSString *> *elements = _rows.elements;
+    NSMutableDictionary *missing = [NSMutableDictionary dictionary];
+    if (!LBNumberOf(_quantity)) missing[elements[0]] = @[ @"Say how many: a number." ];
+    if (!_at) missing[elements[1]] = @[ _transfer ? @"Choose where from." : @"Choose where." ];
+    if (_transfer && !_to) missing[elements[2]] = @[ @"Choose where to." ];
+    [_rows showIssues:missing in:self.tableView section:0];
+    if (missing.count) return;
     NSArray *problems = nil;
     BOOL moved = _transfer ? [_item transfer:_quantity from:_at to:_to problems:&problems]
                            : [_item adjust:_quantity at:_at reason:_reason problems:&problems];
     if (moved) [self dismissViewControllerAnimated:YES completion:nil];
-    else LBStockTell(self, @"Not Moved", problems ?: @[]);
+    else LBTell(self, @"Not Moved", problems ?: @[]);
 }
 
 @end
@@ -800,7 +782,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
 }
 
 - (BOOL)moveLine:(NSManagedObject *)line quantity:(NSString *)quantity problems:(NSArray<NSString *> **)problems {
-    NSDecimalNumber *number = LBTyped(quantity);
+    NSDecimalNumber *number = LBNumberOf(quantity);
     if (!number) {
         if (problems) *problems = @[ @"Say how many: a number." ];
         return NO;
@@ -870,7 +852,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
                 cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
                 return cell;
             }
-            return LBActionCell(self, _sale ? @"Ship All Outstanding" : @"Receive All Outstanding");
+            return LBActionCell(_sale ? @"Ship All Outstanding" : @"Receive All Outstanding", YES);
         }
         default: {
             id document = _documents[row];
@@ -893,7 +875,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
     if (indexPath.section == 2 && indexPath.row == 0) {
         LBOffer(self, cell, _sale ? @"Ship from" : @"Receive at", [_phone locations], self, @selector(chooseAt:));
     } else if (indexPath.section == 2) {
-        if (![self moveAllProblems:&problems]) LBStockTell(self, _sale ? @"Not Shipped" : @"Not Received", problems ?: @[]);
+        if (![self moveAllProblems:&problems]) LBTell(self, _sale ? @"Not Shipped" : @"Not Received", problems ?: @[]);
     } else if (indexPath.section == 1) {
         id line = _lines[(NSUInteger)indexPath.row];
         UIAlertController *ask = [UIAlertController alertControllerWithTitle:[line stockItem].lbTitle message:@"How many?"
@@ -907,7 +889,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
         [ask addAction:[UIAlertAction actionWithTitle:_sale ? @"Ship" : @"Receive" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             NSArray *refused = nil;
             if (![weakSelf moveLine:line quantity:weakAsk.textFields.firstObject.text problems:&refused]) {
-                LBStockTell(weakSelf, @"Not Done", refused ?: @[]);
+                LBTell(weakSelf, @"Not Done", refused ?: @[]);
             }
         }]];
         [self presentViewController:ask animated:YES completion:nil];
@@ -1007,7 +989,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
             cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
             return cell;
         }
-        default: return LBActionCell(self, @"Count Stock…");
+        default: return LBActionCell(@"Count Stock…", YES);
     }
 }
 
@@ -1082,7 +1064,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
     [self.view endEditing:YES];
     NSMutableArray *found = [NSMutableArray array];
     for (LBPhoneCountRow *row in _rows) {
-        NSDecimalNumber *number = LBTyped(row.found);
+        NSDecimalNumber *number = LBNumberOf(row.found);
         if (!number) {
             if (problems) *problems = @[ @"Type what was found of each (0 for none)." ];
             return nil;
@@ -1128,8 +1110,8 @@ static NSString *LBPartyOf(NSManagedObject *order) {
         cell.accessoryView = toggle;
         return cell;
     }
-    if (indexPath.section == 2) return LBActionCell(self, @"Post Count");
-    if (row == _rows.count) return LBActionCell(self, @"Add an Item Found…");
+    if (indexPath.section == 2) return LBActionCell(@"Post Count", YES);
+    if (row == _rows.count) return LBActionCell(@"Add an Item Found…", YES);
     LBPhoneCountRow *counted = _rows[row];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.textLabel.text = counted.item.lbTitle;
@@ -1181,8 +1163,8 @@ static NSString *LBPartyOf(NSManagedObject *order) {
     } else if (indexPath.section == 2) {
         NSArray *problems = nil;
         StockCount *count = [self postProblems:&problems];
-        if (count) LBStockTell(self, @"Counted", @[ [NSString stringWithFormat:@"%@: %lu adjusted.", count.lbNumber, (unsigned long)count.moves.count] ]);
-        else LBStockTell(self, @"Not Counted", problems ?: @[]);
+        if (count) LBTell(self, @"Counted", @[ [NSString stringWithFormat:@"%@: %lu adjusted.", count.lbNumber, (unsigned long)count.moves.count] ]);
+        else LBTell(self, @"Not Counted", problems ?: @[]);
     }
 }
 
@@ -1267,9 +1249,9 @@ typedef NS_ENUM(NSInteger, LBStockSettingsSection) {
                 cell.textLabel.textColor = [UIColor secondaryLabelColor];
                 return cell;
             }
-            return LBActionCell(self, @"Sync Now");
+            return LBActionCell(@"Sync Now", YES);
         case LBStockSettingsLogbook:
-            return LBActionCell(self, @"Back to the Logbook");
+            return LBActionCell(@"Back to the Logbook", YES);
     }
     return LBValueCell(@"", @"");
 }

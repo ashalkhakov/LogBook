@@ -10,15 +10,35 @@
 #import "Category+CoreDataClass.h"
 #import "WeightUnit+CoreDataClass.h"
 #import "SizeUnit+CoreDataClass.h"
+#import "EquipmentClass+CoreDataClass.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
+@interface EquipmentClass (LBStockDisplay)
+// The names of the context's classes: the kinds of vehicle, or the others;
+// in order.
++ (NSArray<NSString *> *)lb_namesOfVehicles:(BOOL)vehicles inContext:(NSManagedObjectContext *)context;
+@end
+
+
 @interface Catalog (LBStockDisplay) <LBTitled>
+// Its items a search takes (StockItem lb_matching:; nil or none: all), by
+// name.
+- (NSArray<StockItem *> *)lb_itemsMatching:(nullable NSString *)text;
+// Its warehouses, and the locations in them, by title.
+@property (nonatomic, readonly) NSArray<Warehouse *> *lb_warehouses;
+@property (nonatomic, readonly) NSArray<Location *> *lb_locations;
+// Its warehouses' reorder rules due, by item.
+@property (nonatomic, readonly) NSArray<ReorderRule *> *lb_reorderRulesDue;
 @end
 @interface StockItem (LBStockDisplay) <LBTitled>
 // Its title, with its catalog's name ("Corner Workshop: Bolt") where an item
 // of another catalog has the same: as a list of every catalog's says it.
 @property (nonatomic, readonly) NSString *lbToldTitle;
+// What a search of the text takes: an item of that name, SKU or
+// description, or with a barcode or a unit's serial number of it; nil for
+// no text.
++ (nullable NSPredicate *)lb_matching:(nullable NSString *)text;
 // Whether a reorder rule of it is due.
 @property (nonatomic, readonly) BOOL lbIsDue;
 @end
@@ -168,5 +188,23 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSString *lbNumber;
 @property (nonatomic, readonly, copy) NSString *lbWhere;
 @end
+
+// Where an event's parts are taken from, as this device last chose.
+@interface Event (LBPartsChoice)
+// Where its parts are taken from: its parts sale's location; else where
+// parts were last taken from, of the locations; else the first of them.
+- (nullable Location *)lb_partsLocationAmong:(NSArray<Location *> *)locations;
+// Parts taken from the location from now on: kept for the next time, and
+// its parts sale's where the location is of the sale's catalog.
+- (void)lb_takePartsFrom:(Location *)location;
+// So many of the item used: taken from where its parts are taken from, or
+// where that is of another catalog, the item's catalog's first location of
+// those. The line, or nil and why.
+- (nullable SaleLine *)lb_usePart:(StockItem *)item quantity:(NSDecimalNumber *)quantity among:(NSArray<Location *> *)locations
+                            error:(NSError **)error;
+@end
+
+// A stock document's sort: the latest number first.
+FOUNDATION_EXPORT NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void);
 
 NS_ASSUME_NONNULL_END

@@ -34,6 +34,10 @@
     return [self column:3];
 }
 
+- (NSString *)column4 {
+    return [self column:4];
+}
+
 @end
 
 @interface LBPicker ()
@@ -42,6 +46,7 @@
 
 @implementation LBPicker {
     NSArray<NSString *> *_titles;
+    NSArray<NSPredicate *> *_scopes;
     BOOL _several;
     NSWindow *_parent;
     void (^_completion)(NSArray *);
@@ -57,7 +62,7 @@
         for (LBPickerRow *row in _rows) row.chosen = [chosen containsObject:row.object];
         [[NSBundle bundleForClass:[LBPicker class]] loadNibNamed:@"Picker" owner:self topLevelObjects:nil];
         /* The columns given titles; those not wanted hidden. */
-        for (NSUInteger i = 0; i < 4; i++) {
+        for (NSUInteger i = 0; i < 5; i++) {
             NSTableColumn *column = [_table tableColumnWithIdentifier:[NSString stringWithFormat:@"column%lu", (unsigned long)i]];
             column.hidden = i >= _titles.count;
             if (i < _titles.count) column.headerCell.stringValue = _titles[i];
@@ -100,12 +105,28 @@
     if (completion) completion(chosen);
 }
 
+- (void)narrowBy:(NSString *)label choices:(NSArray<NSString *> *)titles where:(NSArray<NSPredicate *> *)predicates {
+    _scopes = [predicates copy];
+    _scopeLabel.stringValue = label;
+    [_scopeButton removeAllItems];
+    [_scopeButton addItemsWithTitles:titles];
+    [_scopeButton selectItemAtIndex:0];
+    _scopeLabel.hidden = NO;
+    _scopeButton.hidden = NO;
+    [self search:nil];
+}
+
 - (IBAction)search:(id)sender {
+    NSMutableArray<NSPredicate *> *narrowing = [NSMutableArray array];
+    NSInteger scope = [_scopeButton isHidden] ? -1 : _scopeButton.indexOfSelectedItem;
+    if (scope >= 0 && scope < (NSInteger)_scopes.count) [narrowing addObject:_scopes[(NSUInteger)scope]];
     NSString *text = [_searchField.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-    _list.filterPredicate = text.length
-        ? [NSPredicate predicateWithFormat:@"column0 CONTAINS[cd] %@ OR column1 CONTAINS[cd] %@ OR column2 CONTAINS[cd] %@ OR column3 CONTAINS[cd] %@",
-                                           text, text, text, text]
-        : nil;
+    if (text.length) {
+        [narrowing addObject:[NSPredicate predicateWithFormat:@"column0 CONTAINS[cd] %@ OR column1 CONTAINS[cd] %@ OR column2 CONTAINS[cd] %@ "
+                                                              @"OR column3 CONTAINS[cd] %@ OR column4 CONTAINS[cd] %@",
+                                                              text, text, text, text, text]];
+    }
+    _list.filterPredicate = narrowing.count ? [NSCompoundPredicate andPredicateWithSubpredicates:narrowing] : nil;
 }
 
 - (IBAction)rowTicked:(id)sender {

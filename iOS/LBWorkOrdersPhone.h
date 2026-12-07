@@ -26,7 +26,7 @@
 #import <UIKit/UIKit.h>
 #import "LBiOSControllers.h"
 
-@class Service, MaintenanceType, User, Asset, LBCalendarEntry;
+@class Service, MaintenanceType, User, Asset, LBCalendarEntry, LBFormRows;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -44,6 +44,8 @@ NS_ASSUME_NONNULL_BEGIN
 // +: New Work Order's form; Assets: the assets chosen.
 - (IBAction)newWorkOrder:(nullable id)sender;
 - (IBAction)chooseAssets:(nullable id)sender;
+// Areas (beside Assets): the user's areas and jobs (LBAreasPhone.h), shown.
+- (UIViewController *)showAreas:(nullable id)sender;
 // A work order on the asset, a draft, saved: its process started once the
 // server has it. nil, and why.
 - (nullable Service *)createWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(nullable MaintenanceType *)type
@@ -78,6 +80,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) Asset *asset;
 @property (nonatomic, copy) NSString *workText;
 @property (nonatomic, strong, nullable) MaintenanceType *type;
+// Its fields: the asset, what the work is for, its type.
+@property (nonatomic, readonly) LBFormRows *formRows;
 // Create: made, saved; the block given it.
 @property (nonatomic, copy, nullable) void (^created)(Service *order);
 - (IBAction)create:(nullable id)sender;
@@ -107,7 +111,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Planned (YES) or cancelled.
 @property (nonatomic) BOOL planned;
 @property (nonatomic, copy) NSString *note;
-// Set on the order, saved, submitted (or waiting: offline). NO and why.
+// Set on the order, saved, submitted (or waiting: offline). NO, its
+// fields saying why, and what they cannot.
 - (BOOL)submitWithProblems:(NSArray<NSString *> *_Nullable *_Nullable)problems waiting:(nullable BOOL *)waiting;
 @end
 
@@ -122,6 +127,8 @@ NS_ASSUME_NONNULL_BEGIN
 // The tasks done, each with what it cost (typed, "" for nothing).
 @property (nonatomic, copy) NSArray<NSString *> *tasks;
 @property (nonatomic, copy) NSArray<NSString *> *costs;
+// Its fields: when, the reading (an asset's), the state, a note.
+@property (nonatomic, readonly) LBFormRows *formRows;
 // Done (YES) or cancelled.
 @property (nonatomic) BOOL done;
 @property (nonatomic, copy) NSString *note;

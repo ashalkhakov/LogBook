@@ -1,4 +1,5 @@
 #import "LBStockPhone.h"
+#import "LBProcedures.h"
 #import "User+CoreDataClass.h"
 
 NSString * const LBCatalogDefaultsKey = @"LBCatalog";
@@ -18,22 +19,10 @@ NSString * const LBCatalogDefaultsKey = @"LBCatalog";
 
 #pragma mark Reading
 
-static NSArray<NSSortDescriptor *> *LBByTitle(void) {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:@"lbTitle" ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ];
-}
-
-static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:@"runningNumber" ascending:NO] ];
-}
-
 /* The objects of the class the predicate takes, those deleted here left
    out, sorted so. */
 - (NSArray *)fetch:(Class)cls where:(NSPredicate *)predicate sortedBy:(NSArray<NSSortDescriptor *> *)order {
-    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
-    request.predicate = predicate;
-    NSArray *found = [_store.context executeFetchRequest:request error:NULL] ?: @[];
-    found = [found filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"isDeleted == NO"]];
-    return order ? [found sortedArrayUsingDescriptors:order] : found;
+    return [cls lb_where:predicate sortedBy:order inContext:_store.context error:NULL] ?: @[];
 }
 
 - (NSPredicate *)ofCatalog {
@@ -46,13 +35,7 @@ static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
 
 - (Catalog *)catalog {
     if (_catalog && !_catalog.isDeleted && _catalog.managedObjectContext) return _catalog;
-    NSArray *catalogs = [self catalogs];
-    NSString *chosen = [[NSUserDefaults standardUserDefaults] stringForKey:LBCatalogDefaultsKey];
-    for (Catalog *catalog in catalogs) {
-        if ([catalog.id.UUIDString isEqualToString:chosen]) _catalog = catalog;
-    }
-    if (!_catalog) _catalog = catalogs.firstObject;
-    return _catalog;
+    return _catalog = LBKeptAmong([self catalogs], LBCatalogDefaultsKey);
 }
 
 - (void)setCatalog:(Catalog *)catalog {
@@ -61,25 +44,15 @@ static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
 }
 
 - (NSArray<StockItem *> *)itemsMatching:(NSString *)text {
-    if (!self.catalog) return @[];
-    NSPredicate *predicate = self.ofCatalog;
-    if (text.length) {
-        NSPredicate *matching = [NSPredicate predicateWithFormat:@"itemName CONTAINS[cd] %@ OR sku CONTAINS[cd] %@ OR descriptionValue CONTAINS[cd] %@",
-                                                                 text, text, text];
-        predicate = [NSCompoundPredicate andPredicateWithSubpredicates:@[ predicate, matching ]];
-    }
-    return [self fetch:[StockItem class] where:predicate
-              sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"itemName" ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ]];
+    return [self.catalog lb_itemsMatching:text] ?: @[];
 }
 
 - (NSArray<Location *> *)locations {
-    if (!self.catalog) return @[];
-    return [self fetch:[Location class] where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@", _catalog] sortedBy:LBByTitle()];
+    return self.catalog.lb_locations ?: @[];
 }
 
 - (NSArray<Warehouse *> *)warehouses {
-    if (!self.catalog) return @[];
-    return [self fetch:[Warehouse class] where:self.ofCatalog sortedBy:LBByTitle()];
+    return self.catalog.lb_warehouses ?: @[];
 }
 
 - (NSArray<SaleOrder *> *)saleOrders {
@@ -112,9 +85,7 @@ static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
 }
 
 - (NSArray<ReorderRule *> *)rulesDue {
-    if (!self.catalog) return @[];
-    return [self fetch:[ReorderRule class] where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@ AND isDue == YES", _catalog]
-              sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"stockItem.itemName" ascending:YES] ]];
+    return self.catalog.lb_reorderRulesDue ?: @[];
 }
 
 - (NSArray<NSManagedObject *> *)ordersOpen {
@@ -124,13 +95,7 @@ static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
 #pragma mark Changing
 
 - (StockItem *)newItem {
-    StockItem *item = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([StockItem class]) inManagedObjectContext:_store.context];
-    item.id = [NSUUID UUID];
-    item.created = LBNow();
-    item.itemName = @"New Item";
-    item.catalog = self.catalog;
-    item.sku = [self.catalog lb_nextSKU];
-    return item;
+    return [self.catalog lb_newItemNamed:@"New Item"];
 }
 
 /* An amount typed with no currency: the catalog's, else the user's. */

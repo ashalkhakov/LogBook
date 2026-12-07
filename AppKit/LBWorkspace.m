@@ -52,8 +52,9 @@ static const CGFloat LBLogbookWidth = 780, LBLogbookHeight = 680;
 
 static __weak LBWorkspace *LBCurrentWorkspace;
 /* The Maintenance screen's pages, as the sidebar lists them. */
-#define LBMaintenancePages (@[ @[ @"assets", @"Assets" ], @[ @"workOrders", @"Work Orders" ], @[ @"preventive", @"Preventive Maintenance" ], \
-                               @[ @"calendar", @"Calendar" ], @[ @"indicators", @"Indicators" ] ])
+#define LBMaintenancePages (@[ @[ @"assets", @"Assets" ], @[ @"locations", @"Locations" ], @[ @"workOrders", @"Work Orders" ], \
+                               @[ @"preventive", @"Preventive Maintenance" ], @[ @"calendar", @"Calendar" ], @[ @"crews", @"Crews" ], \
+                               @[ @"indicators", @"Indicators" ] ])
 /* A catalog's tabs that are its settings' pages (LBCatalogSettingsWindowController). */
 #define LBSettingsPages (@[ @"warehouses", @"contacts", @"categories", @"settings" ])
 static void *LBVehiclesChanged = &LBVehiclesChanged;
@@ -203,10 +204,7 @@ static void *LBScreenTitled = &LBScreenTitled;
 }
 
 - (NSArray<Catalog *> *)catalogs {
-    NSManagedObjectContext *context = _windowController.context;
-    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([Catalog class])];
-    NSArray *found = [context executeFetchRequest:request error:NULL] ?: @[];
-    return [found sortedArrayUsingDescriptors:_windowController.byTitle];
+    return [Catalog lb_where:nil sortedBy:_windowController.byTitle inContext:_windowController.context error:NULL] ?: @[];
 }
 
 - (void)reloadSidebar {

@@ -81,10 +81,6 @@
     return @[ [NSSortDescriptor sortDescriptorWithKey:@"stockItem.itemName" ascending:YES selector:@selector(localizedCaseInsensitiveCompare:)] ];
 }
 
-static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:@"runningNumber" ascending:NO] ];
-}
-
 #pragma mark Reading
 
 /* The catalogs, and the shown tab's lists: the others' as they are shown. */
@@ -151,8 +147,7 @@ static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
     } else if ([list isEqual:@"purchases"]) {
         self.purchaseOrders = [self fetch:[PurchaseOrder class] where:ofCatalog sortedBy:LBLatestNumberFirst()];
     } else if ([list isEqual:@"locations"]) {
-        self.locations = [self fetch:[Location class] where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@", catalog]
-                            sortedBy:self.byTitle];
+        self.locations = catalog.lb_locations;
     } else if ([list isEqual:@"moves"]) {
         NSSortDescriptor *latest = [NSSortDescriptor sortDescriptorWithKey:@"moment" ascending:NO];
         self.catalogMoves = [self fetch:[Move class] where:[NSPredicate predicateWithFormat:@"stockItem.catalog == %@", catalog]
@@ -182,10 +177,8 @@ static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
     self.overviewTotals = figures.totals;
     self.overviewWeight = _overviewTotals.weightText;
     self.overviewVolume = _overviewTotals.volumeText;
-    NSArray *rules = [self fetch:[ReorderRule class] where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@", catalog]
-                        sortedBy:self.byItem];
-    self.rulesDue = [rules filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"isDue == YES"]];
-    self.warehouses = [self fetch:[Warehouse class] where:ofCatalog sortedBy:self.byTitle];
+    self.rulesDue = catalog.lb_reorderRulesDue;
+    self.warehouses = catalog.lb_warehouses;
     self.ordersOpen = [LBStockFigures openOf:_saleOrders purchases:_purchaseOrders];
 }
 
@@ -317,11 +310,7 @@ static NSArray<NSSortDescriptor *> *LBLatestNumberFirst(void) {
     NSString *text = _itemSearch.stringValue;
     /* By name, SKU or description; and by a code scanned (or typed): one
        of the item's barcodes, or a unit's serial number. */
-    _itemList.filterPredicate = text.length ? [NSPredicate predicateWithFormat:@"itemName CONTAINS[cd] %@ OR sku CONTAINS[cd] %@ "
-                                                                               @"OR descriptionValue CONTAINS[cd] %@ "
-                                                                               @"OR ANY itemCodes.codeText ==[c] %@ OR ANY stockUnits.serialNumber ==[c] %@",
-                                                                               text, text, text, text, text]
-                                            : nil;
+    _itemList.filterPredicate = [StockItem lb_matching:text];
 }
 
 #pragma mark Orders

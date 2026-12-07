@@ -116,16 +116,14 @@
                 <binding destination="reminders" name="contentSet" keyPath="selection.reschedulings" id="reschedulingsContent"/>
             </connections>
         </arrayController>
-        <arrayController mode="entity" entityName="ServiceItem" customClass="LBServiceItemController" userLabel="Service Items" id="serviceItems">
+        <arrayController mode="entity" entityName="ServiceItem" userLabel="Service Items" id="serviceItems">
             <connections>
-                <outlet property="windowController" destination="-2" id="serviceItemsWindowController"/>
                 <binding destination="-2" name="managedObjectContext" keyPath="context" id="serviceItemsContext"/>
                 <binding destination="ServiceForm" name="contentSet" keyPath="selection.serviceItems" id="serviceItemsContent"/>
             </connections>
         </arrayController>
-        <arrayController mode="entity" entityName="Labour" customClass="LBLabourController" userLabel="Labour" id="labours">
+        <arrayController mode="entity" entityName="Labour" userLabel="Labour" id="labours">
             <connections>
-                <outlet property="windowController" destination="-2" id="laboursWindowController"/>
                 <binding destination="-2" name="managedObjectContext" keyPath="context" id="laboursContext"/>
                 <binding destination="ServiceForm" name="contentSet" keyPath="selection.labours" id="laboursContent"/>
             </connections>
@@ -261,6 +259,11 @@
         <objectController objectClassName="Downtime" userLabel="Downtime Form" id="DowntimeForm">
             <connections>
                 <binding destination="-2" name="contentObject" keyPath="chosenRecords.Downtime" id="DowntimeFormContent"/>
+            </connections>
+        </objectController>
+        <objectController objectClassName="Installation" userLabel="Installation Form" id="InstallationForm">
+            <connections>
+                <binding destination="-2" name="contentObject" keyPath="chosenRecords.Installation" id="InstallationFormContent"/>
             </connections>
         </objectController>
         <customObject id="currencies" userLabel="Currencies" customClass="LBCurrencies"/>
@@ -750,8 +753,34 @@
                                                 <binding destination="vehicles" name="hidden" keyPath="selection.lb_hasNoMeter" id="meterUnitHidden"/>
                                             </connections>
                                         </popUpButton>
+                                        <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="tagLabel" id="tagLabel">
+                                            <rect key="frame" x="404" y="313" width="100" height="17"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Tag:" id="tagLabelCell">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                            </textField>
+                                        <textField verticalHuggingPriority="750" identifier="assetTag" id="assetTag">
+                                            <rect key="frame" x="512" y="310" width="200" height="22"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="assetTagCell">
+                                                
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                            <connections>
+                                                <binding destination="vehicles" name="value" keyPath="selection.lb_tag" id="assetTagValue">
+                                                    <dictionary key="options">
+                                                        <bool key="NSValidatesImmediately" value="YES"/>
+                                                    </dictionary>
+                                                </binding>
+                                            </connections>
+                                        </textField>
                                         <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="driversLabel">
-                                            <rect key="frame" x="12" y="317" width="112" height="17"/>
+                                            <rect key="frame" x="12" y="285" width="112" height="17"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Shared with:" id="driversLabelCell">
                                                 <font key="font" metaFont="system"/>
@@ -760,7 +789,7 @@
                                             </textFieldCell>
                                         </textField>
                                         <scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="driversTableScroll">
-                                            <rect key="frame" x="132" y="196" width="580" height="138"/>
+                                            <rect key="frame" x="132" y="196" width="580" height="106"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <clipView key="contentView" id="driversTableClip">
                                                 <rect key="frame" x="1" y="1" width="578" height="168"/>
@@ -1657,23 +1686,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="FillUpTimestamp" id="FillUpTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="FillUpTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="FillUpTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="FillUpTimestamp" id="FillUpTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="FillUpTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="FillUpForm" name="value" keyPath="selection.timestamp" id="FillUpTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="FillUpForm" name="value" keyPath="selection.timestamp" id="FillUpTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FillUpMileageLabel">
                                                                                                 <rect key="frame" x="4" y="817.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -1913,96 +1938,6 @@
                                                                                                     </binding>
                                                                                                 </connections>
                                                                                             </customView>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-timestamp" id="FillUpProblem0">
-                                                                                                <rect key="frame" x="106" y="892" width="172" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem0Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-mileageQuantity-mileageDistanceUnit" id="FillUpProblem1">
-                                                                                                <rect key="frame" x="106" y="798" width="172" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem1Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-volumeQuantity-volumeVolumeUnit" id="FillUpProblem2">
-                                                                                                <rect key="frame" x="106" y="708" width="172" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem2Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-fuel" id="FillUpProblem3">
-                                                                                                <rect key="frame" x="106" y="614" width="172" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem3Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-totalAmount-totalCurrency" id="FillUpProblem4">
-                                                                                                <rect key="frame" x="106" y="520" width="172" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem4Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-station" id="FillUpProblem5">
-                                                                                                <rect key="frame" x="106" y="847" width="172" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem5Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-filledTheTank" id="FillUpProblem6">
-                                                                                                <rect key="frame" x="106" y="757" width="190" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem6Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-driver" id="FillUpProblem7">
-                                                                                                <rect key="frame" x="104" y="659" width="176" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem7Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-note" id="FillUpProblem8">
-                                                                                                <rect key="frame" x="106" y="569" width="172" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem8Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="problem-chargedAmount-chargedCurrency" id="FillUpProblem9">
-                                                                                                <rect key="frame" x="106" y="471" width="172" height="14"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="FillUpProblem9Cell">
-                                                                                                    <font key="font" metaFont="smallSystem"/>
-                                                                                                    <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
                                                                                         </subviews>
                                                                                     </view>
                                                                                 </tabViewItem>
@@ -2011,32 +1946,31 @@
                                                                                         <rect key="frame" x="0" y="0" width="300" height="941"/>
                                                                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                                         <subviews>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceTimestampLabel">
-                                                                                                <rect key="frame" x="4" y="909.5" width="96" height="17"/>
+                                                                                            <button verticalHuggingPriority="750" identifier="ServiceTimestampHas" id="ServiceTimestampLabel">
+                                                                                                <rect key="frame" x="4" y="908.5" width="96" height="18"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Date:" id="ServiceTimestampLabelCell">
+                                                                                                <buttonCell key="cell" type="check" title="Date:" bezelStyle="regularSquare" imagePosition="right" alignment="right" inset="2" id="ServiceTimestampLabelCell">
+                                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="ServiceTimestamp" id="ServiceTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="ServiceTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="ServiceTimestampFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                </buttonCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="ServiceForm" name="value" keyPath="selection.timestamp" id="ServiceTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="ServiceForm" name="value" keyPath="selection.has_timestamp" id="ServiceTimestampHasValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </button>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="ServiceTimestamp" id="ServiceTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="ServiceTimestampCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="ServiceForm" name="value" keyPath="selection.timestamp" id="ServiceTimestampValue"/>
+                                                                                                    <binding destination="ServiceForm" name="enabled" keyPath="selection.has_timestamp" id="ServiceTimestampEnabled"/>
+                                                                                                </connections>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceMileageLabel">
                                                                                                 <rect key="frame" x="4" y="843.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -2675,28 +2609,35 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <customView identifier="ServiceItemCost" id="ServiceItemCost" customClass="UDQuantityField">
-                                                                                                <rect key="frame" x="106" y="370" width="172" height="26"/>
+                                                                                            <textField verticalHuggingPriority="750" identifier="ServiceItemCost" id="ServiceItemCost">
+                                                                                                <rect key="frame" x="106" y="372" width="86" height="22"/>
                                                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <userDefinedRuntimeAttributes>
-                                                                                                    <userDefinedRuntimeAttribute type="number" keyPath="unitWidth">
-                                                                                                        <real key="value" value="80"/>
-                                                                                                    </userDefinedRuntimeAttribute>
-                                                                                                </userDefinedRuntimeAttributes>
+                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="ServiceItemCostCell">
+                                                                                                    <numberFormatter key="formatter" formatterBehavior="custom10_4" generatesDecimalNumbers="YES" usesGroupingSeparator="NO" groupingSize="0" minimumIntegerDigits="1" maximumIntegerDigits="42" maximumFractionDigits="2" id="ServiceItemCostFormatter"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
                                                                                                 <connections>
-                                                                                                    <outlet property="units" destination="currencies" id="ServiceItemCostUnits"/>
                                                                                                     <binding destination="serviceItems" name="value" keyPath="selection.costAmount" id="ServiceItemCostValue">
                                                                                                         <dictionary key="options">
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                    <binding destination="serviceItems" name="unit" keyPath="selection.costCurrency" id="ServiceItemCurrencyValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
                                                                                                 </connections>
-                                                                                            </customView>
+                                                                                            </textField>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" toolTip="A task's cost is in the work order's currency." identifier="ServiceItemCostCurrency" id="ServiceItemCostCurrency">
+                                                                                                <rect key="frame" x="198" y="375" width="80" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="left" title="" id="ServiceItemCostCurrencyCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="serviceItems" name="value" keyPath="selection.costCurrency" id="ServiceItemCostCurrencyValue"/>
+                                                                                                </connections>
+                                                                                            </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceItemChargedLabel">
                                                                                                 <rect key="frame" x="4" y="340.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -2802,23 +2743,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="ExpenseTimestamp" id="ExpenseTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="ExpenseTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="ExpenseTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="ExpenseTimestamp" id="ExpenseTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="ExpenseTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="ExpenseForm" name="value" keyPath="selection.timestamp" id="ExpenseTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="ExpenseForm" name="value" keyPath="selection.timestamp" id="ExpenseTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ExpenseKindLabel">
                                                                                                 <rect key="frame" x="4" y="843.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -3021,23 +2958,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="TripTimestamp" id="TripTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="TripTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="TripTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="TripTimestamp" id="TripTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="TripTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="TripForm" name="value" keyPath="selection.timestamp" id="TripTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="TripForm" name="value" keyPath="selection.timestamp" id="TripTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripMileageLabel">
                                                                                                 <rect key="frame" x="4" y="847.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -3103,23 +3036,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="TripMoment" id="TripMoment">
-                                                                                                <rect key="frame" x="106" y="719" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="TripMomentCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="TripMomentFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="TripMoment" id="TripMoment">
+                                                                                                <rect key="frame" x="106" y="716" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="TripMomentCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="TripForm" name="value" keyPath="selection.moment" id="TripMomentValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="TripForm" name="value" keyPath="selection.moment" id="TripMomentValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TripDistanceLabel">
                                                                                                 <rect key="frame" x="4" y="659.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -3338,23 +3267,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="IncomeTimestamp" id="IncomeTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="IncomeTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="IncomeTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="IncomeTimestamp" id="IncomeTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="IncomeTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="IncomeForm" name="value" keyPath="selection.timestamp" id="IncomeTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="IncomeForm" name="value" keyPath="selection.timestamp" id="IncomeTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="IncomeKindLabel">
                                                                                                 <rect key="frame" x="4" y="849.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -3567,23 +3492,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="TyreChangeTimestamp" id="TyreChangeTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="TyreChangeTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="TyreChangeTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="TyreChangeTimestamp" id="TyreChangeTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="TyreChangeTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="TyreChangeForm" name="value" keyPath="selection.timestamp" id="TyreChangeTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="TyreChangeForm" name="value" keyPath="selection.timestamp" id="TyreChangeTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreChangeMileageLabel">
                                                                                                 <rect key="frame" x="4" y="847.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -3802,23 +3723,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="TyreSetSeason" id="TyreSetSeason">
-                                                                                                <rect key="frame" x="106" y="847" width="172" height="22"/>
+                                                                                            <popUpButton verticalHuggingPriority="750" identifier="TyreSetSeason" id="TyreSetSeason">
+                                                                                                <rect key="frame" x="104" y="843" width="176" height="26"/>
                                                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="TyreSetSeasonCell">
-                                                                    
+                                                                                                <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="TyreSetSeasonCell">
+                                                                                                    <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <menu key="menu" id="TyreSetSeasonMenu"/>
+                                                                                                </popUpButtonCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="TyreSetForm" name="value" keyPath="selection.season" id="TyreSetSeasonValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="TyreSetForm" name="content" keyPath="selection.items.season" id="TyreSetSeasonContent"/>
+                                                                                                    <binding destination="TyreSetForm" name="selectedValue" keyPath="selection.season" previousBinding="TyreSetSeasonContent" id="TyreSetSeasonChosen"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </popUpButton>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetModelLabel">
                                                                                                 <rect key="frame" x="4" y="785.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -3871,32 +3788,31 @@
                                                                                                     </binding>
                                                                                                 </connections>
                                                                                             </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetDateLabel">
-                                                                                                <rect key="frame" x="4" y="879.5" width="96" height="17"/>
+                                                                                            <button verticalHuggingPriority="750" identifier="TyreSetDateHas" id="TyreSetDateLabel">
+                                                                                                <rect key="frame" x="4" y="878.5" width="96" height="18"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Bought:" id="TyreSetDateLabelCell">
+                                                                                                <buttonCell key="cell" type="check" title="Bought:" bezelStyle="regularSquare" imagePosition="right" alignment="right" inset="2" id="TyreSetDateLabelCell">
+                                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="TyreSetDate" id="TyreSetDate">
-                                                                                                <rect key="frame" x="106" y="877" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="TyreSetDateCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="TyreSetDateFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                </buttonCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="TyreSetForm" name="value" keyPath="selection.date" id="TyreSetDateValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="TyreSetForm" name="value" keyPath="selection.has_date" id="TyreSetDateHasValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </button>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="TyreSetDate" id="TyreSetDate">
+                                                                                                <rect key="frame" x="106" y="874" width="140" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="TyreSetDateCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+                                                                                                </datePickerCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="TyreSetForm" name="value" keyPath="selection.date" id="TyreSetDateValue"/>
+                                                                                                    <binding destination="TyreSetForm" name="enabled" keyPath="selection.has_date" id="TyreSetDateEnabled"/>
+                                                                                                </connections>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="TyreSetTotalLabel">
                                                                                                 <rect key="frame" x="4" y="817.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -4002,23 +3918,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="ComponentChangeTimestamp" id="ComponentChangeTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="ComponentChangeTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="ComponentChangeTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="ComponentChangeTimestamp" id="ComponentChangeTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="ComponentChangeTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="ComponentChangeForm" name="value" keyPath="selection.timestamp" id="ComponentChangeTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="ComponentChangeForm" name="value" keyPath="selection.timestamp" id="ComponentChangeTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ComponentChangeMileageLabel">
                                                                                                 <rect key="frame" x="4" y="877.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -4368,49 +4280,44 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="DocumentDate" id="DocumentDate">
-                                                                                                <rect key="frame" x="106" y="723" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="DocumentDateCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="DocumentDateFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                                <connections>
-                                                                                                    <binding destination="DocumentForm" name="value" keyPath="selection.date" id="DocumentDateValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
-                                                                                                </connections>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentExpiresLabel">
-                                                                                                <rect key="frame" x="4" y="879.5" width="96" height="17"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="DocumentDate" id="DocumentDate">
+                                                                                                <rect key="frame" x="106" y="720" width="140" height="27"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Expires:" id="DocumentExpiresLabelCell">
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="DocumentDateCell">
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="DocumentExpires" id="DocumentExpires">
-                                                                                                <rect key="frame" x="106" y="877" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="DocumentExpiresCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="DocumentExpiresFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="DocumentForm" name="value" keyPath="selection.expiresOnDate" id="DocumentExpiresValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="DocumentForm" name="value" keyPath="selection.date" id="DocumentDateValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
+                                                                                            <button verticalHuggingPriority="750" identifier="DocumentExpiresHas" id="DocumentExpiresLabel">
+                                                                                                <rect key="frame" x="4" y="878.5" width="96" height="18"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <buttonCell key="cell" type="check" title="Expires:" bezelStyle="regularSquare" imagePosition="right" alignment="right" inset="2" id="DocumentExpiresLabelCell">
+                                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                </buttonCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="DocumentForm" name="value" keyPath="selection.has_expiresOnDate" id="DocumentExpiresHasValue"/>
+                                                                                                </connections>
+                                                                                            </button>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="DocumentExpires" id="DocumentExpires">
+                                                                                                <rect key="frame" x="106" y="874" width="140" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="DocumentExpiresCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+                                                                                                </datePickerCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="DocumentForm" name="value" keyPath="selection.expiresOnDate" id="DocumentExpiresValue"/>
+                                                                                                    <binding destination="DocumentForm" name="enabled" keyPath="selection.has_expiresOnDate" id="DocumentExpiresEnabled"/>
+                                                                                                </connections>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DocumentTotalLabel">
                                                                                                 <rect key="frame" x="4" y="817.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -4574,23 +4481,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="MeterReadingTimestamp" id="MeterReadingTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="MeterReadingTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="MeterReadingTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="MeterReadingTimestamp" id="MeterReadingTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="MeterReadingTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="MeterReadingForm" name="value" keyPath="selection.timestamp" id="MeterReadingTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="MeterReadingForm" name="value" keyPath="selection.timestamp" id="MeterReadingTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="MeterReadingMileageLabel">
                                                                                                 <rect key="frame" x="4" y="843.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -4692,23 +4595,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="FailureTimestamp" id="FailureTimestamp">
-                                                                                                <rect key="frame" x="106" y="909" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="FailureTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="FailureTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="FailureTimestamp" id="FailureTimestamp">
+                                                                                                <rect key="frame" x="106" y="906" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="FailureTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="FailureForm" name="value" keyPath="selection.timestamp" id="FailureTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="FailureForm" name="value" keyPath="selection.timestamp" id="FailureTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="FailureDriverLabel">
                                                                                                 <rect key="frame" x="4" y="879.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -4938,49 +4837,44 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="DowntimeTimestamp" id="DowntimeTimestamp">
-                                                                                                <rect key="frame" x="106" y="909" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="DowntimeTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="DowntimeTimestampFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                                <connections>
-                                                                                                    <binding destination="DowntimeForm" name="value" keyPath="selection.timestamp" id="DowntimeTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
-                                                                                                </connections>
-                                                                                            </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DowntimeEndedAtLabel">
-                                                                                                <rect key="frame" x="4" y="879.5" width="96" height="17"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="DowntimeTimestamp" id="DowntimeTimestamp">
+                                                                                                <rect key="frame" x="106" y="906" width="172" height="27"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Until:" id="DowntimeEndedAtLabelCell">
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="DowntimeTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="DowntimeEndedAt" id="DowntimeEndedAt">
-                                                                                                <rect key="frame" x="106" y="877" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="DowntimeEndedAtCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="DowntimeEndedAtFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="DowntimeForm" name="value" keyPath="selection.endedAt" id="DowntimeEndedAtValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="DowntimeForm" name="value" keyPath="selection.timestamp" id="DowntimeTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
+                                                                                            <button verticalHuggingPriority="750" identifier="DowntimeEndedAtHas" id="DowntimeEndedAtLabel">
+                                                                                                <rect key="frame" x="4" y="878.5" width="96" height="18"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <buttonCell key="cell" type="check" title="Until:" bezelStyle="regularSquare" imagePosition="right" alignment="right" inset="2" id="DowntimeEndedAtLabelCell">
+                                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                </buttonCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="DowntimeForm" name="value" keyPath="selection.has_endedAt" id="DowntimeEndedAtHasValue"/>
+                                                                                                </connections>
+                                                                                            </button>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="DowntimeEndedAt" id="DowntimeEndedAt">
+                                                                                                <rect key="frame" x="106" y="874" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="DowntimeEndedAtCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="DowntimeForm" name="value" keyPath="selection.endedAt" id="DowntimeEndedAtValue"/>
+                                                                                                    <binding destination="DowntimeForm" name="enabled" keyPath="selection.has_endedAt" id="DowntimeEndedAtEnabled"/>
+                                                                                                </connections>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="DowntimeDriverLabel">
                                                                                                 <rect key="frame" x="4" y="847.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -5076,6 +4970,89 @@
                                                                                         </subviews>
                                                                                     </view>
                                                                                 </tabViewItem>
+                                                                                <tabViewItem label="Installation" identifier="Installation" id="InstallationItem">
+                                                                                    <view key="view" id="InstallationItemView">
+                                                                                        <rect key="frame" x="0" y="0" width="300" height="941"/>
+                                                                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                                        <subviews>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InstallationTimestampLabel">
+                                                                                                <rect key="frame" x="4" y="911.5" width="96" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="When:" id="InstallationTimestampLabelCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                            </textField>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="InstallationTimestamp" id="InstallationTimestamp">
+                                                                                                <rect key="frame" x="106" y="906" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="InstallationTimestampCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="InstallationForm" name="value" keyPath="selection.timestamp" id="InstallationTimestampValue"/>
+                                                                                                </connections>
+                                                                                            </datePicker>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InstallationPlaceLabel">
+                                                                                                <rect key="frame" x="4" y="879.5" width="96" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="At:" id="InstallationPlaceLabelCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                            </textField>
+                                                                                            <popUpButton verticalHuggingPriority="750" identifier="InstallationPlace" id="InstallationPlace">
+                                                                                                <rect key="frame" x="104" y="877" width="176" height="26"/>
+                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                                                                <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="InstallationPlaceCell">
+                                                                                                    <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <menu key="menu" id="InstallationPlaceMenu"/>
+                                                                                                </popUpButtonCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="InstallationForm" name="content" keyPath="selection.choices.installedAt" id="InstallationPlaceContent"><dictionary key="options"><string key="NSNullPlaceholder">Nowhere: taken away</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+                                                                                                    <binding destination="InstallationForm" name="contentValues" keyPath="selection.choices.installedAt.lbPath" previousBinding="InstallationPlaceContent" id="InstallationPlaceValues">
+                                                                                                        <dictionary key="options">
+                                                                                                            <bool key="NSInsertsNullPlaceholder" value="YES"/>
+                                                                                                            <string key="NSNullPlaceholder">None</string>
+                                                                                                        </dictionary>
+                                                                                                    </binding>
+                                                                                                    <binding destination="InstallationForm" name="selectedObject" keyPath="selection.installedAt" previousBinding="InstallationPlaceValues" id="InstallationPlaceChosen"><dictionary key="options"><string key="NSNullPlaceholder">Nowhere: taken away</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+                                                                                                </connections>
+                                                                                            </popUpButton>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InstallationNoteLabel">
+                                                                                                <rect key="frame" x="4" y="847.5" width="96" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Note:" id="InstallationNoteLabelCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                            </textField>
+                                                                                            <textField verticalHuggingPriority="750" identifier="InstallationNote" id="InstallationNote">
+                                                                                                <rect key="frame" x="106" y="845" width="172" height="22"/>
+                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="InstallationNoteCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="InstallationForm" name="value" keyPath="selection.note" id="InstallationNoteValue">
+                                                                                                        <dictionary key="options">
+                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
+                                                                                                        </dictionary>
+                                                                                                    </binding>
+                                                                                                </connections>
+                                                                                            </textField>
+                                                                                        </subviews>
+                                                                                    </view>
+                                                                                </tabViewItem>
                                                                                 <tabViewItem label="Inspection" identifier="Inspection" id="InspectionItem">
                                                                                     <view key="view" id="InspectionItemView">
                                                                                         <rect key="frame" x="0" y="0" width="300" height="941"/>
@@ -5090,23 +5067,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="InspectionTimestamp" id="InspectionTimestamp">
-                                                                                                <rect key="frame" x="106" y="907" width="172" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="InspectionTimestampCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="short" id="InspectionTimestampFormatter"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="InspectionTimestamp" id="InspectionTimestamp">
+                                                                                                <rect key="frame" x="106" y="904" width="172" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="InspectionTimestampCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="InspectionForm" name="value" keyPath="selection.timestamp" id="InspectionTimestampValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="InspectionForm" name="value" keyPath="selection.timestamp" id="InspectionTimestampValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="InspectionMileageLabel">
                                                                                                 <rect key="frame" x="4" y="843.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -5697,6 +5670,7 @@
                                                                                                 <rect key="frame" x="96" y="302" width="176" height="22"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                                                                 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="right" drawsBackground="YES" id="scheduleMonthsCell">
+                                                                                                <numberFormatter key="formatter" formatterBehavior="custom10_4" numberStyle="decimal" allowsFloats="NO" usesGroupingSeparator="NO" minimum="0" id="scheduleMonthsFormatter"/>
                                                                                                     <font key="font" metaFont="system"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -5709,34 +5683,31 @@
                                                                                                     </binding>
                                                                                                 </connections>
                                                                                             </textField>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="scheduleDateLabel">
-                                                                                                <rect key="frame" x="0" y="275" width="90" height="17"/>
+                                                                                            <button verticalHuggingPriority="750" identifier="scheduleDateHas" id="scheduleDateLabel">
+                                                                                                <rect key="frame" x="0" y="274" width="90" height="18"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Last done on:" id="scheduleDateLabelCell">
+                                                                                                <buttonCell key="cell" type="check" title="Last done on:" bezelStyle="regularSquare" imagePosition="right" alignment="right" inset="2" id="scheduleDateLabelCell">
+                                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                </buttonCell>
                                                                                                 <connections>
+                                                                                                    <binding destination="SetUpScheduleForm" name="value" keyPath="selection.has_lastDoneOn" id="scheduleDateHasValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="scheduleDate" id="scheduleDate">
-                                                                                                <rect key="frame" x="96" y="272" width="176" height="22"/>
+                                                                                            </button>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="scheduleDate" id="scheduleDate">
+                                                                                                <rect key="frame" x="96" y="269" width="140" height="27"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="scheduleDateCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="scheduleDateFormatter"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="scheduleDateCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="SetUpScheduleForm" name="value" keyPath="selection.lastDoneOn" id="scheduleDateValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="SetUpScheduleForm" name="value" keyPath="selection.lastDoneOn" id="scheduleDateValue"/>
+                                                                                                    <binding destination="SetUpScheduleForm" name="enabled" keyPath="selection.has_lastDoneOn" id="scheduleDateEnabled"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="scheduleMileageLabel">
                                                                                                 <rect key="frame" x="0" y="245" width="90" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -5977,6 +5948,7 @@
                                                                                                 <rect key="frame" x="96" y="302" width="176" height="22"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                                                                 <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="right" drawsBackground="YES" id="changeMonthsCell">
+                                                                                                <numberFormatter key="formatter" formatterBehavior="custom10_4" numberStyle="decimal" allowsFloats="NO" usesGroupingSeparator="NO" minimum="0" id="changeMonthsFormatter"/>
                                                                                                     <font key="font" metaFont="system"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -6154,32 +6126,31 @@
                                                                                                     <action selector="showChecklists:" target="-1" id="reminderChecklistEditAction"/>
                                                                                                 </connections>
                                                                                             </button>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="reminderDateLabel">
-                                                                                                <rect key="frame" x="0" y="335" width="90" height="17"/>
+                                                                                            <button verticalHuggingPriority="750" identifier="reminderDateHas" id="reminderDateLabel">
+                                                                                                <rect key="frame" x="0" y="334" width="90" height="18"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Due on:" id="reminderDateLabelCell">
+                                                                                                <buttonCell key="cell" type="check" title="Due on:" bezelStyle="regularSquare" imagePosition="right" alignment="right" inset="2" id="reminderDateLabelCell">
+                                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="reminderDate" id="reminderDate">
-                                                                                                <rect key="frame" x="96" y="332" width="176" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="reminderDateCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="reminderDateFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                </buttonCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="SetReminderForm" name="value" keyPath="selection.dueDate" id="reminderDateValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="SetReminderForm" name="value" keyPath="selection.has_dueDate" id="reminderDateHasValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </button>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="reminderDate" id="reminderDate">
+                                                                                                <rect key="frame" x="96" y="329" width="140" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="reminderDateCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+                                                                                                </datePickerCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="SetReminderForm" name="value" keyPath="selection.dueDate" id="reminderDateValue"/>
+                                                                                                    <binding destination="SetReminderForm" name="enabled" keyPath="selection.has_dueDate" id="reminderDateEnabled"/>
+                                                                                                </connections>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="reminderMileageLabel">
                                                                                                 <rect key="frame" x="0" y="305" width="90" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -6271,32 +6242,31 @@
                                                                                         <rect key="frame" x="0" y="0" width="276" height="456"/>
                                                                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                                         <subviews>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rescheduleDateLabel">
-                                                                                                <rect key="frame" x="0" y="425" width="90" height="17"/>
+                                                                                            <button verticalHuggingPriority="750" identifier="rescheduleDateHas" id="rescheduleDateLabel">
+                                                                                                <rect key="frame" x="0" y="424" width="90" height="18"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Due on:" id="rescheduleDateLabelCell">
+                                                                                                <buttonCell key="cell" type="check" title="Due on:" bezelStyle="regularSquare" imagePosition="right" alignment="right" inset="2" id="rescheduleDateLabelCell">
+                                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="rescheduleDate" id="rescheduleDate">
-                                                                                                <rect key="frame" x="96" y="422" width="176" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="rescheduleDateCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="rescheduleDateFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                </buttonCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="RescheduleReminderForm" name="value" keyPath="selection.toDate" id="rescheduleDateValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="RescheduleReminderForm" name="value" keyPath="selection.has_toDate" id="rescheduleDateHasValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </button>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="rescheduleDate" id="rescheduleDate">
+                                                                                                <rect key="frame" x="96" y="419" width="140" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="rescheduleDateCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+                                                                                                </datePickerCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="RescheduleReminderForm" name="value" keyPath="selection.toDate" id="rescheduleDateValue"/>
+                                                                                                    <binding destination="RescheduleReminderForm" name="enabled" keyPath="selection.has_toDate" id="rescheduleDateEnabled"/>
+                                                                                                </connections>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rescheduleMileageLabel">
                                                                                                 <rect key="frame" x="0" y="395" width="90" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -6397,23 +6367,19 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="cancelDate" id="cancelDate">
-                                                                                                <rect key="frame" x="96" y="422" width="176" height="22"/>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="cancelDate" id="cancelDate">
+                                                                                                <rect key="frame" x="96" y="419" width="140" height="27"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="cancelDateCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="cancelDateFormatter"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="cancelDateCell">
                                                                                                     <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+                                                                                                </datePickerCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="CancelReminderForm" name="value" keyPath="selection.cancelDate" id="cancelDateValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="CancelReminderForm" name="value" keyPath="selection.cancelDate" id="cancelDateValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </datePicker>
                                                                                             <button identifier="cancelReplace" id="cancelReplace">
                                                                                                 <rect key="frame" x="96" y="394" width="176" height="18"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -6425,32 +6391,31 @@
                                                                                                     <binding destination="remindersController" name="value" keyPath="replaces" id="cancelReplaceValue"/>
                                                                                                 </connections>
                                                                                             </button>
-                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="cancelReplacementDateLabel">
-                                                                                                <rect key="frame" x="0" y="365" width="90" height="17"/>
+                                                                                            <button verticalHuggingPriority="750" identifier="cancelReplacementDateHas" id="cancelReplacementDateLabel">
+                                                                                                <rect key="frame" x="0" y="364" width="90" height="18"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="On:" id="cancelReplacementDateLabelCell">
+                                                                                                <buttonCell key="cell" type="check" title="On:" bezelStyle="regularSquare" imagePosition="right" alignment="right" inset="2" id="cancelReplacementDateLabelCell">
+                                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                                                     <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
-                                                                                            </textField>
-                                                                                            <textField verticalHuggingPriority="750" identifier="cancelReplacementDate" id="cancelReplacementDate">
-                                                                                                <rect key="frame" x="96" y="362" width="176" height="22"/>
-                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" alignment="left" drawsBackground="YES" id="cancelReplacementDateCell">
-                                                                                                    <dateFormatter key="formatter" formatterBehavior="custom10_4" dateStyle="short" timeStyle="none" id="cancelReplacementDateFormatter"/>
-                                                                                                    <font key="font" metaFont="system"/>
-                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                </textFieldCell>
+                                                                                                </buttonCell>
                                                                                                 <connections>
-                                                                                                    <binding destination="CancelReminderForm" name="value" keyPath="selection.replacement/dueDate" id="cancelReplacementDateValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
+                                                                                                    <binding destination="CancelReminderForm" name="value" keyPath="selection.has_replacement/dueDate" id="cancelReplacementDateHasValue"/>
                                                                                                 </connections>
-                                                                                            </textField>
+                                                                                            </button>
+                                                                                            <datePicker verticalHuggingPriority="750" identifier="cancelReplacementDate" id="cancelReplacementDate">
+                                                                                                <rect key="frame" x="96" y="359" width="140" height="27"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                                                                <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="cancelReplacementDateCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+                                                                                                </datePickerCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="CancelReminderForm" name="value" keyPath="selection.replacement/dueDate" id="cancelReplacementDateValue"/>
+                                                                                                    <binding destination="CancelReminderForm" name="enabled" keyPath="selection.has_replacement/dueDate" id="cancelReplacementDateEnabled"/>
+                                                                                                </connections>
+                                                                                            </datePicker>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="cancelReplacementMileageLabel">
                                                                                                 <rect key="frame" x="0" y="335" width="90" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>

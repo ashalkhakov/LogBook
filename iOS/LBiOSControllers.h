@@ -31,10 +31,15 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+// What could not be done, or what was, said over the screen: an alert of
+// the title, its lines a paragraph each.
+FOUNDATION_EXPORT void LBTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines);
+
 // Defaults: the server's root, the email with no sign-in, the vehicle chosen.
 FOUNDATION_EXPORT NSString * const LBServerDefaultsKey;    // @"LBServer"
 FOUNDATION_EXPORT NSString * const LBEmailDefaultsKey;     // @"LBEmail"
 FOUNDATION_EXPORT NSString * const LBVehicleDefaultsKey;   // @"LBVehicle"
+
 
 // Something the controllers share: the store, the vehicle chosen, the
 // assets chosen for Work Orders and the Calendar.
@@ -45,7 +50,8 @@ FOUNDATION_EXPORT NSNotificationName const LBPhoneAssetsChosenNotification;
 - (instancetype)initWithStore:(LBLocalStore *)store NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 @property (nonatomic, readonly) LBLocalStore *store;
-// The vehicles the user drives (owns, or was shared), by name.
+// The vehicles the user drives (owns, or was shared), and those in their
+// areas (LBPlaceLists.h), by name.
 - (NSArray<Vehicle *> *)vehicles;
 // The one chosen (kept across launches); the first, when none is.
 @property (nonatomic, strong, nullable) Vehicle *vehicle;
@@ -80,6 +86,9 @@ FOUNDATION_EXPORT NSNotificationName const LBPhoneAssetsChosenNotification;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 @property (nonatomic, readonly) LBPhone *phone;
+// Work Orders shown, its Areas over it, where the user has areas
+// (LBAreasPhone.h): once, as it opens or first syncs. Whether it did now.
+- (BOOL)openOnAreas;
 // The + : what may be logged, fill-up first.
 + (NSArray<NSString *> *)loggedKinds;
 - (IBAction)log:(nullable id)sender;
@@ -203,6 +212,9 @@ FOUNDATION_EXPORT CGFloat const LBPhotoLongestSide;
 // have a value.
 - (NSArray<NSString *> *)issuesOfField:(NSString *)title;
 - (nullable NSString *)shownTitleOf:(NSString *)title;
+// The field's hint, shown under its title: its element's in the record's
+// form (its fact type's note in the model); nil where it has none.
+- (nullable NSString *)hintOfField:(NSString *)title;
 // A service's item (a task and what it cost).
 - (void)addItemTask:(NSString *)task cost:(NSDecimalNumber *)cost;
 // An inspection's answer to the question.

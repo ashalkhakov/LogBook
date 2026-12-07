@@ -116,8 +116,8 @@
        be another day there. */
     NSDate *from = [start dateByAddingTimeInterval:-24 * 60 * 60];
     NSDate *to = [end dateByAddingTimeInterval:24 * 60 * 60];
-    NSArray<LBCalendarEntry *> *all = [LBCalendar entriesOfVehicles:vehicles ?: (chosen ? @[ chosen ] : @[]) from:from to:to
-                                                               asOf:[NSDate date]];
+    NSArray<LBCalendarEntry *> *all = [LBCalendar entriesOfVehicles:vehicles ?: (chosen ? @[ chosen ] : @[]) placeWork:_placeWork ?: @[]
+                                                               from:from to:to asOf:[NSDate date]];
     NSMutableArray<LBCalendarItem *> *items = [NSMutableArray array];
     NSMutableArray<LBCalendarEntry *> *entries = [NSMutableArray array];
     for (LBCalendarEntry *entry in all) {

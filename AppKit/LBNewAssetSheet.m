@@ -1,4 +1,6 @@
 #import "LBNewAssetSheet.h"
+#import "LBProcedures.h"
+#import "LBStockDisplay.h"
 #import "LBMainWindowController.h"
 #import "LBStore.h"
 #import "LBAssets.h"
@@ -33,12 +35,7 @@ NSString * const LBNoMeter = @"None";
 
 /* The classes of the context: vehicle kinds or the others. */
 - (NSArray<NSString *> *)classNamesVehicles:(BOOL)vehicles {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
-    NSMutableArray *names = [NSMutableArray array];
-    for (EquipmentClass *each in [self.context executeFetchRequest:fetch error:NULL]) {
-        if (each.name && [each isKindOfClass:[VehicleKind class]] == vehicles) [names addObject:each.name];
-    }
-    return [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+    return [EquipmentClass lb_namesOfVehicles:vehicles inContext:self.context];
 }
 
 - (NSArray<NSString *> *)kinds {
@@ -75,15 +72,7 @@ NSString * const LBNoMeter = @"None";
 }
 
 - (NSArray<NSString *> *)meters {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
-    fetch.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:@"dimension" ascending:YES],
-                               [NSSortDescriptor sortDescriptorWithKey:@"code" ascending:YES] ];
-    NSMutableArray *codes = [NSMutableArray array];
-    for (DistanceUnit *unit in [self.context executeFetchRequest:fetch error:NULL]) {
-        if (unit.code) [codes addObject:unit.code];
-    }
-    [codes addObject:LBNoMeter];
-    return codes;
+    return [[DistanceUnit lb_codesOf:nil inContext:self.context] arrayByAddingObject:LBNoMeter];
 }
 
 - (void)beginWithCompletion:(void (^)(Asset *))completion {
@@ -102,7 +91,7 @@ NSString * const LBNoMeter = @"None";
     self.kind = [self.kinds containsObject:@"Car"] ? @"Car" : self.kinds.firstObject;
     self.acquiredOn = [NSDate date];
     self.currency = user.lbCurrency;
-    self.meter = [_windowController distanceUnit].code ?: @"km";
+    self.meter = _windowController.store.user.lb_distanceUnit.code ?: @"km";
     [_windowController.window beginSheet:_panel completionHandler:nil];
 }
 
@@ -114,16 +103,6 @@ NSString * const LBNoMeter = @"None";
     if (completion) completion(asset);
 }
 
-/* The day the user means, in the model's terms: midnight UTC of the day
-   the field shows here. */
-static NSDate *LBModelDayOf(NSDate *date) {
-    NSDateComponents *day = [[NSCalendar currentCalendar] components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay
-                                                            fromDate:date];
-    NSCalendar *utc = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
-    utc.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    return [utc dateFromComponents:day];
-}
-
 - (IBAction)addAsset:(id)sender {
     if (![_panel makeFirstResponder:nil]) return;
     NSString *name = [self.name stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -131,43 +110,16 @@ static NSDate *LBModelDayOf(NSDate *date) {
         self.problem = @"Name it: what it is called in your logbook.";
         return;
     }
-    User *user = _windowController.store.user;
-    BOOL vehicle = self.isVehicle;
-    NSString *make = self.make.length ? self.make : nil, *model = self.model.length ? self.model : nil;
-    NSDate *day = LBModelDayOf(self.acquiredOn ?: [NSDate date]);
     NSError *error = nil;
-    Class cls = vehicle ? [Vehicle class] : [Asset class];
-    /* Its product by its make and model, so that it follows the product's
-       plan; one of its own where neither is said. */
-    Asset *asset = make || model ? LBMakeAsset(cls, user, make ?: @"", model ?: name, self.serial.length ? self.serial : nil, day,
-                                               self.price, self.price ? self.currency : nil, self.seller.length ? self.seller : nil, &error)
-                                 : LBMakeNewAsset(cls, user, name, day, &error);
-    if (asset && !make && !model && self.serial.length) asset.lb_serial = self.serial;
+    BOOL noMeter = [self.meter isEqualToString:LBNoMeter];
+    DistanceUnit *meter = noMeter ? nil : [DistanceUnit lb_withCode:self.meter inContext:self.context];
+    Asset *asset = [_windowController.store.user lb_newAssetNamed:name vehicle:self.isVehicle make:self.make model:self.model serial:self.serial
+                                                         acquired:LBLocalDay(self.acquiredOn ?: [NSDate date]) price:self.price
+                                                         currency:self.currency seller:self.seller kind:self.kind year:self.year
+                                                             fuel:self.fuel meter:meter noMeter:noMeter reading:self.reading error:&error];
     if (!asset) {
         self.problem = error.localizedDescription ?: @"It was not made.";
         return;
-    }
-    asset.vehicleName = name;
-    NSString *kind = [self.kind stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    /* A class of no asset yet, typed: made, a class of the taxonomy. */
-    if (kind.length && !vehicle && ![self.kinds containsObject:kind]) {
-        EquipmentClass *made = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([EquipmentClass class])
-                                                             inManagedObjectContext:self.context];
-        made.name = kind;
-    }
-    asset.lb_kind = kind;
-    if (vehicle && self.year) ((Vehicle *)asset).manufactureYear = self.year.intValue;
-    if (self.fuel.length) asset.fuel = self.fuel;
-    if ([self.meter isEqualToString:LBNoMeter]) {
-        asset.lb_hasNoMeter = YES;
-    } else {
-        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
-        fetch.predicate = [NSPredicate predicateWithFormat:@"code == %@", self.meter];
-        asset.meterUnit = [[self.context executeFetchRequest:fetch error:NULL] firstObject] ?: asset.meterUnit;
-        if (self.reading) {
-            asset.purchaseMileageQuantity = self.reading;
-            asset.purchaseMileageDistanceUnit = asset.meterUnit;
-        }
     }
     if (![_windowController.store save:&error]) {
         [self.context rollback];

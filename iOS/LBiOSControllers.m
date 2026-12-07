@@ -1,4 +1,6 @@
 #import "LBiOSControllers.h"
+#import "LBPlaceLists.h"
+#import "LBAreasPhone.h"
 #import "LBWorkOrdersPhone.h"
 #import "LBTasks.h"
 #import "LBSyncStatus.h"
@@ -12,14 +14,16 @@
 #import "VehicleDriver+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
 #import "LBAssets.h"
+#import <ORMRuntime/ORMForm.h>
 
 NSString * const LBServerDefaultsKey = @"LBServer";
 NSString * const LBEmailDefaultsKey = @"LBEmail";
 NSString * const LBVehicleDefaultsKey = @"LBVehicle";
+
 NSNotificationName const LBPhoneVehicleDidChangeNotification = @"LBPhoneVehicleDidChangeNotification";
 NSNotificationName const LBPhoneAssetsChosenNotification = @"LBPhoneAssetsChosenNotification";
 
-static void LBTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
+void LBTell(UIViewController *controller, NSString *title, NSArray<NSString *> *lines) {
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:[lines componentsJoinedByString:@"\n\n"]
                                                             preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
@@ -60,6 +64,10 @@ static NSComparisonResult LBByName(Vehicle *a, Vehicle *b, void *unused) {
     for (VehicleDriver *sharing in user.vehicleDrivers) {
         if (sharing.vehicle && !sharing.isDeleted && !sharing.vehicle.isDeleted) [vehicles addObject:sharing.vehicle];
     }
+    /* And those in the user's areas, which their crew works on. */
+    for (Asset *asset in [LBPlaceLists assetsOfUser:user inContext:_store.context]) {
+        if ([asset isKindOfClass:[Vehicle class]] && !asset.isDeleted) [vehicles addObject:asset];
+    }
     return [vehicles.allObjects sortedArrayUsingFunction:LBByName context:NULL];
 }
 
@@ -69,24 +77,12 @@ static NSComparisonResult LBByName(Vehicle *a, Vehicle *b, void *unused) {
 }
 
 - (NSArray<Vehicle *> *)shownAssets {
-    NSArray<Vehicle *> *all = [self vehicles];
-    if (!_chosenAssets) return all;
-    NSMutableArray<Vehicle *> *chosen = [NSMutableArray array];
-    for (Vehicle *vehicle in all) {
-        if ([_chosenAssets containsObject:vehicle]) [chosen addObject:vehicle];
-    }
-    return chosen.count ? chosen : all;
+    return LBChosenAmong([self vehicles], _chosenAssets);
 }
 
 - (Vehicle *)vehicle {
     if (_vehicle && !_vehicle.isDeleted && _vehicle.managedObjectContext) return _vehicle;
-    NSArray<Vehicle *> *vehicles = [self vehicles];
-    NSString *chosen = [[NSUserDefaults standardUserDefaults] stringForKey:LBVehicleDefaultsKey];
-    for (Vehicle *vehicle in vehicles) {
-        if ([vehicle.id.UUIDString isEqualToString:chosen]) _vehicle = vehicle;
-    }
-    if (!_vehicle) _vehicle = vehicles.firstObject;
-    return _vehicle;
+    return _vehicle = LBKeptAmong([self vehicles], LBVehicleDefaultsKey);
 }
 
 - (void)setVehicle:(Vehicle *)vehicle {
@@ -311,6 +307,7 @@ static char LBSyncedStoreKey;
 
 @implementation LBMainViewController {
     BOOL _submittingWaiting;
+    BOOL _openedOnAreas;
 }
 
 + (NSArray<NSString *> *)loggedKinds {
@@ -344,13 +341,25 @@ static char LBSyncedStoreKey;
                                                    object:phone.store];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(synced:) name:LBLocalStoreDidSyncNotification
                                                    object:phone.store];
+        [self openOnAreas];
     }
     return self;
+}
+
+- (BOOL)openOnAreas {
+    if (_openedOnAreas || ![LBPlaceLists placesOfUser:_phone.store.user inContext:_phone.store.context].count) return NO;
+    _openedOnAreas = YES;
+    self.selectedIndex = 3;
+    UINavigationController *orders = (UINavigationController *)self.viewControllers[3];
+    [orders popToRootViewControllerAnimated:NO];
+    [(LBWorkOrdersViewController *)orders.viewControllers.firstObject showAreas:nil];
+    return YES;
 }
 
 /* A work order's step kept while offline (LBWorkOrderSteps.h): submitted
    once a sync has said it is done. */
 - (void)synced:(NSNotification *)notification {
+    [self openOnAreas];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(submitWaiting) object:nil];
     [self performSelector:@selector(submitWaiting) withObject:nil afterDelay:0];
 }
@@ -1028,26 +1037,13 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
 }
 
 - (BOOL)shareWithEmail:(NSString *)typed problems:(NSArray<NSString *> **)problems {
-    NSString *email = [typed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].lowercaseString;
     Vehicle *vehicle = _phone.vehicle;
     LBLocalStore *store = _phone.store;
-    if (!vehicle || ![email containsString:@"@"]) {
-        if (problems) *problems = @[ @"An email, of whoever is to drive it." ];
+    NSError *refused = nil;
+    if (![vehicle lb_shareWithEmail:typed error:&refused]) {
+        if (problems) *problems = @[ refused.localizedDescription ?: @"An email, of whoever is to drive it." ];
         return NO;
     }
-    /* A user is named by their email: one the logbook has, else made (they
-       need not have signed in yet). */
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K ==[c] %@", NSStringFromSelector(@selector(email)), email];
-    User *user = [[store.context executeFetchRequest:fetch error:NULL] firstObject];
-    if (!user) {
-        user = (User *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:store.context];
-        user.email = email;
-    }
-    VehicleDriver *sharing = (VehicleDriver *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([VehicleDriver class])
-                                                                            inManagedObjectContext:store.context];
-    sharing.vehicle = vehicle;
-    sharing.user = user;
     NSError *error = nil;
     BOOL saved = [store save:&error];
     if (!saved) {

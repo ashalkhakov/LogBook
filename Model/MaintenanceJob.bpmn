@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="maintenance-job-definitions" targetNamespace="https://github.com/ashalkhakov/LogBook">
+  <bpmn:import importType="http://schemas.neumont.edu/ORM/2006-04/ORMRoot" location="Logbook.orm" namespace="Logbook"/>
+  <bpmn:import importType="http://schemas.ormkit.org/2026-10/Flows" location="Jobs.flow" namespace="Jobs"/>
+  <bpmn:process id="maintenanceJob" name="Maintenance job" isExecutable="true">
+    <bpmn:documentation>A job (docs/CSDP.md, A job): the same work on many assets, an order of each. Its variable job is the job's id. Whoever raised it plans it once with the Jobs flow's Plan (its PlanJob): its date, crew, person and type then become each of its orders', which are planned (their own Plan the work done), and each done on its own.</bpmn:documentation>
+    <bpmn:startEvent id="raised" name="Raised"/>
+    <bpmn:userTask id="plan" name="Plan the job" camunda:candidateGroups="=[&quot;planner:&quot; + job]" camunda:formKey="ormkit:flow:Jobs.flow#Plan"/>
+    <bpmn:serviceTask id="planOrders" name="Plan its orders" camunda:delegateExpression="${planJobOrders}"/>
+    <bpmn:endEvent id="planned" name="Planned"/>
+    <bpmn:sequenceFlow id="toPlan" sourceRef="raised" targetRef="plan"/>
+    <bpmn:sequenceFlow id="toPlanOrders" sourceRef="plan" targetRef="planOrders"/>
+    <bpmn:sequenceFlow id="toPlanned" sourceRef="planOrders" targetRef="planned"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="maintenanceJob_Diagram">
+    <bpmndi:BPMNPlane id="maintenanceJob_Plane" bpmnElement="maintenanceJob">
+      <bpmndi:BPMNShape id="raised_Shape" bpmnElement="raised">
+        <dc:Bounds x="80" y="102" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="plan_Shape" bpmnElement="plan">
+        <dc:Bounds x="170" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="planOrders_Shape" bpmnElement="planOrders">
+        <dc:Bounds x="320" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="planned_Shape" bpmnElement="planned">
+        <dc:Bounds x="470" y="102" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="toPlan_Edge" bpmnElement="toPlan">
+        <di:waypoint x="116" y="120"/>
+        <di:waypoint x="170" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toPlanOrders_Edge" bpmnElement="toPlanOrders">
+        <di:waypoint x="270" y="120"/>
+        <di:waypoint x="320" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toPlanned_Edge" bpmnElement="toPlanned">
+        <di:waypoint x="420" y="120"/>
+        <di:waypoint x="470" y="120"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
