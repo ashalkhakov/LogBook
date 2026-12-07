@@ -442,7 +442,8 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
         line = [NSTextField labelWithString:@""];
         line.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
         line.textColor = LBInvalidColor();
-        line.lineBreakMode = NSLineBreakByWordWrapping;
+        [line.cell setWraps:YES];
+        [line.cell setLineBreakMode:NSLineBreakByWordWrapping];
         line.selectable = YES;
         line.identifier = @"problemLine";
         objc_setAssociatedObject(field, &LBLine, line, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
