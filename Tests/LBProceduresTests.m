@@ -1053,7 +1053,7 @@ static void LBFuelAndHierarchy(void) {
     trip.mileageQuantity = LBNumber(@"210");
     trip.mileageDistanceUnit = hours;
     NSString *why = LBRefusedSave(world.context);
-    LBCheck(@"a trip of what is no vehicle: refused, as no vehicle's", [why containsString:@"that Asset is a Vehicle"], why);
+    LBCheck(@"a trip of what is no vehicle: refused, as no vehicle's", [why containsString:@"Trips, tyre sets and tyre changes are a vehicle's."], why);
 
     /* A power station, its battery an asset fitted in it; a tray the
        battery goes into later. */
@@ -1083,7 +1083,7 @@ static void LBFuelAndHierarchy(void) {
     LBCheck(@"the station fitted in its own battery: refused, a cycle", [why containsString:@"is fitted in some Asset2 that is fitted in Asset1"], why);
     change(32, station, @"2026-07-02 10:00", station.stockUnit);
     why = LBRefusedSave(world.context);
-    LBCheck(@"the station fitted in itself: refused", [why containsString:@"is fitted in that Asset"], why);
+    LBCheck(@"the station fitted in itself: refused", [why containsString:@"No asset is fitted in itself"], why);
     Asset *spare = LBMakeNewAsset([Asset class], world.anna, @"Spare battery", day, NULL);
     spare.meterUnit = station.meterUnit;
     spare.vehicleName = @"Spare battery";
@@ -1243,7 +1243,7 @@ static void LBPlans(void) {
     /* Moved and cancelled: recorded, and warned of. */
     Rescheduling *moved = [due lb_rescheduleToDate:LBMoment(@"2001-03-01") mileage:nil unit:nil note:nil by:world.anna at:[NSDate date] error:&error];
     BOOL saved = moved && LBSave(world.context, @"moved");
-    LBCheck(@"a plan's reminder moved: saved, and warned of", saved && [LBWarned(moved) containsString:@"forbidden"], LBWarned(moved) ?: error);
+    LBCheck(@"a plan's reminder moved: saved, and warned of", saved && [LBWarned(moved) containsString:@"The maker's plan ought to be kept"], LBWarned(moved) ?: error);
     Reminder *open = LBFollowing(first, check).lb_openReminder;
     saved = [open lb_cancelOn:nil replacementDueDate:nil mileage:nil unit:nil by:world.anna at:[NSDate date] replacement:NULL error:&error]
             && LBSave(world.context, @"cancelled");
@@ -1258,7 +1258,7 @@ static void LBPlans(void) {
     twice.checklist = battery;
     twice.duration = 6;
     NSString *why = LBRefusedSave(world.context);
-    LBCheck(@"an asset following a plan task twice: refused", [why containsString:@"follows that PlanTask"], why);
+    LBCheck(@"an asset following a plan task twice: refused", [why containsString:@"An asset follows each plan task once at a time."], why);
 
     /* A plan by kilometres for what counts cycles, and by no time: refused. */
     LBPlanTask(world, river, 26, @"Fan clean", nil, @"1000", 0);
@@ -1372,7 +1372,7 @@ static void LBClasses(void) {
     LBCheck(@"a generator of the class Generator (Electrical), rated 2.2 kW; in service", saved && generator.equipmentClass == generators
                 && LBIs(generator.assetRatings.anyObject.rating, @"2.2") && [generator.lb_state isEqualToString:@"In service"],
             generator.lb_state);
-    LBCheck(@"critical, with no schedule: saved, and warned of", [LBWarned(generator) containsString:@"forbidden"], LBWarned(generator));
+    LBCheck(@"critical, with no schedule: saved, and warned of", [LBWarned(generator) containsString:@"A critical asset ought to have preventive work planned"], LBWarned(generator));
     Schedule *oil = LBInsert([Schedule class], world.context);
     oil.id = LBID(43);
     oil.vehicle = generator;
@@ -1414,7 +1414,7 @@ static void LBFailuresAndDowntime(void) {
     failed.detectionMethod = @"On demand";
     failed.failureImpact = @"Critical";
     NSString *why = LBRefusedSave(world.context);
-    LBCheck(@"a failure of a metered asset at no reading: refused", [why containsString:@"was at some Usage"], why);
+    LBCheck(@"a failure of a metered asset at no reading: refused", [why containsString:@"A failure of an asset with a meter says the reading it failed at."], why);
     failed = LBInsert([Failure class], world.context);
     LBEvent(world, failed, (Vehicle *)generator, 63, @"2026-11-20 17:50");
     failed.failureMode = @"Fails to start on demand";
@@ -1465,7 +1465,7 @@ static void LBFailuresAndDowntime(void) {
     LBCheck(@"a labour of no time and no cost: refused", [why containsString:@"took some WorkTime"], why);
     bill.labourCostCurrency = @"USD";
     why = LBRefusedSave(world.context);
-    LBCheck(@"a labour's cost in another currency than its service's: refused", [why containsString:@"Currency2"], why);
+    LBCheck(@"a labour's cost in another currency than its service's: refused", [why containsString:@"A labour's cost is in its service's currency"], why);
 
     /* Repairs only of its asset or what is fitted in it, after the failure. */
     Failure *golfs = LBInsert([Failure class], world.context);
@@ -1581,7 +1581,7 @@ static void LBWorkOrders(void) {
     fill.totalAmount = LBNumber(@"50");
     fill.totalCurrency = @"EUR";
     why = LBRefusedSave(world.context);
-    LBCheck(@"a fill-up at no moment: refused", [why containsString:@"was at some Moment"], why);
+    LBCheck(@"a fill-up at no moment: refused", [why containsString:@"Every event but a service not yet done happened"], why);
     Failure *broke = LBInsert([Failure class], world.context);
     LBEvent(world, broke, world.golf, 71, @"2026-11-23 08:00");
     broke.failureMode = @"Fails to start on demand";
@@ -1597,7 +1597,7 @@ static void LBWorkOrders(void) {
     later.maintenanceType = [MaintenanceType lb_named:LBCorrectiveDeferred inContext:world.context];
     [later addFailuresObject:broke];
     why = LBRefusedSave(world.context);
-    LBCheck(@"a draft order repairing a failure: refused, only work done repairs", [why containsString:@"DoneService"] || [why containsString:@"repaired"], why);
+    LBCheck(@"a draft order repairing a failure: refused, only work done repairs", [why containsString:@"Only work done repairs a failure"], why);
 }
 
 /* Condition-based work and warranties (docs/CSDP.md, Checklists and
@@ -1674,7 +1674,7 @@ static void LBConditionBased(void) {
     wrong.question = lights;
     wrong.reading = LBNumber(@"3");
     NSString *why = LBRefusedSave(world.context);
-    LBCheck(@"a reading of an any-of question: refused", [why containsString:@"Measurement"], why);
+    LBCheck(@"a reading of an any-of question: refused", [why containsString:@"a reading, or yes or no, only so"], why);
 
     /* Warranties: until a date or a usage; a chain's, its unit's. */
     StockItem *chain = LBInsert([StockItem class], world.context);
