@@ -123,6 +123,16 @@ static NSString *LBSaidAt(LBFieldIssues *issues, NSView *field) {
     LBSpin();
     return field ? [issues badgeOf:field].toolTip ?: @"" : @"";
 }
+/* Each line a popover shows lies inside it, tall enough for its text. */
+static BOOL LBHelpReadable(LBFieldHelp *help) {
+    for (NSTextField *text in @[ help.hintText, help.requiredText, help.problemText ]) {
+        if (text.isHidden) continue;
+        NSSize needed = [text.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(text.frame), 10000)];
+        if (!NSContainsRect(help.view.bounds, text.frame) || NSHeight(text.frame) < needed.height || !text.stringValue.length) return NO;
+    }
+    return YES;
+}
+
 static NSString *LBHintAt(LBFieldIssues *issues, NSView *field) {
     LBSpin();
     return field ? [issues hintBadgeOf:field].toolTip ?: @"" : @"";
@@ -414,8 +424,8 @@ static void LBRecordSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBSpin();
     LBFieldHelp *stationShown = (LBFieldHelp *)stationHelp.contentViewController;
     BOOL stationRequired = [controller.fieldIssues requiredBadgeOf:LBControl(controller.recordForms, @"FillUpStation")] != nil;
-    LBCheck(@"its ⓘ clicked: the hint in a popover, required as its * says, nothing wrong",
-            stationHelp.isShown && [stationShown.hintText.stringValue isEqualToString:@"Where you filled up."]
+    LBCheck(@"its ⓘ clicked: the hint in a popover, every line inside it, required as its * says, nothing wrong",
+            stationHelp.isShown && LBHelpReadable(stationShown) && [stationShown.hintText.stringValue isEqualToString:@"Where you filled up."]
                 && stationShown.requiredText.isHidden == !stationRequired && stationShown.problemText.isHidden,
             [NSString stringWithFormat:@"shown %d, hint %@, required %d, problem %d %@", stationHelp.isShown, stationShown.hintText.stringValue,
                                        !stationShown.requiredText.isHidden, !stationShown.problemText.isHidden, stationShown.problemText.stringValue]);
@@ -3577,7 +3587,7 @@ static Vehicle *LBAddingSteps(LBMainWindowController *controller) {
     LBSpin();
     LBFieldHelp *shown = (LBFieldHelp *)help.contentViewController;
     LBCheck(@"its help, clicked: required, and the rule it breaks",
-            help.isShown && !shown.requiredText.isHidden && !shown.problemText.isHidden && [shown.problemText.stringValue containsString:@"Year"],
+            help.isShown && LBHelpReadable(shown) && !shown.requiredText.isHidden && !shown.problemText.isHidden && [shown.problemText.stringValue containsString:@"Year"],
             [NSString stringWithFormat:@"shown %d, required %@, problem %@", help.isShown, shown.requiredText.stringValue, shown.problemText.stringValue]);
     [help close];
     LBType(window, @"manufactureYear", @"2016");
