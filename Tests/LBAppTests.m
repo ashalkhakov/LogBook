@@ -3580,9 +3580,9 @@ static Vehicle *LBAddingSteps(LBMainWindowController *controller) {
     [controller.fieldIssues refresh];
     NSArray *said = controller.fieldIssues.issues[@"Vehicle.manufactureYear"];
     NSView *yearRequired = [controller.fieldIssues requiredMarkOf:year];
-    LBCheck(@"a car of no year: a ✱ before Year:, the label red, the rule in red under the field, over nothing, the rows below moved down",
+    LBCheck(@"a car of no year: a ✱ before Year:, the label red, the rule in the model's words in red under the field, over nothing, the rows below moved down",
             [yearLabel.stringValue isEqualToString:@"Year:"] && yearRequired && NSMaxX(yearRequired.frame) <= NSMaxX(yearLabel.frame)
-                && [LBSaidAt(controller.fieldIssues, year) containsString:@"Year"] && LBProblemReadable(controller.fieldIssues, year)
+                && [LBSaidAt(controller.fieldIssues, year) isEqualToString:@"A car or a motorcycle was built in a year."] && LBProblemReadable(controller.fieldIssues, year)
                 && said.count && controller.fieldIssues.issues[@"Vehicle.fuel"] && below && !NSEqualRects(below.frame, belowWas),
             [NSString stringWithFormat:@"label %@, ✱ %@, said %@, line %@, below %@, issues %@", yearLabel.stringValue, yearRequired,
                                        LBSaidAt(controller.fieldIssues, year), NSStringFromRect([controller.fieldIssues problemOf:year].frame),
