@@ -122,4 +122,8 @@ out again.
 ### Field components (`LBFieldIssues` desktop, `LBFormRows` phone)
 - **Show:** each field's hint, that it must have a value, and what it
   breaks; a refused save's errors at their fields, the rest for an alert.
+- **Look:** a grey ✱ before a required field's label or title. Desktop:
+  the hint is the field's tip and placeholder, the problem a red line under
+  the field. Phone: a note row under the field, the hint in grey or the
+  problem in red.
 - **Collaborate with:** `LBRuleIssues`, the form's elements (`ORMForm`).

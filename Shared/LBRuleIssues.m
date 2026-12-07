@@ -47,7 +47,8 @@ static BOOL LBEmpty(id value) {
     for (NSError *each in [validator violationsOf:object deontic:NO] ?: @[]) LBIssuesOf(each, found);
     NSMutableDictionary<NSString *, NSMutableOrderedSet *> *said = [NSMutableDictionary dictionary];
     for (NSError *each in found) {
-        for (NSString *sentence in [LBLocalStore sentencesOfError:each])
+        BOOL missing = [each.domain isEqualToString:NSCocoaErrorDomain] && each.code == NSValidationMissingMandatoryPropertyError;
+        for (NSString *sentence in missing ? @[ @"A value is required." ] : [LBLocalStore sentencesOfError:each])
             for (NSString *key in LBKeysOf(each)) {
                 if (!said[key]) said[key] = [NSMutableOrderedSet orderedSet];
                 [said[key] addObject:sentence];

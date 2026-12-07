@@ -14,7 +14,6 @@
 #import "LBRun.h"
 #import "LBImport.h"
 #import "LBFieldIssues.h"
-#import "LBFieldHelp.h"
 #import "LBConnectPanel.h"
 #import "LBMainWindowController.h"
 #import "LBStore.h"
@@ -118,24 +117,28 @@
 /* The control of the identifier, in the view or under it. */
 static void LBSnapshot(NSWindow *window, NSString *name);
 static void LBSpin(void);
-/* What the field's ⚠ says (LBFieldIssues), and its ⓘ; "" for none. */
+/* What is said in red under the field (LBFieldIssues), and its hint (its
+   tip); "" for none. */
 static NSString *LBSaidAt(LBFieldIssues *issues, NSView *field) {
     LBSpin();
-    return field ? [issues badgeOf:field].toolTip ?: @"" : @"";
+    return field ? [issues problemOf:field].stringValue ?: @"" : @"";
 }
-/* Each line a popover shows lies inside it, tall enough for its text. */
-static BOOL LBHelpReadable(LBFieldHelp *help) {
-    for (NSTextField *text in @[ help.hintText, help.requiredText, help.problemText ]) {
-        if (text.isHidden) continue;
-        NSSize needed = [text.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(text.frame), 10000)];
-        if (!NSContainsRect(help.view.bounds, text.frame) || NSHeight(text.frame) < needed.height || !text.stringValue.length) return NO;
-    }
-    return YES;
-}
-
 static NSString *LBHintAt(LBFieldIssues *issues, NSView *field) {
     LBSpin();
-    return field ? [issues hintBadgeOf:field].toolTip ?: @"" : @"";
+    return field.toolTip ?: @"";
+}
+/* The line under the field: below it, inside its row's view, tall enough
+   for its text, over no other control. */
+static BOOL LBProblemReadable(LBFieldIssues *issues, NSView *field) {
+    NSTextField *line = [issues problemOf:field];
+    if (!line || !line.stringValue.length) return NO;
+    NSRect at = line.frame;
+    NSSize needed = [line.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(at), 10000)];
+    BOOL under = field.superview.isFlipped ? NSMinY(at) >= NSMaxY(field.frame) : NSMaxY(at) <= NSMinY(field.frame);
+    if (!under || !NSContainsRect(field.superview.bounds, at) || NSHeight(at) < needed.height) return NO;
+    for (NSView *each in field.superview.subviews)
+        if (each != line && !each.isHidden && [each isKindOfClass:[NSControl class]] && NSIntersectsRect(NSInsetRect(each.frame, 1, 1), at)) return NO;
+    return YES;
 }
 static NSView *LBControl(NSView *view, NSString *identifier) {
     if ([view.identifier isEqualToString:identifier]) return view;
@@ -420,16 +423,10 @@ static void LBRecordSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"each field's hint beside it, from the model: the station's",
             [LBHintAt(controller.fieldIssues, LBControl(controller.recordForms, @"FillUpStation")) isEqualToString:@"Where you filled up."],
             LBHintAt(controller.fieldIssues, LBControl(controller.recordForms, @"FillUpStation")));
-    NSPopover *stationHelp = [controller.fieldIssues showHelpOf:LBControl(controller.recordForms, @"FillUpStation")];
-    LBSpin();
-    LBFieldHelp *stationShown = (LBFieldHelp *)stationHelp.contentViewController;
-    BOOL stationRequired = [controller.fieldIssues requiredBadgeOf:LBControl(controller.recordForms, @"FillUpStation")] != nil;
-    LBCheck(@"its ⓘ clicked: the hint in a popover, every line inside it, required as its * says, nothing wrong",
-            stationHelp.isShown && LBHelpReadable(stationShown) && [stationShown.hintText.stringValue isEqualToString:@"Where you filled up."]
-                && stationShown.requiredText.isHidden == !stationRequired && stationShown.problemText.isHidden,
-            [NSString stringWithFormat:@"shown %d, hint %@, required %d, problem %d %@", stationHelp.isShown, stationShown.hintText.stringValue,
-                                       !stationShown.requiredText.isHidden, !stationShown.problemText.isHidden, stationShown.problemText.stringValue]);
-    [stationHelp close];
+    NSTextField *station = (NSTextField *)LBControl(controller.recordForms, @"FillUpStation");
+    LBCheck(@"its hint its placeholder too, nothing said under it",
+            [[station.cell placeholderString] isEqualToString:@"Where you filled up."] && ![controller.fieldIssues problemOf:station],
+            [station.cell placeholderString]);
     LBChoose(window, @"FillUpDriver", user.lbTitle);
     LBCheck(@"the driver chosen again: what was said at it gone",
             fillUp.driver == user && LBSaidAt(controller.fieldIssues, driverField).length == 0,
@@ -924,11 +921,10 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
                 && [controller.recordForms.selectedTabViewItem.identifier isEqual:@"Service"], service);
     LBType(window, @"ServiceGarage", @"Garage Müller");
     NSButton *dated = (NSButton *)LBControl(window.contentView, @"ServiceTimestampHas");
-    NSView *dateHint = [controller.fieldIssues hintBadgeOf:LBControl(window.contentView, @"ServiceTimestamp")];
-    LBCheck(@"an optional date's ⓘ before its checkbox's title, not over the checkbox",
-            dateHint && dated && NSMaxX(dateHint.frame) <= NSMaxX(dated.frame) - ceil(dated.attributedTitle.size.width) - 18,
-            [NSString stringWithFormat:@"ⓘ %@, checkbox %@", dateHint ? NSStringFromRect(dateHint.frame) : @"none",
-                                       dated ? NSStringFromRect(dated.frame) : @"none"]);
+    NSView *dateField = LBControl(window.contentView, @"ServiceTimestamp");
+    LBCheck(@"an optional date: no ✱, its hint its tip",
+            dated && ![controller.fieldIssues requiredMarkOf:dateField] && LBHintAt(controller.fieldIssues, dateField).length,
+            LBHintAt(controller.fieldIssues, dateField));
     /* The kinds of service, the model's (every store starts with them):
        no kind of expense, nor a fill-up's 'Fuel'. */
     NSPopUpButton *kinds = (NSPopUpButton *)LBControl(window.contentView, @"ServiceKind");
@@ -3569,34 +3565,36 @@ static Vehicle *LBAddingSteps(LBMainWindowController *controller) {
        XFormsKit shows a constraint (LBFieldIssues). */
     [(NSTabView *)LBControl(window.contentView, @"tabs") selectTabViewItemWithIdentifier:@"vehicle"];
     LBSpin();
+    NSView *year = LBControl(window.contentView, @"manufactureYear");
+    NSTextField *yearLabel = [controller.fieldIssues labelOf:year];
+    NSView *below = nil;
+    BOOL flipped = year.superview.isFlipped;
+    for (NSView *each in year.superview.subviews) {
+        if (![each isKindOfClass:[NSControl class]] || each.isHidden) continue;
+        BOOL under = flipped ? NSMinY(each.frame) > NSMaxY(year.frame) : NSMaxY(each.frame) < NSMinY(year.frame);
+        if (under && (!below || (flipped ? NSMinY(each.frame) < NSMinY(below.frame) : NSMaxY(each.frame) > NSMaxY(below.frame)))) below = each;
+    }
+    NSRect belowWas = below.frame;
     LBType(window, @"manufactureYear", @"");
     LBType(window, @"fuel", @"");
     [controller.fieldIssues refresh];
-    NSView *year = LBControl(window.contentView, @"manufactureYear");
-    NSTextField *yearLabel = [controller.fieldIssues labelOf:year];
-    NSView *badge = [controller.fieldIssues badgeOf:year];
     NSArray *said = controller.fieldIssues.issues[@"Vehicle.manufactureYear"];
-    NSView *yearRequired = [controller.fieldIssues requiredBadgeOf:year];
-    LBCheck(@"a car of no year: its Year field said required by a * beside it (its label as it was), red, a ⚠ saying the rule",
-            [yearLabel.stringValue isEqualToString:@"Year:"] && yearRequired && NSMaxX(yearRequired.frame) <= NSMinX(badge.frame) && badge
-                && [badge.toolTip containsString:@"Year"] && said.count && controller.fieldIssues.issues[@"Vehicle.fuel"],
-            [NSString stringWithFormat:@"label %@, * %@, badge %@, issues %@", yearLabel.stringValue, yearRequired, badge.toolTip,
-                                       controller.fieldIssues.issues]);
-    /* A badge clicked: what it stands for, in a popover. */
-    NSPopover *help = [controller.fieldIssues showHelpOf:year];
-    LBSpin();
-    LBFieldHelp *shown = (LBFieldHelp *)help.contentViewController;
-    LBCheck(@"its help, clicked: required, and the rule it breaks",
-            help.isShown && LBHelpReadable(shown) && !shown.requiredText.isHidden && !shown.problemText.isHidden && [shown.problemText.stringValue containsString:@"Year"],
-            [NSString stringWithFormat:@"shown %d, required %@, problem %@", help.isShown, shown.requiredText.stringValue, shown.problemText.stringValue]);
-    [help close];
+    NSView *yearRequired = [controller.fieldIssues requiredMarkOf:year];
+    LBCheck(@"a car of no year: a ✱ before Year:, the label red, the rule in red under the field, over nothing, the rows below moved down",
+            [yearLabel.stringValue isEqualToString:@"Year:"] && yearRequired && NSMaxX(yearRequired.frame) <= NSMaxX(yearLabel.frame)
+                && [LBSaidAt(controller.fieldIssues, year) containsString:@"Year"] && LBProblemReadable(controller.fieldIssues, year)
+                && said.count && controller.fieldIssues.issues[@"Vehicle.fuel"] && below && !NSEqualRects(below.frame, belowWas),
+            [NSString stringWithFormat:@"label %@, ✱ %@, said %@, line %@, below %@, issues %@", yearLabel.stringValue, yearRequired,
+                                       LBSaidAt(controller.fieldIssues, year), NSStringFromRect([controller.fieldIssues problemOf:year].frame),
+                                       NSStringFromRect(below.frame), controller.fieldIssues.issues]);
     LBType(window, @"manufactureYear", @"2016");
     LBType(window, @"fuel", @"Petrol");
     [controller.fieldIssues refresh];
-    LBCheck(@"given a year and a fuel: no ⚠, the label as it was",
-            ![controller.fieldIssues badgeOf:year] && [yearLabel.stringValue isEqualToString:@"Year:"]
+    LBCheck(@"given a year and a fuel: nothing said, the label as it was, the rows back where they were",
+            ![controller.fieldIssues problemOf:year] && [yearLabel.stringValue isEqualToString:@"Year:"] && NSEqualRects(below.frame, belowWas)
                 && !controller.fieldIssues.issues[@"Vehicle.manufactureYear"] && !controller.fieldIssues.issues[@"Vehicle.fuel"],
-            [NSString stringWithFormat:@"label %@, issues %@", yearLabel.stringValue, controller.fieldIssues.issues]);
+            [NSString stringWithFormat:@"label %@, below %@ was %@, issues %@", yearLabel.stringValue, NSStringFromRect(below.frame),
+                                       NSStringFromRect(belowWas), controller.fieldIssues.issues]);
     Vehicle *chosen = controller.vehicles.selectedObjects.firstObject;
     LBCheck(@"what was typed is the vehicle's", [chosen.vehicleName isEqualToString:@"Family Golf"] && chosen.manufactureYear == 2016,
             chosen.vehicleName);
@@ -3781,18 +3779,18 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
                 && [meter indexOfItemWithTitle:@"h"] < 0,
             meter.itemTitles);
     [controller.fieldIssues refresh];
-    /* The badges drawn on a row: at most one of each, and none for the No
+    /* The ✱ marks drawn on a row: at most one, and none for the No
        meter box (a checkbox always has a value) or the label of Meter. */
     NSMutableArray *onMeterRow = [NSMutableArray array], *onBoxRow = [NSMutableArray array];
     for (NSView *each in meter.superview.subviews) {
-        if (each.isHidden || ![NSStringFromClass([each class]) isEqualToString:@"LBBadgeView"]) continue;
+        if (each.isHidden || ![NSStringFromClass([each class]) isEqualToString:@"LBRequiredMark"]) continue;
         if (fabs(NSMidY(each.frame) - NSMidY(meter.frame)) <= 8)
             [onMeterRow addObject:NSMinX(each.frame) < NSMinX(LBControl(window.contentView, @"meterLabel").frame) ? @"(left of the label)"
                                                                                                                 : each.toolTip ?: @""];
         if (fabs(NSMidY(each.frame) - NSMidY(noMeter.frame)) <= 8) [onBoxRow addObject:each.toolTip ?: @""];
     }
-    LBCheck(@"no badge twice on the Meter row, no ✱ for the No meter box",
-            [NSSet setWithArray:onMeterRow].count == onMeterRow.count && ![onMeterRow containsObject:@"(left of the label)"] && ![onBoxRow containsObject:@"Required: it must have a value."],
+    LBCheck(@"no ✱ twice on the Meter row, no ✱ for the No meter box",
+            [NSSet setWithArray:onMeterRow].count == onMeterRow.count && ![onMeterRow containsObject:@"(left of the label)"] && ![onBoxRow containsObject:@"Required"],
             [NSString stringWithFormat:@"Meter row %@, box row %@", onMeterRow, onBoxRow]);
     [noMeter performClick:nil];
     LBSpin();

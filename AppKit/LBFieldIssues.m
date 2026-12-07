@@ -2,7 +2,6 @@
 #import "LBTiming.h"
 #import "LBFormValues.h"
 #import "LBRuleIssues.h"
-#import "LBFieldHelp.h"
 #import <objc/runtime.h>
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
@@ -26,7 +25,7 @@ static NSColor *LBInvalidColor(void) {
     return [NSColor redColor];
 }
 
-static char LBLabelWas, LBBadge, LBHintBadge, LBRequiredBadge, LBProblems;
+static char LBLabelWas, LBFieldWas, LBMark, LBLine, LBGap, LBProblems;
 
 /* A refused save's problems of a form's values, by element: what was said,
    and the value the element had then. */
@@ -39,65 +38,36 @@ static NSMutableDictionary<NSString *, NSArray *> *LBProblemsOf(LBFormValues *va
     return problems;
 }
 
+static BOOL LBNoValue(id value) {
+    return value == nil || value == [NSNull null] || ([value isKindOfClass:[NSString class]] && ![value length])
+           || ([value respondsToSelector:@selector(count)] && ![value count]);
+}
+
 static BOOL LBSameValue(id a, id b) {
     return a == b || [a isEqual:b];
 }
 
-/* A field's ⓘ, * or ⚠: XFormsKit's badge (XFBadgeView), a 14-point disc
-   drawn with NSBezierPath, alike on Apple and GNUstep: blue-grey with an
-   "i" for a hint, grey with a "*" where it must have a value, red with an
-   "!" for what is wrong. What it stands for is its tip; clicked, the
-   field's hint, whether it is required and what is wrong, in a popover. */
-typedef NS_ENUM(NSInteger, LBBadgeKind) { LBBadgeHint, LBBadgeRequired, LBBadgeProblem };
-
-@interface LBBadgeView : NSView
-@property (nonatomic) LBBadgeKind kind;
-@property (nonatomic, copy, nullable) NSString *hint;
-@property (nonatomic) BOOL required;
-@property (nonatomic, copy, nullable) NSString *problem;
-@property (nonatomic, strong, nullable) NSPopover *help;
+/* The ✱ before a required field's label: a 14-point grey disc with a
+   six-spoke asterisk, drawn with NSBezierPath, alike on Apple and GNUstep. */
+@interface LBRequiredMark : NSView
 @end
 
-@implementation LBBadgeView
+@implementation LBRequiredMark
 
 - (void)drawRect:(NSRect)dirtyRect {
     NSRect disc = NSInsetRect(NSMakeRect(1, 1, 14, 14), 0.5, 0.5);
-    NSColor *fill = _kind == LBBadgeProblem    ? [NSColor colorWithCalibratedRed:0.80 green:0.10 blue:0.10 alpha:1.0]
-                  : _kind == LBBadgeRequired ? [NSColor colorWithCalibratedWhite:0.55 alpha:1.0]
-                                             : [NSColor colorWithCalibratedRed:0.40 green:0.50 blue:0.70 alpha:1.0];
-    [fill setFill];
+    [[NSColor colorWithCalibratedWhite:0.55 alpha:1.0] setFill];
     [[NSBezierPath bezierPathWithOvalInRect:disc] fill];
-    if (_kind == LBBadgeRequired) {
-        NSBezierPath *star = [NSBezierPath bezierPath];
-        for (int spoke = 0; spoke < 3; spoke++) {
-            CGFloat angle = M_PI / 2 + spoke * M_PI / 3;
-            [star moveToPoint:NSMakePoint(NSMidX(disc) + 4 * cos(angle), NSMidY(disc) + 4 * sin(angle))];
-            [star lineToPoint:NSMakePoint(NSMidX(disc) - 4 * cos(angle), NSMidY(disc) - 4 * sin(angle))];
-        }
-        star.lineWidth = 1.6;
-        star.lineCapStyle = NSLineCapStyleRound;
-        [[NSColor whiteColor] setStroke];
-        [star stroke];
-        return;
+    NSBezierPath *star = [NSBezierPath bezierPath];
+    for (int spoke = 0; spoke < 3; spoke++) {
+        CGFloat angle = M_PI / 2 + spoke * M_PI / 3;
+        [star moveToPoint:NSMakePoint(NSMidX(disc) + 4 * cos(angle), NSMidY(disc) + 4 * sin(angle))];
+        [star lineToPoint:NSMakePoint(NSMidX(disc) - 4 * cos(angle), NSMidY(disc) - 4 * sin(angle))];
     }
-    NSString *glyph = _kind == LBBadgeProblem ? @"!" : @"i";
-    NSDictionary *attributes = @{ NSFontAttributeName: [NSFont boldSystemFontOfSize:10], NSForegroundColorAttributeName: [NSColor whiteColor] };
-    NSSize size = [glyph sizeWithAttributes:attributes];
-    [glyph drawAtPoint:NSMakePoint(NSMidX(disc) - size.width / 2, NSMidY(disc) - size.height / 2) withAttributes:attributes];
-}
-
-- (BOOL)acceptsFirstMouse:(NSEvent *)event {
-    return YES;
-}
-
-- (void)mouseDown:(NSEvent *)event {
-    [self showHelp];
-}
-
-- (NSPopover *)showHelp {
-    [_help close];
-    _help = [LBFieldHelp showHint:_hint required:_required problem:_problem from:self];
-    return _help;
+    star.lineWidth = 1.6;
+    star.lineCapStyle = NSLineCapStyleRound;
+    [[NSColor whiteColor] setStroke];
+    [star stroke];
 }
 
 @end
@@ -114,6 +84,8 @@ static NSArray *LBWasOf(NSTextField *label) {
 
 @implementation LBFieldIssues {
     NSPointerArray *_roots;
+    /* The fields with room made under them for a problem. */
+    NSHashTable<NSView *> *_spaced;
     /* The controllers whose selection is watched. (Each label's text as
        the window has it, and each field's ⚠, are theirs: associated, so
        gone with them; GNUstep's weak-keyed tables keep a freed key's
@@ -133,6 +105,7 @@ static NSArray *LBWasOf(NSTextField *label) {
         _roots = [NSPointerArray weakObjectsPointerArray];
         for (NSView *root in roots) [_roots addPointer:(__bridge void *)root];
         _watched = [NSMutableArray array];
+        _spaced = [NSHashTable weakObjectsHashTable];
         _issues = @{};
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(contextChanged:)
                                                      name:NSManagedObjectContextObjectsDidChangeNotification object:nil];
@@ -299,24 +272,14 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
     return nil;
 }
 
-- (NSView *)badgeOf:(NSView *)field {
-    NSView *badge = objc_getAssociatedObject(field, &LBBadge);
-    return badge.isHidden || !badge.superview ? nil : badge;
+- (NSView *)requiredMarkOf:(NSView *)field {
+    NSView *mark = objc_getAssociatedObject(field, &LBMark);
+    return mark.isHidden || !mark.superview ? nil : mark;
 }
 
-- (NSView *)requiredBadgeOf:(NSView *)field {
-    NSView *badge = objc_getAssociatedObject(field, &LBRequiredBadge);
-    return badge.isHidden || !badge.superview ? nil : badge;
-}
-
-- (NSPopover *)showHelpOf:(NSView *)field {
-    LBBadgeView *badge = (LBBadgeView *)([self hintBadgeOf:field] ?: [self requiredBadgeOf:field] ?: [self badgeOf:field]);
-    return [badge showHelp];
-}
-
-- (NSView *)hintBadgeOf:(NSView *)field {
-    NSView *badge = objc_getAssociatedObject(field, &LBHintBadge);
-    return badge.isHidden || !badge.superview ? nil : badge;
+- (NSTextField *)problemOf:(NSView *)field {
+    NSTextField *line = objc_getAssociatedObject(field, &LBLine);
+    return line.isHidden || !line.superview ? nil : line;
 }
 
 #pragma mark A refused save's problems
@@ -379,89 +342,179 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
     }
     _issues = issues;
 
-    /* The shown fields' labels as they were, their ⚠ hidden; then marked
-       again. */
+    /* A rule of several fields said where it wants a value: at the shown
+       fields of its object that have none, not at those that have one. */
+    NSMapTable *wanting = [NSMapTable strongToStrongObjectsMapTable];
     for (LBIssueField *field in fields) {
-        NSView *view = field.view;
-        NSTextField *label = view ? [self labelOf:view] : nil;
-        if (label) {
-            NSArray *was = LBWasOf(label);
-            label.stringValue = was[0];
-            label.textColor = was[1];
-        }
-        [(NSView *)objc_getAssociatedObject(view, &LBBadge) setHidden:YES];
-        [(NSView *)objc_getAssociatedObject(view, &LBHintBadge) setHidden:YES];
-        [(NSView *)objc_getAssociatedObject(view, &LBRequiredBadge) setHidden:YES];
+        if (!field.object || !LBNoValue([field.object valueForKey:field.key])) continue;
+        NSMutableSet *sentences = [wanting objectForKey:field.object];
+        if (!sentences) [wanting setObject:(sentences = [NSMutableSet set]) forKey:field.object];
+        [sentences addObjectsFromArray:[[byObject objectForKey:field.object] objectForKey:field.key] ?: @[]];
     }
     for (LBIssueField *field in fields) {
         NSView *view = field.view;
         if (!view) continue;
         NSDictionary *said = field.object ? [byObject objectForKey:field.object] : nil;
         NSMutableArray *sentences = [NSMutableArray arrayWithArray:said[field.key] ?: @[]];
+        if (field.object && !LBNoValue([field.object valueForKey:field.key]))
+            [sentences removeObjectsInArray:[[wanting objectForKey:field.object] allObjects] ?: @[]];
         NSString *refused = [self problemAt:field];
-        if (refused.length && ![sentences containsObject:refused]) [sentences addObject:refused];
+        if (refused.length && !sentences.count) [sentences addObject:refused];
         /* A checkbox always has a value: never one to give. */
         BOOL required = [view isKindOfClass:[NSButton class]] ? NO
                       : field.object ? [LBRuleIssues isRequired:field.key of:field.object issues:said]
                                      : [field.values.session.form elementNamed:field.element].required;
-        NSTextField *label = [self labelOf:view];
-        if (label && sentences.count) label.textColor = LBInvalidColor();
         NSString *hint = field.values ? [field.values.session.form elementNamed:field.element].hint : nil;
-        NSString *problem = sentences.count ? [sentences componentsJoinedByString:@"\n"] : nil;
-        LBBadgeView *hintBadge = hint.length ? [self badgeOf:view kind:&LBHintBadge] : nil;
-        hintBadge.toolTip = hint;
-        LBBadgeView *requiredBadge = required ? [self badgeOf:view kind:&LBRequiredBadge] : nil;
-        requiredBadge.toolTip = @"Required: it must have a value.";
-        LBBadgeView *badge = problem ? [self badgeOf:view kind:&LBBadge] : nil;
-        badge.toolTip = problem;
-        for (LBBadgeView *each in @[ hintBadge ?: [NSNull null], requiredBadge ?: [NSNull null], badge ?: [NSNull null] ]) {
-            if ((id)each == [NSNull null]) continue;
-            each.hint = hint;
-            each.required = required;
-            each.problem = problem;
+        NSTextField *label = [self labelOf:view];
+        if (label) {
+            NSArray *was = LBWasOf(label);
+            label.textColor = sentences.count ? LBInvalidColor() : was[1];
         }
-        [self place:@[ hintBadge ?: [NSNull null], requiredBadge ?: [NSNull null], badge ?: [NSNull null] ] beside:view label:label];
+        [self showHint:hint at:view];
+        [self markRequired:required field:view label:label];
+        [self showProblem:sentences.count ? [sentences componentsJoinedByString:@"\n"] : nil under:view];
+        [_spaced removeObject:view];
     }
+    /* Fields no longer shown (a sheet closed, a tab left): their room given
+       back. */
+    for (NSView *gone in _spaced.allObjects) [self showProblem:nil under:gone];
+    [_spaced removeAllObjects];
+    for (LBIssueField *field in fields)
+        if (field.view && [self problemOf:field.view]) [_spaced addObject:field.view];
 }
 
-/* The field's ⓘ, * or ⚠, made once. */
-- (LBBadgeView *)badgeOf:(NSView *)field kind:(char *)kind {
-    LBBadgeView *badge = objc_getAssociatedObject(field, kind);
-    if (!badge) {
-        badge = [[LBBadgeView alloc] initWithFrame:NSMakeRect(0, 0, 16, 16)];
-        badge.kind = kind == &LBBadge ? LBBadgeProblem : kind == &LBRequiredBadge ? LBBadgeRequired : LBBadgeHint;
-        objc_setAssociatedObject(field, kind, badge, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+/* The hint as the field's tip, and as its placeholder where it is a text
+   field with none of its own. */
+- (void)showHint:(NSString *)hint at:(NSView *)view {
+    NSArray *was = objc_getAssociatedObject(view, &LBFieldWas);
+    BOOL text = [view isKindOfClass:[NSTextField class]] && [(NSTextField *)view isEditable];
+    if (!was) {
+        NSString *placeholder = text ? [[(NSTextField *)view cell] placeholderString] : nil;
+        was = @[ view.toolTip ?: @"", placeholder ?: @"" ];
+        objc_setAssociatedObject(view, &LBFieldWas, was, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    return badge;
+    view.toolTip = [was[0] length] ? was[0] : hint.length ? hint : nil;
+    if (text) [[(NSTextField *)view cell] setPlaceholderString:[was[1] length] ? was[1] : hint.length ? hint : nil];
 }
 
-/* Its ⓘ, * then ⚠, as XFormsKit puts a control's, in one place on every
-   row: just before its label's text (before the field where it has none, a
-   checkbox saying its own). */
-- (void)place:(NSArray *)badges beside:(NSView *)field label:(NSTextField *)label {
-    NSMutableArray<NSView *> *shown = [NSMutableArray array];
-    for (id badge in badges) if (badge != [NSNull null]) [shown addObject:badge];
-    if (!shown.count) return;
-    NSView *row = field.superview;
+/* The ✱ just before its label's text (before the field where it has none;
+   a checkbox saying its own: before its title). */
+- (void)markRequired:(BOOL)required field:(NSView *)field label:(NSTextField *)label {
+    LBRequiredMark *mark = objc_getAssociatedObject(field, &LBMark);
+    if (!required) {
+        mark.hidden = YES;
+        return;
+    }
+    if (!mark) {
+        mark = [[LBRequiredMark alloc] initWithFrame:NSMakeRect(0, 0, 16, 16)];
+        mark.toolTip = @"Required";
+        objc_setAssociatedObject(field, &LBMark, mark, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     NSRect frame = field.frame;
     CGFloat textLeft = NSMinX(frame) - 2;
     NSButton *toggle = label ? nil : [self toggleOf:field];
     if (label) {
-        CGFloat text = ceil(label.attributedStringValue.size.width) + 6;
-        textLeft = label.alignment == NSTextAlignmentRight ? NSMaxX(label.frame) - text : NSMinX(label.frame);
+        CGFloat width = ceil(label.attributedStringValue.size.width) + 6;
+        textLeft = label.alignment == NSTextAlignmentRight ? NSMaxX(label.frame) - width : NSMinX(label.frame);
     } else if (toggle) {
-        CGFloat text = ceil(toggle.attributedTitle.size.width) + 26;
-        textLeft = toggle.alignment == NSTextAlignmentRight ? NSMaxX(toggle.frame) - text : NSMinX(toggle.frame);
+        CGFloat width = ceil(toggle.attributedTitle.size.width) + 26;
+        textLeft = toggle.alignment == NSTextAlignmentRight ? NSMaxX(toggle.frame) - width : NSMinX(toggle.frame);
     }
-    CGFloat x = MAX(0, textLeft - 16 * shown.count);
-    for (NSView *badge in shown) {
-        badge.frame = NSMakeRect(x, NSMidY(frame) - 8, 16, 16);
-        /* Kept on its field's row as the window resizes. */
-        badge.autoresizingMask = NSViewMaxXMargin | (field.autoresizingMask & (NSViewMinYMargin | NSViewMaxYMargin));
-        if (badge.superview != row) [row addSubview:badge];
-        badge.hidden = NO;
-        x += 16;
+    mark.frame = NSMakeRect(MAX(0, textLeft - 16), NSMidY(frame) - 8, 16, 16);
+    mark.autoresizingMask = NSViewMaxXMargin | (field.autoresizingMask & (NSViewMinYMargin | NSViewMaxYMargin));
+    if (mark.superview != field.superview) [field.superview addSubview:mark];
+    mark.hidden = NO;
+}
+
+/* What is wrong with the field, in red under it, the rows below moved down
+   to make room for it (nil: none, the room given back). */
+- (void)showProblem:(NSString *)problem under:(NSView *)field {
+    NSTextField *line = objc_getAssociatedObject(field, &LBLine);
+    CGFloat gap = [objc_getAssociatedObject(field, &LBGap) doubleValue];
+    NSView *row = field.superview;
+    if (!problem.length || !row) {
+        line.hidden = YES;
+        if (gap) [self makeRoom:-gap under:field];
+        objc_setAssociatedObject(field, &LBGap, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
     }
+    if (!line) {
+        line = [NSTextField labelWithString:@""];
+        line.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+        line.textColor = LBInvalidColor();
+        line.lineBreakMode = NSLineBreakByWordWrapping;
+        line.selectable = YES;
+        line.identifier = @"problemLine";
+        objc_setAssociatedObject(field, &LBLine, line, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    line.stringValue = problem;
+    /* As wide as the field; wider where nothing is right of it. */
+    BOOL lastColumn = YES;
+    for (NSView *each in row.subviews)
+        if (each != line && !each.isHidden && ![each isKindOfClass:[LBRequiredMark class]] && ![each.identifier isEqual:@"problemLine"]
+            && NSMinX(each.frame) >= NSMaxX(field.frame) - 1)
+            lastColumn = NO;
+    CGFloat width = lastColumn ? MAX(NSWidth(field.frame), MIN(340, NSWidth(row.bounds) - NSMinX(field.frame) - 8)) : NSWidth(field.frame);
+    CGFloat height = ceil([line.cell cellSizeForBounds:NSMakeRect(0, 0, width, 10000)].height);
+    CGFloat wanted = height + 4;
+    line.hidden = YES;
+    line.frame = NSMakeRect(NSMinX(field.frame), NSMinY(line.frame), width, height);
+    if (wanted != gap) [self makeRoom:wanted - gap under:field];
+    objc_setAssociatedObject(field, &LBGap, @(wanted), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSRect frame = field.frame;
+    line.frame = NSMakeRect(NSMinX(frame), row.isFlipped ? NSMaxY(frame) + 2 : NSMinY(frame) - 2 - height, width, height);
+    line.autoresizingMask = NSViewMaxXMargin | (field.autoresizingMask & (NSViewMinYMargin | NSViewMaxYMargin));
+    if (line.superview != row) [row addSubview:line];
+    line.hidden = NO;
+}
+
+/* Room under the field, by: what is below it moved down (up for less),
+   and what holds it grown with it, up to a scroll view's document, or a
+   sheet's content (the sheet grown down). Where its holder cannot grow (a
+   split view's pane, a tab, its own window's content) the rows below are
+   moved only. */
+- (void)makeRoom:(CGFloat)by under:(NSView *)field {
+    NSMutableSet *own = [NSMutableSet set];
+    for (NSView *root in _roots.allObjects) if (root.window) [own addObject:[NSValue valueWithNonretainedObject:root.window]];
+    NSView *line = objc_getAssociatedObject(field, &LBLine);
+    NSView *view = field;
+    while (view.superview) {
+        NSView *holder = view.superview;
+        NSView *outer = holder.superview;
+        NSWindow *window = holder.window;
+        BOOL content = holder == window.contentView;
+        BOOL sheet = content && ![own containsObject:[NSValue valueWithNonretainedObject:window]];
+        BOOL document = [outer isKindOfClass:[NSClipView class]];
+        BOOL box = [outer isKindOfClass:[NSBox class]] && [(NSBox *)outer contentView] == holder;
+        BOOL grows = sheet || document || box
+                  || (outer && !content && ![outer isKindOfClass:[NSSplitView class]] && ![outer isKindOfClass:[NSTabView class]]);
+        NSRect at = view.frame;
+        BOOL autoresizes = holder.autoresizesSubviews;
+        holder.autoresizesSubviews = NO;
+        for (NSView *each in holder.subviews) {
+            if (each == line) continue;
+            BOOL below = each != view
+                      && (holder.isFlipped ? NSMinY(each.frame) >= NSMaxY(at) - 1 : NSMaxY(each.frame) <= NSMinY(at) + 1);
+            CGFloat dy = holder.isFlipped ? (below ? by : 0) : grows ? (below ? 0 : by) : (below ? -by : 0);
+            if (dy) [each setFrameOrigin:NSMakePoint(NSMinX(each.frame), NSMinY(each.frame) + dy)];
+        }
+        if (sheet) {
+            NSRect frame = window.frame;
+            frame.origin.y -= by;
+            frame.size.height += by;
+            [window setFrame:frame display:YES];
+        } else if (grows) {
+            NSView *grown = box ? outer : holder;
+            NSRect frame = grown.frame;
+            frame.size.height += by;
+            if (!grown.superview.isFlipped && !document) frame.origin.y -= by;
+            grown.frame = frame;
+            view = grown;
+        }
+        holder.autoresizesSubviews = autoresizes;
+        if (!grows || sheet || document) break;
+    }
+    [field.superview setNeedsDisplay:YES];
 }
 
 @end
