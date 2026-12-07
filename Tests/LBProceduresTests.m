@@ -1,7 +1,7 @@
 // The procedures (Shared/LBProcedures.h) checked over a store of the
 // model's own: a SQLite file of the generated Core Data model, the model's
 // tables registered, each change saved as the server saves one (automatic
-// completion, then the generated orm_prepareForSave:, then save:). An
+// completion, then -lb_prepareForSave:, then save:). An
 // XCTest suite (Tests/LBTestCase.h): each part a test, over stores of its
 // own.
 //
@@ -101,7 +101,7 @@ static NSString *LBSaid(NSError *error) {
 /* Saved as the server saves: automatic completion, the model's rules. */
 static BOOL LBSave(NSManagedObjectContext *context, NSString *what) {
     NSError *error = nil;
-    BOOL saved = [context lb_completeRemindersOfChangedEvents:&error] && [context orm_prepareForSave:&error] && [context save:&error];
+    BOOL saved = [context lb_completeRemindersOfChangedEvents:&error] && [context lb_prepareForSave:&error] && [context save:&error];
     if (!saved) {
         LBCheck([what stringByAppendingString:@" saved"], NO, LBSaid(error));
         [context rollback];
@@ -862,7 +862,7 @@ static void LBTimeZones(void) {
    and wears from the reading it was fitted at. */
 static BOOL LBRefused(NSManagedObjectContext *context) {
     NSError *error = nil;
-    BOOL saved = [context lb_completeRemindersOfChangedEvents:&error] && [context orm_prepareForSave:&error] && [context save:&error];
+    BOOL saved = [context lb_completeRemindersOfChangedEvents:&error] && [context lb_prepareForSave:&error] && [context save:&error];
     if (!saved) [context rollback];
     return !saved;
 }
@@ -1004,7 +1004,7 @@ static void LBKindsAndComponents(void) {
 /* Refused, and why. */
 static NSString *LBRefusedSave(NSManagedObjectContext *context) {
     NSError *error = nil;
-    BOOL saved = [context lb_completeRemindersOfChangedEvents:&error] && [context orm_prepareForSave:&error] && [context save:&error];
+    BOOL saved = [context lb_completeRemindersOfChangedEvents:&error] && [context lb_prepareForSave:&error] && [context save:&error];
     if (!saved) [context rollback];
     return saved ? nil : LBSaid(error);
 }
@@ -1080,7 +1080,7 @@ static void LBFuelAndHierarchy(void) {
             battery.parent.vehicleName);
     change(31, battery, @"2026-07-02 10:00", station.stockUnit);
     why = LBRefusedSave(world.context);
-    LBCheck(@"the station fitted in its own battery: refused, a cycle", [why containsString:@"is fitted in some Asset2 that is fitted in Asset1"], why);
+    LBCheck(@"the station fitted in its own battery: refused, a cycle", [why containsString:@"An asset is not fitted in something fitted in it."], why);
     change(32, station, @"2026-07-02 10:00", station.stockUnit);
     why = LBRefusedSave(world.context);
     LBCheck(@"the station fitted in itself: refused", [why containsString:@"No asset is fitted in itself"], why);
@@ -1247,7 +1247,7 @@ static void LBPlans(void) {
     Reminder *open = LBFollowing(first, check).lb_openReminder;
     saved = [open lb_cancelOn:nil replacementDueDate:nil mileage:nil unit:nil by:world.anna at:[NSDate date] replacement:NULL error:&error]
             && LBSave(world.context, @"cancelled");
-    LBCheck(@"a plan's reminder cancelled: saved, and warned of", saved && [LBWarned(open) containsString:@"forbidden"], LBWarned(open) ?: error);
+    LBCheck(@"a plan's reminder cancelled: saved, and warned of", saved && [LBWarned(open) containsString:@"A plan's reminder ought not to be cancelled"], LBWarned(open) ?: error);
 
     /* A second schedule of the same plan task: refused. */
     Schedule *twice = LBInsert([Schedule class], world.context);
@@ -1383,13 +1383,13 @@ static void LBClasses(void) {
     LBCheck(@"given a schedule: no warning", LBSave(world.context, @"its oil") && !LBWarned(generator).length, LBWarned(generator));
     world.golf.equipmentClass = generators;
     NSString *why = LBRefusedSave(world.context);
-    LBCheck(@"a vehicle of a class: refused, its kind is its class", [why containsString:@"is of some EquipmentClass"], why);
+    LBCheck(@"a vehicle of a class: refused, its kind is its class", [why containsString:@"A vehicle's class is its kind"], why);
     generator.equipmentClass = world.golf.kind;
     why = LBRefusedSave(world.context);
-    LBCheck(@"an asset that is no vehicle of a vehicle kind: refused", [why containsString:@"VehicleKind"], why);
+    LBCheck(@"an asset that is no vehicle of a vehicle kind: refused", [why containsString:@"A vehicle kind (car, motorcycle, bicycle) is no equipment class."], why);
     generator.disposalDate = LBMoment(@"2024-01-01");
     why = LBRefusedSave(world.context);
-    LBCheck(@"disposed of before it was acquired: refused, by the dates", [why containsString:@"disposed of on"] && [why containsString:@"acquired on"], why);
+    LBCheck(@"disposed of before it was acquired: refused, by the dates", [why containsString:@"An asset is disposed of on or after the day it was acquired."], why);
     generator.disposalDate = LBMoment(@"2026-05-02");
     LBCheck(@"disposed of: Disposed", LBSave(world.context, @"scrapped") && [generator.lb_state isEqualToString:@"Disposed"], generator.lb_state);
 }
@@ -1430,7 +1430,7 @@ static void LBFailuresAndDowntime(void) {
             generator.lb_state);
     down.endedAt = LBMoment(@"2026-11-20 17:00");
     why = LBRefusedSave(world.context);
-    LBCheck(@"a downtime ending before it started: refused", [why containsString:@"ended at"], why);
+    LBCheck(@"a downtime ending before it started: refused", [why containsString:@"Downtime ends after it starts."], why);
 
     /* The repair: Ben's 0.75 h and a garage's 40 EUR, a spark plug. */
     Service *repair = LBService(world, (Vehicle *)generator, 61, @"2026-11-22 10:00", @"214", @[ @"Spark plug replacement" ]);
@@ -1454,6 +1454,15 @@ static void LBFailuresAndDowntime(void) {
             LBSave(world.context, @"repaired") && LBIs(repair.totalAmount, @"90") && [failed.services containsObject:repair]
                 && [generator.lb_state isEqualToString:@"In service"],
             [NSString stringWithFormat:@"%@ %@", repair.totalAmount, generator.lb_state]);
+    ServiceItem *plugs = LBInsert([ServiceItem class], world.context);
+    plugs.id = LBID(64);
+    plugs.task = @"Spark plugs";
+    plugs.costAmount = LBNumber(@"12");
+    plugs.chargedAmount = LBNumber(@"15");
+    plugs.service = repair;
+    LBCheck(@"a task done with a cost and a price, no currency given: saved, both in the service's currency",
+            LBSave(world.context, @"item") && [plugs.costCurrency isEqualToString:@"EUR"] && [plugs.chargedCurrency isEqualToString:@"EUR"],
+            [NSString stringWithFormat:@"%@ %@", plugs.costCurrency, plugs.chargedCurrency]);
     bill.worker = ben;
     why = LBRefusedSave(world.context);
     LBCheck(@"a labour by a user and a garage: refused", why.length && [why containsString:@"Labour"], why);
@@ -1462,7 +1471,7 @@ static void LBFailuresAndDowntime(void) {
     nothing.service = repair;
     nothing.worker = ben;
     why = LBRefusedSave(world.context);
-    LBCheck(@"a labour of no time and no cost: refused", [why containsString:@"took some WorkTime"], why);
+    LBCheck(@"a labour of no time and no cost: refused", [why containsString:@"Labour says the time it took or what it cost."], why);
     bill.labourCostCurrency = @"USD";
     why = LBRefusedSave(world.context);
     LBCheck(@"a labour's cost in another currency than its service's: refused", [why containsString:@"A labour's cost is in its service's currency"], why);
@@ -1486,7 +1495,7 @@ static void LBFailuresAndDowntime(void) {
     later.mileageDistanceUnit = hours;
     [repair addFailuresObject:later];
     why = LBRefusedSave(world.context);
-    LBCheck(@"a repair before the failure: refused", [why containsString:@"Moment2"], why);
+    LBCheck(@"a repair before the failure: refused", [why containsString:@"A failure is repaired after it happened."], why);
 
     /* Its starter battery, an asset fitted in it, failed: the generator's
        service repairs it. */
@@ -1548,8 +1557,8 @@ static void LBWorkOrders(void) {
     LBCheck(@"planned, it does not do the oil's work", due.lb_isOpen, nil);
     order.workState = LBWorkDone;
     NSString *why = LBRefusedSave(world.context);
-    LBCheck(@"done with no moment, reading or driver: refused", [why containsString:@"was at some Moment"] && [why containsString:@"Usage"]
-                && [why containsString:@"driver"],
+    LBCheck(@"done with no moment, reading or driver: refused", [why containsString:@"Work done says when it was done."]
+                && [why containsString:@"Work done on a metered asset says its reading."] && [why containsString:@"Work done says who did it."],
             why);
     /* The refusal rolled it back: done again, now with all it needs. */
     order.workState = LBWorkDone;
@@ -1703,7 +1712,7 @@ static void LBConditionBased(void) {
             nil);
     warranty.covered = world.golf.stockUnit;
     why = LBRefusedSave(world.context);
-    LBCheck(@"one covering an asset's unit: refused, the asset's documents are its own", [why containsString:@"StockUnit"], why);
+    LBCheck(@"one covering an asset's unit: refused, the asset's documents are its own", [why containsString:@"an asset's documents are the asset's"], why);
 }
 
 /* A reading of an asset in hours. */

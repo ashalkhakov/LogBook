@@ -3673,6 +3673,7 @@ static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept) 
     LBChoose(doing.doPanel, @"doState", @"Done");
     LBClick(doing.doPanel, @"addWorkItem");
     LBTypeInCell(doing.doPanel, @"workItemsTable", 0, @"Brake pads");
+    LBTypeInCell(doing.doPanel, @"workItemsTable", 1, @"85");
     LBClick(doing.doPanel, @"submitDo");
     names = LBTasksOf(tasks, order, @[]);
     there = LBServerOf(order);
@@ -3680,9 +3681,11 @@ static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept) 
         LBSpin();
         there = LBServerOf(order);
     }
-    LBCheck(@"done at 30000 km, its task Brake pads: no task left, the order closed by its process", names.count == 0
-                && [there.workState isEqualToString:@"Closed"] && LBIs(there.mileageQuantity, @"30000")
-                && [[there.serviceItems valueForKey:@"task"] containsObject:@"Brake pads"],
+    ServiceItem *pads = there.serviceItems.anyObject;
+    LBCheck(@"done at 30000 km, its task Brake pads at 85 in the order's currency (none typed): no task left, the order closed by its process",
+            names.count == 0 && [there.workState isEqualToString:@"Closed"] && LBIs(there.mileageQuantity, @"30000")
+                && [pads.task isEqualToString:@"Brake pads"] && LBIs(pads.costAmount, @"85") && pads.costCurrency.length
+                && [pads.costCurrency isEqualToString:there.currency],
             doing.lastError ?: [NSString stringWithFormat:@"%@ %@ %@ %@", names, there.workState, there.mileageQuantity,
                                                           [there.serviceItems valueForKey:@"task"]]);
     [doing close];

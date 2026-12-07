@@ -272,7 +272,7 @@ def the_rules():
     check("alone, too", status == 400 and request("GET", "Records/$count")[1] == count, (status, body))
     # A request's answer has each violation a detail; a batch's the message.
     message = json.dumps(body)
-    check("the refusal names the rule", "removed the same TyreSet" in message, message)
+    check("the refusal names the rule", "does not fit and remove the same set" in message, message)
     bought = tyre_set(vehicle, "Spare set", "Summer", anna)
     bought.update({"Date": "2026-03-01", "TotalAmount": 400, "TotalCurrency": "XYZ"})
     status, body = request("POST", "Records", bought)
@@ -368,7 +368,7 @@ def mileage_and_reminders(anna, vehicle):
     check("a reminder done by an expense with no mileage", status == 201, (status, body))
     status, body = request("POST", "Records", reminder(vehicle, anna, Kind="Wash", **{
         "Event@odata.bind": "Records(%s)" % without["Id"], "DoneAt": "2026-05-02T10:00:00Z"}))
-    check("done by it at another moment is refused", status == 400 and "was done at that Moment" in json.dumps(body),
+    check("done by it at another moment is refused", status == 400 and "A reminder done by an event was done when it was" in json.dumps(body),
           (status, body))
     status, body = request("POST", "Records", reminder(vehicle, anna, DoneAt="2026-05-02T10:00:00Z", CancelDate="2026-05-02"))
     check("done and cancelled is refused", status == 400, (status, body))
@@ -401,7 +401,7 @@ def mileage_and_reminders(anna, vehicle):
     first = reminder(vehicle, anna, Schedule=schedules[0])
     check("its open reminder", request("POST", "Records", first)[0] == 201)
     status, body = request("POST", "Records", reminder(vehicle, anna, Schedule=schedules[0], due="2026-07-01"))
-    check("a second open one of the schedule is refused", status == 400 and "the number of that Reminder is greater than 1" in json.dumps(body),
+    check("a second open one of the schedule is refused", status == 400 and "A schedule has at most one reminder open" in json.dumps(body),
           (status, body))
     status, body = request("POST", "Records", reminder(vehicle, anna, Schedule=schedules[1]))
     check("one of another schedule of the vehicle, open too", status == 201, (status, body))
@@ -804,11 +804,11 @@ def places_who_may(anna, ben, cid, dee):
     _, (status, body) = place_work(room["Id"], "Ben's work", ben)
     check("Ben raises no work there", status in (400, 403, 404), (status, body))
     _, (status, body) = place_work(room["Id"], "Both", anna, asset=generator)
-    check("work on an asset and at a place at once is refused", status == 400 and "is of some Asset and is at some FunctionalLocation" in json.dumps(body),
+    check("work on an asset and at a place at once is refused", status == 400 and "Never both: a generator's repair is the generator's" in json.dumps(body),
           (status, body))
     status, body = request("POST", "Records", dict(expense(generator, "Tolls", now(-1), anna), **{"WorkPlace@odata.bind": "FunctionalLocations(%s)" % room["Id"]}),
                            user=anna)
-    check("an expense at a place is refused: only a work order is", status == 400 and "that Event is a Service" in json.dumps(body),
+    check("an expense at a place is refused: only a work order is", status == 400 and "Only a service is at a place rather than of an asset." in json.dumps(body),
           (status, body))
 
     status, body = install(None, -1)

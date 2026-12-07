@@ -416,9 +416,9 @@ FOUNDATION_EXPORT NSString *const LBAnyOf;
 // vehicle, distance, kind, checklist, items), settled; a vehicle an event
 // moved from too.
 // First, what they read: a vehicle's readings from its trips, the stock a
-// component change moves, a labour's cost in its service's currency, an
-// inspection's answers' work requests (condition-based work), and the
-// maker's plans the changes reach (docs/CSDP.md, derivations 16 and 17).
+// component change moves, an inspection's answers' work requests
+// (condition-based work), and the maker's plans the changes reach
+// (docs/CSDP.md, derivations 16 and 17).
 // A service changed is refused (LBProceduresErrorRefused) where a failure
 // it repaired does not concern its asset (-lb_concerns): one of another
 // asset than it and what was fitted in it at the failure (docs/CSDP.md,
@@ -426,6 +426,8 @@ FOUNDATION_EXPORT NSString *const LBAnyOf;
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error;
 // The model's rules before a save: an asset deleted takes its records
 // with it (as the model's Cascade did while every record was an asset's);
+// a labour's cost and an item's cost and price, given without a currency,
+// in their service's;
 // what is derived is worked out and the rules a change reaches checked
 // (the generated orm_prepareForSave:); then each object added or changed
 // is checked against its own entity's rules, those of its own properties

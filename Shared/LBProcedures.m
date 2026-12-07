@@ -1508,15 +1508,21 @@ static BOOL LBChangesWork(Event *event) {
     return [keys intersectsSet:[NSSet setWithArray:event.changedValues.allKeys]];
 }
 
-/* A labour's cost is in its service's currency: said where the cost was
-   given and its currency not (LabourInTheServiceCurrency). */
-static void LBPriceLabourInItsServicesCurrency(NSManagedObjectContext *context) {
+/* A labour's cost, and an item's cost and price, are in their service's
+   currency: said where an amount was given and its currency not. */
+static void LBPriceInTheServicesCurrency(NSManagedObjectContext *context) {
     NSMutableSet *objects = [NSMutableSet setWithSet:context.insertedObjects];
     [objects unionSet:context.updatedObjects];
     for (NSManagedObject *object in objects) {
-        if (![object isKindOfClass:[Labour class]] || object.isDeleted) continue;
-        Labour *labour = (Labour *)object;
-        if (labour.labourCostAmount && !labour.labourCostCurrency) labour.labourCostCurrency = labour.service.currency;
+        if (object.isDeleted) continue;
+        if ([object isKindOfClass:[Labour class]]) {
+            Labour *labour = (Labour *)object;
+            if (labour.labourCostAmount && !labour.labourCostCurrency) labour.labourCostCurrency = labour.service.currency;
+        } else if ([object isKindOfClass:[ServiceItem class]]) {
+            ServiceItem *item = (ServiceItem *)object;
+            if (item.costAmount && !item.costCurrency) item.costCurrency = item.service.currency;
+            if (item.chargedAmount && !item.chargedCurrency) item.chargedCurrency = item.service.currency;
+        }
     }
 }
 
@@ -1779,6 +1785,7 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
 
 - (BOOL)lb_prepareForSave:(NSError **)error {
     [self lb_deleteRecordsOfDeletedAssets];
+    LBPriceInTheServicesCurrency(self);
     if (![self orm_prepareForSave:error]) return NO;
     ORMValidator *validator = [ORMValidator validatorNamed:@"Logbook" error:error];
     if (!validator) return NO;
@@ -1797,7 +1804,6 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
        plans the changes reach. */
     LBSettleTripReadings(self);
     LBMoveFittedUnits(self);
-    LBPriceLabourInItsServicesCurrency(self);
     LBRaiseRequestsOfAnswers(self);
     if (!LBCheckRepairs(self, error) || !LBFollowChangedPlans(self, error)) return NO;
     NSMutableSet<Vehicle *> *vehicles = [NSMutableSet set];
