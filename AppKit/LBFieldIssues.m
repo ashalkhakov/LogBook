@@ -224,6 +224,11 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
 - (LBIssueField *)fieldOf:(NSView *)view {
     if (![view isKindOfClass:[NSControl class]] && ![view isKindOfClass:[NSTextView class]]) return nil;
     for (NSString *binding in view.exposedBindings) {
+        /* What it shows, not when it is shown or enabled (a label hidden
+           with what it names is no field of that). */
+        if ([binding hasPrefix:@"hidden"] || [binding hasPrefix:@"enabled"] || [binding hasPrefix:@"editable"] || [binding isEqualToString:@"toolTip"]
+            || [binding isEqualToString:@"textColor"])
+            continue;
         NSDictionary *info = [view infoForBinding:binding];
         NSString *path = info[NSObservedKeyPathKey];
         id controller = info[NSObservedObjectKey];
@@ -395,7 +400,9 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
         NSMutableArray *sentences = [NSMutableArray arrayWithArray:said[field.key] ?: @[]];
         NSString *refused = [self problemAt:field];
         if (refused.length && ![sentences containsObject:refused]) [sentences addObject:refused];
-        BOOL required = field.object ? [LBRuleIssues isRequired:field.key of:field.object issues:said]
+        /* A checkbox always has a value: never one to give. */
+        BOOL required = [view isKindOfClass:[NSButton class]] ? NO
+                      : field.object ? [LBRuleIssues isRequired:field.key of:field.object issues:said]
                                      : [field.values.session.form elementNamed:field.element].required;
         NSTextField *label = [self labelOf:view];
         if (label && sentences.count) label.textColor = LBInvalidColor();

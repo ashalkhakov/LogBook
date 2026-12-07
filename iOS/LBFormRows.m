@@ -186,8 +186,24 @@ static ORMFormElement *LBElementOf(ORMForm *form, NSString *element) {
 
 - (void)styleTitleOf:(UITableViewCell *)cell field:(NSUInteger)index {
     NSString *title = _titles[index];
-    cell.textLabel.text = title.length && [self isRequired:index] ? [title stringByAppendingString:@" *"] : title;
-    cell.textLabel.textColor = [self issuesOf:index].count ? [UIColor systemRedColor] : [UIColor labelColor];
+    UIColor *color = [self issuesOf:index].count ? [UIColor systemRedColor] : [UIColor labelColor];
+    if (!title.length || ![self isRequired:index]) {
+        cell.textLabel.attributedText = nil;
+        cell.textLabel.text = title;
+        cell.textLabel.textColor = color;
+        cell.accessibilityHint = nil;
+        return;
+    }
+    /* Required: a grey ✱ before the title, as the desktop's badge. */
+    NSTextAttachment *mark = [[NSTextAttachment alloc] init];
+    UIImageSymbolConfiguration *size = [UIImageSymbolConfiguration configurationWithTextStyle:UIFontTextStyleFootnote];
+    mark.image = [[UIImage systemImageNamed:@"asterisk.circle.fill" withConfiguration:size] imageWithTintColor:[UIColor secondaryLabelColor]
+                                                                                                    renderingMode:UIImageRenderingModeAlwaysOriginal];
+    NSMutableAttributedString *text = [[NSAttributedString attributedStringWithAttachment:mark] mutableCopy];
+    [text appendAttributedString:[[NSAttributedString alloc] initWithString:[@" " stringByAppendingString:title]
+                                                                 attributes:@{ NSForegroundColorAttributeName: color }]];
+    cell.textLabel.attributedText = text;
+    cell.accessibilityHint = @"Required.";
 }
 
 @end

@@ -7,7 +7,8 @@ NS_ASSUME_NONNULL_BEGIN
 // lays a form out on iOS: each field's row, then a note row under it with
 // its hint (its element's in the form: the model's note on its fact type),
 // replaced by what it breaks, in red, while it is invalid. A field's title
-// says " *" where it must have a value, and is red while it is invalid.
+// has a grey ✱ before it where it must have a value (the desktop's badge),
+// and is red while it is invalid.
 // The phone's one way of saying a field's hint and its problems.
 @interface LBFormRows : NSObject
 // The fields of the form named (nil: none, and no hints).
@@ -16,7 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 // repeat's), as titled.
 - (void)addField:(NSString *)element title:(NSString *)title;
 @property (nonatomic, readonly) NSArray<NSString *> *elements;
-// The object the fields fill in, where there is one: " *" where it must
+// The object the fields fill in, where there is one: a ✱ where it must
 // have a value (LBRuleIssues); with none, where the form requires one.
 @property (nonatomic, strong, nullable) NSManagedObject *object;
 // The object the form saves, where it is not that object: a refused
@@ -29,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSUInteger)fieldAt:(NSInteger)row note:(nullable BOOL *)note;
 - (NSInteger)rowOfField:(NSUInteger)index;
 - (nullable NSString *)hintOf:(NSUInteger)index;
+// Whether the field must have a value (the model's mandatory role).
+- (BOOL)isRequired:(NSUInteger)index;
 - (NSArray<NSString *> *)issuesOf:(NSUInteger)index;
 // What the note under the field says: its issues, else its hint.
 - (nullable NSString *)noteOf:(NSUInteger)index;

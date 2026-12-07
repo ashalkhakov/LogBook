@@ -1026,6 +1026,19 @@ static BOOL const LBSyncSendsCycles = NO;
     LBSay(work != NSNotFound && [fields hintOf:work].length && [[fields noteOf:work] isEqualToString:[fields hintOf:work]]
               && [fields rowOfField:work + 1] == [fields rowOfField:work] + 2,
           [NSString stringWithFormat:@"New Work Order: Work's hint under it (%@)", [fields noteOf:work]]);
+    NSUInteger required = 0;
+    for (NSUInteger field = 0; field < fields.elements.count; field++) {
+        UITableViewCell *cell = LBValueCell(@"", nil);
+        [fields styleTitleOf:cell field:field];
+        NSAttributedString *title = cell.textLabel.attributedText;
+        __block BOOL marked = NO;
+        [title enumerateAttribute:NSAttachmentAttributeName inRange:NSMakeRange(0, title.length) options:0
+                       usingBlock:^(id value, NSRange range, BOOL *stop) { if (value && range.location == 0) marked = YES; }];
+        if ([fields isRequired:field]) required++;
+        LBSay(marked == [fields isRequired:field] && ![cell.textLabel.text containsString:@"*"],
+              [NSString stringWithFormat:@"New Work Order: a ✱ before %@ exactly when it is required, no \" *\"", cell.textLabel.text]);
+    }
+    LBSay(required > 0, @"New Work Order: some field required");
     raise.workText = @"  ";
     [raise create:nil];
     LBSpin(0.3);

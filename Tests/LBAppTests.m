@@ -3770,6 +3770,20 @@ static void LBBicycleSteps(LBMainWindowController *controller) {
     LBCheck(@"a vehicle's Meter offers distances alone", !meter.isHidden && [meter indexOfItemWithTitle:@"km"] >= 0
                 && [meter indexOfItemWithTitle:@"h"] < 0,
             meter.itemTitles);
+    [controller.fieldIssues refresh];
+    /* The badges drawn on a row: at most one of each, and none for the No
+       meter box (a checkbox always has a value) or the label of Meter. */
+    NSMutableArray *onMeterRow = [NSMutableArray array], *onBoxRow = [NSMutableArray array];
+    for (NSView *each in meter.superview.subviews) {
+        if (each.isHidden || ![NSStringFromClass([each class]) isEqualToString:@"LBBadgeView"]) continue;
+        if (fabs(NSMidY(each.frame) - NSMidY(meter.frame)) <= 8)
+            [onMeterRow addObject:NSMinX(each.frame) < NSMinX(LBControl(window.contentView, @"meterLabel").frame) ? @"(left of the label)"
+                                                                                                                : each.toolTip ?: @""];
+        if (fabs(NSMidY(each.frame) - NSMidY(noMeter.frame)) <= 8) [onBoxRow addObject:each.toolTip ?: @""];
+    }
+    LBCheck(@"no badge twice on the Meter row, no ✱ for the No meter box",
+            [NSSet setWithArray:onMeterRow].count == onMeterRow.count && ![onMeterRow containsObject:@"(left of the label)"] && ![onBoxRow containsObject:@"Required: it must have a value."],
+            [NSString stringWithFormat:@"Meter row %@, box row %@", onMeterRow, onBoxRow]);
     [noMeter performClick:nil];
     LBSpin();
     LBCheck(@"ticked: the bicycle has no meter; its Meter gone", bike.hasNoMeter && meter.isHidden, nil);
