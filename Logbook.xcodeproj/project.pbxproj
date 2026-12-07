@@ -123,10 +123,6 @@
 			isa = PBXBuildFile;
 			fileRef = 25B3DFE4FBA64785D209AAD8 /* LBAreasPhone.m */;
 		};
-		40E5E29E4A12D80F03C978FD /* LBFormRows.m */ = {
-			isa = PBXBuildFile;
-			fileRef = 8ECD252A5837A0AC80B8A71A /* LBFormRows.m */;
-		};
 		130ACC4A8E3B6F7BA8451590 /* AppKit.framework */ = {
 			isa = PBXBuildFile;
 			fileRef = D9440F138977C55F58D15995 /* AppKit.framework */;
@@ -142,6 +138,10 @@
 		15811B3C8BC61E34E039D67F /* HTTPServerKit.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = 7702BA6BAA271DD442048BC6 /* HTTPServerKit.xcframework */;
+		};
+		16679F7EE9EE45F92A84602B /* LBFieldHelp.m */ = {
+			isa = PBXBuildFile;
+			fileRef = E56259F6751480D3F7478B8C /* LBFieldHelp.m */;
 		};
 		168B1A20AFE1C9935077D270 /* LBCatalogSettingsWindowController.m */ = {
 			isa = PBXBuildFile;
@@ -821,6 +821,10 @@
 			isa = PBXBuildFile;
 			fileRef = F202254F689402A7F179E854 /* LBSignIn.m */;
 		};
+		950CED0C01D5FB5C324396F9 /* FieldHelp.xib */ = {
+			isa = PBXBuildFile;
+			fileRef = A0B1DF15738A699B1C77D184 /* FieldHelp.xib */;
+		};
 		951C3BD335E1FB3ADA51120D /* Sparkle.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = DCD36BEFF925FD84E6C7A1B9 /* Sparkle.xcframework */;
@@ -903,6 +907,10 @@
 			isa = PBXBuildFile;
 			fileRef = EEE3822C8E2C03EB633ED3AE /* Fuel.rdl */;
 		};
+		A20459F09EF2266256D430F8 /* LBFormRows.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 5F3EAD7C63DF422BE61DBE11 /* LBFormRows.m */;
+		};
 		A2A340CC7CD54ABA2AE1056F /* LBRemindersController.m */ = {
 			isa = PBXBuildFile;
 			fileRef = 97554471CF37E140DE30D80A /* LBRemindersController.m */;
@@ -927,6 +935,10 @@
 		A3F9A68618A035B090B017EA /* Assets.xcassets */ = {
 			isa = PBXBuildFile;
 			fileRef = 4A4CE36DDC251FAA65859DD2 /* Assets.xcassets */;
+		};
+		A5C2D9B51767F871B621F19C /* FieldHelp.xib */ = {
+			isa = PBXBuildFile;
+			fileRef = A0B1DF15738A699B1C77D184 /* FieldHelp.xib */;
 		};
 		AB2B8692CAA5E70D9258E2B1 /* ODataKit.xcframework */ = {
 			isa = PBXBuildFile;
@@ -1338,6 +1350,10 @@
 			isa = PBXBuildFile;
 			fileRef = F32AA887B6CB0E32A179DED7 /* StockWindow.xib */;
 		};
+		FA5313C8D9AB0338BC23240F /* LBFieldHelp.m */ = {
+			isa = PBXBuildFile;
+			fileRef = E56259F6751480D3F7478B8C /* LBFieldHelp.m */;
+		};
 		FAF7EB020CC5CD818F33D8FE /* RDLKit.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = B3BCDF809368C6B4D2C11FE7 /* RDLKit.xcframework */;
@@ -1656,12 +1672,6 @@
 			path = LBAreasPhone.m;
 			sourceTree = "<group>";
 		};
-		8ECD252A5837A0AC80B8A71A /* LBFormRows.m */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.c.objc;
-			path = LBFormRows.m;
-			sourceTree = "<group>";
-		};
 		261369A52E8D3CB3F6D2B64F /* LBCatalogSettingsWindowController.m */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
@@ -1833,6 +1843,12 @@
 			path = LBPlaceLists.h;
 			sourceTree = "<group>";
 		};
+		4311CFC280630ADE47724DBD /* LBFieldHelp.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBFieldHelp.h;
+			sourceTree = "<group>";
+		};
 		448CD2F507979C79B3D30B79 /* LBLocalActions.h */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
@@ -1992,6 +2008,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
 			path = LBConnectPanel.h;
+			sourceTree = "<group>";
+		};
+		5F3EAD7C63DF422BE61DBE11 /* LBFormRows.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBFormRows.m;
 			sourceTree = "<group>";
 		};
 		5F97649AA937E1D48D47004D /* LBCurrencies.m */ = {
@@ -2254,12 +2276,6 @@
 			path = LBAreasPhone.h;
 			sourceTree = "<group>";
 		};
-		6503DC010227A3EF4CE7B56B /* LBFormRows.h */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.c.h;
-			path = LBFormRows.h;
-			sourceTree = "<group>";
-		};
 		97C8493DE9586876DF6F532C /* LBJobWindowController.m */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
@@ -2319,6 +2335,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
 			path = LBPartsPanelController.m;
+			sourceTree = "<group>";
+		};
+		A0B1DF15738A699B1C77D184 /* FieldHelp.xib */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = file.xib;
+			path = FieldHelp.xib;
 			sourceTree = "<group>";
 		};
 		A2BBA85581FD19BD4340BD63 /* LBAssets.h */ = {
@@ -2725,6 +2747,12 @@
 			path = LBPicker.m;
 			sourceTree = "<group>";
 		};
+		E56259F6751480D3F7478B8C /* LBFieldHelp.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBFieldHelp.m;
+			sourceTree = "<group>";
+		};
 		EB16200FD86C6DDB04D51064 /* LBFormValues.h */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
@@ -2759,6 +2787,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
 			path = LBSignIn.m;
+			sourceTree = "<group>";
+		};
+		F2954401E0E965E113B6C354 /* LBFormRows.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBFormRows.h;
 			sourceTree = "<group>";
 		};
 		F2C151A5710C5B8B133863EE /* LBLabelsView.h */ = {
@@ -2832,6 +2866,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
 			path = LBStore.m;
+			sourceTree = "<group>";
+		};
+		FD712BC80EC09B90C42D9E38 /* DESIGN.md */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = net.daringfireball.markdown;
+			path = docs/DESIGN.md;
 			sourceTree = "<group>";
 		};
 		FDB533507A1E6D87DF169227 /* LBStockControllers.h */ = {
@@ -3012,8 +3052,8 @@
 				20EFFA53D963249AE8282F3B /* Info.plist */,
 				97BC3653731DB03C49A01901 /* LBAreasPhone.h */,
 				25B3DFE4FBA64785D209AAD8 /* LBAreasPhone.m */,
-				6503DC010227A3EF4CE7B56B /* LBFormRows.h */,
-				8ECD252A5837A0AC80B8A71A /* LBFormRows.m */,
+				F2954401E0E965E113B6C354 /* LBFormRows.h */,
+				5F3EAD7C63DF422BE61DBE11 /* LBFormRows.m */,
 				AB824361FAF0A8F250B5C0F2 /* LBRecordForm.m */,
 				FDB533507A1E6D87DF169227 /* LBStockControllers.h */,
 				0C70284B01D938EB0C94402F /* LBStockControllers.m */,
@@ -3112,6 +3152,7 @@
 				4A4CE36DDC251FAA65859DD2 /* Assets.xcassets */,
 				2432BF71F62D11F0DCE041C6 /* CatalogSettings.xib */,
 				F8746362A46CB5E2C52D1A7E /* ConnectPanel.xib */,
+				A0B1DF15738A699B1C77D184 /* FieldHelp.xib */,
 				79BD7E3003262AA6A6464465 /* ImportSummary.xib */,
 				ABFDBC32D4665ABB05B1F819 /* Info.plist */,
 				F77B910AB4FB7BEC961A4121 /* InvenTreeConnect.xib */,
@@ -3129,6 +3170,8 @@
 				4A1F8F1409D3E81AE6E6CB41 /* LBConnectPanel.m */,
 				324BB6A3D9A9BE9DE4F32543 /* LBCurrencies.h */,
 				5F97649AA937E1D48D47004D /* LBCurrencies.m */,
+				4311CFC280630ADE47724DBD /* LBFieldHelp.h */,
+				E56259F6751480D3F7478B8C /* LBFieldHelp.m */,
 				8185E15C7B5E86F10A5C0468 /* LBFieldIssues.h */,
 				45EDD798E1AC1315C9BE1087 /* LBFieldIssues.m */,
 				EB16200FD86C6DDB04D51064 /* LBFormValues.h */,
@@ -3276,6 +3319,7 @@
 				0D9E881A6CBBB60E5366EA0B /* GNUmakefile */,
 				44E6AFAB92461E18A2917098 /* BUILDING.md */,
 				ABC75EAB861F9334630A50A4 /* CSDP.md */,
+				FD712BC80EC09B90C42D9E38 /* DESIGN.md */,
 				BF538D42C29FF06E7EC61648 /* IOS.md */,
 				24F8D6E2972C829C5B3DAEE5 /* MAINTENANCE.md */,
 				B9015B2FA563A5832304923D /* PROCESSES.md */,
@@ -3451,6 +3495,7 @@
 				5C684ED384694FF78C7CD511 /* Maintenance.xib */,
 				4D7FED91063BAE5A36643E7A /* Picker.xib */,
 				53968EBEE305982CC83AF357 /* Job.xib */,
+				950CED0C01D5FB5C324396F9 /* FieldHelp.xib */,
 				BAE54D7ABF841F2EFFB3B11B /* Logbook.png */,
 				D75B91C2843001E10839F342 /* CostsByMonth.rdl */,
 				A1B591D16A90502676B879D1 /* Fuel.rdl */,
@@ -3485,6 +3530,7 @@
 				79698561E777191266953CF4 /* Maintenance.xib */,
 				20935F54588234C124F62073 /* Picker.xib */,
 				4FB387A0AAAC5BC26DBE161C /* Job.xib */,
+				A5C2D9B51767F871B621F19C /* FieldHelp.xib */,
 				B71574A70BF424AC03F6ED06 /* Logbook.png */,
 				259654FD508E5BF614256C60 /* CostsByMonth.rdl */,
 				00FBA85C05869297B715A3D3 /* Fuel.rdl */,
@@ -3646,6 +3692,7 @@
 				168B1A20AFE1C9935077D270 /* LBCatalogSettingsWindowController.m */,
 				52BC2D678DF6465CA6143AEC /* LBConnectPanel.m */,
 				14BE48FF398147D46D91C860 /* LBCurrencies.m */,
+				16679F7EE9EE45F92A84602B /* LBFieldHelp.m */,
 				9C399E0AAAC05B43D742B727 /* LBFieldIssues.m */,
 				8BDDCE0DE8D34D2BDA428D28 /* LBFormValues.m */,
 				520EB4F2850D9FDAE28E2929 /* LBJobWindowController.m */,
@@ -3735,7 +3782,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				12F76C1D7F59ECC8726AD227 /* LBAreasPhone.m */,
-				40E5E29E4A12D80F03C978FD /* LBFormRows.m */,
+				A20459F09EF2266256D430F8 /* LBFormRows.m */,
 				49FFF4D6C3A4AD8EF59C7DE1 /* LBRecordForm.m */,
 				C84DC34E113C7F7313C34038 /* LBStockControllers.m */,
 				649ED8F26B5FBF618A78A5F0 /* LBStockPhone.m */,
@@ -3778,6 +3825,7 @@
 				C850D84A632E628032978828 /* LBCatalogSettingsWindowController.m */,
 				C151D3F90E7A8315F69EF777 /* LBConnectPanel.m */,
 				529DADF700964FC6237620B6 /* LBCurrencies.m */,
+				FA5313C8D9AB0338BC23240F /* LBFieldHelp.m */,
 				B9A603FCA923B4A9707D1CF8 /* LBFieldIssues.m */,
 				2C2C66E4B2EA58564AE99733 /* LBFormValues.m */,
 				5E90330AF1F0B420F5593C0D /* LBJobWindowController.m */,

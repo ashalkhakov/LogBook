@@ -2,6 +2,7 @@
 #import "LBTiming.h"
 #import "LBFormValues.h"
 #import "LBRuleIssues.h"
+#import "LBFieldHelp.h"
 #import <objc/runtime.h>
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
@@ -25,7 +26,7 @@ static NSColor *LBInvalidColor(void) {
     return [NSColor redColor];
 }
 
-static char LBLabelWas, LBBadge, LBHintBadge, LBProblems;
+static char LBLabelWas, LBBadge, LBHintBadge, LBRequiredBadge, LBProblems;
 
 /* A refused save's problems of a form's values, by element: what was said,
    and the value the element had then. */
@@ -42,25 +43,61 @@ static BOOL LBSameValue(id a, id b) {
     return a == b || [a isEqual:b];
 }
 
-/* A field's ⓘ or ⚠: XFormsKit's badge (XFBadgeView), a 14-point disc drawn
-   with NSBezierPath, alike on Apple and GNUstep: blue-grey with an "i" for
-   a hint, red with an "!" for what is wrong; what it stands for its tip. */
+/* A field's ⓘ, * or ⚠: XFormsKit's badge (XFBadgeView), a 14-point disc
+   drawn with NSBezierPath, alike on Apple and GNUstep: blue-grey with an
+   "i" for a hint, grey with a "*" where it must have a value, red with an
+   "!" for what is wrong. What it stands for is its tip; clicked, the
+   field's hint, whether it is required and what is wrong, in a popover. */
+typedef NS_ENUM(NSInteger, LBBadgeKind) { LBBadgeHint, LBBadgeRequired, LBBadgeProblem };
+
 @interface LBBadgeView : NSView
-@property (nonatomic) BOOL problem;
+@property (nonatomic) LBBadgeKind kind;
+@property (nonatomic, copy, nullable) NSString *hint;
+@property (nonatomic) BOOL required;
+@property (nonatomic, copy, nullable) NSString *problem;
+@property (nonatomic, strong, nullable) NSPopover *help;
 @end
 
 @implementation LBBadgeView
 
 - (void)drawRect:(NSRect)dirtyRect {
     NSRect disc = NSInsetRect(NSMakeRect(1, 1, 14, 14), 0.5, 0.5);
-    NSColor *fill = _problem ? [NSColor colorWithCalibratedRed:0.80 green:0.10 blue:0.10 alpha:1.0]
-                             : [NSColor colorWithCalibratedRed:0.40 green:0.50 blue:0.70 alpha:1.0];
+    NSColor *fill = _kind == LBBadgeProblem    ? [NSColor colorWithCalibratedRed:0.80 green:0.10 blue:0.10 alpha:1.0]
+                  : _kind == LBBadgeRequired ? [NSColor colorWithCalibratedWhite:0.55 alpha:1.0]
+                                             : [NSColor colorWithCalibratedRed:0.40 green:0.50 blue:0.70 alpha:1.0];
     [fill setFill];
     [[NSBezierPath bezierPathWithOvalInRect:disc] fill];
-    NSString *glyph = _problem ? @"!" : @"i";
+    if (_kind == LBBadgeRequired) {
+        NSBezierPath *star = [NSBezierPath bezierPath];
+        for (int spoke = 0; spoke < 3; spoke++) {
+            CGFloat angle = M_PI / 2 + spoke * M_PI / 3;
+            [star moveToPoint:NSMakePoint(NSMidX(disc) + 4 * cos(angle), NSMidY(disc) + 4 * sin(angle))];
+            [star lineToPoint:NSMakePoint(NSMidX(disc) - 4 * cos(angle), NSMidY(disc) - 4 * sin(angle))];
+        }
+        star.lineWidth = 1.6;
+        star.lineCapStyle = NSLineCapStyleRound;
+        [[NSColor whiteColor] setStroke];
+        [star stroke];
+        return;
+    }
+    NSString *glyph = _kind == LBBadgeProblem ? @"!" : @"i";
     NSDictionary *attributes = @{ NSFontAttributeName: [NSFont boldSystemFontOfSize:10], NSForegroundColorAttributeName: [NSColor whiteColor] };
     NSSize size = [glyph sizeWithAttributes:attributes];
     [glyph drawAtPoint:NSMakePoint(NSMidX(disc) - size.width / 2, NSMidY(disc) - size.height / 2) withAttributes:attributes];
+}
+
+- (BOOL)acceptsFirstMouse:(NSEvent *)event {
+    return YES;
+}
+
+- (void)mouseDown:(NSEvent *)event {
+    [self showHelp];
+}
+
+- (NSPopover *)showHelp {
+    [_help close];
+    _help = [LBFieldHelp showHint:_hint required:_required problem:_problem from:self];
+    return _help;
 }
 
 @end
@@ -243,9 +280,33 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
     return best;
 }
 
+/* The checkbox that says an optional field has a value (bound to its
+   has_<element>), on its row before it: its label where it has no other. */
+- (NSButton *)toggleOf:(NSView *)field {
+    NSRect frame = field.frame;
+    for (NSView *each in field.superview.subviews) {
+        if (each == field || ![each isKindOfClass:[NSButton class]]) continue;
+        NSString *path = [each infoForBinding:NSValueBinding][NSObservedKeyPathKey];
+        if (![path containsString:@".has_"]) continue;
+        if (fabs(NSMidY(each.frame) - NSMidY(frame)) > 8 || NSMaxX(each.frame) > NSMinX(frame) + 4) continue;
+        return (NSButton *)each;
+    }
+    return nil;
+}
+
 - (NSView *)badgeOf:(NSView *)field {
     NSView *badge = objc_getAssociatedObject(field, &LBBadge);
     return badge.isHidden || !badge.superview ? nil : badge;
+}
+
+- (NSView *)requiredBadgeOf:(NSView *)field {
+    NSView *badge = objc_getAssociatedObject(field, &LBRequiredBadge);
+    return badge.isHidden || !badge.superview ? nil : badge;
+}
+
+- (NSPopover *)showHelpOf:(NSView *)field {
+    LBBadgeView *badge = (LBBadgeView *)([self hintBadgeOf:field] ?: [self requiredBadgeOf:field] ?: [self badgeOf:field]);
+    return [badge showHelp];
 }
 
 - (NSView *)hintBadgeOf:(NSView *)field {
@@ -325,46 +386,49 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
         }
         [(NSView *)objc_getAssociatedObject(view, &LBBadge) setHidden:YES];
         [(NSView *)objc_getAssociatedObject(view, &LBHintBadge) setHidden:YES];
+        [(NSView *)objc_getAssociatedObject(view, &LBRequiredBadge) setHidden:YES];
     }
     for (LBIssueField *field in fields) {
         NSView *view = field.view;
         if (!view) continue;
         NSDictionary *said = field.object ? [byObject objectForKey:field.object] : nil;
         NSMutableArray *sentences = [NSMutableArray arrayWithArray:said[field.key] ?: @[]];
-        NSString *problem = [self problemAt:field];
-        if (problem.length && ![sentences containsObject:problem]) [sentences addObject:problem];
+        NSString *refused = [self problemAt:field];
+        if (refused.length && ![sentences containsObject:refused]) [sentences addObject:refused];
         BOOL required = field.object ? [LBRuleIssues isRequired:field.key of:field.object issues:said]
                                      : [field.values.session.form elementNamed:field.element].required;
         NSTextField *label = [self labelOf:view];
-        if (label) {
-            NSString *text = LBWasOf(label)[0];
-            if (required && ![text containsString:@"*"])
-                text = [text hasSuffix:@":"] ? [[text substringToIndex:text.length - 1] stringByAppendingString:@" *:"]
-                                             : [text stringByAppendingString:@" *"];
-            label.stringValue = text;
-            if (sentences.count) label.textColor = LBInvalidColor();
-        }
+        if (label && sentences.count) label.textColor = LBInvalidColor();
         NSString *hint = field.values ? [field.values.session.form elementNamed:field.element].hint : nil;
-        NSView *hintBadge = hint.length ? [self badgeOf:view kind:&LBHintBadge] : nil;
+        NSString *problem = sentences.count ? [sentences componentsJoinedByString:@"\n"] : nil;
+        LBBadgeView *hintBadge = hint.length ? [self badgeOf:view kind:&LBHintBadge] : nil;
         hintBadge.toolTip = hint;
-        NSView *badge = sentences.count ? [self badgeOf:view kind:&LBBadge] : nil;
-        badge.toolTip = [sentences componentsJoinedByString:@"\n"];
-        [self place:@[ hintBadge ?: [NSNull null], badge ?: [NSNull null] ] beside:view label:label];
+        LBBadgeView *requiredBadge = required ? [self badgeOf:view kind:&LBRequiredBadge] : nil;
+        requiredBadge.toolTip = @"Required: it must have a value.";
+        LBBadgeView *badge = problem ? [self badgeOf:view kind:&LBBadge] : nil;
+        badge.toolTip = problem;
+        for (LBBadgeView *each in @[ hintBadge ?: [NSNull null], requiredBadge ?: [NSNull null], badge ?: [NSNull null] ]) {
+            if ((id)each == [NSNull null]) continue;
+            each.hint = hint;
+            each.required = required;
+            each.problem = problem;
+        }
+        [self place:@[ hintBadge ?: [NSNull null], requiredBadge ?: [NSNull null], badge ?: [NSNull null] ] beside:view label:label];
     }
 }
 
-/* The field's ⚠, or its ⓘ, made once. */
-- (NSView *)badgeOf:(NSView *)field kind:(char *)kind {
+/* The field's ⓘ, * or ⚠, made once. */
+- (LBBadgeView *)badgeOf:(NSView *)field kind:(char *)kind {
     LBBadgeView *badge = objc_getAssociatedObject(field, kind);
     if (!badge) {
         badge = [[LBBadgeView alloc] initWithFrame:NSMakeRect(0, 0, 16, 16)];
-        badge.problem = kind == &LBBadge;
+        badge.kind = kind == &LBBadge ? LBBadgeProblem : kind == &LBRequiredBadge ? LBBadgeRequired : LBBadgeHint;
         objc_setAssociatedObject(field, kind, badge, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     return badge;
 }
 
-/* Its ⓘ then its ⚠, as XFormsKit puts a control's, in one place on every
+/* Its ⓘ, * then ⚠, as XFormsKit puts a control's, in one place on every
    row: just before its label's text (before the field where it has none, a
    checkbox saying its own). */
 - (void)place:(NSArray *)badges beside:(NSView *)field label:(NSTextField *)label {
@@ -374,9 +438,13 @@ static void LBChosenTabs(NSView *view, NSMutableArray *into) {
     NSView *row = field.superview;
     NSRect frame = field.frame;
     CGFloat textLeft = NSMinX(frame) - 2;
+    NSButton *toggle = label ? nil : [self toggleOf:field];
     if (label) {
         CGFloat text = ceil(label.attributedStringValue.size.width) + 6;
         textLeft = label.alignment == NSTextAlignmentRight ? NSMaxX(label.frame) - text : NSMinX(label.frame);
+    } else if (toggle) {
+        CGFloat text = ceil(toggle.attributedTitle.size.width) + 26;
+        textLeft = toggle.alignment == NSTextAlignmentRight ? NSMaxX(toggle.frame) - text : NSMinX(toggle.frame);
     }
     CGFloat x = MAX(0, textLeft - 16 * shown.count);
     for (NSView *badge in shown) {

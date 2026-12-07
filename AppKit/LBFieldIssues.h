@@ -8,12 +8,14 @@ NS_ASSUME_NONNULL_BEGIN
 // view says a control's hint and alert: each field bound to a controller's
 // selection (a vehicle's, or a form's values) is of a property of an
 // object; that object's rules are checked (Core Data's, and the model's,
-// ORMRuntime's validator "Logbook") as it is edited. A field's label says
-// " *" where it must have a value (its property mandatory, or a rule broken
-// that names it while it has none); a field a broken rule names, or a
-// refused save's problem, has its label red and a ⚠ beside it, what is
-// wrong said as its tip. A field of a form whose element has a hint (its
-// fact type's note in the model) has an ⓘ beside it, the hint as its tip.
+// ORMRuntime's validator "Logbook") as it is edited. Before a field's
+// label, in this order: an ⓘ where its form's element has a hint (its fact
+// type's note in the model); a * where it must have a value (its property
+// mandatory, or a rule broken that names it while it has none); a ⚠ where
+// a broken rule names it or a refused save's problem is of it, its label
+// red then. Each badge's tip says what it stands for; clicking one shows
+// the field's hint, that it is required and what is wrong, in a popover
+// (LBFieldHelp).
 // The sheets over its views' windows are said at too, as they come.
 @interface LBFieldIssues : NSObject
 - (instancetype)initWithView:(NSView *)root;
@@ -33,11 +35,14 @@ NS_ASSUME_NONNULL_BEGIN
 // ("Driver: …", by the element's label), for the caller to say otherwise.
 // An empty problems clears them.
 - (NSArray<NSString *> *)showProblems:(NSDictionary<NSString *, NSString *> *)problems of:(LBFormValues *)values;
-// The label a field is said by (nil: none found), its ⚠ (nil: none) and
-// its ⓘ (nil: none).
+// The label a field is said by (nil: none found), its ⚠, its ⓘ and its *
+// (nil: none).
 - (nullable NSTextField *)labelOf:(NSView *)field;
 - (nullable NSView *)badgeOf:(NSView *)field;
 - (nullable NSView *)hintBadgeOf:(NSView *)field;
+- (nullable NSView *)requiredBadgeOf:(NSView *)field;
+// Its help shown, as a click on one of its badges shows it (nil: none).
+- (nullable NSPopover *)showHelpOf:(NSView *)field;
 @end
 
 NS_ASSUME_NONNULL_END

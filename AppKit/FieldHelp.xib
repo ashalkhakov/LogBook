@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="24127" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" customObjectInstantitationMethod="direct">
+<dependencies><deployment identifier="macosx"/><plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="24127"/></dependencies>
+<objects>
+<customObject id="-2" userLabel="File's Owner" customClass="LBFieldHelp">
+<connections>
+<outlet property="view" destination="helpView" id="helpViewOutlet"/>
+<outlet property="hintText" destination="hintText" id="hintTextOutlet"/>
+<outlet property="requiredText" destination="requiredText" id="requiredTextOutlet"/>
+<outlet property="problemText" destination="problemText" id="problemTextOutlet"/>
+</connections>
+</customObject>
+<customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
+<customObject id="-3" userLabel="Application" customClass="NSObject"/>
+<customView identifier="fieldHelp" id="helpView">
+<rect key="frame" x="0.0" y="0.0" width="280" height="96"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="fieldHelpHint" id="hintText">
+<rect key="frame" x="10" y="62" width="260" height="24"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" title="Hint" id="hintTextCell">
+<font key="font" metaFont="system"/>
+<color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+<color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="fieldHelpRequired" id="requiredText">
+<rect key="frame" x="10" y="38" width="260" height="16"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" title="Required: it must have a value." id="requiredTextCell">
+<font key="font" metaFont="smallSystem"/>
+<color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+<color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="fieldHelpProblem" id="problemText">
+<rect key="frame" x="10" y="10" width="260" height="20"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" title="Problem" id="problemTextCell">
+<font key="font" metaFont="system"/>
+<color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
+<color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+</subviews>
+</customView>
+</objects>
+</document>

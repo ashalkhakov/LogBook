@@ -14,6 +14,7 @@
 #import "LBRun.h"
 #import "LBImport.h"
 #import "LBFieldIssues.h"
+#import "LBFieldHelp.h"
 #import "LBConnectPanel.h"
 #import "LBMainWindowController.h"
 #import "LBStore.h"
@@ -409,6 +410,16 @@ static void LBRecordSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"each field's hint beside it, from the model: the station's",
             [LBHintAt(controller.fieldIssues, LBControl(controller.recordForms, @"FillUpStation")) isEqualToString:@"Where you filled up."],
             LBHintAt(controller.fieldIssues, LBControl(controller.recordForms, @"FillUpStation")));
+    NSPopover *stationHelp = [controller.fieldIssues showHelpOf:LBControl(controller.recordForms, @"FillUpStation")];
+    LBSpin();
+    LBFieldHelp *stationShown = (LBFieldHelp *)stationHelp.contentViewController;
+    BOOL stationRequired = [controller.fieldIssues requiredBadgeOf:LBControl(controller.recordForms, @"FillUpStation")] != nil;
+    LBCheck(@"its ⓘ clicked: the hint in a popover, required as its * says, nothing wrong",
+            stationHelp.isShown && [stationShown.hintText.stringValue isEqualToString:@"Where you filled up."]
+                && stationShown.requiredText.isHidden == !stationRequired && stationShown.problemText.isHidden,
+            [NSString stringWithFormat:@"shown %d, hint %@, required %d, problem %d %@", stationHelp.isShown, stationShown.hintText.stringValue,
+                                       !stationShown.requiredText.isHidden, !stationShown.problemText.isHidden, stationShown.problemText.stringValue]);
+    [stationHelp close];
     LBChoose(window, @"FillUpDriver", user.lbTitle);
     LBCheck(@"the driver chosen again: what was said at it gone",
             fillUp.driver == user && LBSaidAt(controller.fieldIssues, driverField).length == 0,
@@ -902,6 +913,12 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBCheck(@"a new service, its form shown", [service isKindOfClass:[Service class]]
                 && [controller.recordForms.selectedTabViewItem.identifier isEqual:@"Service"], service);
     LBType(window, @"ServiceGarage", @"Garage Müller");
+    NSButton *dated = (NSButton *)LBControl(window.contentView, @"ServiceTimestampHas");
+    NSView *dateHint = [controller.fieldIssues hintBadgeOf:LBControl(window.contentView, @"ServiceTimestamp")];
+    LBCheck(@"an optional date's ⓘ before its checkbox's title, not over the checkbox",
+            dateHint && dated && NSMaxX(dateHint.frame) <= NSMaxX(dated.frame) - ceil(dated.attributedTitle.size.width) - 18,
+            [NSString stringWithFormat:@"ⓘ %@, checkbox %@", dateHint ? NSStringFromRect(dateHint.frame) : @"none",
+                                       dated ? NSStringFromRect(dated.frame) : @"none"]);
     /* The kinds of service, the model's (every store starts with them):
        no kind of expense, nor a fill-up's 'Fuel'. */
     NSPopUpButton *kinds = (NSPopUpButton *)LBControl(window.contentView, @"ServiceKind");
@@ -3549,10 +3566,20 @@ static Vehicle *LBAddingSteps(LBMainWindowController *controller) {
     NSTextField *yearLabel = [controller.fieldIssues labelOf:year];
     NSView *badge = [controller.fieldIssues badgeOf:year];
     NSArray *said = controller.fieldIssues.issues[@"Vehicle.manufactureYear"];
-    LBCheck(@"a car of no year: its Year field said required, red, a ⚠ beside it saying the rule",
-            [yearLabel.stringValue isEqualToString:@"Year *:"] && badge && [badge.toolTip containsString:@"Year"] && said.count
-                && controller.fieldIssues.issues[@"Vehicle.fuel"],
-            [NSString stringWithFormat:@"label %@, badge %@, issues %@", yearLabel.stringValue, badge.toolTip, controller.fieldIssues.issues]);
+    NSView *yearRequired = [controller.fieldIssues requiredBadgeOf:year];
+    LBCheck(@"a car of no year: its Year field said required by a * beside it (its label as it was), red, a ⚠ saying the rule",
+            [yearLabel.stringValue isEqualToString:@"Year:"] && yearRequired && NSMaxX(yearRequired.frame) <= NSMinX(badge.frame) && badge
+                && [badge.toolTip containsString:@"Year"] && said.count && controller.fieldIssues.issues[@"Vehicle.fuel"],
+            [NSString stringWithFormat:@"label %@, * %@, badge %@, issues %@", yearLabel.stringValue, yearRequired, badge.toolTip,
+                                       controller.fieldIssues.issues]);
+    /* A badge clicked: what it stands for, in a popover. */
+    NSPopover *help = [controller.fieldIssues showHelpOf:year];
+    LBSpin();
+    LBFieldHelp *shown = (LBFieldHelp *)help.contentViewController;
+    LBCheck(@"its help, clicked: required, and the rule it breaks",
+            help.isShown && !shown.requiredText.isHidden && !shown.problemText.isHidden && [shown.problemText.stringValue containsString:@"Year"],
+            [NSString stringWithFormat:@"shown %d, required %@, problem %@", help.isShown, shown.requiredText.stringValue, shown.problemText.stringValue]);
+    [help close];
     LBType(window, @"manufactureYear", @"2016");
     LBType(window, @"fuel", @"Petrol");
     [controller.fieldIssues refresh];

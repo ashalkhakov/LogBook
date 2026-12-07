@@ -120,6 +120,6 @@ out again.
   and which elements a save's errors name.
 
 ### Field components (`LBFieldIssues` desktop, `LBFormRows` phone)
-- **Show:** each field's hint, " *" where it must have a value, and what it
+- **Show:** each field's hint, that it must have a value, and what it
   breaks; a refused save's errors at their fields, the rest for an alert.
 - **Collaborate with:** `LBRuleIssues`, the form's elements (`ORMForm`).
