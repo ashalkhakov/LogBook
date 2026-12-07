@@ -4235,9 +4235,10 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
             [LBHintAt(maintenance.fieldIssues, crewNameField) isEqualToString:@"What the crew is called: Night shift, Leipzig crew."],
             LBHintAt(maintenance.fieldIssues, crewNameField));
     LBClick(maintenance.crewPanel, @"saveCrew");
-    LBCheck(@"Save with no name: refused, said at the name",
-            window.attachedSheet == maintenance.crewPanel && LBSaidAt(maintenance.fieldIssues, crewNameField).length > 0,
-            maintenance.lastRefusal);
+    LBCheck(@"Save with no name: refused, said at the name in words, no %{PROPERTY}@",
+            window.attachedSheet == maintenance.crewPanel && LBSaidAt(maintenance.fieldIssues, crewNameField).length > 0
+                && ![LBSaidAt(maintenance.fieldIssues, crewNameField) containsString:@"%"],
+            LBSaidAt(maintenance.fieldIssues, crewNameField));
     LBType(maintenance.crewPanel, @"crewName", @"Leipzig crew");
     LBCheck(@"the name typed: nothing said at it", LBSaidAt(maintenance.fieldIssues, crewNameField).length == 0,
             LBSaidAt(maintenance.fieldIssues, crewNameField));

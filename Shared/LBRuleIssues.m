@@ -1,5 +1,6 @@
 #import "LBRuleIssues.h"
 #import <ORMRuntime/ORMValidator.h>
+#import "LBLocalStore.h"
 
 /* Each error an error holds, its details' each. */
 static void LBIssuesOf(NSError *error, NSMutableArray<NSError *> *into) {
@@ -46,12 +47,11 @@ static BOOL LBEmpty(id value) {
     for (NSError *each in [validator violationsOf:object deontic:NO] ?: @[]) LBIssuesOf(each, found);
     NSMutableDictionary<NSString *, NSMutableOrderedSet *> *said = [NSMutableDictionary dictionary];
     for (NSError *each in found) {
-        NSString *sentence = each.localizedDescription;
-        if (!sentence.length) continue;
-        for (NSString *key in LBKeysOf(each)) {
-            if (!said[key]) said[key] = [NSMutableOrderedSet orderedSet];
-            [said[key] addObject:sentence];
-        }
+        for (NSString *sentence in [LBLocalStore sentencesOfError:each])
+            for (NSString *key in LBKeysOf(each)) {
+                if (!said[key]) said[key] = [NSMutableOrderedSet orderedSet];
+                [said[key] addObject:sentence];
+            }
     }
     NSMutableDictionary *issues = [NSMutableDictionary dictionary];
     for (NSString *key in said) issues[key] = said[key].array;
