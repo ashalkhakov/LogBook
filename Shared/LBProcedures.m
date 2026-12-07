@@ -1508,20 +1508,30 @@ static BOOL LBChangesWork(Event *event) {
     return [keys intersectsSet:[NSSet setWithArray:event.changedValues.allKeys]];
 }
 
-/* A labour's cost, and an item's cost and price, are in their service's
-   currency: said where an amount was given and its currency not. */
+/* A labour's cost and an item's cost are in their service's currency:
+   said where an amount was given and its currency not, and changed with
+   the service's where they were in the one it had. */
 static void LBPriceInTheServicesCurrency(NSManagedObjectContext *context) {
     NSMutableSet *objects = [NSMutableSet setWithSet:context.insertedObjects];
     [objects unionSet:context.updatedObjects];
     for (NSManagedObject *object in objects) {
         if (object.isDeleted) continue;
-        if ([object isKindOfClass:[Labour class]]) {
+        if ([object isKindOfClass:[Service class]] && object.changedValues[@"currency"] && !object.isInserted) {
+            Service *service = (Service *)object;
+            NSString *was = [service committedValuesForKeys:@[ @"currency" ]][@"currency"];
+            if (![was isKindOfClass:[NSString class]] || !service.currency) continue;
+            for (ServiceItem *item in service.serviceItems) {
+                if ([item.costCurrency isEqualToString:was]) item.costCurrency = service.currency;
+            }
+            for (Labour *labour in service.labours) {
+                if ([labour.labourCostCurrency isEqualToString:was]) labour.labourCostCurrency = service.currency;
+            }
+        } else if ([object isKindOfClass:[Labour class]]) {
             Labour *labour = (Labour *)object;
             if (labour.labourCostAmount && !labour.labourCostCurrency) labour.labourCostCurrency = labour.service.currency;
         } else if ([object isKindOfClass:[ServiceItem class]]) {
             ServiceItem *item = (ServiceItem *)object;
             if (item.costAmount && !item.costCurrency) item.costCurrency = item.service.currency;
-            if (item.chargedAmount && !item.chargedCurrency) item.chargedCurrency = item.service.currency;
         }
     }
 }

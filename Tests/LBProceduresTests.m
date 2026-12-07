@@ -1458,15 +1458,23 @@ static void LBFailuresAndDowntime(void) {
     plugs.id = LBID(64);
     plugs.task = @"Spark plugs";
     plugs.costAmount = LBNumber(@"12");
-    plugs.chargedAmount = LBNumber(@"15");
+    plugs.chargedAmount = LBNumber(@"13");
+    plugs.chargedCurrency = @"USD";
     plugs.service = repair;
-    LBCheck(@"a task done with a cost and a price, no currency given: saved, both in the service's currency",
-            LBSave(world.context, @"item") && [plugs.costCurrency isEqualToString:@"EUR"] && [plugs.chargedCurrency isEqualToString:@"EUR"],
+    LBCheck(@"a task done with a cost, no currency given: saved in the service's currency; what the card was charged kept in its own",
+            LBSave(world.context, @"item") && [plugs.costCurrency isEqualToString:@"EUR"] && [plugs.chargedCurrency isEqualToString:@"USD"],
             [NSString stringWithFormat:@"%@ %@", plugs.costCurrency, plugs.chargedCurrency]);
     plugs.costCurrency = @"USD";
     why = LBRefusedSave(world.context);
     LBCheck(@"a task's cost in another currency than the service's: refused, said in the rule's note",
             [why containsString:@"A task's cost is in its work order's currency."], why);
+    repair.currency = @"GBP";
+    LBCheck(@"the service's currency changed: its task's cost and its labour's in it too; what the card was charged kept",
+            LBSave(world.context, @"currency changed") && [plugs.costCurrency isEqualToString:@"GBP"]
+                && [bill.labourCostCurrency isEqualToString:@"GBP"] && [plugs.chargedCurrency isEqualToString:@"USD"],
+            [NSString stringWithFormat:@"%@ %@ %@", plugs.costCurrency, bill.labourCostCurrency, plugs.chargedCurrency]);
+    repair.currency = @"EUR";
+    LBSave(world.context, @"currency back");
     bill.worker = ben;
     why = LBRefusedSave(world.context);
     LBCheck(@"a labour by a user and a garage: refused", why.length && [why containsString:@"Labour"], why);

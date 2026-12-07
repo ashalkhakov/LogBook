@@ -116,16 +116,14 @@
                 <binding destination="reminders" name="contentSet" keyPath="selection.reschedulings" id="reschedulingsContent"/>
             </connections>
         </arrayController>
-        <arrayController mode="entity" entityName="ServiceItem" customClass="LBServiceItemController" userLabel="Service Items" id="serviceItems">
+        <arrayController mode="entity" entityName="ServiceItem" userLabel="Service Items" id="serviceItems">
             <connections>
-                <outlet property="windowController" destination="-2" id="serviceItemsWindowController"/>
                 <binding destination="-2" name="managedObjectContext" keyPath="context" id="serviceItemsContext"/>
                 <binding destination="ServiceForm" name="contentSet" keyPath="selection.serviceItems" id="serviceItemsContent"/>
             </connections>
         </arrayController>
-        <arrayController mode="entity" entityName="Labour" customClass="LBLabourController" userLabel="Labour" id="labours">
+        <arrayController mode="entity" entityName="Labour" userLabel="Labour" id="labours">
             <connections>
-                <outlet property="windowController" destination="-2" id="laboursWindowController"/>
                 <binding destination="-2" name="managedObjectContext" keyPath="context" id="laboursContext"/>
                 <binding destination="ServiceForm" name="contentSet" keyPath="selection.labours" id="laboursContent"/>
             </connections>
@@ -2611,28 +2609,35 @@
                                                                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </textFieldCell>
                                                                                             </textField>
-                                                                                            <customView identifier="ServiceItemCost" id="ServiceItemCost" customClass="UDQuantityField">
-                                                                                                <rect key="frame" x="106" y="370" width="172" height="26"/>
+                                                                                            <textField verticalHuggingPriority="750" identifier="ServiceItemCost" id="ServiceItemCost">
+                                                                                                <rect key="frame" x="106" y="372" width="86" height="22"/>
                                                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                                                                                <userDefinedRuntimeAttributes>
-                                                                                                    <userDefinedRuntimeAttribute type="number" keyPath="unitWidth">
-                                                                                                        <real key="value" value="80"/>
-                                                                                                    </userDefinedRuntimeAttribute>
-                                                                                                </userDefinedRuntimeAttributes>
+                                                                                                <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="ServiceItemCostCell">
+                                                                                                    <numberFormatter key="formatter" formatterBehavior="custom10_4" generatesDecimalNumbers="YES" usesGroupingSeparator="NO" groupingSize="0" minimumIntegerDigits="1" maximumIntegerDigits="42" maximumFractionDigits="2" id="ServiceItemCostFormatter"/>
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
                                                                                                 <connections>
-                                                                                                    <outlet property="units" destination="currencies" id="ServiceItemCostUnits"/>
                                                                                                     <binding destination="serviceItems" name="value" keyPath="selection.costAmount" id="ServiceItemCostValue">
                                                                                                         <dictionary key="options">
                                                                                                             <bool key="NSValidatesImmediately" value="YES"/>
                                                                                                         </dictionary>
                                                                                                     </binding>
-                                                                                                    <binding destination="serviceItems" name="unit" keyPath="selection.costCurrency" id="ServiceItemCurrencyValue">
-                                                                                                        <dictionary key="options">
-                                                                                                            <bool key="NSValidatesImmediately" value="YES"/>
-                                                                                                        </dictionary>
-                                                                                                    </binding>
                                                                                                 </connections>
-                                                                                            </customView>
+                                                                                            </textField>
+                                                                                            <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" toolTip="A task's cost is in the work order's currency." identifier="ServiceItemCostCurrency" id="ServiceItemCostCurrency">
+                                                                                                <rect key="frame" x="198" y="375" width="80" height="17"/>
+                                                                                                <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+                                                                                                <textFieldCell key="cell" lineBreakMode="clipping" alignment="left" title="" id="ServiceItemCostCurrencyCell">
+                                                                                                    <font key="font" metaFont="system"/>
+                                                                                                    <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+                                                                                                    <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                                                </textFieldCell>
+                                                                                                <connections>
+                                                                                                    <binding destination="serviceItems" name="value" keyPath="selection.costCurrency" id="ServiceItemCostCurrencyValue"/>
+                                                                                                </connections>
+                                                                                            </textField>
                                                                                             <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="ServiceItemChargedLabel">
                                                                                                 <rect key="frame" x="4" y="340.5" width="96" height="17"/>
                                                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>

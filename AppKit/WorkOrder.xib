@@ -697,7 +697,7 @@ Gw
                         <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                       </textFieldCell>
                       <connections>
-                        <binding destination="workItems" name="value" keyPath="arrangedObjects.service.currency" id="workItemsTableCurrencyValue"/>
+                        <binding destination="workItems" name="value" keyPath="arrangedObjects.costCurrency" id="workItemsTableCurrencyValue"/>
                       </connections>
                     </tableColumn>
                     </tableColumns>
@@ -929,7 +929,7 @@ Gw
                         <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                       </textFieldCell>
                       <connections>
-                        <binding destination="placeWorkItems" name="value" keyPath="arrangedObjects.service.currency" id="placeWorkItemsTableCurrencyValue"/>
+                        <binding destination="placeWorkItems" name="value" keyPath="arrangedObjects.costCurrency" id="placeWorkItemsTableCurrencyValue"/>
                       </connections>
                     </tableColumn>
                     </tableColumns>

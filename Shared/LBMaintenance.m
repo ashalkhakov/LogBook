@@ -138,6 +138,20 @@ static BOOL LBIsState(Service *service, NSString *state) {
 
 @end
 
+/* A task's cost, given, is in its service's currency where it has none
+   yet: set with the amount, as a user types it. */
+@implementation ServiceItem (LBWorkOrder)
+
+- (void)setCostAmount:(NSDecimalNumber *)amount {
+    NSString *key = @"costAmount";
+    [self willChangeValueForKey:key];
+    [self setPrimitiveValue:amount forKey:key];
+    [self didChangeValueForKey:key];
+    if (amount && !self.costCurrency && self.service.currency.length) self.costCurrency = self.service.currency;
+}
+
+@end
+
 @implementation Schedule (LBMaintenanceRow)
 
 - (NSString *)lbAssetText {

@@ -426,8 +426,8 @@ FOUNDATION_EXPORT NSString *const LBAnyOf;
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error;
 // The model's rules before a save: an asset deleted takes its records
 // with it (as the model's Cascade did while every record was an asset's);
-// a labour's cost and an item's cost and price, given without a currency,
-// in their service's;
+// a labour's cost and an item's cost, given without a currency, in their
+// service's, and changed with it where they were in the one it had;
 // what is derived is worked out and the rules a change reaches checked
 // (the generated orm_prepareForSave:); then each object added or changed
 // is checked against its own entity's rules, those of its own properties

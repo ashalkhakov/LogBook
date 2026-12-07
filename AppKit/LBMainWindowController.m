@@ -1195,27 +1195,6 @@ static CGFloat LBUsedHeight(NSView *view) {
 
 @end
 
-@implementation LBServiceItemController
-
-- (id)newObject {
-    ServiceItem *item = [super newObject];
-    LBFormValues *service = _windowController.chosenRecords[NSStringFromClass([Service class])];
-    item.costCurrency = [service valueForKey:@"currency"];
-    return item;
-}
-
-@end
-
-@implementation LBLabourController
-
-- (id)newObject {
-    /* Its cost's currency is its service's, filled in as it is saved,
-       once it has a cost (LBProcedures.h). */
-    return [super newObject];
-}
-
-@end
-
 @implementation LBVehicleController
 
 - (id)newObject {

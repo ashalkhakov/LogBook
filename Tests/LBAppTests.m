@@ -940,11 +940,14 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
             [serviceState itemTitles]);
     LBClick(window, @"addServiceItem");
     ServiceItem *item = controller.serviceItems.selectedObjects.firstObject;
-    LBCheck(@"an item of it, in its currency", item && item.service == service && [item.costCurrency isEqualToString:service.currency],
-            item);
+    LBCheck(@"an item of it", item && item.service == service, item);
     LBType(window, @"ServiceItemTask", @"Oil change");
-    LBType(window, @"ServiceItemCostValue", @"50");
-    LBCheck(@"its task and cost typed", [item.task isEqualToString:@"Oil change"] && item.costAmount.integerValue == 50, item.task);
+    LBType(window, @"ServiceItemCost", @"50");
+    NSTextField *itemCurrency = (NSTextField *)LBControl(window.contentView, @"ServiceItemCostCurrency");
+    LBCheck(@"its task and cost typed, the cost in the service's currency, shown beside it, not to be changed",
+            [item.task isEqualToString:@"Oil change"] && item.costAmount.integerValue == 50 && [item.costCurrency isEqualToString:service.currency]
+                && [itemCurrency.stringValue isEqualToString:service.currency] && !itemCurrency.isEditable,
+            [NSString stringWithFormat:@"%@ %@ %@ %@", item.task, item.costAmount, item.costCurrency, itemCurrency.stringValue]);
     /* Its labour: an hour and a half, the user's own. */
     LBClick(window, @"addLabour");
     Labour *labour = service.labours.anyObject;
@@ -960,6 +963,9 @@ static void LBReminderSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBMenuCommand(window, @selector(save:));
     LBCheck(@"the service saved", !controller.store.context.hasChanges && !controller.lastError,
             controller.lastError.localizedRecoverySuggestion ?: controller.lastError);
+    ServiceItem *keptItem = [LBServerObjects([ServiceItem class], [NSPredicate predicateWithFormat:@"service.id == %@", service.id]) firstObject];
+    LBCheck(@"its item the server's: 50 in the service's currency", LBIs(keptItem.costAmount, @"50") && [keptItem.costCurrency isEqualToString:service.currency],
+            [NSString stringWithFormat:@"%@ %@", keptItem.costAmount, keptItem.costCurrency]);
     Labour *keptLabour = [LBServerObjects([Labour class], [NSPredicate predicateWithFormat:@"service.id == %@", service.id]) firstObject];
     LBCheck(@"its labour the server's: 1.5 h, by the user, 30 in the service's currency", LBIs(keptLabour.workTime, @"1.5")
                 && [keptLabour.worker.email isEqualToString:controller.store.user.email] && LBIs(keptLabour.labourCostAmount, @"30")
@@ -3677,7 +3683,7 @@ static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept) 
     NSTableView *itemsTable = (NSTableView *)LBControl(doing.doPanel.contentView, @"workItemsTable");
     NSTableColumn *currencyColumn = [itemsTable tableColumnWithIdentifier:@"costCurrency"];
     NSString *shownCurrency = [[itemsTable preparedCellAtColumn:[itemsTable columnWithIdentifier:@"costCurrency"] row:0] stringValue];
-    LBCheck(@"the task's Currency column: the order's currency, shown as the row is added",
+    LBCheck(@"the task's Currency column: the order's currency, filled in as its cost is typed",
             [currencyColumn.headerCell.stringValue isEqualToString:@"Currency"] && [shownCurrency isEqualToString:order.currency],
             [NSString stringWithFormat:@"%@ %@", currencyColumn.headerCell.stringValue, shownCurrency]);
     LBClick(doing.doPanel, @"submitDo");
@@ -3692,8 +3698,8 @@ static void LBWorkOrderSteps(LBMainWindowController *controller, Vehicle *kept) 
             names.count == 0 && [there.workState isEqualToString:@"Closed"] && LBIs(there.mileageQuantity, @"30000")
                 && [pads.task isEqualToString:@"Brake pads"] && LBIs(pads.costAmount, @"85") && pads.costCurrency.length
                 && [pads.costCurrency isEqualToString:there.currency],
-            doing.lastError ?: [NSString stringWithFormat:@"%@ %@ %@ %@", names, there.workState, there.mileageQuantity,
-                                                          [there.serviceItems valueForKey:@"task"]]);
+            doing.lastError ?: [NSString stringWithFormat:@"%@ %@ %@ %@ %@ %@ (order in %@)", names, there.workState, there.mileageQuantity,
+                                                          pads.task, pads.costAmount, pads.costCurrency, there.currency]);
     [doing close];
 }
 

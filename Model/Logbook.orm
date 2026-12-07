@@ -49208,27 +49208,5 @@ whoever it is assigned to, done or cancelled.</ormq:Note>
 				</ormq:Step>
 			</ormq:Node>
 		</ormq:Query>
-		<ormq:Query id="_7979DC62-5500-481C-912F-D46A9B6C361D" Name="ChargedInTheServiceCurrency" Kind="Constraint">
-			<ormq:Note>A task's price is in its work order's currency.</ormq:Note>
-			<ormq:Node id="_39EB94CA-3F57-4129-9A29-833B8BF2FA3D" ref="_046DBB94-CEE9-4E20-B771-D0E7AB0C7B4D" Projected="true">
-				<ormq:Step id="_99738432-5A4F-4F92-A3E4-30C081A1F5D1" ref="_08710721-5929-417B-B1C7-D13E97597D7D" Role="_75DEBF27-698E-4071-A4B3-482B2F26CCA3">
-					<ormq:Node id="_B36CB8BD-F671-49BE-A5D0-3131BE24BB3F" Role="_174E22D7-F26D-4DCB-A62D-1A6CEF83E075">
-						<ormq:Step id="_8F13BCA8-9EFC-4623-B33E-3AECBD4F27A4" ref="_3BDB0246-76B7-476A-8632-63D2677E8B05" Role="_77E567ED-E4CF-4DE0-A104-01D836B63C90">
-							<ormq:Node id="_60E3E24C-B9ED-4191-B9B8-7F2944456E39" Role="_1705B15D-A920-4517-8AAB-81A7227A7864" Label="1" />
-						</ormq:Step>
-					</ormq:Node>
-				</ormq:Step>
-				<ormq:Step id="_F1B5C729-1800-451D-A72F-F7BA4A068A5C" ref="_5D44EAEF-D1C5-4FFE-A0A6-F7EA15AAE16F" Role="_53549BE9-AC63-4EC0-9BF0-6AD9CD6F9E02">
-					<ormq:Node id="_AD3768E0-6BDA-4B5E-ACE9-8940456B4451" Role="_B82A332D-1340-4474-A60D-C90A2B4E4E65">
-						<ormq:Step id="_96FB992B-FFB7-4625-A8FE-0E11A982326E" ref="_35078FD3-0C55-4B6F-BF86-9B815AFD0D2C" Role="_BBB4CA81-4788-428A-8881-9CF87E882F71">
-							<ormq:Node id="_2DBB3F18-44D5-4A2B-BC58-F0F1247F4B8B" Role="_7AC633A0-DF28-4732-B77D-A55A82EF6A84" />
-						</ormq:Step>
-						<ormq:Step id="_03535565-8E22-4F7F-BCC6-2A3C91CD6EFD" ref="_81A2CCB8-26B1-44A3-BEE7-16A70064FBB1" Role="_7BAA2193-CD89-4DD8-AE4E-633CA6DC513A">
-							<ormq:Node id="_6D85188F-99BC-49E3-A334-5ED622B245B9" Role="_C9BDA0B4-CF28-48A3-B56E-8170007BE3E9" Label="2" Comparison="&lt;&gt;" CompareTo="_60E3E24C-B9ED-4191-B9B8-7F2944456E39" />
-						</ormq:Step>
-					</ormq:Node>
-				</ormq:Step>
-			</ormq:Node>
-		</ormq:Query>
 	</ormq:Queries>
 </ormRoot:ORM2>
