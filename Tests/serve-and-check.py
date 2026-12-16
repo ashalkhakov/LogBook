@@ -360,7 +360,7 @@ def mileage_and_reminders(anna, vehicle):
                                                "Timestamp": "2026-05-03T09:00:00Z", "Driver@odata.bind": "Users('%s')" % anna,
                                                "EnteredBy@odata.bind": "Users('%s')" % anna,
                                                "Vehicle@odata.bind": "Assets(%s)" % vehicle})
-    check("a meter reading with none is refused (it is a MeteredEvent)", status == 400 and "MeteredEvent" in json.dumps(body),
+    check("a meter reading with none is refused (it is a MeteredEvent)", status == 400 and "A meter reading says the mileage it was at." in json.dumps(body),
           (status, body))
 
     done = reminder(vehicle, anna, Kind="Wash", **{"Event@odata.bind": "Records(%s)" % without["Id"],
