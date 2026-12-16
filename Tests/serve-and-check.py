@@ -345,16 +345,17 @@ def mileage_and_reminders(anna, vehicle):
     status, body = request("POST", "Records", expense(vehicle, "Wash", "2026-05-01T09:00:00Z", anna, km=12000))
     check("an expense at a mileage", status == 201 and body.get("MileageQuantity") == 12000, (status, body))
     without = expense(vehicle, "Wash", "2026-05-02T09:00:00Z", anna)
+    half_said = "An event's mileage has both a quantity and a distance unit, or neither."  # the rule's sentence, as ORMKit says it
     status, body = request("POST", "Records", without)
     check("an expense with none", status == 201, (status, body))
     for part, value in (("MileageQuantity", 12100), ("MileageDistanceUnit@odata.bind", "DistanceUnits('km')")):
         half = expense(vehicle, "Wash", "2026-05-02T08:00:00Z", anna)
         half[part] = value
         status, body = request("POST", "Records", half)
-        check("half a mileage (%s alone) is refused" % part.split("@")[0], status == 400 and "whole Usage or none" in json.dumps(body),
+        check("half a mileage (%s alone) is refused" % part.split("@")[0], status == 400 and half_said in json.dumps(body),
               (status, body))
     status, body = request("PATCH", "Records(%s)" % without["Id"], {"@odata.type": "#Default.Expense", "MileageQuantity": 12100})
-    check("and changed to half a mileage, too", status == 400 and "whole Usage or none" in json.dumps(body), (status, body))
+    check("and changed to half a mileage, too", status == 400 and half_said in json.dumps(body), (status, body))
     status, body = request("POST", "Records", {"@odata.type": "#Default.MeterReading", "Id": str(uuid.uuid4()),
                                                "Timestamp": "2026-05-03T09:00:00Z", "Driver@odata.bind": "Users('%s')" % anna,
                                                "EnteredBy@odata.bind": "Users('%s')" % anna,
