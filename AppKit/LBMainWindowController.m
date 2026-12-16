@@ -20,6 +20,7 @@
 #import "Reminder+CoreDataClass.h"
 #import "Rescheduling+CoreDataClass.h"
 #import "LBProcedures.h"
+#import "LBStockDisplay.h"
 #import "LBImport.h"
 #import "LBFieldIssues.h"
 #import <ODataSync/ODataSignIn.h>
@@ -44,17 +45,6 @@
 #import "LBAlerts.h"
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
-
-/* Something being typed in the window, or in its sheet: a field's editor
-   open. Read again then, its row or field would be taken from under it. */
-static BOOL LBTyping(NSWindow *window) {
-    for (NSWindow *each in @[ window ?: [NSNull null], window.attachedSheet ?: [NSNull null] ]) {
-        if (![each isKindOfClass:[NSWindow class]]) continue;
-        id responder = each.firstResponder;
-        if ([responder isKindOfClass:[NSText class]] && [(NSText *)responder isFieldEditor]) return YES;
-    }
-    return NO;
-}
 
 static void *LBVehicleChosen = &LBVehicleChosen;
 static void *LBRecordChosen = &LBRecordChosen;
@@ -83,6 +73,8 @@ static void *LBRecordsChanged = &LBRecordsChanged;
     NSArray<NSString *> *_tripTitles;
     /* The chosen record as its model's form has it (Record<Kind>). */
     LBFormValues *_recordForm;
+    /* The chosen record was not saved yet as its form read it. */
+    BOOL _recordFormOfUnsaved;
 }
 
 - (instancetype)initWithStore:(LBStore *)store {
@@ -145,6 +137,8 @@ static void *LBRecordsChanged = &LBRecordsChanged;
     if (_store.local) [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(showSyncStatus)
                                                                    name:LBLocalStoreDidChangeNotification object:_store.local];
     [self showSyncStatus];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(contextDidSave:) name:NSManagedObjectContextDidSaveNotification
+                                               object:self.context];
     _vehicles.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(@selector(vehicleName)) ascending:YES
                                                                   selector:@selector(localizedCaseInsensitiveCompare:)] ];
     _records.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(@selector(lbDate)) ascending:NO] ];
@@ -184,12 +178,7 @@ static void *LBRecordsChanged = &LBRecordsChanged;
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(logbookListChosen:)
                                                  name:NSTableViewSelectionDidChangeNotification object:nil];
     LBListsClickedTo(_workspace.logbookPage, self, @selector(logbookListClicked:));
-    for (NSTabViewItem *form in _recordForms.tabViewItems) {
-        for (NSString *identifier in @[ @"TyreSetDate", @"DocumentDate", @"DocumentExpires" ]) {
-            NSTextField *field = (NSTextField *)[self controlOf:identifier in:form.view];
-            ((NSDateFormatter *)field.formatter).timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-        }
-    }
+    for (NSTabViewItem *form in _recordForms.tabViewItems) LBDayPickersInUTC(form.view);
     _attachmentsTable.target = self;
     _attachmentsTable.doubleAction = @selector(openAttachment:);
     NSString *selection = NSStringFromSelector(@selector(selectionIndexes));
@@ -292,7 +281,7 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 - (void)showInspectorPage {
-    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    NSTabView *tabs = (NSTabView *)LBControlOf(@"tabs", _workspace.logbookPage);
     NSString *tab = _workspace.shownScreen ? nil : tabs.selectedTabViewItem.identifier;
     NSString *page = @"none";
     LBScreen *screen = _workspace.shownScreen;
@@ -322,19 +311,19 @@ static CGFloat LBUsedHeight(NSView *view) {
     if (!vehicle || ![_vehicles.arrangedObjects containsObject:vehicle]) return NO;
     _vehicles.selectedObjects = @[ vehicle ];
     if (![_workspace showLogbook]) return NO;
-    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    NSTabView *tabs = (NSTabView *)LBControlOf(@"tabs", _workspace.logbookPage);
     [tabs selectTabViewItemWithIdentifier:@"records"];
     _records.selectedObjects = @[ mine ];
     return [_records.selectedObjects containsObject:mine];
 }
 
 - (void)showVehicleTab {
-    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    NSTabView *tabs = (NSTabView *)LBControlOf(@"tabs", _workspace.logbookPage);
     [tabs selectTabViewItemWithIdentifier:@"vehicle"];
 }
 
 - (void)showRemindersTab {
-    NSTabView *tabs = (NSTabView *)[self controlOf:@"tabs" in:_workspace.logbookPage];
+    NSTabView *tabs = (NSTabView *)LBControlOf(@"tabs", _workspace.logbookPage);
     [tabs selectTabViewItemWithIdentifier:@"reminders"];
 }
 
@@ -351,21 +340,11 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 - (NSArray<NSSortDescriptor *> *)byTitle {
-    return @[ [NSSortDescriptor sortDescriptorWithKey:NSStringFromSelector(@selector(lbTitle)) ascending:YES
-                                             selector:@selector(localizedCaseInsensitiveCompare:)] ];
+    return LBByTitle();
 }
 
 /* Its drivers to choose from (its records the XIB binds). */
 /* The control of the identifier, in the view or under it. */
-- (NSView *)controlOf:(NSString *)identifier in:(NSView *)view {
-    if ([view.identifier isEqualToString:identifier]) return view;
-    for (NSView *each in view.subviews) {
-        NSView *found = [self controlOf:identifier in:each];
-        if (found) return found;
-    }
-    return nil;
-}
-
 - (void)vehicleChosen {
     /* Its Kind pop-up's: a vehicle's kinds, or the classes of another. */
     [self willChangeValueForKey:@"vehicleKinds"];
@@ -407,37 +386,44 @@ static CGFloat LBUsedHeight(NSView *view) {
 }
 
 /* A record as the model's form of its kind, Record<Kind> (ORMKit's
-   docs/FORMS.md): its inputs the vehicle and who entered it, read from the
-   store's context as it is now, what is typed written through to the
+   docs/FORMS.md): its inputs the vehicle, who entered it and who drove,
+   read from the store's context as it is now, what is typed written
+   through to the
    record (the list shows it as it is typed), its choices the form's, and
    saved by the form (-saveChanges). What a save refused of a field is said
    under it, and gone once the field changes. nil, and why, where the app
    has no such form or it cannot read the record: its tab then shows none
    of it, never the record bound past its form. */
+/* Who the record says drove, where its kind has a driver: "" where not. */
+- (NSString *)driverOf:(Record *)record {
+    if (!record.entity.relationshipsByName[@"driver"]) return @"";
+    return [[record valueForKey:@"driver"] valueForKey:@"email"] ?: @"";
+}
+
 - (LBFormValues *)formOfRecord:(Record *)record error:(NSError **)error {
     /* One no longer in the store (deleted, or read again without it). */
     if (!record.managedObjectContext || !record.entity.name) return nil;
-    ORMForm *form = [ORMForm formNamed:[@"Record" stringByAppendingString:record.entity.name] error:error];
-    if (!form) return nil;
     /* A new one is given its key now, and so is what is new of it (an
        inspection's answers), as saving would: the form edits them by
        their keys. */
     [_store identifyInserted];
-    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form
-                                                             given:@{ @"vehicle" : (record.vehicle ?: [self chosenVehicle]).id.UUIDString ?: @"",
-                                                                      @"enteredBy" : record.enteredBy.email ?: _store.user.email ?: @"" }];
+    NSDictionary *given = @{ @"vehicle" : (record.vehicle ?: [self chosenVehicle]).id.UUIDString ?: @"",
+                             @"enteredBy" : record.enteredBy.email ?: _store.user.email ?: @"",
+                             @"driver" : [self driverOf:record] };
     LBStore *store = _store;
-    [session useContext:self.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+    return [LBFormValues valuesOfForm:[@"Record" stringByAppendingString:record.entity.name] on:record given:given writing:YES
+                              context:self.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
         return [store save:failure];
-    }];
-    session.key = record.id.UUIDString;
-    if (![session open:error]) return nil;
-    LBFormValues *values = [[LBFormValues alloc] initWithSession:session object:record];
-    __weak NSTabView *forms = _recordForms;
-    values.changedHandler = ^(NSString *element) {
-        [LBFormValues clearProblemAt:element under:forms];
-    };
-    return values;
+    } error:error];
+}
+
+/* A record chosen as it was made, by another screen (the list chooses what
+   comes into it: a place's installation), read before it was filled in:
+   its form read again once it is saved. */
+- (void)contextDidSave:(NSNotification *)note {
+    if (!_recordFormOfUnsaved || !_recordForm.object) return;
+    if (![note.userInfo[NSInsertedObjectsKey] containsObject:_recordForm.object]) return;
+    [self recordChosen];
 }
 
 /* The chosen record's form shown, given the record. */
@@ -447,13 +433,13 @@ static CGFloat LBUsedHeight(NSView *view) {
     NSString *kind = record.entity.name;
     NSError *error = nil;
     _recordForm = record ? [self formOfRecord:record error:&error] : nil;
+    _recordFormOfUnsaved = record.isInserted;
     if (record.managedObjectContext && !_recordForm) {
         NSLog(@"Logbook: %@ not opened in its form: %@", kind, error.localizedDescription);
         if (!_quiet) [self reportError:error ?: [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadUnknownError
                                                                 userInfo:@{ NSLocalizedDescriptionKey : @"The record's form does not open." }]];
     }
     self.chosenRecords = kind && _recordForm ? @{ kind: _recordForm } : @{};
-    [_recordForm showErrors:@{} under:_recordForms];
     NSInteger form = [_recordForms indexOfTabViewItemWithIdentifier:kind ?: @"none"];
     [_recordForms selectTabViewItemAtIndex:form == NSNotFound ? 0 : form];
     [self fitRecordPage];
@@ -500,47 +486,26 @@ static CGFloat LBUsedHeight(NSView *view) {
     NSInteger kind = [sender respondsToSelector:@selector(tag)] ? [sender tag] : -1;
     Vehicle *vehicle = [self chosenVehicle];
     if (kind < 0 || kind >= (NSInteger)kinds.count || !vehicle || ![self commitEdits]) return;
-    Record *record = [NSEntityDescription insertNewObjectForEntityForName:kinds[(NSUInteger)kind] inManagedObjectContext:self.context];
-    record.enteredBy = _store.user;
-    [self fillIn:record];
-    /* Into the vehicle's records, which the controller's content is: its
-       vehicle set with it, and it chosen. */
-    [_records addObject:record];
+    Record *record = [Record lb_newOfKind:kinds[(NSUInteger)kind] of:vehicle by:_store.user inContext:self.context];
+    /* In the vehicle's records, which the controller's content is: shown
+       there once its vehicle is set, and chosen. */
+    [_records rearrangeObjects];
+    [_records setSelectedObjects:@[ record ]];
 }
 
 - (IBAction)share:(id)sender {
     Vehicle *vehicle = [self chosenVehicle];
     if (![self commitEdits] || !vehicle) return;
-    NSString *email = [[_shareEmail stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] lowercaseString];
-    if (![email containsString:@"@"]) {
+    NSError *error = nil;
+    VehicleDriver *sharing = [vehicle lb_shareWithEmail:_shareEmail error:&error];
+    if (!sharing) {
         NSBeep();
         return;
     }
-    User *user = [self userWithEmail:email];
-    if (user == vehicle.owner) {
-        NSBeep();
-        return;
-    }
-    for (VehicleDriver *shared in vehicle.vehicleDrivers) {
-        if (shared.user == user) return;
-    }
-    VehicleDriver *sharing = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([VehicleDriver class])
-                                                           inManagedObjectContext:self.context];
-    sharing.user = user;
-    [_vehicleDrivers addObject:sharing];
+    [_vehicleDrivers rearrangeObjects];
+    [_vehicleDrivers setSelectedObjects:@[ sharing ]];
     self.shareEmail = nil;
     [self vehicleChosen];
-}
-
-/* The logbook's user of an email, or one made of it. */
-- (User *)userWithEmail:(NSString *)email {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(email)), email];
-    User *user = [[self.context executeFetchRequest:fetch error:NULL] firstObject];
-    if (user) return user;
-    user = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:self.context];
-    user.email = email;
-    return user;
 }
 
 - (IBAction)unshare:(id)sender {
@@ -576,11 +541,7 @@ static CGFloat LBUsedHeight(NSView *view) {
 - (Attachment *)attachFileAtURL:(NSURL *)url toRecord:(Record *)record error:(NSError **)error {
     NSData *content = [NSData dataWithContentsOfURL:url options:0 error:error];
     if (!content) return nil;
-    Attachment *attachment = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Attachment class])
-                                                           inManagedObjectContext:self.context];
-    attachment.fileName = url.lastPathComponent;
-    attachment.content = content;
-    attachment.record = record;
+    Attachment *attachment = [record lb_attach:content named:url.lastPathComponent];
     [_attachments setSelectedObjects:@[ attachment ]];
     return attachment;
 }
@@ -652,8 +613,7 @@ static CGFloat LBUsedHeight(NSView *view) {
                                                         @"reading, no next reminder is made.",
                                                         event.lbKind.lowercaseString, reminder.lbWork,
                                                         LBDistanceText(reminder.schedule.intervalQuantity, reminder.schedule.intervalDistanceUnit)];
-            [warnings addObject:[NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
-                                                userInfo:@{ NSLocalizedDescriptionKey: said }]];
+            [warnings addObject:LBRefusal(said)];
         }
     }
     return warnings;
@@ -767,7 +727,7 @@ static CGFloat LBUsedHeight(NSView *view) {
                                      errors:&errors error:&error];
         if (!saved) {
             BOOL theirs = changed.firstObject == chosen && _recordForm;
-            NSArray<NSString *> *rest = errors.count ? (theirs ? [_recordForm showErrors:errors under:_recordForms] : errors.allValues) : @[];
+            NSArray<NSString *> *rest = errors.count ? (theirs ? [_fieldIssues showProblems:errors of:_recordForm] : errors.allValues) : @[];
             if (!error && rest.count) {
                 error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSValidationMultipleErrorsError
                                         userInfo:@{ NSLocalizedDescriptionKey : @"The records were not saved.",
@@ -778,7 +738,7 @@ static CGFloat LBUsedHeight(NSView *view) {
                                               userInfo:@{ NSLocalizedDescriptionKey : @"The record was not saved: see under its fields." }];
             return NO;
         }
-        [_recordForm showErrors:@{} under:_recordForms];
+        if (_recordForm) [_fieldIssues showProblems:@{} of:_recordForm];
     }
     if ([_store save:&error]) {
         _lastError = nil;
@@ -792,21 +752,12 @@ static CGFloat LBUsedHeight(NSView *view) {
 - (NSArray<NSString *> *)vehicleKinds {
     Asset *chosen = [self chosenVehicle];
     if (!chosen || chosen.lb_isVehicle) return @[ @"Car", @"Motorcycle", @"Bicycle" ];
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
-    NSMutableArray *names = [NSMutableArray array];
-    for (EquipmentClass *each in [self.context executeFetchRequest:fetch error:NULL]) {
-        if (each.name && ![each isKindOfClass:[VehicleKind class]]) [names addObject:each.name];
-    }
-    return [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+    return [EquipmentClass lb_namesOfVehicles:NO inContext:self.context];
 }
 
 - (NSArray<NSString *> *)meterUnitCodes {
     Asset *chosen = [self chosenVehicle];
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([DistanceUnit class])];
-    if (!chosen || chosen.lb_isVehicle) fetch.predicate = [NSPredicate predicateWithFormat:@"dimension == %@", @"distance"];
-    fetch.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:@"code" ascending:YES] ];
-    NSArray *codes = [[self.context executeFetchRequest:fetch error:NULL] valueForKey:@"code"];
-    return codes ?: @[];
+    return [DistanceUnit lb_codesOf:!chosen || chosen.lb_isVehicle ? @"distance" : nil inContext:self.context];
 }
 
 - (NSArray<NSString *> *)criticalities {
@@ -817,7 +768,7 @@ static CGFloat LBUsedHeight(NSView *view) {
     id chosen = [_recordForm object];
     StockUnit *component = [chosen isKindOfClass:[ComponentChange class]] ? ((ComponentChange *)chosen).stockUnit : nil;
     if (!component) return @"";
-    DistanceUnit *unit = [self distanceUnit];
+    DistanceUnit *unit = _store.user.lb_distanceUnit;
     NSDecimalNumber *worn = unit ? [component lb_wornIn:unit] : nil;
     if (!worn) return @"At no reading yet.";
     NSString *distance = [NSString stringWithFormat:@"%@ %@", [NSNumberFormatter localizedStringFromNumber:worn
@@ -1052,61 +1003,6 @@ static CGFloat LBUsedHeight(NSView *view) {
     if (error && !_quiet) [self presentError:error];
 }
 
-/* What a new record most likely is: now, by whoever is signed in, in
-   their units and currency. */
-- (void)fillIn:(Record *)record {
-    User *user = _store.user;
-    NSString *currency = user.lbCurrency ?: @"EUR";
-    if ([record isKindOfClass:[Event class]]) {
-        Event *event = (Event *)record;
-        event.timestamp = [NSDate date];
-        /* Where it happens: its day is taken there. */
-        event.timeZone = [NSTimeZone localTimeZone].name;
-        event.driver = user;
-    }
-    /* A metered event's odometer, in their unit (any event may have one:
-       an expense, an income). */
-    for (Class metered in @[ [FillUp class], [Service class], [Trip class], [TyreChange class], [MeterReading class],
-                             [Inspection class] ]) {
-        if ([record isKindOfClass:metered]) ((Event *)record).mileageDistanceUnit = [self distanceUnit];
-    }
-    if ([record isKindOfClass:[FillUp class]]) {
-        FillUp *fillUp = (FillUp *)record;
-        fillUp.volumeVolumeUnit = [self volumeUnit];
-        fillUp.filledTheTank = YES;
-        fillUp.totalCurrency = currency;
-    }
-    if ([record isKindOfClass:[Expense class]]) record.totalCurrency = currency;
-    if ([record isKindOfClass:[Service class]]) {
-        /* Entered after the fact: done, preventive unless it says not. */
-        Service *service = (Service *)record;
-        service.currency = currency;
-        service.workState = LBWorkDone;
-        service.maintenanceType = LBMaintenanceType(self.context, LBPreventivePredetermined);
-    }
-    if ([record isKindOfClass:[Income class]]) ((Income *)record).earnedCurrency = currency;
-    if ([record isKindOfClass:[Trip class]]) {
-        Trip *trip = (Trip *)record;
-        trip.moment = [NSDate date];
-        trip.distanceDistanceUnit = [self distanceUnit];
-    }
-}
-
-/* The user's unit, else the metric one. */
-- (nullable DistanceUnit *)distanceUnit {
-    return _store.user.distanceUnit ?: [self unitOf:[DistanceUnit class] coded:@"km"];
-}
-
-- (nullable VolumeUnit *)volumeUnit {
-    return _store.user.volumeUnit ?: [self unitOf:[VolumeUnit class] coded:@"L"];
-}
-
-- (nullable id)unitOf:(Class)unitClass coded:(NSString *)code {
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(unitClass)];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K == %@", NSStringFromSelector(@selector(code)), code];
-    return [[self.context executeFetchRequest:fetch error:NULL] firstObject];
-}
-
 /* What is being typed, kept: the field editor ended, the controllers told. */
 - (BOOL)commitEdits {
     if (![self.window makeFirstResponder:nil]) return NO;
@@ -1124,11 +1020,11 @@ static CGFloat LBUsedHeight(NSView *view) {
     for (NSManagedObject *object in changed) {
         if (![object isKindOfClass:[Event class]]) continue;
         Event *event = (Event *)object;
-        if (event.mileageQuantity && !event.mileageDistanceUnit) event.mileageDistanceUnit = [self distanceUnit];
+        if (event.mileageQuantity && !event.mileageDistanceUnit) event.mileageDistanceUnit = _store.user.lb_distanceUnit;
         /* A trip's length typed with no unit: its readings', else the user's. */
         if ([event isKindOfClass:[Trip class]]) {
             Trip *trip = (Trip *)event;
-            if (trip.lengthQuantity && !trip.lengthDistanceUnit) trip.lengthDistanceUnit = trip.distanceDistanceUnit ?: [self distanceUnit];
+            if (trip.lengthQuantity && !trip.lengthDistanceUnit) trip.lengthDistanceUnit = trip.distanceDistanceUnit ?: _store.user.lb_distanceUnit;
         }
     }
 }
@@ -1295,27 +1191,6 @@ static CGFloat LBUsedHeight(NSView *view) {
 
 - (BOOL)windowShouldClose:(NSWindow *)sender {
     return [self shouldClose];
-}
-
-@end
-
-@implementation LBServiceItemController
-
-- (id)newObject {
-    ServiceItem *item = [super newObject];
-    LBFormValues *service = _windowController.chosenRecords[NSStringFromClass([Service class])];
-    item.costCurrency = [service valueForKey:@"currency"];
-    return item;
-}
-
-@end
-
-@implementation LBLabourController
-
-- (id)newObject {
-    /* Its cost's currency is its service's, filled in as it is saved,
-       once it has a cost (LBProcedures.h). */
-    return [super newObject];
 }
 
 @end

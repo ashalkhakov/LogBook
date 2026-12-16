@@ -17,6 +17,13 @@ sync, the code that checks the constraints, and the schema's listing.
   make a hierarchy. The owner is the signed-in user. Others with whom the
   owner shares an asset (a vehicle's drivers) keep its data as the owner
   does. Everything syncs between devices and people, as SimpleNotes does.
+- **Where, and who keeps it:** a tree of places (ISO 14224's
+  installation, plant or area, and system: its levels 3 to 5), the assets
+  installed at each over time, and the crews that cover them. A crew sees
+  and works on its own areas' assets and work, and nothing else; the
+  phone keeps only those.
+- **Jobs:** the same work on many assets, often identical units, planned
+  once and done unit by unit; each unit told by a tag on it, scanned.
 - **Meters:** each asset's own, in its unit: kilometres or miles, hours,
   charge cycles, kilowatt-hours. Schedules, wear and costs go by it.
 - **What it records:**
@@ -875,6 +882,127 @@ whose record was entered in error: these are things the app does as it
 records what happened, not facts derived from others.
 [PROCESSES.md](PROCESSES.md) describes them.
 
+### Places
+
+Stock's locations are where stock is kept: a warehouse's rooms, shelves
+and bins. Where an asset stands, and is maintained, is another tree, as
+SAP's functional locations and Maximo's locations are apart from its
+storerooms.
+
+> Anna's company keeps its vans and generators at two sites, the Berlin
+> depot and the Leipzig yard. The depot has a workshop; the yard a
+> generator room, where the yard's power supply is.
+
+- FunctionalLocation 'Berlin depot' is of PlaceKind 'Site'.
+- FunctionalLocation 'Berlin depot' is kept by User 'anna@example.org'.
+- FunctionalLocation 'Berlin depot' is at Address a1.
+- FunctionalLocation 'Workshop' is of PlaceKind 'Area'; is within
+  FunctionalLocation 'Berlin depot'.
+- FunctionalLocation 'Leipzig yard' is of PlaceKind 'Site'.
+- FunctionalLocation 'Generator room' is of PlaceKind 'Area'; is within
+  FunctionalLocation 'Leipzig yard'.
+- FunctionalLocation 'Yard power supply' is of PlaceKind 'System'; is
+  within FunctionalLocation 'Generator room'.
+- Warehouse 'Main' is at FunctionalLocation 'Berlin depot'.
+
+A place is named within its parent: two sites may each have a
+'Workshop'. A warehouse at a site is where the two trees meet: the
+site's crew draws its parts from there.
+
+> Generator 'Yard 1' stood in the depot's workshop from June 2024, and
+> was moved to the yard's power supply on 2025-03-10.
+
+- Installation 70 is of Asset 'Yard 1'; was at Moment 2024-06-01 08:00;
+  put it at FunctionalLocation 'Workshop'.
+- Installation 71 is of Asset 'Yard 1'; was at Moment 2025-03-10 14:00;
+  put it at FunctionalLocation 'Yard power supply'.
+- *(derived)* Asset 'Yard 1' is at FunctionalLocation 'Yard power
+  supply'.
+
+An installation is a record of its asset, as a component change is: it
+happened on a day, by someone, and the asset's history keeps it. Where an
+asset is now is its latest installation's place; one that is taken away
+(scrapped, sold, put back on a shelf) is installed nowhere:
+
+- Installation 72 is of Asset 'Yard 1'; was at Moment 2026-02-01 09:00;
+  put it nowhere.
+
+### Crews
+
+> Two crews keep them: the Berlin crew, Ben and Dee, covers the Berlin
+> depot; the Leipzig crew, Cid, covers the Leipzig yard. For two weeks in
+> January Ben helps in Leipzig.
+
+- Crew 'Berlin crew' is kept by User 'anna@example.org'.
+- CrewMembership 80: User 'ben@example.org' is a member of Crew 'Berlin
+  crew' from Date 2025-01-01.
+- CrewMembership 81: User 'dee@example.org' is a member of Crew 'Berlin
+  crew' from Date 2025-01-01.
+- CrewMembership 82: User 'cid@example.org' is a member of Crew
+  'Leipzig crew' from Date 2025-01-01.
+- CrewMembership 83: User 'ben@example.org' is a member of Crew
+  'Leipzig crew' from Date 2026-01-12 until Date 2026-01-25.
+- Crew 'Berlin crew' covers FunctionalLocation 'Berlin depot'.
+- Crew 'Leipzig crew' covers FunctionalLocation 'Leipzig yard'.
+
+A crew covers a place and everything within it. A move to another area
+for a while is a membership with its dates, not a change to the crew or
+the places: when it ends, so does what Ben sees in Leipzig.
+
+> Eve, the operations manager, looks over the Leipzig yard without
+> working there.
+
+- User 'eve@example.org' oversees FunctionalLocation 'Leipzig yard'.
+
+### Work at a place
+
+> The Leipzig crew cleans the generator room every month: work on the
+> room, on no one generator.
+
+- Service 90 is at FunctionalLocation 'Generator room'.
+- Service 90 is assigned to Crew 'Leipzig crew'.
+- Service 90 is assigned to User 'cid@example.org'.
+
+A work order is on an asset or at a place, never both: a generator's
+repair is the generator's, wherever it stands. Either way it may be
+assigned to a crew, and to a person of it. A place's work counts in no
+asset's indicators.
+
+### A job
+
+> Twenty identical generators at the yard, an EU22i each, all come due
+> for their oil service this week. Anna plans it as one job, for
+> Thursday, for the Leipzig crew; Cid works through them one by one,
+> reading each one's hours; one leaks and is put off to next week.
+
+- Job 100 has Title 'Generator oil service'.
+- Job 100 is of MaintenanceType 'Preventive, predetermined'.
+- Job 100 is planned for Date 2026-12-10.
+- Job 100 is assigned to Crew 'Leipzig crew'.
+- Service 101 is part of Job 100; Service 101 is of Asset 'Yard 1'.
+- *(and so for 'Yard 2' to 'Yard 20': Services 102 to 120)*
+- Service 101 is in WorkState 'Done'; Service 101 was at Usage 412 h.
+- Service 107 is in WorkState 'Cancelled'.
+- Service 121 was raised from Service 107; Service 121 is planned for Date 2026-12-17.
+
+A job is planned once: its date, crew and type are its orders'. Each
+order is still done on its own, at its unit's reading, with its parts and
+failures, so that each unit's history and indicators are its own (ISO
+14224 keeps maintenance and failure data per equipment unit). An order
+put off leaves the job: it is cancelled there and raised again on its
+own. A job is done when each of its orders is done or cancelled.
+
+### A tag
+
+> Each yard generator has a QR label stuck on it; Cid scans the one in
+> front of him to open its line in the job.
+
+- StockUnit u31 is tagged AssetTag 'LB-0000031'.
+
+A tag tells apart units that look alike, where a serial number is under
+a cover or worn off. It is the unit's, as its serial is: unique, printed
+on a label once, and read by the phone's camera.
+
 ### Reports
 
 Reports are information outputs too: each says derived facts. Per asset,
@@ -969,6 +1097,20 @@ what, for the service and the apps to enforce:
 - A product's maintenance plan is changed only by who keeps its catalog;
   an asset's owner cannot change the schedules that follow it.
 
+- A place and a crew are their keeper's, who changes them, the places'
+  installations and the crews' members and areas.
+- A crew's member, while the membership lasts, sees the assets installed
+  at the places their crews cover (and what is within them), with their
+  records, schedules and work orders, and the work orders at those
+  places; adds records to them, as a driver does; and moves the work
+  orders assigned to their crews, or to them, through their states.
+- Whoever oversees a place sees the same, and changes nothing.
+- An asset's owner, and whoever it is shared with, see it wherever it is.
+- Who may add a record is checked as it is added. A record stays as it
+  was when its entrant, or the driver of its event, no longer uses the
+  asset: a vehicle no longer shared with them, a membership ended, the
+  asset moved away.
+
 So every record says who entered it:
 
 > Ben entered the fill-up.
@@ -989,7 +1131,8 @@ written `v1`, `t3` here):
 - Asset (a vehicle by its asset's), Trip, FillUp, Service, ServiceItem,
   Labour, WorkRequest, Failure, Downtime, MeterReading, TyreSet,
   TyreChange, Document, Expense, Income, Schedule, Reminder, PlanTask,
-  Attachment, Checklist, Question, Option, Inspection, Answer.
+  Attachment, Checklist, Question, Option, Inspection, Answer,
+  FunctionalLocation, Installation, Crew, CrewMembership, Job.
 
 The rest are identified by what they are:
 
@@ -1007,6 +1150,9 @@ The rest are identified by what they are:
 | YesNo | from a fixed list: 'Yes', 'No' |
 | MaintenanceType | name, from a fixed list (EN 13306) |
 | WorkState, Priority, Criticality, FailureCause, FailureImpact | name, from fixed lists (step 6) |
+| PlaceKind | name, from a fixed list: 'Site', 'Area', 'System' (ISO 14224's levels 3 to 5) |
+| PlaceName, CrewName | text |
+| AssetTag | text, printed as a QR code |
 | Position | a count, 1 or more |
 | Instalments | a count, 1 or more |
 | Currency | ISO code ('EUR', 'USD') |
@@ -1533,6 +1679,56 @@ FillUp was entered by User                      f1 | ben@example.org
 ...                                             (every record the same)
 ```
 
+### Places, crews and jobs
+
+```
+FunctionalLocation has PlaceName                fl1 | 'Berlin depot'
+                                                fl2 | 'Workshop'
+FunctionalLocation is of PlaceKind              fl1 | 'Site'
+                                                fl2 | 'Area'
+FunctionalLocation is within FunctionalLocation fl2 | fl1
+                                                fl5 | fl4
+FunctionalLocation is kept by User              fl1 | 'anna@example.org'
+FunctionalLocation is at Address                fl1 | a1
+Warehouse is at FunctionalLocation              'Main' | fl1
+Installation is of Asset                        i70 | 'Yard 1'
+Installation was at Moment                      i70 | 2024-06-01 08:00
+Installation put it at FunctionalLocation       i70 | fl2
+                                                i71 | fl5
+Asset is at FunctionalLocation *                'Yard 1' | fl5
+Crew has CrewName                               c1 | 'Berlin crew'
+Crew is kept by User                            c1 | 'anna@example.org'
+CrewMembership is of User                       m80 | 'ben@example.org'
+CrewMembership is in Crew                       m80 | c1
+                                                m83 | c2
+CrewMembership is from Date                     m80 | 2025-01-01
+                                                m83 | 2026-01-12
+CrewMembership is until Date                    m83 | 2026-01-25
+Crew covers FunctionalLocation                  c1 | fl1
+                                                c2 | fl4
+User oversees FunctionalLocation                'eve@example.org' | fl4
+Service is at FunctionalLocation                s90 | fl6
+Service is assigned to Crew                     s90 | c2
+                                                s101 | c2
+Job has Title                                   j100 | 'Generator oil service'
+Job is of MaintenanceType                       j100 | 'Preventive, predetermined'
+Job is planned for Date                         j100 | 2026-12-10
+Job is assigned to Crew                         j100 | c2
+Job is assigned to User                         j100 | 'cid@example.org'
+Service is part of Job                          s101 | j100
+                                                s107 | j100
+Service was raised from Service                 s121 | s107
+StockUnit is tagged AssetTag                    u31 | 'LB-0000031'
+```
+
+\* Derived (step 5): an asset is at the place its latest installation put
+it, and nowhere if that one put it nowhere. An installation is an event
+of its asset (step 6's Event), so it has its moment, who did it, a note
+and attachments as any event does. Planning a job sets its date, crew,
+person and type on each of its services, which keep them as their own
+(the lists, the calendar and each order's steps read them there): a
+service that leaves the job keeps what it was planned for.
+
 ### What's left for later steps
 
 - **Repetition.** Every kind of record repeats "is of Asset", "was at
@@ -1875,6 +2071,15 @@ one order but a reminder's order is one of many over the years.
 - **Names** (assets, tyre sets) aren't checked: two assets may both be
   'Golf'.
 
+- **Places, crews and jobs:** a place has at most one name, kind, place
+  it is within, keeper and address; an installation one asset, moment and
+  place; a crew one name and keeper; a membership one user, crew, first
+  and last day; a job one title, type, date, crew and person; a service
+  one place, crew and job; a warehouse one place. A place's name is
+  unique within the place it is in, for its keeper (two sites may each
+  have a 'Workshop'); a crew's name for its keeper. A tag is one unit's,
+  and a unit has at most one tag.
+
 ### Many to many
 
 - **Asset is shared with User:** a user shares many assets, and an asset
@@ -1941,7 +2146,7 @@ honestly be missing, and each such case is listed with why.
 | Trip | vehicle, start and end moments, start and end usages, who it was by | from, to and purpose (a paid ride may not record them) |
 | FillUp | asset, moment, usage, volume, fuel, cost, station, who it was by | |
 | WorkRequest | asset, moment, who made it, title | priority (normal, when missing); the answer it came from; the date turned down, until it is |
-| Service | asset, state, maintenance type, currency | moment, usage and who it was by, until it is done (then a must: the service did happen); planned date and who it is assigned to (a service recorded after the fact has neither); the request or reminder it came from; items and labour (a service may list none); title (its type and tasks say what it was); garage (work done at home, or a garage not known: Drivvo's services often name none); discount; payment method; instalments (paid at once, when missing) |
+| Service | an asset or a place (exactly one, step 6), state, maintenance type, currency | its crew and job (most work is no crew's, and in no job); moment, usage and who it was by, until it is done (then a must: the service did happen); planned date and who it is assigned to (a service recorded after the fact has neither); the request or reminder it came from; items and labour (a service may list none); title (its type and tasks say what it was); garage (work done at home, or a garage not known: Drivvo's services often name none); discount; payment method; instalments (paid at once, when missing) |
 | ServiceItem | service, task | cost (a task done at home, or its cost not known: MainTrack's are mostly so); note; what it was charged in another currency (only when it was) |
 | Labour | service; a user or a garage, exactly one; work time or cost, or both | the other (a garage's bill gives only the cost; one's own work only the hours) |
 | Failure | asset, moment, mode, impact, who it was by | usage (an asset with no meter); mechanism, cause, detection method, the unit that failed (not always known, and found out later) |
@@ -1967,6 +2172,11 @@ honestly be missing, and each such case is listed with why.
 | Every record | who entered it | note; attachments (any number, none included) |
 | Money, Usage, Volume | amount and currency; quantity and unit | |
 | An exchange rate | all four roles | |
+| Place | name, kind, keeper | the place it is within (a site is within none); its address (an area's is its site's) |
+| Installation | asset, moment, who it was by | the place (none: taken away) |
+| Crew | name, keeper | |
+| CrewMembership | user, crew, its first day | its last day (none: until ended) |
+| Job | title, type, who entered it | its date, crew and person (none until it is planned) |
 
 Some of these are more than single mandatory roles:
 - **A service that is done** ('Done' or 'Closed') has a moment, a usage
@@ -2012,8 +2222,10 @@ Facts worked out from others by rules, not arithmetic:
    cost in one list, for the reports. Incomes are not costs, and have
    kinds of their own.
 2. **Who uses an asset** (`User uses Asset`): the users it is shared
-   with, and its owner. *Partly derived*: the sharing is stored, and the
-   owner is derived. A vehicle's are its drivers.
+   with, its owner, and the members of the crews that cover a place it
+   lies in, while their membership is in force. *Partly derived*: the
+   sharing is stored; the owner and the crews' members are derived
+   (`OwnerDrives`). A vehicle's are its drivers.
 3. **Who an asset is shared with:** its users other than its owner.
 4. **A reminder's work** (a task, a kind of expense or a checklist): its
    own, or its schedule's. Its note likewise.
@@ -2074,6 +2286,23 @@ Facts worked out from others by rules, not arithmetic:
     partly derived and stored, the plan task's for one that follows it,
     the owner's for their own.
 
+18. **Where an asset is** (`Asset is at FunctionalLocation`): the place
+    its latest installation put it, none if that one put it nowhere or it
+    has none. Stored, worked out as its installations change, so the
+    server's permissions reach a crew through it.
+19. **A job's state:** a draft until planned; planned once it has a date;
+    done once each of its services is done or cancelled. Worked out, not
+    stored.
+20. **What a crew covers:** the places it covers and everything within
+    them, down to a site's systems; and only through its members'
+    memberships in force (on or after the first day, not after the last).
+    The places an asset lies in (`Asset lies in FunctionalLocation`: where
+    it is, and what that is within) are derived and stored, so a work
+    order may be assigned to the crews' members, and the forms offer them;
+    a membership's standing ('Coming', 'Member', 'Former') is stored,
+    worked out from its days when it is saved and each day after, so the
+    server's permissions reach its crew's places (Permissions, above).
+
 ## Step 6: value, set-comparison and subtype constraints
 
 ### Value constraints
@@ -2084,6 +2313,7 @@ A value constraint lists or bounds what a value may be.
 
 | Value type | Values |
 | --- | --- |
+| PlaceKind | 'Site', 'Area', 'System' (ISO 14224's levels 3 to 5) |
 | DistanceUnit | 'km', 'mi' |
 | UsageUnit | 'km', 'mi', 'h', 'cycles', 'kWh' |
 | Dimension | 'distance', 'time', 'cycles', 'energy' |
@@ -2249,6 +2479,10 @@ derivation 7) is read from it.
   inclusive-or; and its cost in its service's currency, as its items'
   are (`LabourInTheServiceCurrency`), for the service's cost to add it.
 
+**Installation** is a subtype of **Event**, asserted: an event of its
+asset, with a moment, who did it, a note and attachments, as a component
+change is; in Core Data Record's subentity, as the others.
+
 ### Set-comparison constraints
 
 **Equality** (one if and only if the other):
@@ -2278,9 +2512,12 @@ derivation 7) is read from it.
   is not checked against the repairs already saved. And a failure is
   repaired after it happened
   (`FailureBeforeItsRepair`);
-- *Event was by User* and *Record was entered by User* only for a user
-  who uses the record's asset; *Service is assigned to User* the same (a
-  join subset through *User uses Asset*);
+- *Service is assigned to User* only for a user who uses the service's
+  asset (a join subset through *User uses Asset*). Who enters a record,
+  and who an event was by, is not such a rule: it is who may add one, the
+  server's permissions', checked as it is entered (Permissions), and the
+  record stays as it was once they no longer use the asset (no longer
+  shared, a membership ended, the asset moved);
 - *Inspection went through Checklist* only for a checklist kept by the
   asset's owner;
 - an inspection's answers only to questions of its checklist, and an
@@ -2338,6 +2575,16 @@ derivation 7) is read from it.
 - **Value ranges per role** on a shared value type, and **join subsets**,
   NORMA has, and ORMKit with it.
 
+**Places, crews and jobs:**
+- *Service is of Asset* and *Service is at FunctionalLocation*:
+  exclusive-or. A work order is on one or the other, never both, never
+  neither. Every other record is of an asset, as before.
+- *Service is part of Job* only for a service of an asset (a subset): a
+  job is the same work on many units.
+- *Job is assigned to User* only for a user who is a member of its crew
+  then, where it has one; the same for a service (a join subset, checked
+  by a rule).
+
 ## Step 7: other constraints, and the final checks
 
 ### Ring constraints
@@ -2356,6 +2603,11 @@ few such fact types; these need one:
   would make it so is refused.
 - **ComponentChange fitted StockUnit into StockUnit:** irreflexive: a
   unit doesn't go into itself.
+- **FunctionalLocation is within FunctionalLocation:** acyclic, so
+  irreflexive too. No place is within itself, nor within what is within
+  it, three levels deep as ISO 14224 counts them (`NotWithinItself`,
+  `NotWithinWhatIsInIt`). A site is within no place; an area within a
+  site or an area; a system within an area or a system.
 
 ### Value comparisons
 
@@ -2366,6 +2618,7 @@ A value comparison constraint compares two values of one instance.
 | Trip | it ended at or after the moment it started; at or beyond the usage it started |
 | Document | it expires after it's valid from |
 | Asset | sold (its AssetSale's moment) or disposed of on or after it was acquired |
+| CrewMembership | its last day on or after its first |
 | TyreSet | bought on or before the first change that fitted it |
 | Reminder | done on or after the moment it was set (its record's moment) |
 | Downtime | it ended at or after it started (`DowntimeEndsAfterItStarts`; it starts at its event's moment) |

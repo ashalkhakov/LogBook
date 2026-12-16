@@ -38,13 +38,6 @@ static NSDecimalNumber *LBInUnitOf(double kilometres, DistanceUnit *unit) {
     return [[NSDecimalNumber decimalNumberWithDecimal:@(kilometres / factor).decimalValue] decimalNumberByRoundingAccordingToBehavior:two];
 }
 
-/* The earlier of two days, either of which may be none. */
-static NSDate *LBEarlier(NSDate *a, NSDate *b) {
-    if (!a) return b;
-    if (!b) return a;
-    return [a compare:b] == NSOrderedDescending ? b : a;
-}
-
 @implementation Asset (LBPlanned)
 
 /* Its odometer readings: events at a distance, earliest first. */

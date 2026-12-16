@@ -21,6 +21,21 @@
 <outlet property="workOrderPanel" destination="workOrderPanel" id="workOrderPanelOutlet"/>
 <outlet property="workOrderStateControl" destination="workOrderState" id="workOrderStateControlOutlet"/>
 <outlet property="raiseAssetChoices" destination="raiseAssetChoices" id="raiseAssetChoicesOutlet"/>
+<outlet property="placesList" destination="placesList" id="placesListOutlet"/>
+<outlet property="placesTable" destination="placesTable" id="placesTableOutlet"/>
+<outlet property="placeAssetsList" destination="placeAssetsList" id="placeAssetsListOutlet"/>
+<outlet property="placeAssetsTable" destination="placeAssetsTable" id="placeAssetsTableOutlet"/>
+<outlet property="crewsList" destination="crewsList" id="crewsListOutlet"/>
+<outlet property="crewsTable" destination="crewsTable" id="crewsTableOutlet"/>
+<outlet property="crewMembersList" destination="crewMembersList" id="crewMembersListOutlet"/>
+<outlet property="crewPlacesList" destination="crewPlacesList" id="crewPlacesListOutlet"/>
+<outlet property="placePanel" destination="placePanel" id="placePanelOutlet"/>
+<outlet property="crewPanel" destination="crewPanel" id="crewPanelOutlet"/>
+<outlet property="memberPanel" destination="memberPanel" id="memberPanelOutlet"/>
+<outlet property="installPanel" destination="installPanel" id="installPanelOutlet"/>
+<outlet property="installAssetChoices" destination="installAssetChoices" id="installAssetChoicesOutlet"/>
+<outlet property="jobPanel" destination="jobPanel" id="jobPanelOutlet"/>
+<outlet property="placeWorkPanel" destination="placeWorkPanel" id="placeWorkPanelOutlet"/>
 </connections>
 </customObject>
 <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
@@ -33,6 +48,42 @@
 </arrayController>
 <arrayController objectClassName="Schedule" editable="NO" userLabel="schedulesList" id="schedulesList">
 <connections><binding destination="-2" name="contentArray" keyPath="schedules" id="schedulesListContent"/></connections>
+</arrayController>
+<arrayController objectClassName="FunctionalLocation" editable="NO" userLabel="placesList" id="placesList">
+<connections><binding destination="-2" name="contentArray" keyPath="placeRows" id="placesListContent"/></connections>
+</arrayController>
+<arrayController objectClassName="Asset" editable="NO" userLabel="placeAssetsList" id="placeAssetsList">
+<connections><binding destination="placesList" name="contentArray" keyPath="selection.lbAssets" id="placeAssetsListContent"/></connections>
+</arrayController>
+<arrayController objectClassName="Crew" editable="NO" userLabel="crewsList" id="crewsList">
+<connections><binding destination="-2" name="contentArray" keyPath="crewRows" id="crewsListContent"/></connections>
+</arrayController>
+<arrayController objectClassName="CrewMembership" editable="NO" userLabel="crewMembersList" id="crewMembersList">
+<connections><binding destination="crewsList" name="contentArray" keyPath="selection.lbMemberships" id="crewMembersListContent"/></connections>
+</arrayController>
+<arrayController objectClassName="FunctionalLocation" editable="NO" userLabel="crewPlacesList" id="crewPlacesList">
+<connections><binding destination="crewsList" name="contentArray" keyPath="selection.lbPlaces" id="crewPlacesListContent"/></connections>
+</arrayController>
+<objectController objectClassName="FunctionalLocation" userLabel="SetUpPlace Form" id="SetUpPlaceForm">
+<connections><binding destination="-2" name="contentObject" keyPath="placeForm" id="SetUpPlaceFormContent"/></connections>
+</objectController>
+<objectController objectClassName="Crew" userLabel="SetUpCrew Form" id="SetUpCrewForm">
+<connections><binding destination="-2" name="contentObject" keyPath="crewForm" id="SetUpCrewFormContent"/></connections>
+</objectController>
+<objectController objectClassName="CrewMembership" userLabel="AddCrewMember Form" id="AddCrewMemberForm">
+<connections><binding destination="-2" name="contentObject" keyPath="memberForm" id="AddCrewMemberFormContent"/></connections>
+</objectController>
+<objectController objectClassName="Installation" userLabel="InstallAsset Form" id="InstallAssetForm">
+<connections><binding destination="-2" name="contentObject" keyPath="installForm" id="InstallAssetFormContent"/></connections>
+</objectController>
+<objectController objectClassName="Service" userLabel="RaisePlaceWorkOrder Form" id="RaisePlaceWorkOrderForm">
+<connections><binding destination="-2" name="contentObject" keyPath="placeWorkForm" id="RaisePlaceWorkOrderFormContent"/></connections>
+</objectController>
+<objectController objectClassName="Job" userLabel="RaiseJob Form" id="RaiseJobForm">
+<connections><binding destination="-2" name="contentObject" keyPath="jobForm" id="RaiseJobFormContent"/></connections>
+</objectController>
+<arrayController objectClassName="Asset" editable="NO" userLabel="Install Asset Choices" id="installAssetChoices">
+<connections><binding destination="InstallAssetForm" name="contentArray" keyPath="selection.choices.vehicle" id="installAssetChoicesContent"/></connections>
 </arrayController>
 <objectController objectClassName="Service" userLabel="Raise Work Order Form" id="RaiseWorkOrderForm">
 <connections><binding destination="-2" name="contentObject" keyPath="raiseForm" id="RaiseWorkOrderFormContent"/></connections>
@@ -181,6 +232,16 @@
 <action selector="newAsset:" target="-2" id="addAssetAction"/>
 </connections>
 </button>
+<button toolTip="Print the assets' tags as QR labels" verticalHuggingPriority="750" identifier="printLabels" id="printLabels">
+<rect key="frame" x="664" y="6" width="122" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Print Labels…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="printLabelsCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="printLabels:" target="-2" id="printLabelsAction"/>
+</connections>
+</button>
 <button verticalHuggingPriority="750" identifier="openAsset" id="openAsset">
 <rect key="frame" x="790" y="6" width="100" height="32"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
@@ -265,7 +326,7 @@
 <connections><binding destination="workOrdersList" name="value" keyPath="arrangedObjects.lbOrderTitle" id="workOrdersTableLbOrderTitleValue"/></connections>
 </tableColumn>
 <tableColumn identifier="lbAssetText" width="140" minWidth="40" maxWidth="4000" editable="NO" id="workOrdersTableLbAssetTextColumn">
-<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Asset">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Asset or Place">
 <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
 </tableHeaderCell>
 <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="workOrdersTableLbAssetTextCell">
@@ -334,6 +395,16 @@
 </buttonCell>
 <connections>
 <action selector="newWorkOrder:" target="-2" id="newWorkOrderAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="newJob" id="newJob">
+<rect key="frame" x="680" y="6" width="106" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="New Job…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="newJobCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="newJob:" target="-2" id="newJobAction"/>
 </connections>
 </button>
 <button verticalHuggingPriority="750" identifier="openWorkOrder" id="openWorkOrder">
@@ -472,6 +543,477 @@
 <connections>
 <action selector="openChosen:" target="-2" id="openScheduleAction"/>
 <binding destination="schedulesList" name="enabled" keyPath="selectedObjects.@count" id="openScheduleEnabled"/>
+</connections>
+</button>
+</subviews>
+</view>
+</tabViewItem>
+<tabViewItem label="Locations" identifier="locations" id="locationsItem">
+<view key="view" id="locationsItemView">
+<rect key="frame" x="0" y="0" width="900" height="600"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="placesTableScroll">
+<rect key="frame" x="10" y="262" width="880" height="326"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<clipView key="contentView" id="placesTableClip">
+<rect key="frame" x="1" y="1" width="878" height="324"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="placesTableHeader" identifier="placesTable" id="placesTable">
+<rect key="frame" x="0" y="0" width="878" height="301"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<size key="intercellSpacing" width="3" height="2"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+<tableColumns>
+<tableColumn identifier="lbTreeTitle" width="300" minWidth="40" maxWidth="4000" editable="NO" id="placesTableLbTreeTitleColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Place">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="placesTableLbTreeTitleCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="arrangedObjects.lbTreeTitle" id="placesTableLbTreeTitleValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbKindText" width="100" minWidth="40" maxWidth="4000" editable="NO" id="placesTableLbKindTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Kind">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="placesTableLbKindTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="arrangedObjects.lbKindText" id="placesTableLbKindTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbAssetCountText" width="70" minWidth="40" maxWidth="4000" editable="NO" id="placesTableLbAssetCountTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Assets">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="placesTableLbAssetCountTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="arrangedObjects.lbAssetCountText" id="placesTableLbAssetCountTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbCrewsText" width="380" minWidth="40" maxWidth="4000" editable="NO" id="placesTableLbCrewsTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Crews">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="placesTableLbCrewsTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="arrangedObjects.lbCrewsText" id="placesTableLbCrewsTextValue"/></connections>
+</tableColumn>
+</tableColumns>
+</tableView>
+</subviews>
+</clipView>
+<scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="placesTableHScroller">
+<rect key="frame" x="1" y="310" width="878" height="15"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+</scroller>
+<scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="placesTableVScroller">
+<rect key="frame" x="864" y="1" width="15" height="324"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
+</scroller>
+<tableHeaderView key="headerView" wantsLayer="YES" id="placesTableHeader">
+<rect key="frame" x="0" y="0" width="878" height="23"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+</tableHeaderView>
+</scrollView>
+<button toolTip="New Place…" verticalHuggingPriority="750" identifier="newPlace" id="newPlace">
+<rect key="frame" x="10" y="235" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="newPlaceCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="newPlace:" target="-2" id="newPlaceAction"/>
+</connections>
+</button>
+<button toolTip="Remove the place" verticalHuggingPriority="750" identifier="removePlace" id="removePlace">
+<rect key="frame" x="33" y="235" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="removePlaceCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="removePlace:" target="-2" id="removePlaceAction"/>
+<binding destination="placesList" name="enabled" keyPath="selectedObjects.@count" id="removePlaceEnabled"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="editPlace" id="editPlace">
+<rect key="frame" x="790" y="230" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Open" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="editPlaceCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="openChosen:" target="-2" id="editPlaceAction"/>
+<binding destination="placesList" name="enabled" keyPath="selectedObjects.@count" id="editPlaceEnabled"/>
+</connections>
+</button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeAssetsLabel">
+<rect key="frame" x="10" y="206" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Installed in the place, or within it:" id="placeAssetsLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="placeAssetsTableScroll">
+<rect key="frame" x="10" y="48" width="880" height="150"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
+<clipView key="contentView" id="placeAssetsTableClip">
+<rect key="frame" x="1" y="1" width="878" height="148"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="placeAssetsTableHeader" identifier="placeAssetsTable" id="placeAssetsTable">
+<rect key="frame" x="0" y="0" width="878" height="125"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<size key="intercellSpacing" width="3" height="2"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+<tableColumns>
+<tableColumn identifier="lbTitle" width="260" minWidth="40" maxWidth="4000" editable="NO" id="placeAssetsTableLbTitleColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Asset">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="placeAssetsTableLbTitleCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placeAssetsList" name="value" keyPath="arrangedObjects.lbTitle" id="placeAssetsTableLbTitleValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbKindText" width="140" minWidth="40" maxWidth="4000" editable="NO" id="placeAssetsTableLbKindTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Kind">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="placeAssetsTableLbKindTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placeAssetsList" name="value" keyPath="arrangedObjects.lbKindText" id="placeAssetsTableLbKindTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbPlaceText" width="300" minWidth="40" maxWidth="4000" editable="NO" id="placeAssetsTableLbPlaceTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Installed at">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="placeAssetsTableLbPlaceTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placeAssetsList" name="value" keyPath="arrangedObjects.lbPlaceText" id="placeAssetsTableLbPlaceTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbInstalledSinceText" width="120" minWidth="40" maxWidth="4000" editable="NO" id="placeAssetsTableLbInstalledSinceTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Since">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="placeAssetsTableLbInstalledSinceTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placeAssetsList" name="value" keyPath="arrangedObjects.lbInstalledSinceText" id="placeAssetsTableLbInstalledSinceTextValue"/></connections>
+</tableColumn>
+</tableColumns>
+</tableView>
+</subviews>
+</clipView>
+<scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="placeAssetsTableHScroller">
+<rect key="frame" x="1" y="134" width="878" height="15"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+</scroller>
+<scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="placeAssetsTableVScroller">
+<rect key="frame" x="864" y="1" width="15" height="148"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
+</scroller>
+<tableHeaderView key="headerView" wantsLayer="YES" id="placeAssetsTableHeader">
+<rect key="frame" x="0" y="0" width="878" height="23"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+</tableHeaderView>
+</scrollView>
+<button toolTip="Put an asset at the place chosen" verticalHuggingPriority="750" identifier="installAsset" id="installAsset">
+<rect key="frame" x="4" y="8" width="120" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Install…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="installAssetCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="installAsset:" target="-2" id="installAssetAction"/>
+<binding destination="placesList" name="enabled" keyPath="selectedObjects.@count" id="installAssetEnabled"/>
+</connections>
+</button>
+<button toolTip="Work on the place, on no one asset" verticalHuggingPriority="750" identifier="newPlaceWork" id="newPlaceWork">
+<rect key="frame" x="258" y="8" width="150" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="New Work Order…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="newPlaceWorkCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="newPlaceWorkOrder:" target="-2" id="newPlaceWorkAction"/>
+</connections>
+</button>
+<button toolTip="Take the asset chosen away from where it is" verticalHuggingPriority="750" identifier="takeAwayAsset" id="takeAwayAsset">
+<rect key="frame" x="124" y="8" width="130" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Take Away…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="takeAwayAssetCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="takeAwayAsset:" target="-2" id="takeAwayAssetAction"/>
+<binding destination="placeAssetsList" name="enabled" keyPath="selectedObjects.@count" id="takeAwayAssetEnabled"/>
+</connections>
+</button>
+</subviews>
+</view>
+</tabViewItem>
+<tabViewItem label="Crews" identifier="crews" id="crewsItem">
+<view key="view" id="crewsItemView">
+<rect key="frame" x="0" y="0" width="900" height="600"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="crewsTableScroll">
+<rect key="frame" x="10" y="330" width="880" height="258"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<clipView key="contentView" id="crewsTableClip">
+<rect key="frame" x="1" y="1" width="878" height="256"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="crewsTableHeader" identifier="crewsTable" id="crewsTable">
+<rect key="frame" x="0" y="0" width="878" height="233"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<size key="intercellSpacing" width="3" height="2"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+<tableColumns>
+<tableColumn identifier="lbTitle" width="220" minWidth="40" maxWidth="4000" editable="NO" id="crewsTableLbTitleColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Crew">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="crewsTableLbTitleCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewsList" name="value" keyPath="arrangedObjects.lbTitle" id="crewsTableLbTitleValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbMembersText" width="340" minWidth="40" maxWidth="4000" editable="NO" id="crewsTableLbMembersTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Members">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="crewsTableLbMembersTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewsList" name="value" keyPath="arrangedObjects.lbMembersText" id="crewsTableLbMembersTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbPlacesText" width="300" minWidth="40" maxWidth="4000" editable="NO" id="crewsTableLbPlacesTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Covers">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="crewsTableLbPlacesTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewsList" name="value" keyPath="arrangedObjects.lbPlacesText" id="crewsTableLbPlacesTextValue"/></connections>
+</tableColumn>
+</tableColumns>
+</tableView>
+</subviews>
+</clipView>
+<scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="crewsTableHScroller">
+<rect key="frame" x="1" y="242" width="878" height="15"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+</scroller>
+<scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="crewsTableVScroller">
+<rect key="frame" x="864" y="1" width="15" height="256"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
+</scroller>
+<tableHeaderView key="headerView" wantsLayer="YES" id="crewsTableHeader">
+<rect key="frame" x="0" y="0" width="878" height="23"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+</tableHeaderView>
+</scrollView>
+<button toolTip="New Crew…" verticalHuggingPriority="750" identifier="newCrew" id="newCrew">
+<rect key="frame" x="10" y="303" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="newCrewCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="newCrew:" target="-2" id="newCrewAction"/>
+</connections>
+</button>
+<button toolTip="Remove the crew" verticalHuggingPriority="750" identifier="removeCrew" id="removeCrew">
+<rect key="frame" x="33" y="303" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="removeCrewCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="removeCrew:" target="-2" id="removeCrewAction"/>
+<binding destination="crewsList" name="enabled" keyPath="selectedObjects.@count" id="removeCrewEnabled"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="editCrew" id="editCrew">
+<rect key="frame" x="790" y="298" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Open" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="editCrewCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="openChosen:" target="-2" id="editCrewAction"/>
+<binding destination="crewsList" name="enabled" keyPath="selectedObjects.@count" id="editCrewEnabled"/>
+</connections>
+</button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="crewMembersLabel">
+<rect key="frame" x="10" y="276" width="200" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Members:" id="crewMembersLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="crewPlacesLabel">
+<rect key="frame" x="460" y="276" width="300" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Covers, and what is within:" id="crewPlacesLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="crewMembersTableScroll">
+<rect key="frame" x="10" y="48" width="440" height="222"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<clipView key="contentView" id="crewMembersTableClip">
+<rect key="frame" x="1" y="1" width="438" height="220"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="crewMembersTableHeader" identifier="crewMembersTable" id="crewMembersTable">
+<rect key="frame" x="0" y="0" width="438" height="197"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<size key="intercellSpacing" width="3" height="2"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+<tableColumns>
+<tableColumn identifier="lbMemberText" width="150" minWidth="40" maxWidth="4000" editable="NO" id="crewMembersTableLbMemberTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Member">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="crewMembersTableLbMemberTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewMembersList" name="value" keyPath="arrangedObjects.lbMemberText" id="crewMembersTableLbMemberTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbFromText" width="80" minWidth="40" maxWidth="4000" editable="NO" id="crewMembersTableLbFromTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="From">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="crewMembersTableLbFromTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewMembersList" name="value" keyPath="arrangedObjects.lbFromText" id="crewMembersTableLbFromTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbUntilText" width="80" minWidth="40" maxWidth="4000" editable="NO" id="crewMembersTableLbUntilTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Until">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="crewMembersTableLbUntilTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewMembersList" name="value" keyPath="arrangedObjects.lbUntilText" id="crewMembersTableLbUntilTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbStandingText" width="110" minWidth="40" maxWidth="4000" editable="NO" id="crewMembersTableLbStandingTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Standing">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="crewMembersTableLbStandingTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewMembersList" name="value" keyPath="arrangedObjects.lbStandingText" id="crewMembersTableLbStandingTextValue"/></connections>
+</tableColumn>
+</tableColumns>
+</tableView>
+</subviews>
+</clipView>
+<scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="crewMembersTableHScroller">
+<rect key="frame" x="1" y="206" width="438" height="15"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+</scroller>
+<scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="crewMembersTableVScroller">
+<rect key="frame" x="424" y="1" width="15" height="220"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
+</scroller>
+<tableHeaderView key="headerView" wantsLayer="YES" id="crewMembersTableHeader">
+<rect key="frame" x="0" y="0" width="438" height="23"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+</tableHeaderView>
+</scrollView>
+<button toolTip="Add a member…" verticalHuggingPriority="750" identifier="addCrewMember" id="addCrewMember">
+<rect key="frame" x="10" y="21" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="addCrewMemberCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="addCrewMember:" target="-2" id="addCrewMemberAction"/>
+<binding destination="crewsList" name="enabled" keyPath="selectedObjects.@count" id="addCrewMemberEnabled"/>
+</connections>
+</button>
+<button toolTip="Remove the member" verticalHuggingPriority="750" identifier="removeCrewMember" id="removeCrewMember">
+<rect key="frame" x="33" y="21" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="removeCrewMemberCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="removeCrewMember:" target="-2" id="removeCrewMemberAction"/>
+<binding destination="crewMembersList" name="enabled" keyPath="selectedObjects.@count" id="removeCrewMemberEnabled"/>
+</connections>
+</button>
+<scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="crewPlacesTableScroll">
+<rect key="frame" x="460" y="48" width="430" height="222"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
+<clipView key="contentView" id="crewPlacesTableClip">
+<rect key="frame" x="1" y="1" width="428" height="220"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="crewPlacesTableHeader" identifier="crewPlacesTable" id="crewPlacesTable">
+<rect key="frame" x="0" y="0" width="428" height="197"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<size key="intercellSpacing" width="3" height="2"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+<tableColumns>
+<tableColumn identifier="lbPath" width="400" minWidth="40" maxWidth="4000" editable="NO" id="crewPlacesTableLbPathColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Place">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="crewPlacesTableLbPathCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewPlacesList" name="value" keyPath="arrangedObjects.lbPath" id="crewPlacesTableLbPathValue"/></connections>
+</tableColumn>
+</tableColumns>
+</tableView>
+</subviews>
+</clipView>
+<scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="crewPlacesTableHScroller">
+<rect key="frame" x="1" y="206" width="428" height="15"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+</scroller>
+<scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="crewPlacesTableVScroller">
+<rect key="frame" x="414" y="1" width="15" height="220"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
+</scroller>
+<tableHeaderView key="headerView" wantsLayer="YES" id="crewPlacesTableHeader">
+<rect key="frame" x="0" y="0" width="428" height="23"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+</tableHeaderView>
+</scrollView>
+<button toolTip="Cover a place…" verticalHuggingPriority="750" identifier="coverPlace" id="coverPlace">
+<rect key="frame" x="460" y="21" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="coverPlaceCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="coverPlace:" target="-2" id="coverPlaceAction"/>
+<binding destination="crewsList" name="enabled" keyPath="selectedObjects.@count" id="coverPlaceEnabled"/>
+</connections>
+</button>
+<button toolTip="No longer cover the place" verticalHuggingPriority="750" identifier="uncoverPlace" id="uncoverPlace">
+<rect key="frame" x="483" y="21" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="uncoverPlaceCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="uncoverPlace:" target="-2" id="uncoverPlaceAction"/>
+<binding destination="crewPlacesList" name="enabled" keyPath="selectedObjects.@count" id="uncoverPlaceEnabled"/>
 </connections>
 </button>
 </subviews>
@@ -775,6 +1317,23 @@
 <dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
 </binding></connections>
 </textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowassetsTableTagLabel">
+<rect key="frame" x="4" y="9" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Tag:" id="rowassetsTableTagLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowassetsTableTag" id="rowassetsTableTag">
+<rect key="frame" x="106" y="9" width="186" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowassetsTableTagCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="assetsList" name="value" keyPath="selection.lb_tag" id="rowassetsTableTagValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
 </subviews>
 </view>
 </tabViewItem>
@@ -981,10 +1540,341 @@
 </subviews>
 </view>
 </tabViewItem>
+<tabViewItem label="row-placesTable" identifier="row-placesTable" id="screenInspector-row-placesTable">
+<view key="view" id="screenInspector-row-placesTableView">
+<rect key="frame" x="0" y="0" width="300" height="340"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowplacesTable0Label">
+<rect key="frame" x="4" y="310" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Place:" id="rowplacesTable0LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowplacesTable0" id="rowplacesTable0">
+<rect key="frame" x="106" y="292" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowplacesTable0Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="selection.lbPath" id="rowplacesTable0Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowplacesTable1Label">
+<rect key="frame" x="4" y="267" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Kind:" id="rowplacesTable1LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowplacesTable1" id="rowplacesTable1">
+<rect key="frame" x="106" y="249" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowplacesTable1Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="selection.lbKindText" id="rowplacesTable1Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowplacesTable2Label">
+<rect key="frame" x="4" y="224" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Assets:" id="rowplacesTable2LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowplacesTable2" id="rowplacesTable2">
+<rect key="frame" x="106" y="206" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowplacesTable2Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="selection.lbAssetCountText" id="rowplacesTable2Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowplacesTable3Label">
+<rect key="frame" x="4" y="181" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Crews:" id="rowplacesTable3LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowplacesTable3" id="rowplacesTable3">
+<rect key="frame" x="106" y="163" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowplacesTable3Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="selection.lbCrewsText" id="rowplacesTable3Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+</subviews>
+</view>
+</tabViewItem>
+<tabViewItem label="row-crewsTable" identifier="row-crewsTable" id="screenInspector-row-crewsTable">
+<view key="view" id="screenInspector-row-crewsTableView">
+<rect key="frame" x="0" y="0" width="300" height="340"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowcrewsTable0Label">
+<rect key="frame" x="4" y="310" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Crew:" id="rowcrewsTable0LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowcrewsTable0" id="rowcrewsTable0">
+<rect key="frame" x="106" y="292" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowcrewsTable0Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewsList" name="value" keyPath="selection.lbTitle" id="rowcrewsTable0Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowcrewsTable1Label">
+<rect key="frame" x="4" y="267" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Members:" id="rowcrewsTable1LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowcrewsTable1" id="rowcrewsTable1">
+<rect key="frame" x="106" y="249" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowcrewsTable1Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewsList" name="value" keyPath="selection.lbMembersText" id="rowcrewsTable1Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowcrewsTable2Label">
+<rect key="frame" x="4" y="224" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Covers:" id="rowcrewsTable2LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowcrewsTable2" id="rowcrewsTable2">
+<rect key="frame" x="106" y="206" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowcrewsTable2Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="crewsList" name="value" keyPath="selection.lbPlacesText" id="rowcrewsTable2Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+</subviews>
+</view>
+</tabViewItem>
 </tabViewItems>
 </tabView>
 </subviews>
 </customView>
+<window title="New Job" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="jobPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="200"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="jobPanelContent">
+<rect key="frame" x="0" y="0" width="440" height="200"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="jobIntro">
+<rect key="frame" x="20" y="162" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="The same work on each asset: an order of each, planned together." id="jobIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="jobAssetsLabel">
+<rect key="frame" x="4" y="130" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Assets:" id="jobAssetsLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="jobAssetsText" id="jobAssetsText">
+<rect key="frame" x="106" y="128" width="200" height="20"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="jobAssetsTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="jobAssetsText" id="jobAssetsTextValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<button toolTip="Choose the job's assets" verticalHuggingPriority="750" identifier="chooseJobAssets" id="chooseJobAssets">
+<rect key="frame" x="314" y="122" width="110" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="chooseJobAssetsCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="chooseJobAssets:" target="-2" id="chooseJobAssetsAction"/>
+</connections>
+</button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="jobTitleLabel">
+<rect key="frame" x="4" y="98" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Title:" id="jobTitleLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="jobTitle" id="jobTitle">
+<rect key="frame" x="106" y="96" width="314" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="jobTitleCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="RaiseJobForm" name="value" keyPath="selection.title" id="jobTitleValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="jobTypeLabel">
+<rect key="frame" x="4" y="68" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Type:" id="jobTypeLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<popUpButton verticalHuggingPriority="750" identifier="jobType" id="jobType">
+<rect key="frame" x="104" y="63" width="316" height="26"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="jobTypeCell">
+<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<menu key="menu" id="jobTypeMenu"/>
+</popUpButtonCell>
+<connections>
+<binding destination="RaiseJobForm" name="content" keyPath="selection.choices.maintenanceType" id="jobTypeContent"></binding>
+<binding destination="RaiseJobForm" name="contentValues" keyPath="selection.choices.maintenanceType.lbTitle" previousBinding="jobTypeContent" id="jobTypeValues"/>
+<binding destination="RaiseJobForm" name="selectedObject" keyPath="selection.maintenanceType" previousBinding="jobTypeValues" id="jobTypeChosen"></binding>
+</connections>
+</popUpButton>
+<button verticalHuggingPriority="750" identifier="cancelJob" id="cancelJob">
+<rect key="frame" x="220" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelJobCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissJobPanel:" target="-2" id="cancelJobAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="createJob" id="createJob">
+<rect key="frame" x="324" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Create" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="createJobCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="createJob:" target="-2" id="createJobAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
+<window title="New Work Order" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="placeWorkPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="170"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="placeWorkPanelContent">
+<rect key="frame" x="0" y="0" width="440" height="170"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeWorkIntro">
+<rect key="frame" x="20" y="132" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Work on the place, on no one asset: its keeper plans it." id="placeWorkIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeWorkAtLabel">
+<rect key="frame" x="4" y="100" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="At:" id="placeWorkAtLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="placeWorkAt" id="placeWorkAt">
+<rect key="frame" x="106" y="100" width="314" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="placeWorkAtCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="RaisePlaceWorkOrderForm" name="value" keyPath="selection.workPlace.lbPath" id="placeWorkAtValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeWorkTitleLabel">
+<rect key="frame" x="4" y="70" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Title:" id="placeWorkTitleLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="placeWorkTitle" id="placeWorkTitle">
+<rect key="frame" x="106" y="68" width="314" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="placeWorkTitleCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="RaisePlaceWorkOrderForm" name="value" keyPath="selection.title" id="placeWorkTitleValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeWorkTypeLabel">
+<rect key="frame" x="4" y="40" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Type:" id="placeWorkTypeLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<popUpButton verticalHuggingPriority="750" identifier="placeWorkType" id="placeWorkType">
+<rect key="frame" x="104" y="35" width="316" height="26"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="placeWorkTypeCell">
+<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<menu key="menu" id="placeWorkTypeMenu"/>
+</popUpButtonCell>
+<connections>
+<binding destination="RaisePlaceWorkOrderForm" name="content" keyPath="selection.choices.maintenanceType" id="placeWorkTypeContent"></binding>
+<binding destination="RaisePlaceWorkOrderForm" name="contentValues" keyPath="selection.choices.maintenanceType.lbTitle" previousBinding="placeWorkTypeContent" id="placeWorkTypeValues"/>
+<binding destination="RaisePlaceWorkOrderForm" name="selectedObject" keyPath="selection.maintenanceType" previousBinding="placeWorkTypeValues" id="placeWorkTypeChosen"></binding>
+</connections>
+</popUpButton>
+<button verticalHuggingPriority="750" identifier="cancelPlaceWork" id="cancelPlaceWork">
+<rect key="frame" x="220" y="2" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelPlaceWorkCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissPlaceWorkPanel:" target="-2" id="cancelPlaceWorkAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="createPlaceWork" id="createPlaceWork">
+<rect key="frame" x="324" y="2" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Create" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="createPlaceWorkCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="createPlaceWorkOrder:" target="-2" id="createPlaceWorkAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
 <window title="New Work Order" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="workOrderPanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
 <rect key="contentRect" x="200" y="200" width="440" height="190"/>
@@ -1083,6 +1973,388 @@ Gw
 </buttonCell>
 <connections>
 <action selector="createWorkOrder:" target="-2" id="createWorkOrderAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
+<window title="Place" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="placePanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="200"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="placePanelContent">
+<rect key="frame" x="0" y="0" width="440" height="200"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeIntro">
+<rect key="frame" x="20" y="160" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="A site; an area within one; a system within an area." id="placeIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeNameLabel">
+<rect key="frame" x="4" y="126" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Name:" id="placeNameLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="placeName" id="placeName">
+<rect key="frame" x="106" y="124" width="314" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="placeNameCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="SetUpPlaceForm" name="value" keyPath="selection.placeName" id="placeNameValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeKindLabel">
+<rect key="frame" x="4" y="96" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Kind:" id="placeKindLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<popUpButton verticalHuggingPriority="750" identifier="placeKind" id="placeKind">
+<rect key="frame" x="104" y="91" width="316" height="26"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="placeKindCell">
+<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<menu key="menu" id="placeKindMenu">
+<items>
+<menuItem title="Site" id="placeKindSite"/>
+<menuItem title="Area" id="placeKindArea"/>
+<menuItem title="System" id="placeKindSystem"/>
+</items>
+</menu>
+</popUpButtonCell>
+<connections>
+<binding destination="SetUpPlaceForm" name="selectedValue" keyPath="selection.placeKind" id="placeKindChosen"/>
+</connections>
+</popUpButton>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="placeContainerLabel">
+<rect key="frame" x="4" y="66" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Within:" id="placeContainerLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<popUpButton verticalHuggingPriority="750" identifier="placeContainer" id="placeContainer">
+<rect key="frame" x="104" y="61" width="316" height="26"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="placeContainerCell">
+<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<menu key="menu" id="placeContainerMenu"/>
+</popUpButtonCell>
+<connections>
+<binding destination="SetUpPlaceForm" name="content" keyPath="selection.choices.container" id="placeContainerContent"><dictionary key="options"><string key="NSNullPlaceholder">Nothing: a site</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+<binding destination="SetUpPlaceForm" name="contentValues" keyPath="selection.choices.container.lbPath" previousBinding="placeContainerContent" id="placeContainerValues"/>
+<binding destination="SetUpPlaceForm" name="selectedObject" keyPath="selection.container" previousBinding="placeContainerValues" id="placeContainerChosen"><dictionary key="options"><string key="NSNullPlaceholder">Nothing: a site</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+</connections>
+</popUpButton>
+<button verticalHuggingPriority="750" identifier="cancelPlace" id="cancelPlace">
+<rect key="frame" x="220" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelPlaceCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissPlacePanel:" target="-2" id="cancelPlaceAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="savePlace" id="savePlace">
+<rect key="frame" x="324" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Save" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="savePlaceCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="savePlace:" target="-2" id="savePlaceAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
+<window title="Crew" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="crewPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="130"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="crewPanelContent">
+<rect key="frame" x="0" y="0" width="440" height="130"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="crewIntro">
+<rect key="frame" x="20" y="92" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="A crew: who keeps the places it covers." id="crewIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="crewNameLabel">
+<rect key="frame" x="4" y="60" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Name:" id="crewNameLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="crewName" id="crewName">
+<rect key="frame" x="106" y="58" width="314" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="crewNameCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="SetUpCrewForm" name="value" keyPath="selection.crewName" id="crewNameValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<button verticalHuggingPriority="750" identifier="cancelCrew" id="cancelCrew">
+<rect key="frame" x="220" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelCrewCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissCrewPanel:" target="-2" id="cancelCrewAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="saveCrew" id="saveCrew">
+<rect key="frame" x="324" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Save" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="saveCrewCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="saveCrew:" target="-2" id="saveCrewAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
+<window title="Crew Member" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="memberPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="190"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="memberPanelContent">
+<rect key="frame" x="0" y="0" width="440" height="190"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="memberIntro">
+<rect key="frame" x="20" y="152" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Who, from what day, and until what day (none: until ended)." id="memberIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="memberUserLabel">
+<rect key="frame" x="4" y="120" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Member:" id="memberUserLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<popUpButton verticalHuggingPriority="750" identifier="memberUser" id="memberUser">
+<rect key="frame" x="104" y="115" width="316" height="26"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="memberUserCell">
+<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<menu key="menu" id="memberUserMenu"/>
+</popUpButtonCell>
+<connections>
+<binding destination="AddCrewMemberForm" name="content" keyPath="selection.choices.member" id="memberUserContent"></binding>
+<binding destination="AddCrewMemberForm" name="contentValues" keyPath="selection.choices.member.lbTitle" previousBinding="memberUserContent" id="memberUserValues"/>
+<binding destination="AddCrewMemberForm" name="selectedObject" keyPath="selection.member" previousBinding="memberUserValues" id="memberUserChosen"></binding>
+</connections>
+</popUpButton>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="memberFromLabel">
+<rect key="frame" x="4" y="88" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="From:" id="memberFromLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<datePicker verticalHuggingPriority="750" identifier="memberFrom" id="memberFrom">
+  <rect key="frame" x="106" y="83" width="140" height="27"/>
+  <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+  <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="memberFromCell">
+    <font key="font" metaFont="system"/>
+    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+  </datePickerCell>
+  <connections>
+    <binding destination="AddCrewMemberForm" name="value" keyPath="selection.fromDate" id="memberFromValue"/>
+  </connections>
+</datePicker>
+<button verticalHuggingPriority="750" identifier="memberEnds" id="memberEnds">
+<rect key="frame" x="34" y="57" width="66" height="18"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="check" title="Until:" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="memberEndsCell">
+<behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections><binding destination="AddCrewMemberForm" name="value" keyPath="selection.has_untilDate" id="memberEndsValue"/></connections>
+</button>
+<datePicker verticalHuggingPriority="750" identifier="memberUntil" id="memberUntil">
+  <rect key="frame" x="106" y="53" width="140" height="27"/>
+  <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+  <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="memberUntilCell">
+    <font key="font" metaFont="system"/>
+    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+  </datePickerCell>
+  <connections>
+    <binding destination="AddCrewMemberForm" name="value" keyPath="selection.untilDate" id="memberUntilValue"/>
+    <binding destination="AddCrewMemberForm" name="enabled" keyPath="selection.has_untilDate" id="memberUntilEnabled"/>
+  </connections>
+</datePicker>
+<button verticalHuggingPriority="750" identifier="cancelMember" id="cancelMember">
+<rect key="frame" x="220" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelMemberCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissMemberPanel:" target="-2" id="cancelMemberAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="saveMember" id="saveMember">
+<rect key="frame" x="324" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Add" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="saveMemberCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="saveMember:" target="-2" id="saveMemberAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
+<window title="Install" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="installPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="220"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="installPanelContent">
+<rect key="frame" x="0" y="0" width="440" height="220"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installIntro">
+<rect key="frame" x="20" y="182" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="An asset put at a place, or taken away from where it was." id="installIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installAssetLabel">
+<rect key="frame" x="4" y="150" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Asset:" id="installAssetLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="installAssetName" id="installAssetName">
+<rect key="frame" x="106" y="148" width="200" height="20"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="installAssetNameCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="InstallAssetForm" name="value" keyPath="selection.vehicle.lbTitle" id="installAssetNameValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<button toolTip="Choose the asset" verticalHuggingPriority="750" identifier="chooseInstallAsset" id="chooseInstallAsset">
+<rect key="frame" x="314" y="142" width="110" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="chooseInstallAssetCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="chooseInstallAsset:" target="-2" id="chooseInstallAssetAction"/>
+</connections>
+</button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installPlaceLabel">
+<rect key="frame" x="4" y="118" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="At:" id="installPlaceLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<popUpButton verticalHuggingPriority="750" identifier="installPlace" id="installPlace">
+<rect key="frame" x="104" y="113" width="316" height="26"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="installPlaceCell">
+<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<menu key="menu" id="installPlaceMenu"/>
+</popUpButtonCell>
+<connections>
+<binding destination="InstallAssetForm" name="content" keyPath="selection.choices.installedAt" id="installPlaceContent"><dictionary key="options"><string key="NSNullPlaceholder">Nowhere: taken away</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+<binding destination="InstallAssetForm" name="contentValues" keyPath="selection.choices.installedAt.lbPath" previousBinding="installPlaceContent" id="installPlaceValues"/>
+<binding destination="InstallAssetForm" name="selectedObject" keyPath="selection.installedAt" previousBinding="installPlaceValues" id="installPlaceChosen"><dictionary key="options"><string key="NSNullPlaceholder">Nowhere: taken away</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+</connections>
+</popUpButton>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installWhenLabel">
+<rect key="frame" x="4" y="86" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="When:" id="installWhenLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<datePicker verticalHuggingPriority="750" identifier="installWhen" id="installWhen">
+  <rect key="frame" x="106" y="81" width="200" height="27"/>
+  <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+  <datePickerCell key="cell" borderStyle="bezel" alignment="left" id="installWhenCell">
+    <font key="font" metaFont="system"/>
+    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+    <datePickerElements key="datePickerElements" year="YES" month="YES" day="YES" hour="YES" minute="YES"/>
+  </datePickerCell>
+  <connections>
+    <binding destination="InstallAssetForm" name="value" keyPath="selection.timestamp" id="installWhenValue"/>
+  </connections>
+</datePicker>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="installNoteLabel">
+<rect key="frame" x="4" y="56" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Note:" id="installNoteLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="installNote" id="installNote">
+<rect key="frame" x="106" y="54" width="314" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="installNoteCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="InstallAssetForm" name="value" keyPath="selection.note" id="installNoteValue"><dictionary key="options"><bool key="NSValidatesImmediately" value="YES"/><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<button verticalHuggingPriority="750" identifier="cancelInstall" id="cancelInstall">
+<rect key="frame" x="220" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelInstallCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissInstallPanel:" target="-2" id="cancelInstallAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="saveInstall" id="saveInstall">
+<rect key="frame" x="324" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Save" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="saveInstallCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="saveInstall:" target="-2" id="saveInstallAction"/>
 </connections>
 </button>
 </subviews>

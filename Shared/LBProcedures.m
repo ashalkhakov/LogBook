@@ -1,4 +1,11 @@
 #import "LBProcedures.h"
+#import "VehicleDriver+CoreDataClass.h"
+#import "Attachment+CoreDataClass.h"
+#import "Inspection+CoreDataClass.h"
+#import "Answer+CoreDataClass.h"
+#import "Question+CoreDataClass.h"
+#import <ORMRuntime/ORMValidator.h>
+#import "LogbookValidation.h"
 #import "Vehicle+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
 #import "ServiceItem+CoreDataClass.h"
@@ -24,6 +31,10 @@
 #import "Failure+CoreDataClass.h"
 #import "Document+CoreDataClass.h"
 #import "TyreSet+CoreDataClass.h"
+#import "Income+CoreDataClass.h"
+#import "MeterReading+CoreDataClass.h"
+#import "TyreChange+CoreDataClass.h"
+#import "FillUp+CoreDataClass.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -99,11 +110,98 @@ NSString * const LBPreventivePredetermined = @"Preventive, predetermined";
 NSString * const LBCorrectiveDeferred = @"Corrective, deferred";
 NSString * const LBCorrectiveImmediate = @"Corrective, immediate";
 
-MaintenanceType *LBMaintenanceType(NSManagedObjectContext *context, NSString *name) {
+@implementation MaintenanceType (LBProcedures)
+
++ (MaintenanceType *)lb_named:(NSString *)name inContext:(NSManagedObjectContext *)context {
     if (!context || !name) return nil;
     NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([MaintenanceType class])];
     fetch.predicate = [NSPredicate predicateWithFormat:@"name == %@", name];
     return [[context executeFetchRequest:fetch error:NULL] firstObject];
+}
+
++ (NSArray<MaintenanceType *> *)lb_allInContext:(NSManagedObjectContext *)context {
+    if (!context) return @[];
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([MaintenanceType class])];
+    fetch.sortDescriptors = @[ [NSSortDescriptor sortDescriptorWithKey:@"name" ascending:YES] ];
+    return [context executeFetchRequest:fetch error:NULL] ?: @[];
+}
+
++ (MaintenanceType *)lb_defaultInContext:(NSManagedObjectContext *)context {
+    return [self lb_named:LBCorrectiveDeferred inContext:context];
+}
+
+@end
+
+@implementation NSManagedObject (LBFinding)
+
++ (NSArray *)lb_where:(NSPredicate *)predicate sortedBy:(NSArray<NSSortDescriptor *> *)order inContext:(NSManagedObjectContext *)context
+                error:(NSError **)error {
+    if (!context) return @[];
+    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(self)];
+    request.predicate = predicate;
+    request.shouldRefreshRefetchedObjects = YES;
+    NSArray *found = [context executeFetchRequest:request error:error];
+    if (!found) return nil;
+    found = [found filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"isDeleted == NO"]];
+    return order.count ? [found sortedArrayUsingDescriptors:order] : found;
+}
+
++ (instancetype)lb_withID:(id)identifier inContext:(NSManagedObjectContext *)context {
+    NSUUID *uuid = [identifier isKindOfClass:[NSUUID class]] ? identifier
+                 : [identifier isKindOfClass:[NSString class]] ? [[NSUUID alloc] initWithUUIDString:identifier] : nil;
+    if (!uuid || !context) return nil;
+    for (NSManagedObject *object in context.insertedObjects) {
+        if ([object isKindOfClass:self] && [[object valueForKey:@"id"] isEqual:uuid]) return object;
+    }
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(self)];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", uuid];
+    fetch.fetchLimit = 1;
+    return [[context executeFetchRequest:fetch error:NULL] firstObject];
+}
+
++ (instancetype)lb_withCode:(id)code inContext:(NSManagedObjectContext *)context {
+    if (!context || ![code isKindOfClass:[NSString class]] || ![code length]) return nil;
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(self)];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"code == %@", code];
+    fetch.fetchLimit = 1;
+    return [[context executeFetchRequest:fetch error:NULL] firstObject];
+}
+
+@end
+
+@implementation User (LBProcedures)
+
++ (User *)lb_withEmail:(NSString *)email inContext:(NSManagedObjectContext *)context {
+    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
+    fetch.predicate = [NSPredicate predicateWithFormat:@"%K ==[c] %@", NSStringFromSelector(@selector(email)), email];
+    fetch.fetchLimit = 1;
+    User *user = [[context executeFetchRequest:fetch error:NULL] firstObject];
+    if (user) return user;
+    user = (User *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:context];
+    user.email = email;
+    return user;
+}
+
+- (DistanceUnit *)lb_distanceUnit {
+    return self.distanceUnit ?: [DistanceUnit lb_withCode:@"km" inContext:self.managedObjectContext];
+}
+
+- (VolumeUnit *)lb_volumeUnit {
+    return self.volumeUnit ?: [VolumeUnit lb_withCode:@"L" inContext:self.managedObjectContext];
+}
+
+- (NSString *)lbCurrency {
+    return self.currency.length ? self.currency : LBDeviceCurrency();
+}
+
+@end
+
+NSDate *LBNow(void) {
+    return [NSDate dateWithTimeIntervalSinceReferenceDate:floor([NSDate timeIntervalSinceReferenceDate])];
+}
+
+NSString *LBDeviceCurrency(void) {
+    return [[NSLocale currentLocale] objectForKey:NSLocaleCurrencyCode] ?: @"EUR";
 }
 
 NSUUID *LBNamedUUID(NSString *name) {
@@ -144,6 +242,38 @@ NSDate *LBDayIn(NSDate *moment, NSString *zone) {
                                                          fromDate:moment]];
 }
 
+NSDate *LBLocalDay(NSDate *moment) {
+    return LBDayIn(moment, [NSTimeZone localTimeZone].name);
+}
+
+NSDecimalNumber *LBQuantityOf(id value) {
+    if ([value isKindOfClass:[NSDecimalNumber class]]) return value;
+    if ([value isKindOfClass:[NSNumber class]]) return [NSDecimalNumber decimalNumberWithDecimal:[value decimalValue]];
+    if ([value isKindOfClass:[NSString class]]) {
+        NSDecimalNumber *parsed = [NSDecimalNumber decimalNumberWithString:value locale:@{ NSLocaleDecimalSeparator: @"." }];
+        return parsed == [NSDecimalNumber notANumber] ? nil : parsed;
+    }
+    return nil;
+}
+
+int32_t LBNextOf(id<NSFastEnumeration> objects, NSString *key) {
+    int32_t highest = 0;
+    for (id each in objects) highest = MAX(highest, [[each valueForKey:key] intValue]);
+    return highest + 1;
+}
+
+NSDate *LBEarlier(NSDate *a, NSDate *b) {
+    if (!a) return b;
+    if (!b) return a;
+    return [a compare:b] == NSOrderedDescending ? b : a;
+}
+
+NSDate *LBLater(NSDate *a, NSDate *b) {
+    if (!a) return b;
+    if (!b) return a;
+    return [a compare:b] == NSOrderedDescending ? a : b;
+}
+
 NSDate *LBEventDay(Event *event) {
     return LBDayIn(event.timestamp, event.timeZone.length ? event.timeZone : event.vehicle.owner.timeZone);
 }
@@ -177,12 +307,12 @@ static NSDecimalNumber *LBInUnit(NSDecimalNumber *quantity, DistanceUnit *from, 
     return [[quantity decimalNumberByMultiplyingBy:from.factor] decimalNumberByDividingBy:to.factor withBehavior:metres];
 }
 
-static NSError *LBRefusal(NSString *message) {
+NSError *LBRefusal(NSString *message) {
     return [NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
                            userInfo:@{ NSLocalizedDescriptionKey: message }];
 }
 
-static BOOL LBFail(NSError **error, NSString *message) {
+BOOL LBFail(NSError **error, NSString *message) {
     if (error) *error = LBRefusal(message);
     return NO;
 }
@@ -1188,6 +1318,57 @@ static void LBMoveFittedUnits(NSManagedObjectContext *context) {
 
 @implementation Record (LBProcedures)
 
++ (Record *)lb_newOfKind:(NSString *)entityName of:(Vehicle *)vehicle by:(User *)user inContext:(NSManagedObjectContext *)context {
+    Record *record = [NSEntityDescription insertNewObjectForEntityForName:entityName inManagedObjectContext:context];
+    [record lb_fillInNewOf:vehicle by:user];
+    return record;
+}
+
+- (void)lb_fillInNewOf:(Vehicle *)vehicle by:(User *)user {
+    NSString *currency = user.lbCurrency ?: LBDeviceCurrency();
+    self.enteredBy = user;
+    if ([self isKindOfClass:[Event class]]) {
+        Event *event = (Event *)self;
+        event.timestamp = LBNow();
+        event.timeZone = [NSTimeZone localTimeZone].name;
+        event.driver = user;
+    }
+    for (Class metered in @[ [FillUp class], [Service class], [Trip class], [TyreChange class], [MeterReading class], [Inspection class] ]) {
+        if ([self isKindOfClass:metered]) ((Event *)self).mileageDistanceUnit = user.lb_distanceUnit;
+    }
+    if ([self isKindOfClass:[FillUp class]]) {
+        FillUp *fillUp = (FillUp *)self;
+        fillUp.fuel = vehicle.fuel;
+        fillUp.filledTheTank = YES;
+        fillUp.volumeVolumeUnit = user.lb_volumeUnit;
+        fillUp.totalCurrency = currency;
+    }
+    if ([self isKindOfClass:[Expense class]]) self.totalCurrency = currency;
+    if ([self isKindOfClass:[Service class]]) {
+        Service *service = (Service *)self;
+        service.currency = currency;
+        service.workState = LBWorkDone;
+        service.maintenanceType = [MaintenanceType lb_named:LBPreventivePredetermined inContext:self.managedObjectContext];
+    }
+    if ([self isKindOfClass:[Income class]]) ((Income *)self).earnedCurrency = currency;
+    if ([self isKindOfClass:[Trip class]]) {
+        Trip *trip = (Trip *)self;
+        trip.moment = LBNow();
+        trip.distanceDistanceUnit = user.lb_distanceUnit;
+    }
+    self.vehicle = vehicle;
+}
+
+- (Attachment *)lb_attach:(NSData *)content named:(NSString *)fileName {
+    Attachment *attachment = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Attachment class])
+                                                           inManagedObjectContext:self.managedObjectContext];
+    attachment.id = [NSUUID UUID];
+    attachment.fileName = fileName.length ? fileName : [attachment.id.UUIDString.lowercaseString stringByAppendingPathExtension:@"jpg"];
+    attachment.content = content;
+    attachment.record = self;
+    return attachment;
+}
+
 - (BOOL)lb_discardKeepingNextReminders:(NSNumber *)keep error:(NSError **)error {
     if (keep.boolValue) {
         return LBFail(error, @"A reminder is done only by an event: the next one is kept only if the record is; delete it too, or keep "
@@ -1225,7 +1406,43 @@ static NSDate *LBMomentOf(Record *record) {
 
 @end
 
+@implementation Inspection (LBProcedures)
+
+- (Answer *)lb_answerOf:(Question *)question {
+    for (Answer *answer in self.answers) {
+        if (answer.question == question && !answer.isDeleted) return answer;
+    }
+    return nil;
+}
+
+- (Answer *)lb_answerTo:(Question *)question {
+    Answer *answer = [self lb_answerOf:question];
+    if (answer) return answer;
+    answer = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Answer class]) inManagedObjectContext:self.managedObjectContext];
+    answer.id = [NSUUID UUID];
+    answer.question = question;
+    answer.inspection = self;
+    return answer;
+}
+
+@end
+
 @implementation Asset (LBProcedures)
+
+- (VehicleDriver *)lb_shareWithEmail:(NSString *)typed error:(NSError **)error {
+    NSString *email = [typed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].lowercaseString;
+    if (![email containsString:@"@"]) return LBFail(error, @"An email, of whoever is to drive it."), nil;
+    User *user = [User lb_withEmail:email inContext:self.managedObjectContext];
+    if (user == self.owner) return LBFail(error, @"It is theirs: they own it."), nil;
+    for (VehicleDriver *shared in self.vehicleDrivers) {
+        if (!shared.isDeleted && shared.user == user) return shared;
+    }
+    VehicleDriver *sharing = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([VehicleDriver class])
+                                                           inManagedObjectContext:self.managedObjectContext];
+    sharing.vehicle = (Vehicle *)self;
+    sharing.user = user;
+    return sharing;
+}
 
 - (NSArray<Record *> *)lb_concerningRecords {
     /* It, and every asset ever fitted in it (a step at a time down its
@@ -1291,15 +1508,31 @@ static BOOL LBChangesWork(Event *event) {
     return [keys intersectsSet:[NSSet setWithArray:event.changedValues.allKeys]];
 }
 
-/* A labour's cost is in its service's currency: said where the cost was
-   given and its currency not (LabourInTheServiceCurrency). */
-static void LBPriceLabourInItsServicesCurrency(NSManagedObjectContext *context) {
+/* A labour's cost and an item's cost are in their service's currency:
+   said where an amount was given and its currency not, and changed with
+   the service's where they were in the one it had. */
+static void LBPriceInTheServicesCurrency(NSManagedObjectContext *context) {
     NSMutableSet *objects = [NSMutableSet setWithSet:context.insertedObjects];
     [objects unionSet:context.updatedObjects];
     for (NSManagedObject *object in objects) {
-        if (![object isKindOfClass:[Labour class]] || object.isDeleted) continue;
-        Labour *labour = (Labour *)object;
-        if (labour.labourCostAmount && !labour.labourCostCurrency) labour.labourCostCurrency = labour.service.currency;
+        if (object.isDeleted) continue;
+        if ([object isKindOfClass:[Service class]] && object.changedValues[@"currency"] && !object.isInserted) {
+            Service *service = (Service *)object;
+            NSString *was = [service committedValuesForKeys:@[ @"currency" ]][@"currency"];
+            if (![was isKindOfClass:[NSString class]] || !service.currency) continue;
+            for (ServiceItem *item in service.serviceItems) {
+                if ([item.costCurrency isEqualToString:was]) item.costCurrency = service.currency;
+            }
+            for (Labour *labour in service.labours) {
+                if ([labour.labourCostCurrency isEqualToString:was]) labour.labourCostCurrency = service.currency;
+            }
+        } else if ([object isKindOfClass:[Labour class]]) {
+            Labour *labour = (Labour *)object;
+            if (labour.labourCostAmount && !labour.labourCostCurrency) labour.labourCostCurrency = labour.service.currency;
+        } else if ([object isKindOfClass:[ServiceItem class]]) {
+            ServiceItem *item = (ServiceItem *)object;
+            if (item.costAmount && !item.costCurrency) item.costCurrency = item.service.currency;
+        }
     }
 }
 
@@ -1542,13 +1775,45 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
 
 @implementation NSManagedObjectContext (LBProcedures)
 
+/* An asset deleted takes its records with it, as the model's Cascade did
+   while every record was an asset's: those still holding it, and those its
+   deletion has already let go of (their asset, as saved, deleted). */
+- (void)lb_deleteRecordsOfDeletedAssets {
+    NSMutableSet<Record *> *gone = [NSMutableSet set];
+    for (NSManagedObject *object in self.deletedObjects) {
+        if ([object isKindOfClass:[Asset class]]) [gone unionSet:((Asset *)object).records ?: [NSSet set]];
+    }
+    for (NSManagedObject *object in self.updatedObjects) {
+        if (![object isKindOfClass:[Record class]] || ((Record *)object).vehicle) continue;
+        id was = [object committedValuesForKeys:@[ @"vehicle" ]][@"vehicle"];
+        if ([was isKindOfClass:[NSManagedObject class]] && [was isDeleted]) [gone addObject:(Record *)object];
+    }
+    for (Record *record in gone) {
+        if (!record.isDeleted) [self deleteObject:record];
+    }
+}
+
+- (BOOL)lb_prepareForSave:(NSError **)error {
+    [self lb_deleteRecordsOfDeletedAssets];
+    LBPriceInTheServicesCurrency(self);
+    if (![self orm_prepareForSave:error]) return NO;
+    ORMValidator *validator = [ORMValidator validatorNamed:@"Logbook" error:error];
+    if (!validator) return NO;
+    NSMutableSet<NSManagedObject *> *changed = [self.insertedObjects mutableCopy];
+    [changed unionSet:self.updatedObjects];
+    NSMutableArray<NSError *> *violations = [NSMutableArray array];
+    for (NSManagedObject *object in changed) {
+        if (!object.isDeleted) [violations addObjectsFromArray:[validator violationsOf:object deontic:NO]];
+    }
+    return [ORMValidator report:violations error:error];
+}
+
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error {
     /* What closing a reminder reads first: the readings of a vehicle with
        no meter; and what a component change moves in stock. Then the
        plans the changes reach. */
     LBSettleTripReadings(self);
     LBMoveFittedUnits(self);
-    LBPriceLabourInItsServicesCurrency(self);
     LBRaiseRequestsOfAnswers(self);
     if (!LBCheckRepairs(self, error) || !LBFollowChangedPlans(self, error)) return NO;
     NSMutableSet<Vehicle *> *vehicles = [NSMutableSet set];
@@ -1579,4 +1844,121 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
     return [self lb_settleVehicles:vehicles without:nil force:NO error:error];
 }
 
+@end
+
+NSString *const LBYesOrNo = @"Yes or no";
+NSString *const LBAnyOf = @"Any of";
+
+@implementation NSManagedObject (LBRemoving)
+- (NSError *)lb_whyKept { return nil; }
+- (void)lb_remove { [self.managedObjectContext deleteObject:self]; }
+@end
+
+@implementation ExpenseKind (LBProcedures)
++ (instancetype)lb_newNamed:(NSString *)name inContext:(NSManagedObjectContext *)context {
+    ExpenseKind *kind = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([ExpenseKind class]) inManagedObjectContext:context];
+    kind.name = name;
+    return kind;
+}
+
+- (NSError *)lb_whyKept {
+    if (!self.isInserted) {
+        return LBRefusal([NSString stringWithFormat:@"“%@” is saved: kinds of expense are kept once saved, as others' records may be of them.", self.name]);
+    }
+    NSUInteger uses = self.expenses.count + self.schedules.count + self.reminders.count;
+    if (uses) return LBRefusal([NSString stringWithFormat:@"“%@” is the kind of %lu expenses, schedules or reminders: it stays.", self.name, (unsigned long)uses]);
+    return nil;
+}
+@end
+
+@implementation Checklist (LBProcedures)
++ (instancetype)lb_newNamed:(NSString *)name of:(User *)user inContext:(NSManagedObjectContext *)context {
+    Checklist *checklist = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Checklist class]) inManagedObjectContext:context];
+    checklist.user = user;
+    checklist.checklistName = name;
+    return checklist;
+}
+
+- (Question *)lb_addQuestion:(NSString *)text {
+    Question *question = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Question class])
+                                                       inManagedObjectContext:self.managedObjectContext];
+    question.position = LBNextOf(self.questions, @"position");
+    question.questionText = text;
+    question.answerKind = LBYesOrNo;
+    question.checklist = self;
+    return question;
+}
+
+- (NSError *)lb_whyKept {
+    NSUInteger uses = self.inspections.count + self.schedules.count + self.reminders.count;
+    if (uses) return LBRefusal([NSString stringWithFormat:@"“%@” was gone through, or is planned, %lu times: it stays.", self.checklistName, (unsigned long)uses]);
+    return nil;
+}
+
+- (void)lb_remove {
+    for (Question *question in self.questions) [question lb_remove];
+    [super lb_remove];
+}
+@end
+
+@implementation Question (LBProcedures)
+- (Option *)lb_addOption:(NSString *)text {
+    Option *option = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Option class]) inManagedObjectContext:self.managedObjectContext];
+    option.position = LBNextOf(self.options, @"position");
+    option.optionText = text;
+    option.question = self;
+    return option;
+}
+
+- (void)lb_swapPlacesWith:(Question *)other {
+    int32_t position = self.position;
+    self.position = other.position;
+    other.position = position;
+}
+
+- (NSError *)lb_whyKept {
+    if (self.answers.count) return LBRefusal([NSString stringWithFormat:@"“%@” was answered in %lu inspections: it stays.", self.questionText, (unsigned long)self.answers.count]);
+    return nil;
+}
+
+- (void)lb_remove {
+    for (Option *option in self.options) [option lb_remove];
+    [super lb_remove];
+}
+@end
+
+@implementation Option (LBProcedures)
+- (NSError *)lb_whyKept {
+    if (self.answers.count) return LBRefusal([NSString stringWithFormat:@"“%@” was chosen in %lu inspections: it stays.", self.optionText, (unsigned long)self.answers.count]);
+    return nil;
+}
+@end
+
+@implementation ExchangeRate (LBProcedures)
++ (instancetype)lb_newTodayInto:(NSString *)currency inContext:(NSManagedObjectContext *)context {
+    ExchangeRate *rate = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([ExchangeRate class]) inManagedObjectContext:context];
+    rate.date = LBLocalDay([NSDate date]);
+    rate.quoteCurrency = currency;
+    rate.baseCurrency = [currency isEqualToString:@"EUR"] ? @"USD" : @"EUR";
+    rate.factor = [NSDecimalNumber one];
+    return rate;
+}
+
+- (NSError *)lb_whyKept {
+    if (!self.isInserted) return LBRefusal(@"This rate is saved: exchange rates are kept once saved, as costs are counted at them.");
+    return nil;
+}
+@end
+
+
+@implementation DistanceUnit (LBProcedures)
++ (NSArray<NSString *> *)lb_codesOf:(NSString *)dimension inContext:(NSManagedObjectContext *)context {
+    NSPredicate *of = dimension ? [NSPredicate predicateWithFormat:@"dimension == %@", dimension] : nil;
+    NSArray *order = @[ [NSSortDescriptor sortDescriptorWithKey:@"dimension" ascending:YES], [NSSortDescriptor sortDescriptorWithKey:@"code" ascending:YES] ];
+    NSMutableArray *codes = [NSMutableArray array];
+    for (DistanceUnit *unit in [self lb_where:of sortedBy:order inContext:context error:NULL]) {
+        if (unit.code) [codes addObject:unit.code];
+    }
+    return codes;
+}
 @end

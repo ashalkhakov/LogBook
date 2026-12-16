@@ -1,0 +1,129 @@
+# Design
+
+LogBook's objects are designed by their responsibilities (Wirfs-Brock and
+Wilkerson's Responsibility-Driven Design; Wirfs-Brock and McKean, *Object
+Design: Roles, Responsibilities, and Collaborations*). Each responsibility,
+something an object knows, does or decides, has one owner: the object that
+holds the information it needs. Others ask that object; they do not work it
+out again.
+
+## Roles
+
+| Role | Here |
+|---|---|
+| **Information holder** knows facts and answers questions about them | the model's objects (`Model/Logbook.orm`), with their `lb_` categories in `Shared/` |
+| **Structurer** keeps objects and the links between them | `LBLocalStore`, `LBStore`, `LBAppState` |
+| **Service provider** does one kind of work on request | `LBRuleIssues`, `LBTasks`, `LBQRCode`, `LBImport`, `LBConflictResolver` |
+| **Coordinator** runs a process by asking others, deciding little | `LBWorkOrderSteps`, `LBLocalActions`, the server's actions (`Server/LBActions.m`) |
+| **Controller** decides how a screen answers the user | the window and view controllers (`AppKit/`, `iOS/`) |
+| **Interfacer** turns objects into what a person sees, and back | `LBFieldIssues`, `LBFormRows`, `LBFormValues`, the `LBDisplay` categories |
+
+## Where a responsibility goes
+
+- **What an object knows or can work out from what it holds** is a method of
+  its class, in an `lb_` category: a work order's flow and who may plan it, a
+  user's units and currency, a catalog's items matching a search, the next
+  number of an order's shipments.
+- **Making a new object** is its class's: `+[Service lb_newDraftOfAsset:…]`,
+  never each screen's own `insertNewObjectForEntityForName:` with the fields
+  set again.
+- **Finding objects** is the class's, or the object they belong to:
+  `+[User lb_withEmail:inContext:]`, `-[Catalog lb_itemsMatching:]`. A
+  screen that reads its objects again after a sync does it through
+  `+lb_where:sortedBy:inContext:error:`, never a fetch request of its own.
+- **A process across objects** (a form's flow, a server action) is a
+  coordinator's: it asks the objects and the services, and holds no facts of
+  its own.
+- **A controller** asks the model and the coordinators and shows what they
+  answer through an interfacer. It does not create domain objects field by
+  field, write queries the model answers, or decide what the model decides.
+- **A free C function** is only for what belongs to no object: a value's
+  arithmetic (`LBDay`, `LBAddMonths`, `LBNumberOf`), or a cell's layout.
+
+## Cards
+
+### Work order (`Service`)
+- **Knows:** its state, whether it is open or finished, its title, its asset
+  or place, its parts (`Event (LBParts)`).
+- **Decides:** its flow (asset or place work), its Plan and Do forms, who may
+  be assigned it, whether the user may plan it or do it.
+- **Does:** makes a draft of itself on an asset or at a place, refusing
+  without one or without a title.
+- **Collaborates with:** `User` (who enters it), `Asset`, `FunctionalLocation`,
+  `MaintenanceType` (the default type).
+
+### Work order steps (`LBWorkOrderSteps`)
+- **Does:** raises a work order (its draft, through the form RaiseWorkOrder,
+  on the flow Maintenance) and submits its Plan and Do steps to their tasks,
+  or keeps them to send when the server is reachable.
+- **Collaborates with:** `Service`, `ORMFlowSession`, `ORMFormSession`,
+  `LBTasks`, `LBLocalStore`.
+
+### User
+- **Knows:** their name, their units, their currency (else the device's).
+- **Does:** takes what they have not set from the device
+  (`lbTakeDeviceSettings`); adds an asset, refusing what its rules break.
+- **Finds:** a user by email, case ignored.
+
+### Asset
+- **Knows:** its owner, its place and the places above it, its tag, its
+  readings, its open work orders, its next due.
+- **Decides:** the day a moment falls on in its owner's time zone.
+- **Does:** shares itself with someone by email (refusing none, or its
+  owner's); installs itself at a place.
+
+### Record
+- **Does:** makes a new one of a kind (`+lb_newOfKind:of:by:inContext:`) and fills itself in as new (its asset, its moment, its units and
+  currency, its reading); takes an attachment.
+
+### Places and crews (`FunctionalLocation`, `Crew`)
+- **Does:** a site, area or system makes a new one within it; a crew makes
+  its memberships and covers a place.
+- **Knows:** who may be assigned work at it.
+
+### Lists (`ExpenseKind`, `Checklist`, `Question`, `Option`, `ExchangeRate`)
+- **Decides:** whether it may be removed (`lb_whyKept`: in use, or kept
+  once saved).
+- **Does:** removes itself with what is part of it (a checklist its
+  questions, a question its options); a checklist adds a question at its
+  end, a question an option; an exchange rate is made for today.
+
+### Units (`DistanceUnit`, `VolumeUnit`, `StockUnit`)
+- **Finds:** a unit by its code; the codes of a dimension's units.
+
+### Equipment classes (`EquipmentClass`)
+- **Finds:** the names of the kinds of vehicle, or of the other classes.
+
+### Catalog
+- **Knows:** its items, warehouses and locations, its currency, its next
+  SKU and its documents' next numbers.
+- **Finds:** its items matching a search (name, SKU, description), its
+  warehouses and locations, its reorder rules due.
+- **Does:** makes a new item and a contact; a warehouse makes a count, a
+  count its lines (one for each item held where it counts), an item a
+  transfer asked for.
+
+### Stock orders (`SaleOrder`, `PurchaseOrder`)
+- **Does:** confirm, close, cancel, reopen; ship or receive lines; return
+  them; each refused where its state or holdings do not allow it.
+- **Knows:** the next number of its shipments, receipts and returns, and
+  makes their drafts for a form to fill in; adds a line; asks for a
+  return.
+
+### Store (`LBLocalStore`, `LBStore`)
+- **Keeps:** the device's objects and their sync with the server; saves,
+  warnings, conflicts, waiting submissions.
+- **Knows:** the user signed in.
+
+### Rule issues (`LBRuleIssues`)
+- **Does:** works out what an object's or a form's values break, by element,
+  and which elements a save's errors name.
+
+### Field components (`LBFieldIssues` desktop, `LBFormRows` phone)
+- **Show:** each field's hint, that it must have a value, and what it
+  breaks; a refused save's errors at their fields, the rest for an alert.
+- **Look:** a grey ✱ before a required field's label or title. Desktop:
+  the hint is the field's tip and placeholder, the problem a red line under
+  the field. Phone: a note row under the field, the hint in grey or the
+  problem in red.
+- **Collaborate with:** `LBRuleIssues`, the form's elements (`ORMForm`).

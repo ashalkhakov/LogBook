@@ -132,6 +132,14 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
     [_window.workspace showMaintenanceTab:@"indicators"];
 }
 
+- (IBAction)showLocations:(id)sender {
+    [_window.workspace showMaintenanceTab:@"locations"];
+}
+
+- (IBAction)showCrews:(id)sender {
+    [_window.workspace showMaintenanceTab:@"crews"];
+}
+
 - (IBAction)showLogbook:(id)sender {
     if (!_window) return;
     [_window showWindow:sender];
@@ -158,7 +166,8 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
                         || LBSameSelector(action, @selector(showTasks:)) || LBSameSelector(action, @selector(showLogbook:))
                         || LBSameSelector(action, @selector(showAssets:)) || LBSameSelector(action, @selector(showWorkOrders:))
                         || LBSameSelector(action, @selector(showPreventiveMaintenance:))
-                        || LBSameSelector(action, @selector(showMaintenanceCalendar:)) || LBSameSelector(action, @selector(showIndicators:));
+                        || LBSameSelector(action, @selector(showMaintenanceCalendar:)) || LBSameSelector(action, @selector(showIndicators:))
+                        || LBSameSelector(action, @selector(showLocations:)) || LBSameSelector(action, @selector(showCrews:));
     return !needsLogbook || _window != nil;
 }
 

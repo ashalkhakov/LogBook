@@ -15,7 +15,22 @@
 //                           reminders on their due days, of the assets
 //                           chosen (LBCalendarController); Open: an
 //                           entry's work order, or its schedule
+//   Locations               the places (docs/MAINTENANCE.md, Locations),
+//                           each under what it is within; under them the
+//                           assets in the place chosen, or within it;
+//                           New Place…, Open, Remove; Install… an asset
+//                           there, Take Away… the one chosen
+//   Crews                   the crews, their members in force and the
+//                           places they cover; under them the chosen
+//                           crew's members (from, until, standing) and
+//                           places; New Crew…, Open, Remove; a member
+//                           added or removed; a place covered (a picker)
+//                           or no longer
 //   Indicators              the Maintenance report (EN 15341)
+//
+// A place, a crew, a member and an installation are entered with the
+// model's forms (SetUpPlace, SetUpCrew, AddCrewMember, InstallAsset), each
+// in a sheet; saved, or refused with the rules said.
 //
 // The assets chosen (the Assets field of Work Orders, Preventive
 // Maintenance and Calendar, chosen in a picker: one asset, several or all)
@@ -27,7 +42,8 @@
 #import <RDLKitUI/RDLKitUI.h>
 #import "LBScreen.h"
 
-@class LBMainWindowController, LBCalendarController, LBCalendarEntry, LBPicker, LBFormValues, Asset, Service, Schedule, MaintenanceType;
+@class LBFieldIssues, LBMainWindowController, LBCalendarController, LBCalendarEntry, LBPicker, LBFormValues, Asset, Service, Schedule, MaintenanceType,
+    FunctionalLocation, Crew;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -36,7 +52,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithLogbook:(LBMainWindowController *)logbook;
 
 // Its pages, by identifier: assets, workOrders, preventive, calendar,
-// indicators.
+// locations, crews, indicators.
 @property (nonatomic, strong) IBOutlet NSTabView *tabs;
 - (void)showTab:(NSString *)identifier;
 
@@ -102,8 +118,92 @@ NS_ASSUME_NONNULL_BEGIN
 // it is not shown. Its asset choices, as the picker lists them.
 @property (nonatomic, readonly, strong, nullable) LBFormValues *raiseForm;
 @property (nonatomic, strong) IBOutlet NSArrayController *raiseAssetChoices;
+// New Work Order… (Locations): work on the place chosen, on no one asset
+// (docs/CSDP.md, Work at a place): the model's form RaisePlaceWorkOrder on
+// a new draft at it, in a sheet; Create saves it, and its screen is shown
+// with Plan's sheet over it (the flow PlaceWork).
+- (IBAction)newPlaceWorkOrder:(nullable id)sender;
+- (IBAction)createPlaceWorkOrder:(nullable id)sender;
+- (IBAction)dismissPlaceWorkPanel:(nullable id)sender;
+@property (nonatomic, strong) IBOutlet NSWindow *placeWorkPanel;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *placeWorkForm;
+// Print Labels… (Assets): the picker of the assets (those the Assets field
+// has chosen ticked), then a QR label of each one's tag (LBLabelsView.h),
+// a tag made and saved first for each that has none (LBTags.h), printed.
+// The labels last made, as printed; quiet (a test's), not printed.
+- (IBAction)printLabels:(nullable id)sender;
+@property (nonatomic, readonly, strong, nullable) NSView *lastLabels;
+// New Job… (Work Orders): the same work on several assets (docs/CSDP.md, A
+// job), the model's form RaiseJob on a new job in a sheet, its assets those
+// the Assets field has chosen, or chosen with Choose… (several). Create
+// saves the job and an order of each asset (RaiseJobOrder: a draft, the
+// job's title and type), and opens the job's screen with Plan's sheet over
+// it.
+- (IBAction)newJob:(nullable id)sender;
+- (IBAction)chooseJobAssets:(nullable id)sender;
+- (IBAction)createJob:(nullable id)sender;
+- (IBAction)dismissJobPanel:(nullable id)sender;
+@property (nonatomic, strong) IBOutlet NSWindow *jobPanel;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *jobForm;
+@property (nonatomic, readonly, copy) NSArray<Asset *> *jobAssets;
+// "Golf, Yard 1 and 18 more", as the sheet says them.
+@property (nonatomic, readonly, copy) NSString *jobAssetsText;
 // What Create was refused for last, as its alert said it; nil once made.
 @property (nonatomic, readonly, copy, nullable) NSString *lastRefusal;
+// What its sheets' fields need said: their hints, the rules they break, a
+// refused save's problems (LBFieldIssues).
+@property (nonatomic, readonly, strong) LBFieldIssues *fieldIssues;
+
+// Locations: the places, a tree read top down (LBPlaceLists.h); the
+// assets in the place chosen.
+@property (nonatomic, readonly, copy) NSArray<FunctionalLocation *> *placeRows;
+@property (nonatomic, strong) IBOutlet NSArrayController *placesList;
+@property (nonatomic, strong) IBOutlet NSTableView *placesTable;
+@property (nonatomic, strong) IBOutlet NSArrayController *placeAssetsList;
+@property (nonatomic, strong) IBOutlet NSTableView *placeAssetsTable;
+// New Place…: within the place chosen (an area within a site, a system
+// within an area), else a site. Open: the chosen one's form again.
+// Remove: one with nothing in it or within it.
+- (IBAction)newPlace:(nullable id)sender;
+- (IBAction)removePlace:(nullable id)sender;
+// Install…: an asset put at the place chosen (Choose…: the picker of the
+// form's assets). Take Away…: the asset chosen installed nowhere.
+- (IBAction)installAsset:(nullable id)sender;
+- (IBAction)takeAwayAsset:(nullable id)sender;
+- (IBAction)chooseInstallAsset:(nullable id)sender;
+// Crews: the crews; the chosen one's members and places.
+@property (nonatomic, readonly, copy) NSArray<Crew *> *crewRows;
+@property (nonatomic, strong) IBOutlet NSArrayController *crewsList;
+@property (nonatomic, strong) IBOutlet NSTableView *crewsTable;
+@property (nonatomic, strong) IBOutlet NSArrayController *crewMembersList;
+@property (nonatomic, strong) IBOutlet NSArrayController *crewPlacesList;
+- (IBAction)newCrew:(nullable id)sender;
+- (IBAction)removeCrew:(nullable id)sender;
+- (IBAction)addCrewMember:(nullable id)sender;
+- (IBAction)removeCrewMember:(nullable id)sender;
+// Cover…: the picker of the places, those ticked covered; Uncover: the
+// place chosen no longer.
+- (IBAction)coverPlace:(nullable id)sender;
+- (IBAction)uncoverPlace:(nullable id)sender;
+// The sheets, their forms' values (LBFormValues.h; nil while not shown),
+// their Save and Cancel.
+@property (nonatomic, strong) IBOutlet NSWindow *placePanel;
+@property (nonatomic, strong) IBOutlet NSWindow *crewPanel;
+@property (nonatomic, strong) IBOutlet NSWindow *memberPanel;
+@property (nonatomic, strong) IBOutlet NSWindow *installPanel;
+@property (nonatomic, strong) IBOutlet NSArrayController *installAssetChoices;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *placeForm;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *crewForm;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *memberForm;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *installForm;
+- (IBAction)savePlace:(nullable id)sender;
+- (IBAction)dismissPlacePanel:(nullable id)sender;
+- (IBAction)saveCrew:(nullable id)sender;
+- (IBAction)dismissCrewPanel:(nullable id)sender;
+- (IBAction)saveMember:(nullable id)sender;
+- (IBAction)dismissMemberPanel:(nullable id)sender;
+- (IBAction)saveInstall:(nullable id)sender;
+- (IBAction)dismissInstallPanel:(nullable id)sender;
 
 // What the logbook has read again or saved: the lists worked out again.
 - (void)reload;

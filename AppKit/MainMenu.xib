@@ -235,6 +235,11 @@
                                     <action selector="showAssets:" target="appController" id="assetsItemAction"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Locations" id="locationsItem">
+                                <connections>
+                                    <action selector="showLocations:" target="appController" id="locationsItemAction"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="Work Orders" keyEquivalent="4" id="workOrdersItem">
                                 <connections>
                                     <action selector="showWorkOrders:" target="appController" id="workOrdersItemAction"/>
@@ -248,6 +253,11 @@
                             <menuItem title="Maintenance Calendar" id="maintenanceCalendarItem">
                                 <connections>
                                     <action selector="showMaintenanceCalendar:" target="appController" id="maintenanceCalendarItemAction"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Crews" id="crewsItem">
+                                <connections>
+                                    <action selector="showCrews:" target="appController" id="crewsItemAction"/>
                                 </connections>
                             </menuItem>
                             <menuItem title="Indicators" id="indicatorsItem">

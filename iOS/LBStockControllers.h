@@ -28,7 +28,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class LBStockItemViewController, LBStockOrderViewController, LBStockCountViewController, Move, Holding;
+@class LBStockItemViewController, LBStockOrderViewController, LBStockCountViewController, Move, Holding, LBFormRows;
 
 // What a move opens: its order (a receipt's purchase, a shipment's sale),
 // else the move itself.
@@ -113,6 +113,9 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone);
 
 @interface LBStockMoveViewController : UITableViewController <UITextFieldDelegate>
 - (instancetype)initWithItemController:(LBStockItemViewController *)item transfer:(BOOL)transfer NS_DESIGNATED_INITIALIZER;
+// Its fields: how many, where (and where to), or why.
+@property (nonatomic, readonly) LBFormRows *formRows;
+- (IBAction)done:(nullable id)sender;
 - (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;

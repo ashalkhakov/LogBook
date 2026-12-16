@@ -34,8 +34,15 @@
 #import "Rescheduling+CoreDataClass.h"
 #import "User+CoreDataClass.h"
 #import "DistanceUnit+CoreDataClass.h"
+#import "VolumeUnit+CoreDataClass.h"
 #import "ExpenseKind+CoreDataClass.h"
+#import "Inspection+CoreDataClass.h"
+#import "MaintenanceType+CoreDataClass.h"
+#import "Vehicle+CoreDataClass.h"
 #import "Checklist+CoreDataClass.h"
+#import "Question+CoreDataClass.h"
+#import "Option+CoreDataClass.h"
+#import "ExchangeRate+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
 #import "Asset+CoreDataClass.h"
 
@@ -60,6 +67,28 @@ FOUNDATION_EXPORT NSString * const LBNextRemindersErrorKey;
 // "https://github.com/ashalkhakov/LogBook/reminders")): Python's
 // uuid.uuid5(namespace, name).
 FOUNDATION_EXPORT NSUUID *LBNamedUUID(NSString *name);
+// Now, to the second: what a record made now is at. A moment the server
+// sends back as JSON keeps milliseconds; one of whole seconds compares the
+// same on both sides.
+FOUNDATION_EXPORT NSDate *LBNow(void);
+// The currency of this device's locale (else euros).
+FOUNDATION_EXPORT NSString *LBDeviceCurrency(void);
+// A procedure's refusal, saying why (LBProceduresErrorRefused); and that
+// refusal put in the error, NO returned.
+FOUNDATION_EXPORT NSError *LBRefusal(NSString *why);
+FOUNDATION_EXPORT BOOL LBFail(NSError *_Nullable *_Nullable error, NSString *why);
+// A quantity as given: a number, or a decimal string with a point; nil
+// for anything else.
+FOUNDATION_EXPORT NSDecimalNumber *_Nullable LBQuantityOf(id _Nullable value);
+
+// One more than the highest of the objects' key (a running number, a
+// position): 1 for none.
+FOUNDATION_EXPORT int32_t LBNextOf(id<NSFastEnumeration> _Nullable objects, NSString *key);
+// The earlier, and the later, of two moments, either of which may be none.
+FOUNDATION_EXPORT NSDate *_Nullable LBEarlier(NSDate *_Nullable a, NSDate *_Nullable b);
+FOUNDATION_EXPORT NSDate *_Nullable LBLater(NSDate *_Nullable a, NSDate *_Nullable b);
+// The day here of a moment, as a model day: what a day picker means.
+FOUNDATION_EXPORT NSDate *LBLocalDay(NSDate *moment);
 // The day of a moment, as the model's date() has it: its start, in UTC.
 // A day (a model day, midnight UTC) is its own.
 FOUNDATION_EXPORT NSDate *LBDay(NSDate *moment);
@@ -89,8 +118,42 @@ FOUNDATION_EXPORT NSString * const LBWorkCancelled;
 FOUNDATION_EXPORT NSString * const LBPreventivePredetermined;
 FOUNDATION_EXPORT NSString * const LBCorrectiveDeferred;
 FOUNDATION_EXPORT NSString * const LBCorrectiveImmediate;
-// The maintenance type of the name, in the context; nil where it has none.
-FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectContext *context, NSString *name);
+
+// The class's object of the id (a UUID, or its string) in the context:
+// one inserted and not yet saved, else one saved; nil for none. Of the
+// code (a unit's, of the model's reference data); nil for none, or no
+// code.
+@interface NSManagedObject (LBFinding)
++ (nullable instancetype)lb_withID:(nullable id)identifier inContext:(nullable NSManagedObjectContext *)context;
++ (nullable instancetype)lb_withCode:(nullable id)code inContext:(nullable NSManagedObjectContext *)context;
+// The class's objects the predicate takes (nil: all) in the context, those
+// deleted there left out, sorted so (nil: as fetched). The rows fetched
+// read into the objects already there, what was changed there kept. nil,
+// and why, where the fetch fails.
++ (nullable NSArray *)lb_where:(nullable NSPredicate *)predicate sortedBy:(nullable NSArray<NSSortDescriptor *> *)order
+                     inContext:(nullable NSManagedObjectContext *)context error:(NSError **)error;
+@end
+
+@interface User (LBProcedures)
+// The user of the email (its case aside) in the context, else one made of
+// it: a user is named by their email, and need not have signed in yet.
++ (User *)lb_withEmail:(NSString *)email inContext:(NSManagedObjectContext *)context;
+// Their units: theirs, else kilometres and litres.
+@property (nonatomic, readonly, nullable) DistanceUnit *lb_distanceUnit;
+@property (nonatomic, readonly, nullable) VolumeUnit *lb_volumeUnit;
+// What their costs are in: the currency they prefer, else this device's
+// locale's.
+@property (nonatomic, readonly) NSString *lbCurrency;
+@end
+
+@interface MaintenanceType (LBProcedures)
+// The type of the name, in the context; nil where it has none.
++ (nullable MaintenanceType *)lb_named:(NSString *)name inContext:(NSManagedObjectContext *)context;
+// The types (EN 13306), by name; the one a new work order is of unless it
+// says otherwise: corrective, deferred.
++ (NSArray<MaintenanceType *> *)lb_allInContext:(nullable NSManagedObjectContext *)context;
++ (nullable MaintenanceType *)lb_defaultInContext:(nullable NSManagedObjectContext *)context;
+@end
 
 @interface Event (LBProcedures)
 // Whether the event does the reminder's work (its schedule's, or its own):
@@ -228,6 +291,7 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 - (nullable Asset *)lb_fittedToAt:(NSDate *)moment;
 @end
 
+@class Attachment;
 @interface Record (LBProcedures)
 // Discarded, as entered in error (PROCESSES.md 9). For an event, its
 // vehicle is settled without it first: what it closed is closed by the
@@ -246,6 +310,29 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // the equipment unit. Worked out from the component changes, never
 // stored: ORMKit derives no recursion. Empty: of no asset.
 @property (nonatomic, readonly) NSArray<Asset *> *lb_concerns;
+// A file attached to it, the content its, which syncs with it: named so,
+// or, a photo taken, by its id (.jpg). Nothing saved.
+- (Attachment *)lb_attach:(NSData *)content named:(nullable NSString *)fileName;
+// What a new record of the vehicle most likely is, entered by the user:
+// an event now (to the second), where it happens, driven by them; a
+// metered event's reading in their unit of distance; a fill-up of the
+// vehicle's fuel, filling the tank, in their unit of volume; a service
+// done after the fact, preventive; a trip now, in their unit; money in
+// their currency. Its vehicle set last: the vehicle's records, and a list
+// of them, have it whole.
+- (void)lb_fillInNewOf:(nullable Vehicle *)vehicle by:(nullable User *)user;
+// A new record of the kind (its entity's name), so filled in.
++ (Record *)lb_newOfKind:(NSString *)entityName of:(nullable Vehicle *)vehicle by:(nullable User *)user
+                inContext:(NSManagedObjectContext *)context;
+@end
+
+@class VehicleDriver;
+@class Question, Answer;
+@interface Inspection (LBProcedures)
+// Its answer to the question; nil, none yet.
+- (nullable Answer *)lb_answerOf:(Question *)question;
+// The same, made where there is none (nothing saved).
+- (Answer *)lb_answerTo:(Question *)question;
 @end
 
 @interface Asset (LBProcedures)
@@ -254,6 +341,54 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // failure while it was in the power station is the station's too, not one
 // from before it was fitted or after it was removed. None deleted.
 @property (nonatomic, readonly) NSArray<Record *> *lb_concerningRecords;
+// Shared with whoever the email (as typed) names: a user the store has,
+// else made (they need not have signed in yet), as a driver of it; where
+// it is shared with them already, that driver. Nothing saved; nil, and
+// why, for no email or its owner's.
+- (nullable VehicleDriver *)lb_shareWithEmail:(nullable NSString *)typed error:(NSError **)error;
+@end
+
+// What a question is answered by, as the model names them (AnswerKind).
+FOUNDATION_EXPORT NSString *const LBYesOrNo;
+FOUNDATION_EXPORT NSString *const LBAnyOf;
+
+@interface NSManagedObject (LBRemoving)
+// Why it may not be removed (in use, or kept once saved), as a refusal;
+// nil where it may.
+@property (nonatomic, readonly, nullable) NSError *lb_whyKept;
+// Deleted from its context, with what is part of it.
+- (void)lb_remove;
+@end
+
+@interface DistanceUnit (LBProcedures)
+// The codes of the context's units of the dimension (nil: all), by
+// dimension then code.
++ (NSArray<NSString *> *)lb_codesOf:(nullable NSString *)dimension inContext:(NSManagedObjectContext *)context;
+@end
+
+@interface ExpenseKind (LBProcedures)
+// A new kind of expense of the name.
++ (instancetype)lb_newNamed:(NSString *)name inContext:(NSManagedObjectContext *)context;
+@end
+
+@interface Checklist (LBProcedures)
+// A new checklist of the user's, of the name, with no questions.
++ (instancetype)lb_newNamed:(NSString *)name of:(nullable User *)user inContext:(NSManagedObjectContext *)context;
+// A new yes-or-no question of the text, its last.
+- (Question *)lb_addQuestion:(NSString *)text;
+@end
+
+@interface Question (LBProcedures)
+// A new option of the text, its last.
+- (Option *)lb_addOption:(NSString *)text;
+// Its place in its checklist and the other question's, swapped.
+- (void)lb_swapPlacesWith:(Question *)other;
+@end
+
+@interface ExchangeRate (LBProcedures)
+// Today's rate (a model day) into the currency, 1 to 1, from euros (from
+// dollars into euros).
++ (instancetype)lb_newTodayInto:(NSString *)currency inContext:(NSManagedObjectContext *)context;
 @end
 
 @class Vehicle;
@@ -281,14 +416,24 @@ FOUNDATION_EXPORT MaintenanceType *_Nullable LBMaintenanceType(NSManagedObjectCo
 // vehicle, distance, kind, checklist, items), settled; a vehicle an event
 // moved from too.
 // First, what they read: a vehicle's readings from its trips, the stock a
-// component change moves, a labour's cost in its service's currency, an
-// inspection's answers' work requests (condition-based work), and the
-// maker's plans the changes reach (docs/CSDP.md, derivations 16 and 17).
+// component change moves, an inspection's answers' work requests
+// (condition-based work), and the maker's plans the changes reach
+// (docs/CSDP.md, derivations 16 and 17).
 // A service changed is refused (LBProceduresErrorRefused) where a failure
 // it repaired does not concern its asset (-lb_concerns): one of another
 // asset than it and what was fitted in it at the failure (docs/CSDP.md,
 // Service repaired Failure).
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error;
+// The model's rules before a save: an asset deleted takes its records
+// with it (as the model's Cascade did while every record was an asset's);
+// a labour's cost and an item's cost, given without a currency, in their
+// service's, and changed with it where they were in the one it had;
+// what is derived is worked out and the rules a change reaches checked
+// (the generated orm_prepareForSave:); then each object added or changed
+// is checked against its own entity's rules, those of its own properties
+// (ORMKit's orm_validateConstraints:, which Core Data's validation does not
+// call here). NO, and every violation, where one is broken.
+- (BOOL)lb_prepareForSave:(NSError **)error;
 @end
 
 NS_ASSUME_NONNULL_END

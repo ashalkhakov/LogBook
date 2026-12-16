@@ -31,8 +31,20 @@ and every minute; with sync off (a switch), what is saved waits.
   for, its type) and plans it; a work order's page offers Plan… and Do
   the Work… as its state allows, each submitted to its task, or waiting
   for a sync while offline ([MAINTENANCE.md](MAINTENANCE.md#on-the-phone)).
+- **Areas** (Work Orders' map button): your areas, the places your crews
+  cover while your membership is in force and those you oversee or keep,
+  each with its assets and open work orders; choosing one shows its
+  assets' work orders. Beneath them, the open work at those places (a
+  row opens it: Plan… and Do the Work…, with no reading), and the open
+  jobs: a job's page is its
+  checklist of units, each ticked once done, a unit's row opening its
+  work order. **Scan** reads an asset's label: in a job, its order there;
+  from Areas, its order in an open job, else its work orders. The app
+  opens on Areas where you have some. The assets in your areas are among
+  the phone's assets, beside those you own or drive.
 - **Calendar:** a month of the chosen assets' reminders and work orders,
-  by day; a work order's row opens it.
+  by day, a job's orders on a day one row (the job); a work order's row
+  opens it, a job's the job's page.
 - **+**, over the asset's tabs: a fill-up first (now, odometer, volume, cost, full
   tank, station, in the user's units and currency), a service and its
   items, an expense, a trip, a meter reading, an inspection (its

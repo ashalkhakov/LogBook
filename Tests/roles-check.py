@@ -110,13 +110,15 @@ def walk(odata, workflow):
             time.sleep(0.05)
         return found
 
-    catalog, supplier, warehouse, shelf, item, order, line = (str(uuid.uuid4()) for _ in range(7))
+    catalog, supplier, warehouse, shelf, item, order, line, contact = (str(uuid.uuid4()) for _ in range(8))
     for what, path, body in (
             ("Anna's catalog", "Catalogs", {"Id": catalog, "CatalogName": "Workshop", "DocumentPrefix": "GAR", "Currency": "USD"}),
             ("Bob, by his email", "Users", {"Email": BOB}),
             ("Carl", "Users", {"Email": CARL}),
             ("Dave", "Users", {"Email": DAVE}),
-            ("a supplier", "Suppliers", {"Id": supplier, "Catalog@odata.bind": "Catalogs(%s)" % catalog}),
+            ("a contact", "Contacts", {"Id": contact, "ContactName": "Autoteile Weber", "Catalog@odata.bind": "Catalogs(%s)" % catalog}),
+            ("a supplier, the contact", "Suppliers", {"Id": supplier, "Catalog@odata.bind": "Catalogs(%s)" % catalog,
+                                                      "Contact@odata.bind": "Contacts(%s)" % contact}),
             ("a warehouse", "Warehouses", {"Id": warehouse, "WarehouseName": "Garage", "Catalog@odata.bind": "Catalogs(%s)" % catalog}),
             ("its shelf", "Locations", {"Id": shelf, "LocationName": "Shelf", "Warehouse@odata.bind": "Warehouses(%s)" % warehouse}),
             ("Dave its manager", "WarehouseStaffs", {"Id": str(uuid.uuid4()), "StaffRole": "Manager", "User@odata.bind": "Users('%s')" % DAVE,

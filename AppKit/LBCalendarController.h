@@ -10,7 +10,7 @@
 #import <AppKit/AppKit.h>
 #import "UDCalendarView.h"
 
-@class LBMainWindowController, LBCalendarEntry, Vehicle;
+@class Service, LBMainWindowController, LBCalendarEntry, Vehicle;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -31,6 +31,9 @@ NS_ASSUME_NONNULL_BEGIN
 // These assets' entries, each said with its asset, whatever the window
 // has chosen (the Maintenance screen's Calendar); nil, as allVehicles says.
 @property (nonatomic, copy, nullable) NSArray<Vehicle *> *assets;
+// The work orders at places it shows too, each on its planned day (the
+// maintenance calendar's, with every asset shown).
+@property (nonatomic, copy, nullable) NSArray<Service *> *placeWork;
 
 - (IBAction)previous:(nullable id)sender;
 - (IBAction)next:(nullable id)sender;

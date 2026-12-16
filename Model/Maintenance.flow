@@ -6,7 +6,7 @@
     <flow:Entry Name="Assets" Screen="assets"></flow:Entry>
     <flow:Entry Name="PreventiveMaintenance" Screen="preventive"></flow:Entry>
     <flow:Entry Name="Raise" Screen="raise"></flow:Entry>
-    <flow:Screen id="plan" Form="_84A4B6C1-C998-4548-B60E-4BD6E9752AB6" Name="PlanWorkOrder" X="0" Y="0" Width="420" Height="320"></flow:Screen>
+    <flow:Screen id="plan" Form="_DF69B39A-CB88-464E-8773-3072899BE5A7" Name="PlanWorkOrder" X="0" Y="0" Width="420" Height="320"></flow:Screen>
     <flow:Screen id="do" Form="_B98C0837-EDE1-4276-A44F-BEAB5ED6F4CB" Name="DoWorkOrder" X="520" Y="0" Width="520" Height="420"></flow:Screen>
     <flow:Screen id="workOrders" Query="_C09EE119-3B97-42D6-BE55-D98EB5B29611" Name="WorkOrders" X="0" Y="460" Width="900" Height="600"></flow:Screen>
     <flow:Screen id="assets" Query="_2161FEA4-DB0B-4F13-B0FD-9E353C82A537" Name="Assets" X="1000" Y="460" Width="900" Height="600"></flow:Screen>
@@ -18,7 +18,7 @@
     <flow:Transition From="do" On="Cancel" Kind="Close"></flow:Transition>
     <flow:Transition From="workOrders" On="Trigger" Control="newWorkOrder" To="raise" Kind="Overlay"></flow:Transition>
     <flow:Transition From="raise" On="SubmitDone" To="plan" Kind="Navigate">
-        <flow:Give Node="_A70F5CEF-2BF2-4230-B86F-4B307803E647" From="result"></flow:Give>
+        <flow:Give Node="_7E7DEEFE-6C06-494B-85B6-FDD0D0E744CF" From="result"></flow:Give>
     </flow:Transition>
     <flow:Transition From="raise" On="Cancel" Kind="Close"></flow:Transition>
 </flow:Flow>

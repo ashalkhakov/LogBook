@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<flow:Flow xmlns:flow="http://schemas.ormkit.org/2026-10/Flows" Name="PlaceWork" Model="Logbook.orm">
+    <flow:Entry Name="Plan" Screen="plan"></flow:Entry>
+    <flow:Entry Name="Do" Screen="do"></flow:Entry>
+    <flow:Entry Name="Raise" Screen="raise"></flow:Entry>
+    <flow:Screen id="plan" Form="_15C5029F-CF18-4F11-8040-744D9963647B" Name="PlanPlaceWorkOrder" X="0" Y="0" Width="420" Height="340"></flow:Screen>
+    <flow:Screen id="do" Form="_F907D21E-A020-4954-985A-F8E676588172" Name="DoPlaceWorkOrder" X="520" Y="0" Width="520" Height="420"></flow:Screen>
+    <flow:Screen id="raise" Form="_C393196F-6E9D-48E7-A969-BBBEC5EC6C61" Name="RaisePlaceWorkOrder" X="0" Y="460" Width="440" Height="190"></flow:Screen>
+    <flow:Transition From="plan" On="SubmitDone" Kind="Close"></flow:Transition>
+    <flow:Transition From="plan" On="Cancel" Kind="Close"></flow:Transition>
+    <flow:Transition From="do" On="SubmitDone" Kind="Close"></flow:Transition>
+    <flow:Transition From="do" On="Cancel" Kind="Close"></flow:Transition>
+    <flow:Transition From="raise" On="SubmitDone" To="plan" Kind="Navigate">
+        <flow:Give Node="_22B4FEAC-1951-4B14-841E-8735FB4DA470" From="result"></flow:Give>
+    </flow:Transition>
+    <flow:Transition From="raise" On="Cancel" Kind="Close"></flow:Transition>
+</flow:Flow>

@@ -15,9 +15,6 @@ NSNotificationName const LBLocalStoreDidChangeNotification = @"LBLocalStoreDidCh
 NSNotificationName const LBLocalStoreDidSyncNotification = @"LBLocalStoreDidSyncNotification";
 NSNotificationName const LBLocalStoreSyncDidFailNotification = @"LBLocalStoreSyncDidFailNotification";
 
-NSDate *LBNow(void) {
-    return [NSDate dateWithTimeIntervalSinceReferenceDate:floor([NSDate timeIntervalSinceReferenceDate])];
-}
 
 /* What a generated class says of an object's deontic rules. */
 @protocol LBLocalWarned <NSObject>
@@ -354,13 +351,7 @@ static BOOL LBRefusedSignIn(NSError *error, NSUInteger depth) {
     if (_user && !_user.isDeleted && _user.managedObjectContext) return _user;
     NSString *email = [[self userEmail] lowercaseString];
     if (!email.length) return nil;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([User class])];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"%K ==[c] %@", NSStringFromSelector(@selector(email)), email];
-    _user = [[_context executeFetchRequest:fetch error:NULL] firstObject];
-    if (!_user) {
-        _user = (User *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([User class]) inManagedObjectContext:_context];
-        _user.email = email;
-    }
+    _user = [User lb_withEmail:email inContext:_context];
     return _user;
 }
 
@@ -374,7 +365,7 @@ static BOOL LBRefusedSignIn(NSError *error, NSUInteger depth) {
     /* What the server does before it saves: the same procedures, the same
        rules. */
     if (![_context lb_completeRemindersOfChangedEvents:error] || ![_context lb_shipPartsOfChangedEvents:error]
-        || ![_context lb_confirmChangedOrders:error] || ![_context lb_completeShippedMoves:error] || ![_context lb_postChangedCounts:error] || ![_context lb_moveChangedTransfers:error] || ![_context lb_returnChangedReturns:error] || ![_context lb_holdMovedItems:error] || ![_context orm_prepareForSave:error] || ![_context save:error]) {
+        || ![_context lb_confirmChangedOrders:error] || ![_context lb_completeShippedMoves:error] || ![_context lb_postChangedCounts:error] || ![_context lb_moveChangedTransfers:error] || ![_context lb_returnChangedReturns:error] || ![_context lb_holdMovedItems:error] || ![_context lb_prepareForSave:error] || ![_context save:error]) {
         return NO;
     }
     [[NSNotificationCenter defaultCenter] postNotificationName:LBLocalStoreDidChangeNotification object:self
@@ -458,10 +449,33 @@ static NSString *LBValidationSentence(NSError *error) {
     return [NSString stringWithFormat:@"%@: its %@%@ %@.", what, LBWords(key), said, why];
 }
 
+/* An error's own words; a store that gives none, only the code
+   (FreeCoreData's), the words Core Data's codes mean, of the entity and
+   the key where it says them. */
+static NSString *LBWordsOf(NSError *error) {
+    id described = error.localizedDescription;
+    NSString *why = [described isKindOfClass:[NSString class]] ? described : [described description];
+    NSString *key = [error.userInfo[NSValidationKeyErrorKey] isKindOfClass:[NSString class]] ? error.userInfo[NSValidationKeyErrorKey] : nil;
+    if (why.length && [why rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location != NSNotFound)
+        return key ? [why stringByReplacingOccurrencesOfString:@"%{PROPERTY}@" withString:key] : why;
+    NSDictionary *meant = @{ @(NSManagedObjectValidationError) : @"is not a value it may have",
+                             @(NSValidationMissingMandatoryPropertyError) : @"is required",
+                             @(NSValidationNumberTooLargeError) : @"is too large", @(NSValidationNumberTooSmallError) : @"is too small",
+                             @(NSValidationDateTooLateError) : @"is too late", @(NSValidationDateTooSoonError) : @"is too soon",
+                             @(NSValidationStringTooLongError) : @"is too long", @(NSValidationStringTooShortError) : @"is too short",
+                             @(NSValidationStringPatternMatchingError) : @"is not of its pattern",
+                             @(NSValidationInvalidDateError) : @"is no date" };
+    why = meant[@(error.code)] ?: [NSString stringWithFormat:@"refused (%ld)", (long)error.code];
+    id given = error.userInfo[NSValidationObjectErrorKey];
+    NSString *entity = [given isKindOfClass:[NSManagedObject class]] ? ((NSManagedObject *)given).entity.name : nil;
+    if (!entity && !key) return why;
+    return [NSString stringWithFormat:@"%@%@%@: %@", entity ?: @"", entity && key ? @" " : @"", key ?: @"", why];
+}
+
 static void LBFlattenInto(NSError *error, NSMutableArray<NSString *> *into) {
     NSArray *each = error.userInfo[NSDetailedErrorsKey];
     if (!each.count) {
-        NSString *sentence = LBValidationSentence(error) ?: error.localizedDescription;
+        NSString *sentence = LBValidationSentence(error) ?: LBWordsOf(error);
         if (sentence.length && ![into containsObject:sentence]) [into addObject:sentence];
         return;
     }
@@ -582,18 +596,6 @@ static void LBFlattenInto(NSError *error, NSMutableArray<NSString *> *into) {
         return [parts componentsJoinedByString:@", "];
     }
     return [value description];
-}
-
-#pragma mark Attachments
-
-- (Attachment *)attachImage:(NSData *)jpeg toRecord:(Record *)record {
-    Attachment *attachment = (Attachment *)[NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Attachment class])
-                                                                         inManagedObjectContext:_context];
-    attachment.id = [NSUUID UUID];
-    attachment.fileName = [[attachment.id.UUIDString lowercaseString] stringByAppendingPathExtension:@"jpg"];
-    attachment.content = jpeg;
-    attachment.record = record;
-    return attachment;
 }
 
 @end

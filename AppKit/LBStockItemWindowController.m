@@ -45,13 +45,7 @@
         self.catalog = [self own:catalog];
         _item = [self own:item];
         if (!_item) {
-            _item = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([StockItem class])
-                                                  inManagedObjectContext:self.context];
-            _item.id = [NSUUID UUID];
-            _item.created = [NSDate date];
-            _item.itemName = @"New Item";
-            _item.catalog = self.catalog;
-            _item.sku = [self.catalog lb_nextSKU];
+            _item = [self.catalog lb_newItemNamed:@"New Item"];
         }
         _holdings = @[];
         _moves = @[];
@@ -237,15 +231,7 @@ static NSPredicate *LBOf(NSString *key, id object) {
     ORMFlowStep *step = [_flow beginAt:@"Request" key:nil error:&error];
     if (!step) return [self reportError:error ?: _flowError];
     NSDate *now = [NSDate date];
-    StockTransfer *transfer = [NSEntityDescription insertNewObjectForEntityForName:@"StockTransfer" inManagedObjectContext:self.context];
-    transfer.id = [NSUUID UUID];
-    transfer.stockItem = _item;
-    transfer.transferQuantity = quantity;
-    transfer.transferFrom = _stockAt;
-    transfer.transferTo = _stockTo;
-    transfer.askedBy = self.user;
-    transfer.asked = now;
-    transfer.transferState = @"Requested";
+    StockTransfer *transfer = [_item lb_newTransferOf:quantity from:_stockAt to:_stockTo by:self.user at:now];
     NSISO8601DateFormatter *moments = [[NSISO8601DateFormatter alloc] init];
     NSMutableDictionary *given = [@{ @"stockItem" : _item.id.UUIDString ?: @"", @"askedBy" : self.user.email ?: @"",
                                      @"asked" : [moments stringFromDate:now], @"transferState" : @"Requested" } mutableCopy];
@@ -264,7 +250,7 @@ static NSPredicate *LBOf(NSString *key, id object) {
     LBFormValues *now = [self valuesOfForm:_requestForm.session.form.name given:_requestForm.session.given object:_requestForm.object];
     NSError *error = nil;
     if (!now || ![now.session save:&error]) {
-        if (now) [self refuseForm:now error:error under:_requestPanel.contentView];
+        if (now) [self refuseForm:now error:error];
         return;
     }
     [self endForm];
@@ -309,31 +295,6 @@ static NSPredicate *LBOf(NSString *key, id object) {
 }
 
 #pragma mark Its tables
-
-/* A new row of the item's: listed, chosen, the column's cell ready to be
-   typed. */
-- (void)add:(NSManagedObject *)row list:(NSString *)key to:(NSArrayController *)controller editing:(NSInteger)column of:(NSTableView *)table {
-    [self setValue:[[self valueForKey:key] arrayByAddingObject:row] forKey:key];
-    [controller setSelectedObjects:@[ row ]];
-    NSUInteger index = [controller.arrangedObjects indexOfObjectIdenticalTo:row];
-    if (table && index != NSNotFound) [table editColumn:column row:(NSInteger)index withEvent:nil select:YES];
-}
-
-/* A new object of the class, of the item, its key given. */
-- (id)newOf:(Class)cls {
-    NSManagedObject *made = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass(cls) inManagedObjectContext:self.context];
-    [made setValue:[NSUUID UUID] forKey:@"id"];
-    return made;
-}
-
-/* The chosen ones of the controller deleted, and no longer listed. */
-- (void)remove:(NSArrayController *)controller list:(NSString *)key {
-    NSArray *chosen = controller.selectedObjects;
-    for (NSManagedObject *row in chosen) [self.context deleteObject:row];
-    NSMutableArray *left = [[self valueForKey:key] mutableCopy];
-    [left removeObjectsInArray:chosen];
-    [self setValue:left forKey:key];
-}
 
 - (IBAction)addKitLine:(id)sender {
     if (![self commitEdits]) return;

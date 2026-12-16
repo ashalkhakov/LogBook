@@ -65,8 +65,8 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
     Catalog *catalog = self.catalog;
     NSPredicate *ofCatalog = [NSPredicate predicateWithFormat:@"catalog == %@", catalog];
     [self fetch:[Catalog class] where:[NSPredicate predicateWithFormat:@"id == %@", catalog.id] sortedBy:nil];
-    self.warehouses = [self fetch:[Warehouse class] where:ofCatalog sortedBy:self.byTitle];
-    _locations = [self fetch:[Location class] where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@", catalog] sortedBy:self.byTitle];
+    self.warehouses = catalog.lb_warehouses;
+    _locations = catalog.lb_locations;
     [self listLocations];
     self.categories = [self fetch:[Category class] where:ofCatalog sortedBy:self.byTitle];
     self.contacts = [self fetch:[Contact class] where:ofCatalog sortedBy:self.byTitle];
@@ -92,23 +92,10 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
 - (id)add:(Class)cls named:(NSString *)name key:(NSString *)key list:(NSString *)list
        to:(NSArrayController *)controller table:(NSTableView *)table {
     if (![self commitEdits]) return nil;
-    NSManagedObject *row = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass(cls) inManagedObjectContext:self.context];
-    [row setValue:[NSUUID UUID] forKey:@"id"];
+    NSManagedObject *row = [self newOf:cls];
     [row setValue:name forKey:key];
-    [self setValue:[[self valueForKey:list] arrayByAddingObject:row] forKey:list];
-    [controller setSelectedObjects:@[ row ]];
-    NSUInteger index = [controller.arrangedObjects indexOfObjectIdenticalTo:row];
-    if (index != NSNotFound) [table editColumn:0 row:(NSInteger)index withEvent:nil select:YES];
+    [self add:row list:list to:controller editing:0 of:table];
     return row;
-}
-
-/* The chosen ones of the controller deleted, and no longer listed. */
-- (void)remove:(NSArrayController *)controller list:(NSString *)list {
-    NSArray *chosen = controller.selectedObjects;
-    for (NSManagedObject *row in chosen) [self.context deleteObject:row];
-    NSMutableArray *left = [[self valueForKey:list] mutableCopy];
-    [left removeObjectsInArray:chosen];
-    [self setValue:left forKey:list];
 }
 
 - (IBAction)addWarehouse:(id)sender {

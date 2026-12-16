@@ -12,8 +12,8 @@
 //
 // Saving does what the server does before it saves: the reminders the
 // changed events do the work of closed (automatic completion,
-// LBProcedures.h), then the generated orm_prepareForSave: (what is derived
-// worked out, every rule checked). The same code as the server's, and what
+// LBProcedures.h), then the model's rules (-lb_prepareForSave:: what is
+// derived worked out, every rule checked). The same code as the server's, and what
 // it makes named by what it is made of: the phone and the server make the
 // same objects, which the sync meets as one.
 //
@@ -139,15 +139,8 @@ FOUNDATION_EXPORT NSNotificationName const LBLocalStoreSyncDidFailNotification;
 // related object's title.
 - (NSString *)textOfValue:(nullable id)value property:(NSString *)name ofConflict:(LBPendingConflict *)conflict;
 
-// A receipt's photo, as an Attachment of the record: named by its id
-// (.jpg), the image its content, which syncs with it.
-- (Attachment *)attachImage:(NSData *)jpeg toRecord:(Record *)record;
 
 @end
 
-// Now, to the second: what a record made now is at. A moment the server
-// sends back as JSON keeps milliseconds; one of whole seconds compares the
-// same on both sides.
-FOUNDATION_EXPORT NSDate *LBNow(void);
 
 NS_ASSUME_NONNULL_END

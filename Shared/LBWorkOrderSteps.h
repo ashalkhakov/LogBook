@@ -18,8 +18,12 @@ NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT NSString * const LBPlanWorkOrderForm;   // @"PlanWorkOrder"
 FOUNDATION_EXPORT NSString * const LBDoWorkOrderForm;     // @"DoWorkOrder"
 FOUNDATION_EXPORT NSString * const LBRaiseWorkOrderForm;  // @"RaiseWorkOrder"
+// A work order at a place's (Model/PlaceWorkOrder.bpmn, Model/PlaceWork.flow).
+FOUNDATION_EXPORT NSString * const LBPlanPlaceWorkOrderForm;   // @"PlanPlaceWorkOrder"
+FOUNDATION_EXPORT NSString * const LBDoPlaceWorkOrderForm;     // @"DoPlaceWorkOrder"
+FOUNDATION_EXPORT NSString * const LBRaisePlaceWorkOrderForm;  // @"RaisePlaceWorkOrder"
 
-@class Asset, MaintenanceType;
+@class Asset, MaintenanceType, FunctionalLocation, ORMFlowSession, ORMFlowStep;
 
 @interface LBWorkOrderSteps : NSObject
 // New Work Order, as the flow Maintenance has it: from its list Work
@@ -29,19 +33,20 @@ FOUNDATION_EXPORT NSString * const LBRaiseWorkOrderForm;  // @"RaiseWorkOrder"
 // then on to Plan the work. The order, or nil and why (nothing kept).
 + (nullable Service *)raiseWorkOrderOfAsset:(Asset *)asset title:(NSString *)title type:(nullable MaintenanceType *)type
                                       store:(LBLocalStore *)store error:(NSError **)error;
+// The same at a place: the flow PlaceWork's Raise, its form
+// RaisePlaceWorkOrder, in the user's currency.
++ (nullable Service *)raiseWorkOrderAtPlace:(FunctionalLocation *)place title:(NSString *)title type:(nullable MaintenanceType *)type
+                                      store:(LBLocalStore *)store error:(NSError **)error;
+// The flow Maintenance's New Work Order: from its list Work Orders, the
+// trigger newWorkOrder to Raise, whose form is RaiseWorkOrder; nil, and
+// why, where the flow has none.
++ (nullable ORMFlowStep *)newWorkOrderStepOf:(ORMFlowSession *)flow error:(NSError **)error;
 // The step of the form submitted for the order, its fields already set:
 // YES once submitted, or kept to be (waiting YES: offline, or the server
 // not reached). NO, and why: not saved, or the server has no such step of
 // it open (planned already, done, or another's).
 + (BOOL)submitStep:(NSString *)formName ofOrder:(Service *)order store:(LBLocalStore *)store waiting:(nullable BOOL *)waiting
              error:(NSError **)error;
-// Whom the order may be assigned to: its asset's owner, then its drivers,
-// by name.
-+ (NSArray<User *> *)assigneesOfOrder:(Service *)order;
-// Whether the step may be taken now, by its state: Plan while it is a
-// draft or planned; Do while it is planned (or on its way).
-+ (BOOL)mayPlan:(Service *)order;
-+ (BOOL)mayDo:(Service *)order;
 @end
 
 NS_ASSUME_NONNULL_END

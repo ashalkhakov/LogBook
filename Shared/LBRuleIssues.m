@@ -1,5 +1,6 @@
 #import "LBRuleIssues.h"
 #import <ORMRuntime/ORMValidator.h>
+#import "LBLocalStore.h"
 
 /* Each error an error holds, its details' each. */
 static void LBIssuesOf(NSError *error, NSMutableArray<NSError *> *into) {
@@ -26,6 +27,16 @@ static BOOL LBEmpty(id value) {
 
 @implementation LBRuleIssues
 
++ (NSArray<NSError *> *)errorsIn:(NSError *)error {
+    NSMutableArray *errors = [NSMutableArray array];
+    if (error) LBIssuesOf(error, errors);
+    return errors;
+}
+
++ (NSArray<NSString *> *)keysOfError:(NSError *)error {
+    return LBKeysOf(error);
+}
+
 + (NSDictionary<NSString *, NSArray<NSString *> *> *)issuesOf:(NSManagedObject *)object {
     if (!object || object.isDeleted || !object.managedObjectContext) return @{};
     NSMutableArray<NSError *> *found = [NSMutableArray array];
@@ -36,12 +47,12 @@ static BOOL LBEmpty(id value) {
     for (NSError *each in [validator violationsOf:object deontic:NO] ?: @[]) LBIssuesOf(each, found);
     NSMutableDictionary<NSString *, NSMutableOrderedSet *> *said = [NSMutableDictionary dictionary];
     for (NSError *each in found) {
-        NSString *sentence = each.localizedDescription;
-        if (!sentence.length) continue;
-        for (NSString *key in LBKeysOf(each)) {
-            if (!said[key]) said[key] = [NSMutableOrderedSet orderedSet];
-            [said[key] addObject:sentence];
-        }
+        BOOL missing = [each.domain isEqualToString:NSCocoaErrorDomain] && each.code == NSValidationMissingMandatoryPropertyError;
+        for (NSString *sentence in missing ? @[ @"A value is required." ] : [LBLocalStore sentencesOfError:each])
+            for (NSString *key in LBKeysOf(each)) {
+                if (!said[key]) said[key] = [NSMutableOrderedSet orderedSet];
+                [said[key] addObject:sentence];
+            }
     }
     NSMutableDictionary *issues = [NSMutableDictionary dictionary];
     for (NSString *key in said) issues[key] = said[key].array;

@@ -293,4 +293,32 @@ action("Warehouses(%s)" % warehouse, "Count",
 # onto an order: its process waits for it to be confirmed.
 action("Warehouses(%s)" % warehouse, "Reorder", {"Day": moment(0)})
 
-print("a sample logbook: Family Golf, Work Octavia and Garage generator, and their spare parts, for %s" % email)
+# The places: the house, a site, and its garage within it, where the
+# generator stands; a crew of the user and Sam covering the house, Sam a
+# member from last month; the garage swept by the crew next week (work at
+# the place, on no one asset); and a job, the spring check of the Golf and
+# the Octavia, planned for the crew for next Saturday.
+kept = {"Keeper@odata.bind": "Users('%s')" % email}
+house = made("FunctionalLocations", dict(kept, PlaceName="Morgan house", PlaceKind="Site"))
+garage = made("FunctionalLocations", dict(kept, PlaceName="Garage", PlaceKind="Area",
+                                          **{"Container@odata.bind": "FunctionalLocations(%s)" % house}))
+for asset, place in ((generator, garage), (golf, house)):
+    record(asset, "Installation", Timestamp=moment(60), **{"InstalledAt@odata.bind": "FunctionalLocations(%s)" % place,
+                                                          "Driver@odata.bind": "Users('%s')" % email})
+crew = made("Crews", dict(kept, CrewName="Weekend crew"))
+for member, since in ((email, 90), ("sam@example.org", 30)):
+    made("CrewMemberships", {"FromDate": day(since), "Member@odata.bind": "Users('%s')" % member, "Crew@odata.bind": "Crews(%s)" % crew})
+made("CrewCoverages", {"Crew@odata.bind": "Crews(%s)" % crew, "FunctionalLocation@odata.bind": "FunctionalLocations(%s)" % house})
+request("POST", "Records", {"@odata.type": "#Default.Service", "Id": str(uuid.uuid4()), "Title": "Sweep the garage", "WorkState": "Planned",
+                            "Currency": "EUR", "PlannedDate": day(-6),
+                            "MaintenanceType@odata.bind": "MaintenanceTypes('Preventive, predetermined')",
+                            "Crew@odata.bind": "Crews(%s)" % crew, "Assignee@odata.bind": "Users('sam@example.org')",
+                            "EnteredBy@odata.bind": "Users('%s')" % email, "WorkPlace@odata.bind": "FunctionalLocations(%s)" % garage})
+job = made("Jobs", {"Title": "Spring check", "PlannedDate": day(-8), "MaintenanceType@odata.bind": "MaintenanceTypes('Preventive, predetermined')",
+                    "Crew@odata.bind": "Crews(%s)" % crew, "EnteredBy@odata.bind": "Users('%s')" % email})
+for asset in (golf, octavia):
+    record(asset, "Service", Title="Spring check", WorkState="Planned", Currency="EUR", PlannedDate=day(-8),
+           **{"MaintenanceType@odata.bind": "MaintenanceTypes('Preventive, predetermined')", "Job@odata.bind": "Jobs(%s)" % job,
+              "Crew@odata.bind": "Crews(%s)" % crew})
+
+print("a sample logbook: Family Golf, Work Octavia and Garage generator, their spare parts, the house and its crew, for %s" % email)

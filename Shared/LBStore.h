@@ -6,9 +6,10 @@
 // (LBLocalActions.h). Online (-initWithServiceRoot:signIn:): the server's
 // own, as it has it (ODataIncrementalStore), what a check reads it by.
 //
-// Saving does what the server does before it saves (the generated
-// orm_prepareForSave:): what is derived worked out, every rule checked for
-// what the change reaches. A change that breaks one is not sent; one the
+// Saving does what the server does before it saves
+// (-lb_prepareForSave:, LBProcedures.h): what is derived worked out, every
+// rule checked for what the change reaches, and each object changed for
+// its own properties. A change that breaks one is not sent; one the
 // server refuses all the same (another device's change) comes back as its
 // error. New objects are given their keys here: a change set holds them.
 

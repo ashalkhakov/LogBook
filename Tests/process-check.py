@@ -124,20 +124,20 @@ def walk(odata, workflow):
             time.sleep(0.05)
         return names
 
-    catalog, supplier, warehouse, shelf, item, order, line = (str(uuid.uuid4()) for _ in range(7))
+    catalog, supplier, warehouse, shelf, item, order, line, contact = (str(uuid.uuid4()) for _ in range(8))
     for what, path, body in (
-            ("a catalog", "Catalogs", {"Id": catalog, "CatalogName": "Workshop", "DocumentPrefix": "GAR", "Currency": "USD"}),
             ("its owner", "Users", {"Email": "anna@example.org"}),
-            ("a supplier", "Suppliers", {"Id": supplier, "Catalog@odata.bind": "Catalogs(%s)" % catalog}),
+            ("a catalog, hers", "Catalogs", {"Id": catalog, "CatalogName": "Workshop", "DocumentPrefix": "GAR", "Currency": "USD",
+                                             "CatalogOwner@odata.bind": "Users('anna@example.org')"}),
+            ("a contact", "Contacts", {"Id": contact, "ContactName": "Autoteile Weber", "Catalog@odata.bind": "Catalogs(%s)" % catalog}),
+            ("a supplier, the contact", "Suppliers", {"Id": supplier, "Catalog@odata.bind": "Catalogs(%s)" % catalog,
+                                                      "Contact@odata.bind": "Contacts(%s)" % contact}),
             ("a warehouse", "Warehouses", {"Id": warehouse, "WarehouseName": "Garage", "Catalog@odata.bind": "Catalogs(%s)" % catalog}),
             ("its shelf", "Locations", {"Id": shelf, "LocationName": "Shelf", "Warehouse@odata.bind": "Warehouses(%s)" % warehouse}),
             ("an item", "StockItems", {"Id": item, "ItemName": "Oil", "Sku": "GAR-1", "Created": "2026-11-10T10:00:00Z",
                                        "Catalog@odata.bind": "Catalogs(%s)" % catalog})):
         status, body = request("POST", odata + path, body)
         check(what, status == 201, (status, body))
-        if path == "Users":
-            status, body = request("PATCH", odata + "Catalogs(%s)" % catalog, {"CatalogOwner@odata.bind": "Users('anna@example.org')"})
-            check("its owner the catalog's", status == 204, (status, body))
     check("the workflow API answers, no task yet", tasks() == [], tasks())
 
     draft = {"Id": order, "Ordered": "2026-11-10T10:00:00Z", "OrderState": "Draft", "Catalog@odata.bind": "Catalogs(%s)" % catalog,

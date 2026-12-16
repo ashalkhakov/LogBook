@@ -37,6 +37,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+// A procedure's refusal, answered: 400, or 409 for a touched next
+// reminder (its code, the reminder's id as its target).
+FOUNDATION_EXPORT void LBRefuseReply(ODataReply *reply, NSError *error);
+// Who a procedure is done by: the user signed in; for an anonymous
+// request, the owner given (nil, the reply failed with unowned, for none).
+FOUNDATION_EXPORT User *_Nullable LBActor(ODataReply *reply, User *_Nullable owner, NSString *unowned);
 // The code of Discard's refusal when a next reminder was touched.
 FOUNDATION_EXPORT NSString * const LBNextReminderTouchedCode;   // @"NextReminderTouched"
 

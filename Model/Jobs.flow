@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<flow:Flow xmlns:flow="http://schemas.ormkit.org/2026-10/Flows" Name="Jobs" Model="Logbook.orm">
+    <flow:Entry Name="Plan" Screen="plan"></flow:Entry>
+    <flow:Entry Name="Jobs" Screen="jobs"></flow:Entry>
+    <flow:Entry Name="Raise" Screen="raise"></flow:Entry>
+    <flow:Screen id="plan" Form="_6083C3BF-AE34-4311-84CA-000E506F8D0C" Name="PlanJob" X="0" Y="0" Width="420" Height="300"></flow:Screen>
+    <flow:Screen id="jobs" Query="_1205F8EF-584B-43E0-9B8D-57F4245A08E7" Name="Jobs" X="0" Y="400" Width="900" Height="600"></flow:Screen>
+    <flow:Screen id="raise" Form="_40BED8E9-5F15-4485-B2D4-84B1081FB96F" Name="RaiseJob" X="520" Y="0" Width="420" Height="180"></flow:Screen>
+    <flow:Transition From="plan" On="SubmitDone" Kind="Close"></flow:Transition>
+    <flow:Transition From="plan" On="Cancel" Kind="Close"></flow:Transition>
+    <flow:Transition From="raise" On="SubmitDone" Kind="Close"></flow:Transition>
+    <flow:Transition From="raise" On="Cancel" Kind="Close"></flow:Transition>
+</flow:Flow>

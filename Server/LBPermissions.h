@@ -35,8 +35,6 @@ NS_ASSUME_NONNULL_BEGIN
 // The signed-in user's email: the principal's email claim, else its
 // subject; nil for no one (an anonymous request).
 FOUNDATION_EXPORT NSString *_Nullable LBEmailOf(ODataRequest *request);
-// The user of the email, made when there is none and make says so.
-FOUNDATION_EXPORT User *_Nullable LBUserNamed(NSManagedObjectContext *context, NSString *email, BOOL make);
 // Whether the request's caller holds the relation on the object, as the
 // permissions say (ODataService -request:holds:onObject:); YES with no
 // permissions (no sign-in). An action asks it of what a parameter names.

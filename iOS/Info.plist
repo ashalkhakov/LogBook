@@ -56,7 +56,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Logbook syncs with your logbook server, which may be on the local network.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Logbook takes photos of receipts, kept with the record they are of.</string>
+	<string>Logbook takes photos of receipts, kept with the record they are of, and reads the QR labels on assets.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Logbook keeps photos of receipts with the record they are of.</string>
 </dict>

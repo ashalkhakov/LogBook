@@ -180,7 +180,7 @@ def xcframework(name, directory):
     ])
 
 
-sdk = {f: sdkframework(f) for f in ("Foundation", "CoreData", "AppKit", "UIKit", "Security")}
+sdk = {f: sdkframework(f) for f in ("Foundation", "CoreData", "AppKit", "UIKit", "Security", "AVFoundation")}
 odatakit = {f: xcframework(f, ".deps") for f in ODATAKIT}
 rdlkit = {f: xcframework(f, ".deps") for f in RDLKIT}
 # ORMKit's runtime, of its release: macOS and iOS slices.
@@ -245,7 +245,7 @@ ios_phases = [
     sources("Logbook-iOS", IOS_SOURCES),
     phase("PBXResourcesBuildPhase", "Logbook-iOS", "Resources", [buildfile("Logbook-iOS", refs["iOS/Assets.xcassets"])]),
     script("Logbook-iOS", "Copy the model", COPY_MODEL),
-    frameworks("Logbook-iOS", [ormruntime] + ODATA + [sdk["UIKit"], sdk["CoreData"], sdk["Foundation"], sdk["Security"]]),
+    frameworks("Logbook-iOS", [ormruntime] + ODATA + [sdk["UIKit"], sdk["CoreData"], sdk["Foundation"], sdk["Security"], sdk["AVFoundation"]]),
     embed("Logbook-iOS", [ormruntime] + ODATA),
 ]
 

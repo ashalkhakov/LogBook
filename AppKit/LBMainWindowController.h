@@ -171,8 +171,6 @@ NS_ASSUME_NONNULL_BEGIN
 // Its currency: what the export's amounts are in, where it says none (a
 // Drivvo export, MainTrack's store); the user's at first.
 @property (nonatomic, strong, nullable) IBOutlet NSPopUpButton *importCurrencyField;
-// The signed-in user's unit of distance, else kilometres.
-- (nullable DistanceUnit *)distanceUnit;
 // What is being typed kept: NO when a field holds what cannot be.
 - (BOOL)commitEdits;
 
@@ -231,17 +229,6 @@ NS_ASSUME_NONNULL_BEGIN
 // Whether it may close: nothing unsaved, or the user says so; each screen
 // kept closed, each asked.
 - (BOOL)shouldClose;
-@end
-
-// The service items' controller: a new one in the service's currency.
-@interface LBServiceItemController : NSArrayController
-@property (nonatomic, weak) IBOutlet LBMainWindowController *windowController;
-@end
-
-// A service's labour: its cost in the service's currency (said as it is
-// saved).
-@interface LBLabourController : NSArrayController
-@property (nonatomic, weak) IBOutlet LBMainWindowController *windowController;
 @end
 
 // The vehicles' controller: a new one is the signed-in user's.

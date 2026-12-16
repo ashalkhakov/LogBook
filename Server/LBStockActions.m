@@ -1,4 +1,5 @@
 #import "LBStockActions.h"
+#import "LBActions.h"
 #import "LBPermissions.h"
 #import <ODataKit/ODataError.h>
 #import "LBAssets.h"
@@ -11,16 +12,11 @@
    asked here); for an anonymous request, with no sign-in, the catalog's
    owner. nil, the reply failed, when no one may. */
 static User *LBStockActor(ODataReply *reply, Catalog *catalog, BOOL may, NSString *why) {
-    NSString *email = LBEmailOf(reply.request);
-    if (!email) {
-        if (!catalog.catalogOwner) [reply failWithError:ODataServiceError(400, @"The catalog has no owner to act for")];
-        return catalog.catalogOwner;
-    }
-    if (!may) {
+    if (!may && LBEmailOf(reply.request)) {
         [reply failWithError:ODataServiceError(403, why)];
         return nil;
     }
-    return LBUserNamed(reply.request.context, email, YES);
+    return LBActor(reply, catalog.catalogOwner, @"The catalog has no owner to act for");
 }
 
 /* Whoever the permissions let call it. */
@@ -37,29 +33,13 @@ static User *LBKeeperActor(ODataReply *reply, Catalog *catalog, NSArray<Warehous
     return LBStockActor(reply, catalog, may, @"Only a warehouse's staff, or its catalog's owner, do that there");
 }
 
-/* A procedure's refusal, answered: 400. */
-static void LBRefuse(ODataReply *reply, NSError *error) {
-    [reply failWithError:ODataServiceError(400, error.localizedDescription ?: @"Refused")];
-}
-
-/* A quantity as JSON says one: a number, or a decimal string. */
-static NSDecimalNumber *LBQuantity(id value) {
-    if ([value isKindOfClass:[NSDecimalNumber class]]) return value;
-    if ([value isKindOfClass:[NSNumber class]]) return [NSDecimalNumber decimalNumberWithDecimal:[value decimalValue]];
-    if ([value isKindOfClass:[NSString class]]) {
-        NSDecimalNumber *parsed = [NSDecimalNumber decimalNumberWithString:value locale:@{ NSLocaleDecimalSeparator: @"." }];
-        return parsed == [NSDecimalNumber notANumber] ? nil : parsed;
-    }
-    return nil;
-}
-
 /* Lines as Ship and Receive take them: {"<line id>": quantity}. nil, the
    reply failed, for one not so. */
 static NSDictionary<NSUUID *, NSDecimalNumber *> *LBLines(ODataReply *reply, NSDictionary *lines) {
     NSMutableDictionary *read = [NSMutableDictionary dictionary];
     for (id key in [lines isKindOfClass:[NSDictionary class]] ? lines : nil) {
         NSUUID *uuid = [key isKindOfClass:[NSString class]] ? [[NSUUID alloc] initWithUUIDString:key] : nil;
-        NSDecimalNumber *quantity = LBQuantity(lines[key]);
+        NSDecimalNumber *quantity = LBQuantityOf(lines[key]);
         if (!uuid || !quantity) {
             [reply failWithError:ODataServiceError(400, @"Lines are {\"<line id>\": quantity, ...}")];
             return nil;
@@ -71,15 +51,6 @@ static NSDictionary<NSUUID *, NSDecimalNumber *> *LBLines(ODataReply *reply, NSD
         return nil;
     }
     return read;
-}
-
-/* An object of the entity by its id; nil for none. */
-static id LBByID(NSManagedObjectContext *context, Class cls, id text) {
-    NSUUID *uuid = [text isKindOfClass:[NSString class]] ? [[NSUUID alloc] initWithUUIDString:text] : nil;
-    if (!uuid) return nil;
-    NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(cls)];
-    fetch.predicate = [NSPredicate predicateWithFormat:@"id == %@", uuid];
-    return [[context executeFetchRequest:fetch error:NULL] firstObject];
 }
 
 static NSDate *LBToday(NSDate *day) {
@@ -120,40 +91,10 @@ static NSDate *LBToday(NSDate *day) {
         return nil;
     }
     NSError *error = nil;
-    Asset *asset = LBMakeAsset(vehicle ? [Vehicle class] : [Asset class], self, make, model, serial, LBToday(day),
-                               price ? LBQuantity(price) : nil, currency, seller, &error);
-    if (!asset) {
-        LBRefuse(reply, error);
-        return nil;
-    }
-    asset.vehicleName = name;
-    /* Its class: a vehicle's kind; another's class, made where there is
-       none of the name, as New Asset… makes one. */
-    if (!vehicle && kind.length) {
-        NSFetchRequest *fetch = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass([EquipmentClass class])];
-        fetch.predicate = [NSPredicate predicateWithFormat:@"name == %@", kind];
-        BOOL found = NO;
-        for (EquipmentClass *each in [self.managedObjectContext executeFetchRequest:fetch error:NULL]) {
-            if (![each isKindOfClass:[VehicleKind class]]) found = YES;
-        }
-        if (!found) {
-            EquipmentClass *made = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([EquipmentClass class])
-                                                                 inManagedObjectContext:self.managedObjectContext];
-            made.name = kind;
-        }
-    }
-    if (kind) asset.lb_kind = kind;
-    if (vehicle && year) ((Vehicle *)asset).manufactureYear = year.intValue;
-    if (fuel.length) asset.fuel = fuel;
-    if (noMeter) {
-        asset.lb_hasNoMeter = YES;
-    } else {
-        if (unit) asset.meterUnit = unit;
-        if (reading) {
-            asset.purchaseMileageQuantity = reading;
-            asset.purchaseMileageDistanceUnit = asset.meterUnit;
-        }
-    }
+    Asset *asset = [self lb_newAssetNamed:name vehicle:vehicle make:make model:model serial:serial acquired:LBToday(day)
+                                    price:price ? LBQuantityOf(price) : nil currency:currency seller:seller kind:kind year:year fuel:fuel
+                                    meter:unit noMeter:noMeter reading:reading error:&error];
+    if (!asset) LBRefuseReply(reply, error);
     return asset;
 }
 
@@ -164,35 +105,35 @@ static NSDate *LBToday(NSDate *day) {
 - (SaleOrder *)confirm:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_confirm:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_confirm:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
 - (SaleOrder *)close:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_close:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_close:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
 - (SaleOrder *)cancel:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_cancel:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_cancel:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
 - (SaleOrder *)reopen:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_reopen:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_reopen:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
 - (SaleOrder *)expandKits:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_expandKits:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_expandKits:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
@@ -202,7 +143,7 @@ static NSDate *LBToday(NSDate *day) {
     if (!read) return nil;
     NSError *error = nil;
     Shipment *shipment = [self lb_shipLines:read from:from on:LBToday(day) by:user at:[NSDate date] error:&error];
-    if (!shipment) LBRefuse(reply, error);
+    if (!shipment) LBRefuseReply(reply, error);
     return shipment;
 }
 
@@ -213,7 +154,7 @@ static NSDate *LBToday(NSDate *day) {
     if (!read) return nil;
     NSError *error = nil;
     CustomerReturn *back = [self lb_returnLines:read at:at on:LBToday(day) reason:reason note:note by:user at:[NSDate date] error:&error];
-    if (!back) LBRefuse(reply, error);
+    if (!back) LBRefuseReply(reply, error);
     return back;
 }
 
@@ -224,28 +165,28 @@ static NSDate *LBToday(NSDate *day) {
 - (PurchaseOrder *)confirm:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_confirm:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_confirm:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
 - (PurchaseOrder *)close:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_close:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_close:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
 - (PurchaseOrder *)cancel:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_cancel:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_cancel:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
 - (PurchaseOrder *)reopen:(ODataReply *)reply {
     NSError *error = nil;
     if (!LBOrderActor(reply, self.catalog)) return nil;
-    if (![self lb_reopen:&error]) return LBRefuse(reply, error), nil;
+    if (![self lb_reopen:&error]) return LBRefuseReply(reply, error), nil;
     return self;
 }
 
@@ -255,7 +196,7 @@ static NSDate *LBToday(NSDate *day) {
     if (!read) return nil;
     NSError *error = nil;
     Receipt *receipt = [self lb_receiveLines:read at:at on:LBToday(day) by:user at:[NSDate date] error:&error];
-    if (!receipt) LBRefuse(reply, error);
+    if (!receipt) LBRefuseReply(reply, error);
     return receipt;
 }
 
@@ -266,7 +207,7 @@ static NSDate *LBToday(NSDate *day) {
     if (!read) return nil;
     NSError *error = nil;
     SupplierReturn *back = [self lb_returnLines:read from:from on:LBToday(day) reason:reason note:note by:user at:[NSDate date] error:&error];
-    if (!back) LBRefuse(reply, error);
+    if (!back) LBRefuseReply(reply, error);
     return back;
 }
 
@@ -282,7 +223,7 @@ static NSDate *LBToday(NSDate *day) {
     if (!user) return nil;
     NSError *error = nil;
     Move *move = [self lb_transfer:quantity from:from to:to by:user at:[NSDate date] error:&error];
-    if (!move) LBRefuse(reply, error);
+    if (!move) LBRefuseReply(reply, error);
     return move;
 }
 
@@ -292,7 +233,7 @@ static NSDate *LBToday(NSDate *day) {
     if (!user) return nil;
     NSError *error = nil;
     Move *move = [self lb_adjust:quantity at:at reason:reason note:note by:user at:[NSDate date] error:&error];
-    if (!move) LBRefuse(reply, error);
+    if (!move) LBRefuseReply(reply, error);
     return move;
 }
 
@@ -307,7 +248,7 @@ static NSDate *LBToday(NSDate *day) {
     NSError *error = nil;
     Assembly *assembly = [self lb_assemble:batches at:at on:LBToday(day) disassemble:disassemble.boolValue by:user at:[NSDate date]
                                      error:&error];
-    if (!assembly) LBRefuse(reply, error);
+    if (!assembly) LBRefuseReply(reply, error);
     return assembly;
 }
 
@@ -321,9 +262,9 @@ static NSDate *LBToday(NSDate *day) {
     NSMutableArray *counted = [NSMutableArray array];
     for (id each in [found isKindOfClass:[NSArray class]] ? found : @[ [NSNull null] ]) {
         NSDictionary *said = [each isKindOfClass:[NSDictionary class]] ? each : nil;
-        StockItem *item = LBByID(self.managedObjectContext, [StockItem class], said[@"Item"]);
-        Location *place = LBByID(self.managedObjectContext, [Location class], said[@"Location"]);
-        NSDecimalNumber *quantity = LBQuantity(said[@"Quantity"]);
+        StockItem *item = [StockItem lb_withID:said[@"Item"] inContext:self.managedObjectContext];
+        Location *place = [Location lb_withID:said[@"Location"] inContext:self.managedObjectContext];
+        NSDecimalNumber *quantity = LBQuantityOf(said[@"Quantity"]);
         if (!item || !place || !quantity || item.catalog != self.catalog) {
             [reply failWithError:ODataServiceError(400, @"Found is [{\"Item\": <id>, \"Location\": <id>, \"Quantity\": n}, ...], "
                                                          @"of this catalog's items")];
@@ -333,7 +274,7 @@ static NSDate *LBToday(NSDate *day) {
     }
     NSError *error = nil;
     StockCount *count = [self lb_countLocation:location found:counted on:LBToday(day) by:user at:[NSDate date] error:&error];
-    if (!count) LBRefuse(reply, error);
+    if (!count) LBRefuseReply(reply, error);
     return count;
 }
 

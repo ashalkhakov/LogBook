@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="place-work-order-definitions" targetNamespace="https://github.com/ashalkhakov/LogBook">
+  <bpmn:import importType="http://schemas.neumont.edu/ORM/2006-04/ORMRoot" location="Logbook.orm" namespace="Logbook"/>
+  <bpmn:import importType="http://schemas.ormkit.org/2026-10/Flows" location="PlaceWork.flow" namespace="PlaceWork"/>
+  <bpmn:process id="placeWorkOrder" name="Work order at a place" isExecutable="true">
+    <bpmn:documentation>A work order at a place (docs/CSDP.md, Work at a place), saved as a draft or planned: work on the place, on no one asset. Its variable service is the service's id, place its place's. The place's keeper plans it with the PlaceWork flow's Plan (its PlanPlaceWorkOrder: when, which crew, by whom, its type; planned, or cancelled); the keeper or whoever it is assigned to does it with Do (its DoPlaceWorkOrder: when, the tasks done; done, or cancelled); done, it is closed.</bpmn:documentation>
+    <bpmn:startEvent id="drafted" name="Ordered"/>
+    <bpmn:userTask id="plan" name="Plan the work" camunda:candidateGroups="=[&quot;placeKeeper:&quot; + place]" camunda:formKey="ormkit:flow:PlaceWork.flow#Plan"/>
+    <bpmn:exclusiveGateway id="planned" name="Planned?" default="toCancelled"/>
+    <bpmn:endEvent id="cancelled" name="Cancelled"/>
+    <bpmn:userTask id="do" name="Do the work" camunda:candidateGroups="=[&quot;placeKeeper:&quot; + place, &quot;assignee:&quot; + service]" camunda:formKey="ormkit:flow:PlaceWork.flow#Do"/>
+    <bpmn:exclusiveGateway id="done" name="Done?" default="toCancelledAfter"/>
+    <bpmn:serviceTask id="close" name="Close the order" camunda:delegateExpression="${closeWorkOrder}"/>
+    <bpmn:endEvent id="closed" name="Closed"/>
+    <bpmn:sequenceFlow id="toPlan" sourceRef="drafted" targetRef="plan"/>
+    <bpmn:sequenceFlow id="toPlanned" sourceRef="plan" targetRef="planned"/>
+    <bpmn:sequenceFlow id="toDo" sourceRef="planned" targetRef="do">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">workState = "Planned"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="toCancelled" sourceRef="planned" targetRef="cancelled"/>
+    <bpmn:sequenceFlow id="toDone" sourceRef="do" targetRef="done"/>
+    <bpmn:sequenceFlow id="toClose" sourceRef="done" targetRef="close">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">workState = "Done"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="toCancelledAfter" sourceRef="done" targetRef="cancelled"/>
+    <bpmn:sequenceFlow id="toClosed" sourceRef="close" targetRef="closed"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="placeWorkOrder_Diagram">
+    <bpmndi:BPMNPlane id="placeWorkOrder_Plane" bpmnElement="placeWorkOrder">
+      <bpmndi:BPMNShape id="drafted_Shape" bpmnElement="drafted">
+        <dc:Bounds x="80" y="102" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="plan_Shape" bpmnElement="plan">
+        <dc:Bounds x="170" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="planned_Shape" bpmnElement="planned" isMarkerVisible="true">
+        <dc:Bounds x="320" y="95" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="cancelled_Shape" bpmnElement="cancelled">
+        <dc:Bounds x="327" y="232" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="do_Shape" bpmnElement="do">
+        <dc:Bounds x="420" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="done_Shape" bpmnElement="done" isMarkerVisible="true">
+        <dc:Bounds x="570" y="95" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="close_Shape" bpmnElement="close">
+        <dc:Bounds x="670" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="closed_Shape" bpmnElement="closed">
+        <dc:Bounds x="820" y="102" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="toPlan_Edge" bpmnElement="toPlan">
+        <di:waypoint x="116" y="120"/>
+        <di:waypoint x="170" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toPlanned_Edge" bpmnElement="toPlanned">
+        <di:waypoint x="270" y="120"/>
+        <di:waypoint x="320" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toDo_Edge" bpmnElement="toDo">
+        <di:waypoint x="370" y="120"/>
+        <di:waypoint x="420" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toCancelled_Edge" bpmnElement="toCancelled">
+        <di:waypoint x="345" y="145"/>
+        <di:waypoint x="345" y="232"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toDone_Edge" bpmnElement="toDone">
+        <di:waypoint x="520" y="120"/>
+        <di:waypoint x="570" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toClose_Edge" bpmnElement="toClose">
+        <di:waypoint x="620" y="120"/>
+        <di:waypoint x="670" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toCancelledAfter_Edge" bpmnElement="toCancelledAfter">
+        <di:waypoint x="595" y="145"/>
+        <di:waypoint x="595" y="250"/>
+        <di:waypoint x="363" y="250"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toClosed_Edge" bpmnElement="toClosed">
+        <di:waypoint x="770" y="120"/>
+        <di:waypoint x="820" y="120"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

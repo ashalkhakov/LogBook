@@ -931,7 +931,7 @@ static void LBPartsUsed(void) {
 
     Service *brakes = LBInsert([Service class], context);
     LBJob(brakes, golf, anna, @"2026-10-12T09:00:00Z", km);
-    brakes.maintenanceType = LBMaintenanceType(brakes.managedObjectContext, LBCorrectiveDeferred);
+    brakes.maintenanceType = [MaintenanceType lb_named:LBCorrectiveDeferred inContext:brakes.managedObjectContext];
     brakes.workState = LBWorkDone;
     brakes.currency = @"EUR";
     brakes.garage = @"Anna's workshop";
@@ -1070,7 +1070,7 @@ static void LBPartsReserved(void) {
 
     Service *repair = LBInsert([Service class], context);
     LBJob(repair, golf, anna, @"2026-11-22T10:00:00Z", km);
-    repair.maintenanceType = LBMaintenanceType(context, LBCorrectiveImmediate);
+    repair.maintenanceType = [MaintenanceType lb_named:LBCorrectiveImmediate inContext:context];
     repair.workState = LBWorkDraft;
     repair.title = @"Won't start";
     /* Not done yet: no moment, no reading. */
@@ -1102,7 +1102,7 @@ static void LBPartsReserved(void) {
 
     Service *other = LBInsert([Service class], context);
     LBJob(other, golf, anna, @"2026-11-29T10:00:00Z", km);
-    other.maintenanceType = LBMaintenanceType(context, LBPreventivePredetermined);
+    other.maintenanceType = [MaintenanceType lb_named:LBPreventivePredetermined inContext:context];
     other.workState = LBWorkPlanned;
     other.currency = @"EUR";
     [other lb_usePart:plugs quantity:LBN(@"4") from:shelf error:&error];

@@ -36,27 +36,6 @@ static NSDate *LBPeriodEnd(NSDate *to) {
     return [calendar dateByAddingUnit:NSCalendarUnitDay value:1 toDate:[calendar startOfDayForDate:to] options:0];
 }
 
-/* A local moment's day as the model has days: midnight UTC of it. */
-static NSDate *LBModelDay(NSDate *moment) {
-    NSDateComponents *day = [[NSCalendar currentCalendar] components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay
-                                                            fromDate:moment];
-    NSCalendar *utc = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
-    utc.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    return [utc dateFromComponents:day];
-}
-
-static NSDate *LBLater(NSDate *a, NSDate *b) {
-    if (!a) return b;
-    if (!b) return a;
-    return [a compare:b] == NSOrderedDescending ? a : b;
-}
-
-static NSDate *LBEarlier(NSDate *a, NSDate *b) {
-    if (!a) return b;
-    if (!b) return a;
-    return [a compare:b] == NSOrderedAscending ? a : b;
-}
-
 /* The hours [a, b) overlaps [start, end). */
 static double LBOverlapHours(NSDate *a, NSDate *b, NSDate *start, NSDate *end) {
     NSDate *from = LBLater(a, start), *until = LBEarlier(b, end);
@@ -144,7 +123,7 @@ static NSDecimalNumber *LBReadingAt(Asset *asset, NSDate *moment, BOOL orAfter) 
     NSDate *keptUntil = LBEarlier(LBEarlier(end, now), asset.disposalDate);
     if (keptFrom && keptUntil) indicators.keptHours = MAX(0, [keptUntil timeIntervalSinceDate:keptFrom] / 3600);
 
-    NSDate *dueFrom = start ? LBModelDay(start) : nil, *dueUntil = end ? LBModelDay(end) : nil;
+    NSDate *dueFrom = start ? LBLocalDay(start) : nil, *dueUntil = end ? LBLocalDay(end) : nil;
     for (Record *record in asset.records) {
         if (record.isDeleted) continue;
         if ([record isKindOfClass:[Downtime class]]) {

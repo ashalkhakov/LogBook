@@ -10,6 +10,10 @@ NS_ASSUME_NONNULL_BEGIN
 @interface LBRuleIssues : NSObject
 // Each key's sentences, in the order said.
 + (NSDictionary<NSString *, NSArray<NSString *> *> *)issuesOf:(NSManagedObject *)object;
+// The errors an error holds (its details, theirs in turn), and the keys
+// one names: the model rule's properties, or Core Data's key.
++ (NSArray<NSError *> *)errorsIn:(NSError *)error;
++ (NSArray<NSString *> *)keysOfError:(NSError *)error;
 // Whether the property must have a value: Core Data's, or the model's (a
 // to-one ORMKit marks mandatory, which the sync lets be nil a while).
 + (BOOL)isMandatory:(nullable NSPropertyDescription *)property;
