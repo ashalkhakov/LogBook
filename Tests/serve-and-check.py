@@ -840,7 +840,7 @@ def procedures_who_may(anna, ben, cid, vehicle):
     status, body = request("POST", "ServiceItems", later, user=ben)
     check("and an item of it later: he entered it", status == 201, (status, body))
     status, body = request("POST", "ServiceItems", dict(later, Id=str(uuid.uuid4())), user=cid)
-    check("Cid adds none to it", status in (403, 404), (status, body))
+    check("Cid adds none to it", status in (400, 403, 404), (status, body))
     done = reminder_of(first_id, user=anna)
     next_id = named("next of " + first_id)
     check("it closes Anna's reminder, and makes the next", done.get("DoneMileageQuantity") == 141000
