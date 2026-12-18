@@ -835,6 +835,12 @@ def procedures_who_may(anna, ben, cid, vehicle):
     first_id = named("start of " + sid)
     service, statuses, bodies = oil_change(vehicle, ben, now(1), 141000, as_user=ben)
     check("Ben's oil change saved", statuses == [201, 201], (statuses, bodies))
+    later = {"Id": str(uuid.uuid4()), "Task": "Air filter", "CostAmount": 20, "CostCurrency": "EUR",
+             "Service@odata.bind": "Records(%s)" % service["Id"]}
+    status, body = request("POST", "ServiceItems", later, user=ben)
+    check("and an item of it later: he entered it", status == 201, (status, body))
+    status, body = request("POST", "ServiceItems", dict(later, Id=str(uuid.uuid4())), user=cid)
+    check("Cid adds none to it", status in (403, 404), (status, body))
     done = reminder_of(first_id, user=anna)
     next_id = named("next of " + first_id)
     check("it closes Anna's reminder, and makes the next", done.get("DoneMileageQuantity") == 141000

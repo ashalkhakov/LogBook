@@ -1090,9 +1090,11 @@ what, for the service and the apps to enforce:
 - The owner may change anything about their assets, including what was
   recorded before.
 - Whoever shares an asset may add records of their own to it (a vehicle's
-  driver their fill-ups, a technician their labour), and may not change or
-  remove any record, but for moving a work order assigned to them through
-  its states.
+  driver their fill-ups, a technician their labour), and what is of a
+  record they entered (a service's items and labour, an inspection's
+  answers, photos), with it or later. They may not change or remove any
+  record, but for moving a work order assigned to them through its
+  states.
 
 - A product's maintenance plan is changed only by who keeps its catalog;
   an asset's owner cannot change the schedules that follow it.
