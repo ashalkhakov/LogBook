@@ -1,6 +1,7 @@
 #import "LBFormValues.h"
 #import "LBProcedures.h"
 #import <ORMRuntime/ORMForm.h>
+#import <ORMRuntime/ORMForm+Store.h>
 #import <ORMRuntime/ORMFormSession.h>
 #import <objc/runtime.h>
 

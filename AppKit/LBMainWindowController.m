@@ -44,6 +44,7 @@
 #import "LBSelectors.h"
 #import "LBAlerts.h"
 #import <ORMRuntime/ORMForm.h>
+#import <ORMRuntime/ORMForm+Store.h>
 #import <ORMRuntime/ORMFormSession.h>
 
 static void *LBVehicleChosen = &LBVehicleChosen;
