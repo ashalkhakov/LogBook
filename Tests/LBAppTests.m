@@ -70,6 +70,7 @@
 #import "Trip+CoreDataClass.h"
 #import "Expense+CoreDataClass.h"
 #import "LBAppController.h"
+#import "LBAlerts.h"
 #import "LBReportData.h"
 #import "LBNewAssetSheet.h"
 #import "LBReviewController.h"
@@ -5121,6 +5122,27 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
 @end
 
 @implementation LBLogbookAppTests
+
+/* An alert about the window: a sheet on it, its answer waited for; then
+   gone, the window free for the next. */
+- (void)testAlertIsASheet {
+    NSWindow *window = self.controller.window;
+    for (NSNumber *button in @[ @1, @0 ]) {
+        NSAlert *alert = LBSaveChangesAlert(@"the Golf");
+        __block BOOL attached = NO;
+        NSTimer *answer = [NSTimer timerWithTimeInterval:0.5 repeats:NO block:^(NSTimer *timer) {
+            attached = window.attachedSheet != nil && window.attachedSheet == alert.window;
+            [alert.buttons[button.unsignedIntegerValue] performClick:nil];
+        }];
+        [[NSRunLoop currentRunLoop] addTimer:answer forMode:NSModalPanelRunLoopMode];
+        [[NSRunLoop currentRunLoop] addTimer:answer forMode:NSDefaultRunLoopMode];
+        NSModalResponse said = LBAskInSheet(alert, window);
+        LBCheck(@"the alert, a sheet on the window", attached, window.attachedSheet);
+        LBCheck(@"its answer: the button clicked", said == NSAlertFirstButtonReturn + button.integerValue, @(said));
+        LBSpin();
+        LBCheck(@"the sheet gone", !window.attachedSheet && !alert.window.isVisible && !NSApp.modalWindow, window.attachedSheet);
+    }
+}
 
 - (void)testSidebar {
     NSOutlineView *sidebar = (NSOutlineView *)LBControl(self.controller.window.contentView, @"sidebar");

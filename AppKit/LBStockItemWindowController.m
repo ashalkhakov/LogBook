@@ -418,7 +418,8 @@ static NSPredicate *LBOf(NSString *key, id object) {
     Asset *asset = unit.lbShownAsset;
     if (unit && !asset) {
         NSInteger clicked = _stockUnitsTable.clickedColumn, at = row >= 0 ? row : _stockUnitsTable.selectedRow;
-        BOOL typed = clicked >= 0 && [_stockUnitsTable.tableColumns[(NSUInteger)clicked].dataCell isEditable];
+        NSTableColumn *column = clicked >= 0 ? _stockUnitsTable.tableColumns[(NSUInteger)clicked] : nil;
+        BOOL typed = [column.dataCell isEditable];
         [_stockUnitsTable editColumn:typed ? clicked : 0 row:at withEvent:nil select:YES];
         return;
     }

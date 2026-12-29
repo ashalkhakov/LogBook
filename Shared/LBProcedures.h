@@ -428,11 +428,9 @@ FOUNDATION_EXPORT NSString *const LBAnyOf;
 // with it (as the model's Cascade did while every record was an asset's);
 // a labour's cost and an item's cost, given without a currency, in their
 // service's, and changed with it where they were in the one it had;
-// what is derived is worked out and the rules a change reaches checked
-// (the generated orm_prepareForSave:); then each object added or changed
-// is checked against its own entity's rules, those of its own properties
-// (ORMKit's orm_validateConstraints:, which Core Data's validation does not
-// call here). NO, and every violation, where one is broken.
+// what is derived is worked out and the rules checked, each changed
+// object's own and those a change reaches (the generated
+// orm_prepareForSave:). NO, and every violation, where one is broken.
 - (BOOL)lb_prepareForSave:(NSError **)error;
 @end
 

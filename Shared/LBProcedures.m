@@ -4,7 +4,6 @@
 #import "Inspection+CoreDataClass.h"
 #import "Answer+CoreDataClass.h"
 #import "Question+CoreDataClass.h"
-#import <ORMRuntime/ORMValidator.h>
 #import "LogbookValidation.h"
 #import "Vehicle+CoreDataClass.h"
 #import "Service+CoreDataClass.h"
@@ -1796,16 +1795,7 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
 - (BOOL)lb_prepareForSave:(NSError **)error {
     [self lb_deleteRecordsOfDeletedAssets];
     LBPriceInTheServicesCurrency(self);
-    if (![self orm_prepareForSave:error]) return NO;
-    ORMValidator *validator = [ORMValidator validatorNamed:@"Logbook" error:error];
-    if (!validator) return NO;
-    NSMutableSet<NSManagedObject *> *changed = [self.insertedObjects mutableCopy];
-    [changed unionSet:self.updatedObjects];
-    NSMutableArray<NSError *> *violations = [NSMutableArray array];
-    for (NSManagedObject *object in changed) {
-        if (!object.isDeleted) [violations addObjectsFromArray:[validator violationsOf:object deontic:NO]];
-    }
-    return [ORMValidator report:violations error:error];
+    return [self orm_prepareForSave:error];
 }
 
 - (BOOL)lb_completeRemindersOfChangedEvents:(NSError **)error {
