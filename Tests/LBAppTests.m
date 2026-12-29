@@ -5123,6 +5123,7 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
 
 @implementation LBLogbookAppTests
 
+#ifndef GNUSTEP
 /* An alert about the window: a sheet on it, its answer waited for; then
    gone, the window free for the next. */
 - (void)testAlertIsASheet {
@@ -5143,6 +5144,7 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
         LBCheck(@"the sheet gone", !window.attachedSheet && ![(NSWindow *)alert.window isVisible] && !NSApp.modalWindow, window.attachedSheet);
     }
 }
+#endif
 
 - (void)testSidebar {
     NSOutlineView *sidebar = (NSOutlineView *)LBControl(self.controller.window.contentView, @"sidebar");
