@@ -341,8 +341,13 @@ double-clicking that unit shows the asset's page.
 **A unit's serial number and tag** are entered there: **+** adds a unit,
 then type its serial number and its tag (what its QR label says) in its
 row, and save. On the phone, an item's page has **Units**, with Add Unit…;
-a unit's page takes both, typed or scanned. A unit entered so is in no
-place until a move of it: it is not counted on hand by being listed.
+a unit's page takes both, typed or scanned. Saved, a unit entered so is
+one of those in stock already, where only one location has any not told
+from the others yet: the receipt (or other move) that brought in that one
+is the unit's. Of several brought in at once, a move of the unit is made
+where it is; a warehouse's keeper, who changes no moves, makes one too. How
+many are on hand stays as it was. With none in stock, or some at several
+locations, the unit is in no place until a move of it.
 
 **Imported from InvenTree** ([SERVER.md](SERVER.md#importing-another-apps-data),
 or the desktop's File > Import from InvenTree…): its parts are items (a

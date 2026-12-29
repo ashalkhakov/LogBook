@@ -5385,11 +5385,18 @@ static NSArray<NSString *> *LBServerSerials(StockItem *item) {
     LBTypeInRow(card.window, @"the unit's serial", @"SN-0001");
     LBSavedIn(card, @"the unit saved");
     LBCheck(@"the server has the unit, by its serial", [LBServerSerials(card.item) isEqualToArray:@[ @"SN-0001" ]], LBServerSerials(card.item));
+    LBCheck(@"none in stock: the unit is not", [LBColumnText(card.stockUnitsTable, @"location", 0) isEqualToString:@"Not in stock"],
+            LBColumnText(card.stockUnitsTable, @"location", 0));
+    Location *shelf = card.locations.firstObject;
+    LBCheck(@"one brought in", [card performAction:@"Adjust" on:card.item parameters:@{ @"At" : shelf, @"Quantity" : [NSDecimalNumber one], @"Reason" : @"Found" }] != nil,
+            card.lastError);
     [card.stockUnitsTable selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
     [NSApp sendAction:card.stockUnitsTable.doubleAction to:card.stockUnitsTable.target from:nil];
     LBTypeInRow(card.window, @"the serial, double-clicked", @"SN-0009");
     LBTypeInCell(card.window, @"stockUnitsTable", 2, @"QR-77");
     LBSavedIn(card, @"the serial changed, a tag given");
+    LBCheck(@"saved: the unit is the one there", [LBColumnText(card.stockUnitsTable, @"location", 0) isEqualToString:shelf.lbTitle],
+            LBColumnText(card.stockUnitsTable, @"location", 0));
     LBCheck(@"the server has the serial changed", [LBServerSerials(card.item) isEqualToArray:@[ @"SN-0009" ]], LBServerSerials(card.item));
     [card close];
 

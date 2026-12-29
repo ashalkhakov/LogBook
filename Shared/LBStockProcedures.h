@@ -246,6 +246,9 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 // How many of the item its moves leave here: those in less those out, the
 // context's unsaved ones too (what the holding will say once saved).
 - (NSDecimalNumber *)lb_heldOf:(StockItem *)item;
+// Whether the user changes the moves made here: its catalog's owner, or a
+// manager of its warehouse.
+- (BOOL)lb_isManagedBy:(nullable User *)user;
 // The item's holding here; made, named by both, where it has none.
 - (Holding *)lb_holdingOf:(StockItem *)item;
 @end
@@ -253,6 +256,13 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 @interface StockItem (LBStock)
 // A new unit of it, of the serial (none: nil). Nothing saved.
 - (StockUnit *)lb_newUnitWithSerial:(nullable NSString *)serial;
+// Its units entered by hand, never moved, fitted, taken off nor an asset, said to be
+// among those it has in stock already, told from no unit yet: where one
+// location alone has such. The move that brought in that one is the
+// unit's; of several brought in at once, or by a user who only keeps the
+// warehouse (its manager changes moves), a move of the unit made there by
+// the user at the moment. How many are held stays as it was. Nothing saved.
+- (void)lb_placeUnitsBy:(nullable User *)user at:(NSDate *)moment;
 // A transfer of the quantity of it from one place to another, asked for
 // by the user at the moment: Requested. Nothing saved.
 - (StockTransfer *)lb_newTransferOf:(NSDecimalNumber *)quantity from:(Location *)from to:(Location *)to

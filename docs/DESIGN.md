@@ -102,7 +102,9 @@ out again.
   its tag) and where it is.
 - **Finds:** the items or units a scanned code is of (`lb_coded:inContext:`;
   a tag through `LBTags`).
-- **Does:** an item makes a unit of itself.
+- **Decides:** which of those in stock a unit entered by hand is.
+- **Does:** an item makes a unit of itself, and places those entered
+  (`lb_placeUnitsBy:at:`).
 
 ### Equipment classes (`EquipmentClass`)
 - **Finds:** the names of the kinds of vehicle, or of the other classes.
