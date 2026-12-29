@@ -1,4 +1,6 @@
 #import "LBStockEditor.h"
+#import "LBPicker.h"
+#import "LBStockDisplay.h"
 #import "LBDisplay.h"
 #import "LBFieldIssues.h"
 #import "LBStore.h"
@@ -430,6 +432,37 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
     NSMutableArray *left = [[self valueForKey:key] mutableCopy];
     [left removeObjectsInArray:chosen];
     [self setValue:left forKey:key];
+}
+
+- (LBPicker *)itemPickerTitled:(NSString *)title of:(NSArray<StockItem *> *)items chosen:(NSArray<StockItem *> *)chosen several:(BOOL)several {
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    NSMutableSet<Category *> *categories = [NSMutableSet set];
+    for (StockItem *item in items) {
+        NSArray *codes = [[item.itemCodes valueForKey:@"codeText"] allObjects];
+        [rows addObject:[LBPickerRow rowOf:item columns:@[ item.lbTitle ?: @"", item.sku ?: @"", item.category.lbTitle ?: @"",
+                                                           [item.totalQuantity descriptionWithLocale:[NSLocale currentLocale]] ?: @"0",
+                                                           [codes componentsJoinedByString:@", "] ?: @"" ]]];
+        for (Category *each = item.category; each; each = each.parent) [categories addObject:each];
+    }
+    LBPicker *picker = [[LBPicker alloc] initWithTitle:title columns:@[ @"Item", @"SKU", @"Category", @"On hand", @"Codes" ] rows:rows
+                                                chosen:chosen several:several];
+    picker.needsOne = YES;
+    if (categories.count) {
+        NSMutableArray *titles = [NSMutableArray arrayWithObject:@"All categories"];
+        NSMutableArray *where = [NSMutableArray arrayWithObject:[NSPredicate predicateWithValue:YES]];
+        /* Each takes in those within it. */
+        for (Category *category in [categories sortedArrayUsingDescriptors:LBByTitle()]) {
+            [titles addObject:category.lbTitle];
+            [where addObject:[NSPredicate predicateWithBlock:^BOOL(LBPickerRow *row, NSDictionary *bindings) {
+                for (Category *each = ((StockItem *)row.object).category; each; each = each.parent) {
+                    if (each == category) return YES;
+                }
+                return NO;
+            }]];
+        }
+        [picker narrowBy:@"Category:" choices:titles where:where];
+    }
+    return picker;
 }
 
 @end

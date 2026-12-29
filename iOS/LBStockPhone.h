@@ -13,6 +13,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class StockUnit;
+
 // Defaults: the catalog chosen (its id).
 FOUNDATION_EXPORT NSString * const LBCatalogDefaultsKey;     // @"LBCatalog"
 
@@ -39,6 +41,8 @@ FOUNDATION_EXPORT NSString * const LBCatalogDefaultsKey;     // @"LBCatalog"
 // An item's holdings (by location), its moves (newest first).
 - (NSArray<Holding *> *)holdingsOf:(StockItem *)item;
 - (NSArray<Move *> *)movesOf:(StockItem *)item;
+// An item's units, by serial number.
+- (NSArray<StockUnit *> *)unitsOf:(StockItem *)item;
 // The overview: the figures, the rules due, the orders open.
 - (LBStockFigures *)figures;
 - (NSArray<ReorderRule *> *)rulesDue;
@@ -58,6 +62,11 @@ FOUNDATION_EXPORT NSString * const LBCatalogDefaultsKey;     // @"LBCatalog"
       problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 - (BOOL)transfer:(StockItem *)item quantity:(NSDecimalNumber *)quantity from:(Location *)from to:(Location *)to
         problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
+// An order confirmed, its Confirm the order submitted to its process (or
+// kept to be, offline); as are ship's and receive's steps below, so that the
+// process closes the order once all of it has moved. YES with problems:
+// saved, its process not told, and why.
+- (BOOL)confirm:(NSManagedObject *)order problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 - (BOOL)ship:(SaleOrder *)order lines:(NSDictionary<NSUUID *, NSDecimalNumber *> *)lines from:(Location *)location
     problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 - (BOOL)receive:(PurchaseOrder *)order lines:(NSDictionary<NSUUID *, NSDecimalNumber *> *)lines at:(Location *)location

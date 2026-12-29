@@ -508,6 +508,61 @@ static BOOL LBSame(id number, NSString *value) {
     return [[NSDecimalNumber decimalNumberWithString:[number description]] compare:[NSDecimalNumber decimalNumberWithString:value]] == NSOrderedSame;
 }
 
+/* A purchase, and a unit, on the phone: a draft's goods refused, confirmed
+   there, received, its process told of each, so that the server closes it;
+   the router received told by its serial and tag, found by a scan of
+   either. */
+- (void)purchaseAndUnitStepsOf:(Catalog *)catalog orders:(LBStockOrdersViewController *)orders items:(LBStockItemsViewController *)items {
+    LBLocalStore *store = self.app.store;
+    NSUUID *contact = [NSUUID UUID], *supplierID = [NSUUID UUID];
+    NSString *ofCatalog = [NSString stringWithFormat:@"Catalogs(%@)", LBKey(catalog.id)];
+    LBAsk(@"POST", @"Contacts", @{ @"Id": LBKey(contact), @"ContactName": @"Parts Ltd", @"IsACompany": @YES, @"Catalog@odata.bind": ofCatalog }, NULL);
+    LBAsk(@"POST", @"Suppliers", @{ @"Id": LBKey(supplierID), @"Catalog@odata.bind": ofCatalog,
+                                    @"Contact@odata.bind": [NSString stringWithFormat:@"Contacts(%@)", LBKey(contact)] }, NULL);
+    LBSync(store, @"synced: the supplier comes down");
+    NSArray *problems = nil;
+    NSError *error = nil;
+    StockItem *router = [catalog lb_newItemNamed:@"Router"];
+    PurchaseOrder *purchase = [catalog lb_newPurchaseOrderFrom:LBFetchID(store, [Supplier class], supplierID) on:LBNow()];
+    [purchase lb_addLineOf:router quantity:[NSDecimalNumber one] cost:[NSDecimalNumber one] currency:@"USD"];
+    LBSay([store save:&error], [NSString stringWithFormat:@"a draft purchase of a router (%@)", error.localizedDescription]);
+    /* The phone makes no orders: its drafts are the server's, their process
+       started there as each was saved. */
+    LBSync(store, @"synced: the server has the draft, its process started");
+    LBStockOrderViewController *page = [orders openOrder:purchase];
+    LBSay(page.mayConfirm && ![page moveAllProblems:&problems] && [[problems componentsJoinedByString:@" "] containsString:@"Only a confirmed order"]
+              && purchase.receipts.count == 0,
+          [NSString stringWithFormat:@"a draft received: refused, to be confirmed first (%@)", [problems componentsJoinedByString:@"; "]]);
+    LBSay([page confirmProblems:&problems] && !problems.count && [purchase.orderState isEqualToString:LBOrderConfirmed] && !page.mayConfirm,
+          [NSString stringWithFormat:@"confirmed on the phone, its process told (%@)", [problems componentsJoinedByString:@"; "] ?: purchase.orderState]);
+    LBSay([page moveAllProblems:&problems] && !problems.count && [purchase.lbFilled isEqualToString:@"Received"],
+          [NSString stringWithFormat:@"received, its process told (%@)", [problems componentsJoinedByString:@"; "] ?: purchase.lbFilled]);
+    for (int i = 0; i < 10 && ![purchase.orderState isEqualToString:LBOrderClosed]; i++) {
+        LBSpin(0.3);
+        LBSync(store, @"synced");
+        [store.context refreshObject:purchase mergeChanges:YES];
+    }
+    LBSay([purchase.orderState isEqualToString:LBOrderClosed],
+          [NSString stringWithFormat:@"all of it received: closed by the server's process (%@)", purchase.orderState]);
+
+    LBStockItemViewController *card = [items openItem:router];
+    LBStockUnitViewController *unit = [card openUnit:nil];
+    LBSay([unit enter:@" SN-0001 " intoField:@"Serial number"] && [unit enter:@"QR-77" intoField:@"Tag (QR)"] && [unit saveProblems:&problems],
+          [NSString stringWithFormat:@"a unit of the router, its serial and tag (%@)", [problems componentsJoinedByString:@"; "]]);
+    LBSay([[card unitRows].firstObject hasPrefix:@"SN-0001: "], [NSString stringWithFormat:@"its item's Units list it (%@)", [card unitRows]]);
+    for (NSString *code in @[ @"sn-0001", @"QR-77" ]) {
+        LBStockUnitViewController *found = (LBStockUnitViewController *)[items scanned:code];
+        LBSay([found isKindOfClass:[LBStockUnitViewController class]] && found.unit == unit.unit && [[found shownRows] containsObject:@"Item: Router"],
+              [NSString stringWithFormat:@"%@ scanned: the router's unit shown (%@)", code, found]);
+    }
+    UIViewController *item = [items scanned:router.sku];
+    LBSay([item isKindOfClass:[LBStockItemViewController class]] && ((LBStockItemViewController *)item).item == router, @"an item's SKU scanned: the item");
+    LBSay(![items scanned:@"NOPE-9"] && [items.lastSaid containsString:@"NOPE-9"], items.lastSaid ?: @"no such code: said");
+    LBSync(store, @"synced");
+    LBSay(LBServerHas([NSString stringWithFormat:@"StockUnits(%@)", LBKey(unit.unit.id)]) != nil, @"the server has the unit");
+    [items.navigationController popToRootViewControllerAnimated:NO];
+}
+
 /* Stock on the phone (docs/STOCK.md): a catalog set up here as the desktop
    would (its warehouse Main and Default; Shelf A; a customer, Bob), and
    synced; then, in stock's tabs, as a user: an item added and priced, 20
@@ -658,6 +713,8 @@ static BOOL LBSame(id number, NSString *value) {
           [NSString stringWithFormat:@"the server has it all: 16 bolts, two shipments, the count (%@)", boltThere[@"TotalQuantity"]]);
     LBSay([store pendingCount] == 0 && store.issues.count == 0 && [store pendingConflicts].count == 0,
           [NSString stringWithFormat:@"nothing waits, nothing refused (%@)", [[store.issues valueForKey:@"message"] componentsJoinedByString:@"; "]]);
+
+    [self purchaseAndUnitStepsOf:catalog orders:orders items:items];
 
     LBStockSettingsViewController *settings = [tabs tabNamed:@"Settings"];
     LBSay([[settings shownSections] containsObject:@"Logbook"], @"Settings offers the logbook");

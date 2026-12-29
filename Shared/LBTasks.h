@@ -9,7 +9,7 @@
 
 #import <Foundation/Foundation.h>
 
-@class ODataSignIn, ORMFormSession, LBAppState, LBPendingSubmission;
+@class LBLocalStore, ODataSignIn, ORMFormSession, LBAppState, LBPendingSubmission;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -70,6 +70,15 @@ FOUNDATION_EXPORT NSNotificationName const LBTasksDidChangeNotification;
 // other does meanwhile. NO where another holds it.
 + (BOOL)hold:(LBPendingSubmission *)waiting;
 + (void)letGo:(LBPendingSubmission *)waiting;
+// A step whose facts are set already (the phone's): saved and synced, its
+// form opened on the object of the key as it now is, given so, and its
+// instance submitted to the open task about the business key (an order's
+// id), asked for so many times, half a second apart (a draft just synced:
+// its process may take a moment to start). YES once saved: submitted; or
+// waiting, kept to be after a sync (offline); or neither, no such task open
+// to the user, or no server. NO, and why: not saved, or refused.
++ (BOOL)submitForm:(NSString *)formName on:(NSString *)key about:(NSString *)businessKey given:(NSDictionary *)given asking:(NSUInteger)times
+             store:(LBLocalStore *)store waiting:(nullable BOOL *)waiting submitted:(nullable BOOL *)submitted error:(NSError **)error;
 // The open task done with the form, about the object (a purchase order's
 // id); nil where there is none (and nil error), or why it was not read.
 - (nullable LBTask *)openTaskOfForm:(NSString *)formName about:(NSString *)businessKey error:(NSError **)error;

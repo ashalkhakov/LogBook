@@ -1,6 +1,8 @@
 #import "LBStockPhone.h"
 #import "LBProcedures.h"
 #import "User+CoreDataClass.h"
+#import "StockUnit+CoreDataClass.h"
+#import "LBTasks.h"
 
 NSString * const LBCatalogDefaultsKey = @"LBCatalog";
 
@@ -79,6 +81,11 @@ NSString * const LBCatalogDefaultsKey = @"LBCatalog";
               sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"moment" ascending:NO] ]];
 }
 
+- (NSArray<StockUnit *> *)unitsOf:(StockItem *)item {
+    return [self fetch:[StockUnit class] where:[NSPredicate predicateWithFormat:@"stockItem == %@", item]
+              sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"serialNumber" ascending:YES] ]];
+}
+
 - (LBStockFigures *)figures {
     Catalog *catalog = self.catalog;
     return [LBStockFigures figuresOf:[self itemsMatching:nil] currency:catalog.currency weightIn:catalog.weightUnit sizeIn:catalog.sizeUnit];
@@ -141,18 +148,42 @@ NSString * const LBCatalogDefaultsKey = @"LBCatalog";
     return [self did:move error:error problems:problems];
 }
 
+/* The order's step, its facts saved, submitted to its process's open task:
+   what went wrong with that only said, the facts being kept. */
+- (void)submit:(NSString *)formName on:(NSManagedObject *)object of:(NSManagedObject *)order given:(NSDictionary *)given
+      problems:(NSArray<NSString *> **)problems {
+    NSError *error = nil;
+    if ([LBTasks submitForm:formName on:[[object valueForKey:@"id"] UUIDString] about:[[order valueForKey:@"id"] UUIDString] given:given asking:3
+                      store:_store waiting:NULL submitted:NULL error:&error]) return;
+    if (problems) *problems = error ? [LBLocalStore sentencesOfError:error] : @[ @"Its process was not told." ];
+}
+
+- (BOOL)confirm:(NSManagedObject *)order problems:(NSArray<NSString *> **)problems {
+    if (problems) *problems = nil;
+    BOOL sale = [order isKindOfClass:[SaleOrder class]];
+    NSError *error = nil;
+    BOOL confirmed = sale ? [(SaleOrder *)order lb_confirm:&error] : [(PurchaseOrder *)order lb_confirm:&error];
+    if (![self did:confirmed ? order : nil error:error problems:problems]) return NO;
+    [self submit:sale ? @"ConfirmSaleOrder" : @"ConfirmPurchaseOrder" on:order of:order given:@{} problems:problems];
+    return YES;
+}
+
 - (BOOL)ship:(SaleOrder *)order lines:(NSDictionary<NSUUID *, NSDecimalNumber *> *)lines from:(Location *)location
     problems:(NSArray<NSString *> **)problems {
     NSError *error = nil;
     Shipment *shipment = [order lb_shipLines:lines from:location on:LBNow() by:_store.user at:LBNow() error:&error];
-    return [self did:shipment error:error problems:problems];
+    if (![self did:shipment error:error problems:problems]) return NO;
+    [self submit:@"ShipGoods" on:shipment of:order given:@{ @"saleOrder" : order.id.UUIDString ?: @"" } problems:problems];
+    return YES;
 }
 
 - (BOOL)receive:(PurchaseOrder *)order lines:(NSDictionary<NSUUID *, NSDecimalNumber *> *)lines at:(Location *)location
        problems:(NSArray<NSString *> **)problems {
     NSError *error = nil;
     Receipt *receipt = [order lb_receiveLines:lines at:location on:LBNow() by:_store.user at:LBNow() error:&error];
-    return [self did:receipt error:error problems:problems];
+    if (![self did:receipt error:error problems:problems]) return NO;
+    [self submit:@"ReceiveGoods" on:receipt of:order given:@{ @"purchaseOrder" : order.id.UUIDString ?: @"" } problems:problems];
+    return YES;
 }
 
 - (StockCount *)count:(LBCountPlace *)place found:(NSArray<LBCounted *> *)found problems:(NSArray<NSString *> **)problems {

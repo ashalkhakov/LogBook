@@ -587,9 +587,13 @@ static NSArray *LBSupplierReturnLines(PurchaseOrder *order, NSDictionary<NSUUID 
     return YES;
 }
 
+- (BOOL)lb_mayBeShipped:(NSError **)error {
+    return [self.orderState isEqualToString:LBOrderConfirmed] || LBFail(error, @"Only a confirmed order is shipped.");
+}
+
 - (Shipment *)lb_shipLines:(NSDictionary<NSUUID *, NSDecimalNumber *> *)quantities from:(Location *)location on:(NSDate *)day
                         by:(User *)user at:(NSDate *)now error:(NSError **)error {
-    if (![self.orderState isEqualToString:LBOrderConfirmed]) return LBFail(error, @"Only a confirmed order is shipped."), nil;
+    if (![self lb_mayBeShipped:error]) return nil;
     NSArray *lines = LBLines(self.saleLines, quantities, error);
     if (!lines) return nil;
     for (SaleLine *line in lines) {
@@ -756,9 +760,13 @@ static NSArray *LBCustomerReturnLines(SaleOrder *order, NSDictionary<NSUUID *, N
     return LBState(self, @[ LBOrderClosed ], LBOrderConfirmed, @"reopened", error);
 }
 
+- (BOOL)lb_mayBeReceived:(NSError **)error {
+    return [self.orderState isEqualToString:LBOrderConfirmed] || LBFail(error, @"Only a confirmed order is received.");
+}
+
 - (Receipt *)lb_receiveLines:(NSDictionary<NSUUID *, NSDecimalNumber *> *)quantities at:(Location *)location on:(NSDate *)day
                           by:(User *)user at:(NSDate *)now error:(NSError **)error {
-    if (![self.orderState isEqualToString:LBOrderConfirmed]) return LBFail(error, @"Only a confirmed order is received."), nil;
+    if (![self lb_mayBeReceived:error]) return nil;
     NSArray *lines = LBLines(self.purchaseLines, quantities, error);
     if (!lines) return nil;
     NSManagedObjectContext *context = self.managedObjectContext;

@@ -41,6 +41,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSString *countText;
 @property (nonatomic, readonly, copy) NSArray<LBPickerRow *> *rows;
 
+// One at least is to be chosen (lines to add), where none ticked would mean
+// all of them otherwise (a filter): none ticked, Choose takes the row
+// highlighted, the first one found by a search.
+@property (nonatomic) BOOL needsOne;
+
 // Shown as a sheet over the window; done, the objects ticked (in the rows'
 // order), or nil for Cancel.
 - (void)beginSheetForWindow:(NSWindow *)window completion:(void (^)(NSArray *_Nullable chosen))completion;

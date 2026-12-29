@@ -664,6 +664,12 @@ static void LBStockProcedures(void) {
     LBCheck(@"a draft received is refused", ![purchase lb_receiveLines:@{ line.id: LBN(@"1") } at:a on:now by:anna at:now error:&error]
                                                 && error.code == LBProceduresErrorRefused,
             error);
+    /* As ReceiveGoods's form makes one, around that: its save refused. */
+    LBCheck(@"the draft purchase saved", LBSave(context, &why), why);
+    [purchase lb_draftReceiptOf:@[ line ] quantities:@[ LBN(@"1") ] at:a by:anna at:now].received = now;
+    why = nil;
+    LBCheck(@"a draft's receipt, a form's: refused by the model's rule, saying to confirm it",
+            !LBSave(context, &why) && [why containsString:@"confirm it first"], why);
     LBCheck(@"confirmed", [purchase lb_confirm:&error], error);
     Receipt *part = [purchase lb_receiveLines:@{ line.id: LBN(@"6") } at:b on:now by:anna at:now error:&error];
     LBCheck(@"6 brackets received at B", part != nil, error);

@@ -11,6 +11,7 @@
 // LBPictureTests (Tests/pictures.sh) and LBTimingTests are run by name.
 
 #import "LBTestCase.h"
+#import "LBUnseen.h"
 #import "LBRun.h"
 #import "LBImport.h"
 #import "LBFieldIssues.h"
@@ -1433,6 +1434,35 @@ static NSArray<NSString *> *LBTasksOf(LBTasksWindowController *tasks, NSManagedO
     return names;
 }
 
+/* Items chosen in the order's picker, as a user does: its name searched,
+   ticked (a picker of several) or its row clicked, Choose. */
+static void LBPickItems(LBStockOrderWindowController *editor, NSArray<NSString *> *names) {
+    LBPicker *picker = editor.itemPicker;
+    LBCheck(@"the item picker, a sheet over the order", picker && editor.window.attachedSheet == picker.panel, editor.lastError);
+    BOOL several = ![picker.table tableColumnWithIdentifier:@"chosen"].hidden;
+    for (NSString *name in names) {
+        picker.searchField.stringValue = name;
+        [picker search:nil];
+        LBPickerRow *found = nil;
+        for (LBPickerRow *row in picker.list.arrangedObjects) if ([row.column0 isEqualToString:name]) found = row;
+        LBCheck([NSString stringWithFormat:@"%@ found by its name", name], found != nil, [picker.rows valueForKey:@"column0"]);
+        if (!found) continue;
+        if (several) found.chosen = YES;
+        else [picker.list setSelectedObjects:@[ found ]];
+        [picker rowTicked:nil];
+    }
+    LBClick(picker.panel, @"pickerChoose");
+    LBCheck(@"the picker gone", !editor.itemPicker && !editor.window.attachedSheet, nil);
+}
+
+/* Lines added of the items named, one each. */
+static void LBAddLines(LBStockOrderWindowController *editor, NSArray<NSString *> *names) {
+    NSUInteger before = editor.lines.count;
+    LBClick(editor.window, @"addLine");
+    LBPickItems(editor, names);
+    LBCheck(@"a line for each item", editor.lines.count == before + names.count, editor.lines);
+}
+
 /* The network gone, as far as the app's sync goes: each request it sends
    not answered, as when the Mac is offline. */
 @interface LBUnreachable : NSObject <ODataTransport>
@@ -1474,11 +1504,10 @@ static void LBWaitingSteps(LBStockWindowController *stock, LBTasksWindowControll
     purchase.quiet = YES;
     NSWindow *window = purchase.window;
     PurchaseOrder *order = (PurchaseOrder *)purchase.order;
-    LBClick(window, @"addLine");
+    LBAddLines(purchase, @[ @"Bracket" ]);
     /* The chosen line's form in the inspector, the lines' list on the page. */
     LBCheck(@"the order's line form in the inspector", [LBControl(window.contentView, @"lineItem") isDescendantOf:[LBWorkspace current].inspectorPane]
                 && ![LBControl(window.contentView, @"linesTable") isDescendantOf:[LBWorkspace current].inspectorPane], nil);
-    LBChoose(window, @"lineItem", @"Bracket");
     LBTypeInCell(window, @"linesTable", 1, @"5");
     LBTypeInCell(window, @"linesTable", 2, @"1");
     LBSavedIn(purchase, @"a third purchase, PO-GAR-0003, its line saved");
@@ -1590,8 +1619,7 @@ static void LBStockOrderSteps(LBStockWindowController *stock, StockItem *bolt, S
                 && [order.customer.lbTitle isEqualToString:@"Bob's Garage"],
             order.lb_number);
     LBCheck(@"shipped to his yard", [order.shipTo.addressLines isEqualToString:@"1 Yard Lane"], order.shipTo);
-    LBClick(window, @"addLine");
-    LBChoose(window, @"lineItem", @"Bolt");
+    LBAddLines(sale, @[ @"Bolt" ]);
     LBTypeInCell(window, @"linesTable", 1, @"3");
     SaleLine *line = sale.lineList.selectedObjects.firstObject;
     LBCheck(@"its line: 3 bolts at their price", [line.stockItem.objectID isEqual:bolt.objectID] && LBIs(line.quantity, @"3")
@@ -1656,8 +1684,12 @@ static void LBStockOrderSteps(LBStockWindowController *stock, StockItem *bolt, S
     LBCheck(@"a new purchase, PO-GAR-0001, from Parts Ltd", [bought.lb_number isEqualToString:@"PO-GAR-0001"]
                 && [bought.supplier.lbTitle isEqualToString:@"Parts Ltd"],
             bought.lb_number);
-    LBClick(window, @"addLine");
-    LBChoose(window, @"lineItem", @"Bracket");
+    /* Added wrong, a bolt; another item chosen for the line by its …. */
+    LBAddLines(purchase, @[ @"Bolt" ]);
+    LBClick(window, @"chooseLineItem");
+    LBPickItems(purchase, @[ @"Bracket" ]);
+    LBCheck(@"the line's item changed", purchase.lines.count == 1 && [[[purchase.lines.firstObject stockItem] itemName] isEqualToString:@"Bracket"],
+            purchase.lines);
     LBTypeInCell(window, @"linesTable", 1, @"10");
     /* Of an item with no unit cost (a new one): saving says which value
        of what is missing, not Core Data's "Please provide a valid value". */
@@ -1671,6 +1703,12 @@ static void LBStockOrderSteps(LBStockWindowController *stock, StockItem *bolt, S
             refusal);
     LBTypeInCell(window, @"linesTable", 2, @"1");
     LBSavedIn(purchase, @"its line, 10 brackets at 1, saved");
+    /* Received before it is confirmed: refused, and nothing of it made. */
+    LBClick(window, @"receiveGoods");
+    LBCheck(@"Receive of a draft: refused, no sheet, no receipt; still a draft",
+            !window.attachedSheet && purchase.lastError && purchase.documents.count == 0 && [bought.orderState isEqualToString:@"Draft"],
+            purchase.lastError.localizedDescription ?: @"not refused");
+    if (window.attachedSheet) [purchase dismissForm:nil];
     names = LBTasksOf(tasks, bought, @[ @"Confirm the order" ]);
     LBCheck(@"Go > Tasks: its Confirm the order", [names isEqualToArray:@[ @"Confirm the order" ]], tasks.messageLabel.stringValue ?: names);
     LBShown(purchase);
@@ -4989,6 +5027,9 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
     for (NSUInteger i = 0; i + 1 < words.count; i += 2) {
         if ([words[i] hasPrefix:@"-"]) LBSetDefaultForRun([words[i] substringFromIndex:1], words[i + 1]);
     }
+#ifndef GNUSTEP
+    if (!LBShowsWindows()) LBHideWindows();
+#endif
     [NSApplication sharedApplication];
     NSNib *nib = [[NSNib alloc] initWithNibNamed:@"MainMenu" bundle:[NSBundle bundleForClass:[LBAppController class]]];
     NSArray *objects = nil;
@@ -5002,7 +5043,7 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
     if (!LBApp) [NSException raise:NSInternalInconsistencyException format:@"MainMenu.xib has no app controller"];
     NSApp.delegate = LBApp;
 #ifndef GNUSTEP
-    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+    [NSApp setActivationPolicy:LBShowsWindows() ? NSApplicationActivationPolicyRegular : NSApplicationActivationPolicyAccessory];
 #endif
 }
 
@@ -5035,7 +5076,11 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
     _controller = opened;
     LBAppStore = opened.store;
     opened.quiet = YES;
+#ifdef GNUSTEP
     [NSApp activateIgnoringOtherApps:YES];
+#else
+    if (LBShowsWindows()) [NSApp activateIgnoringOtherApps:YES];
+#endif
     [opened.window makeKeyAndOrderFront:nil];
     /* The forms are in the inspector: shown, whatever layout was saved. */
     [opened.workspace.paneSplit setPane:LBInspectorPane visible:YES];
@@ -5282,6 +5327,78 @@ static NSString *LBAppsUnitOfReading(NSUUID *uuid) {
 
 - (void)testStock {
     LBStockSteps(self.controller);
+}
+
+/* The stock's screen, with a new catalog. */
+- (LBStockWindowController *)stockWithCatalog {
+    [NSApp sendAction:@selector(showStock:) to:nil from:nil];
+    LBSpin();
+    LBStockWindowController *stock = [LBWorkspace current].stock;
+    stock.quiet = YES;
+    [NSApp sendAction:@selector(newCatalog:) to:[LBWorkspace current] from:nil];
+    LBSpin();
+    [(LBStockEditor *)LBOpened(stock, [LBCatalogSettingsWindowController class]) close];
+    LBShown(stock);
+    [stock.tabs selectTabViewItemWithIdentifier:@"items"];
+    LBSpin();
+    return stock;
+}
+
+static NSArray<NSString *> *LBServerSerials(StockItem *item) {
+    return [LBServerObjects([StockUnit class], [NSPredicate predicateWithFormat:@"stockItem.id == %@", item.id]) valueForKey:@"serialNumber"];
+}
+
+/* An item's units, as a user enters them: Units, +, the serial typed,
+   saved, of an item saved already and of a new one before its first save;
+   changed by a double click; then found by a scan in Stock's search. */
+- (void)testUnits {
+    LBStockWindowController *stock = [self stockWithCatalog];
+    LBStockItemWindowController *card = LBAddStockItem(stock, @"Router");
+    [card.cardTabs selectTabViewItemWithIdentifier:@"units"];
+    LBSpin();
+    LBClick(card.window, @"addStockUnit");
+    LBCheck(@"Units, +: a row for the unit", card.stockUnitsTable.numberOfRows == 1, @(card.stockUnitsTable.numberOfRows));
+    LBTypeInRow(card.window, @"the unit's serial", @"SN-0001");
+    LBSavedIn(card, @"the unit saved");
+    LBCheck(@"the server has the unit, by its serial", [LBServerSerials(card.item) isEqualToArray:@[ @"SN-0001" ]], LBServerSerials(card.item));
+    [card.stockUnitsTable selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    [NSApp sendAction:card.stockUnitsTable.doubleAction to:card.stockUnitsTable.target from:nil];
+    LBTypeInRow(card.window, @"the serial, double-clicked", @"SN-0009");
+    LBTypeInCell(card.window, @"stockUnitsTable", 2, @"QR-77");
+    LBSavedIn(card, @"the serial changed, a tag given");
+    LBCheck(@"the server has the serial changed", [LBServerSerials(card.item) isEqualToArray:@[ @"SN-0009" ]], LBServerSerials(card.item));
+    [card close];
+
+    LBClick(LBShown(stock), @"addItem");
+    LBStockItemWindowController *fresh = LBOpened(stock, [LBStockItemWindowController class]);
+    fresh.quiet = YES;
+    LBType(fresh.window, @"itemNameField", @"Switch");
+    [fresh.cardTabs selectTabViewItemWithIdentifier:@"units"];
+    LBSpin();
+    LBClick(fresh.window, @"addStockUnit");
+    LBCheck(@"a new item, not saved yet, Units, +: a row for the unit", fresh.stockUnitsTable.numberOfRows == 1, @(fresh.stockUnitsTable.numberOfRows));
+    LBTypeInRow(fresh.window, @"the new item's unit's serial", @"SN-0002");
+    LBSavedIn(fresh, @"the new item and its unit saved");
+    LBCheck(@"the server has the new item's unit", [LBServerSerials(fresh.item) isEqualToArray:@[ @"SN-0002" ]], LBServerSerials(fresh.item));
+    [fresh close];
+
+    /* Scanned: typed into the search, then Return, by serial or by tag. */
+    for (NSArray *scan in @[ @[ @"sn-0002", @"Switch", @"SN-0002" ], @[ @"QR-77", @"Router", @"SN-0009" ] ]) {
+        LBShown(stock);
+        [stock.window makeFirstResponder:stock.itemSearch];
+        NSTextView *editor = (NSTextView *)stock.itemSearch.currentEditor;
+        [editor selectAll:nil];
+        [editor insertText:scan[0] replacementRange:NSMakeRange(NSNotFound, 0)];
+        [editor doCommandBySelector:@selector(insertNewline:)];
+        LBSpin();
+        LBStockItemWindowController *shown = LBOpened(stock, [LBStockItemWindowController class]);
+        StockUnit *unit = shown.stockUnitList.selectedObjects.firstObject;
+        LBCheck([NSString stringWithFormat:@"%@ scanned: %@'s window, at its unit", scan[0], scan[1]],
+                [shown.item.itemName isEqualToString:scan[1]] && [shown.cardTabs.selectedTabViewItem.identifier isEqual:@"units"]
+                    && [unit.serialNumber isEqualToString:scan[2]],
+                [NSString stringWithFormat:@"%@ %@", shown.item.itemName, unit.serialNumber]);
+        [shown close];
+    }
 }
 
 @end

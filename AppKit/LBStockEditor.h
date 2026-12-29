@@ -18,6 +18,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class LBPicker, StockItem;
+
 // Posted after a stock window saved or called an action: the catalog's
 // object ID under LBStockCatalogKey.
 extern NSNotificationName const LBStockDidChangeNotification;
@@ -116,6 +118,10 @@ extern NSString *const LBStockCatalogKey;
 - (IBAction)revertChanges:(nullable id)sender;
 // Whether it may close: its changes saved, or let go, as the user says.
 - (BOOL)shouldClose;
+
+// A picker (LBPicker.h) of the items: each its name, SKU, category, how many
+// on hand and its codes, any of which finds it; narrowed by category.
+- (LBPicker *)itemPickerTitled:(NSString *)title of:(NSArray<StockItem *> *)items chosen:(NSArray<StockItem *> *)chosen several:(BOOL)several;
 
 @end
 

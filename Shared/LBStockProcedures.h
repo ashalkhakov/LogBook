@@ -338,6 +338,8 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 // another quantity changed. Refused where a component's line has shipped
 // more than it would then be for.
 - (BOOL)lb_expandKits:(NSError **)error;
+// Whether goods of it may go out: confirmed; else NO, and why.
+- (BOOL)lb_mayBeShipped:(NSError **)error;
 // Shipped, so many of each line (by its id) from the location on the day,
 // to the order's ship-to: a shipment, numbered the next in the order, a
 // move out for each. Refused for an order not confirmed, no lines, a line
@@ -386,6 +388,8 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 // Refused once something of it is received.
 - (BOOL)lb_cancel:(NSError **)error;
 - (BOOL)lb_reopen:(NSError **)error;
+// Whether goods of it may come in: confirmed; else NO, and why.
+- (BOOL)lb_mayBeReceived:(NSError **)error;
 // Received, so many of each line (by its id) at the location on the day:
 // a receipt, numbered the next in the order, a move in for each. Refused
 // for an order not confirmed, no lines, a line not of it, or none of one.

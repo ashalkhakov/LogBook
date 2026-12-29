@@ -36,9 +36,12 @@ NS_ASSUME_NONNULL_BEGIN
 // of another catalog has the same: as a list of every catalog's says it.
 @property (nonatomic, readonly) NSString *lbToldTitle;
 // What a search of the text takes: an item of that name, SKU or
-// description, or with a barcode or a unit's serial number of it; nil for
+// description, or with a barcode, or a unit's serial number or tag; nil for
 // no text.
 + (nullable NSPredicate *)lb_matching:(nullable NSString *)text;
+// The items whose SKU, or one of whose codes, a scan read (upper or lower
+// case, trimmed), in every catalog.
++ (NSArray<StockItem *> *)lb_coded:(NSString *)code inContext:(NSManagedObjectContext *)context;
 // Whether a reorder rule of it is due.
 @property (nonatomic, readonly) BOOL lbIsDue;
 @end
@@ -63,6 +66,12 @@ NS_ASSUME_NONNULL_BEGIN
 // Damas '21"), else the asset it is ("In service: Damas '21", "Disposed:
 // …"), else what took it out last ("Out: Shipment SO-GAR-0002/1").
 @interface StockUnit (LBStockDisplay)
+// The units a scan read, in every catalog: the one of that tag, else those
+// of that serial number (unique within an item, so of two items perhaps).
++ (NSArray<StockUnit *> *)lb_coded:(NSString *)code inContext:(NSManagedObjectContext *)context;
+// Which one of its item it is: its serial number, else its tag, else
+// nothing.
+@property (nonatomic, readonly, copy) NSString *lbCode;
 @property (nonatomic, readonly, copy) NSString *lbWhereTitle;
 // The asset a double-click opens: the one it is fitted to, else the one it
 // is; nil, neither.

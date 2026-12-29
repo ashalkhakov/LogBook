@@ -53,6 +53,7 @@
         _supplierItems = @[];
         _itemCodes = @[];
         _planTasks = @[];
+        _stockUnits = @[];
         _checklists = @[];
         _usageUnits = @[];
         _reorderRules = @[];
@@ -129,6 +130,7 @@ static NSPredicate *LBOf(NSString *key, id object) {
         self.kitLines = _item.kitLinesAsKit.allObjects;
         self.itemCodes = _item.itemCodes.allObjects;
         self.planTasks = _item.planTasks.allObjects;
+        self.stockUnits = _item.stockUnits.allObjects;
         self.reorderRules = _item.reorderRules.allObjects;
     } else {
         [self readOwn];
@@ -207,7 +209,7 @@ static NSPredicate *LBOf(NSString *key, id object) {
 }
 
 - (NSArray<NSArrayController *> *)editedControllers {
-    return @[ _kitLineList, _supplierItemList, _itemCodeList, _planTaskList, _reorderRuleList ];
+    return @[ _kitLineList, _supplierItemList, _itemCodeList, _planTaskList, _stockUnitList, _reorderRuleList ];
 }
 
 #pragma mark Stock
@@ -395,12 +397,31 @@ static NSPredicate *LBOf(NSString *key, id object) {
     if (move) [self openSourceOfMove:move];
 }
 
-/* A unit double-clicked: the asset it is fitted to, or is, shown. */
+/* Its Units tab, the unit's row chosen (a scan's). */
+- (void)showUnit:(StockUnit *)unit {
+    [self view];
+    [_cardTabs selectTabViewItemWithIdentifier:@"units"];
+    for (StockUnit *each in _stockUnitList.arrangedObjects) {
+        if (![each.id isEqual:unit.id]) continue;
+        [_stockUnitList setSelectedObjects:@[ each ]];
+        [_stockUnitsTable scrollRowToVisible:_stockUnitsTable.selectedRow];
+    }
+}
+
+/* A unit double-clicked: the asset it is fitted to, or is, shown; one of
+   no asset, its cell edited (a table with a double click's action edits
+   none by itself). */
 - (IBAction)openUnitsAsset:(id)sender {
     NSInteger row = sender == _stockUnitsTable ? _stockUnitsTable.clickedRow : -1;
     StockUnit *unit = row >= 0 && row < (NSInteger)[_stockUnitList.arrangedObjects count] ? _stockUnitList.arrangedObjects[(NSUInteger)row]
                                                                                         : _stockUnitList.selectedObjects.firstObject;
     Asset *asset = unit.lbShownAsset;
+    if (unit && !asset) {
+        NSInteger clicked = _stockUnitsTable.clickedColumn, at = row >= 0 ? row : _stockUnitsTable.selectedRow;
+        BOOL typed = clicked >= 0 && [_stockUnitsTable.tableColumns[(NSUInteger)clicked].dataCell isEditable];
+        [_stockUnitsTable editColumn:typed ? clicked : 0 row:at withEvent:nil select:YES];
+        return;
+    }
     if (asset && ![[LBWorkspace current] showAsset:asset]) NSBeep();
 }
 

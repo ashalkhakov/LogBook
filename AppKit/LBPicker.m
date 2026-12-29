@@ -79,7 +79,12 @@
 
 - (void)countChosen {
     NSUInteger chosen = [self chosenObjects].count;
-    self.countText = chosen ? [NSString stringWithFormat:@"%lu selected", (unsigned long)chosen] : _several ? @"None selected: all" : @"";
+    self.countText = chosen ? [NSString stringWithFormat:@"%lu selected", (unsigned long)chosen] : _several && !_needsOne ? @"None selected: all" : @"";
+}
+
+- (void)setNeedsOne:(BOOL)needsOne {
+    _needsOne = needsOne;
+    [self countChosen];
 }
 
 - (NSArray *)chosenObjects {
@@ -127,6 +132,7 @@
                                                               text, text, text, text, text]];
     }
     _list.filterPredicate = narrowing.count ? [NSCompoundPredicate andPredicateWithSubpredicates:narrowing] : nil;
+    if (_needsOne && !_list.selectedObjects.count && [_list.arrangedObjects count]) [_list setSelectionIndex:0];
 }
 
 - (IBAction)rowTicked:(id)sender {
@@ -164,7 +170,13 @@
 
 - (IBAction)choose:(id)sender {
     if (![_panel makeFirstResponder:nil]) return;
-    [self end:[self chosenObjects]];
+    NSArray *chosen = [self chosenObjects];
+    LBPickerRow *highlighted = _list.selectedObjects.firstObject;
+    if (_needsOne && !chosen.count) {
+        if (!highlighted) return NSBeep();
+        chosen = @[ highlighted.object ];
+    }
+    [self end:chosen];
 }
 
 - (IBAction)cancel:(id)sender {

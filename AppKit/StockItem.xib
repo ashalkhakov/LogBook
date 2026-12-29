@@ -1499,7 +1499,21 @@ Gw
                                   <binding destination="stockUnitList" name="value" keyPath="arrangedObjects.lbWhereTitle" id="stockUnitsTableLocationValue"/>
                                 </connections>
                               </tableColumn>
-                              <tableColumn identifier="note" width="230" minWidth="30" maxWidth="1000" id="stockUnitsTableNoteColumn">
+                              <tableColumn identifier="assetTag" width="110" minWidth="30" maxWidth="1000" id="stockUnitsTableTagColumn">
+                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Tag (QR)">
+                                  <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                  <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                </tableHeaderCell>
+                                <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="stockUnitsTableTagCell">
+                                  <font key="font" metaFont="system"/>
+                                  <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                  <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                                <connections>
+                                  <binding destination="stockUnitList" name="value" keyPath="arrangedObjects.assetTag" id="stockUnitsTableTagValue"/>
+                                </connections>
+                              </tableColumn>
+                              <tableColumn identifier="note" width="120" minWidth="30" maxWidth="1000" id="stockUnitsTableNoteColumn">
                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Note">
                                   <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                   <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>

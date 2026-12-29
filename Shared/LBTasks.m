@@ -4,6 +4,7 @@
 #import <ORMRuntime/ORMFlowSession.h>
 #import <ODataSync/ODataSignIn.h>
 #import "LBConflicts.h"
+#import "LBLocalStore.h"
 
 NSNotificationName const LBTasksDidChangeNotification = @"LBTasksDidChange";
 
@@ -240,6 +241,62 @@ static NSMutableSet<NSManagedObjectID *> *LBHeld;
 
 - (void)noteChange {
     [[NSNotificationCenter defaultCenter] postNotificationName:LBTasksDidChangeNotification object:self];
+}
+
++ (BOOL)submitForm:(NSString *)formName on:(NSString *)key about:(NSString *)businessKey given:(NSDictionary *)given asking:(NSUInteger)times
+             store:(LBLocalStore *)store waiting:(BOOL *)waiting submitted:(BOOL *)submitted error:(NSError **)error {
+    if (waiting) *waiting = NO;
+    if (submitted) *submitted = NO;
+    if (store.context.hasChanges && ![store save:error]) return NO;
+    /* No server: nothing to go on with. */
+    if (!store.serviceRoot) {
+        if (submitted) *submitted = YES;
+        return YES;
+    }
+    ORMForm *form = [ORMForm formNamed:formName error:error];
+    if (!form) return NO;
+    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form given:given];
+    [session useContext:store.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
+        return [store save:failure];
+    }];
+    session.key = key;
+    if (![session open:error]) return NO;
+    NSString *instance = [LBTasks instanceOf:session];
+    BOOL (^keep)(void) = ^BOOL {
+        [store.appState keepSubmissionOfForm:formName about:businessKey taskName:nil instance:instance];
+        [store statusChanged];
+        if (waiting) *waiting = YES;
+        if (submitted) *submitted = YES;
+        return YES;
+    };
+    /* The facts at the server before its task is told: offline, the step
+       waits. */
+    NSError *failure = nil;
+    if (![store syncAndWait:&failure]) return keep();
+    LBTasks *tasks = [[LBTasks alloc] initWithServiceRoot:store.serviceRoot signIn:store.signIn];
+    LBTask *task = nil;
+    for (NSUInteger asked = 0; asked < times; asked++) {
+        failure = nil;
+        task = [tasks openTaskOfForm:formName about:businessKey error:&failure];
+        if (task || failure) break;
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+    }
+    if (!task && [LBTasks isUnreachable:failure]) return keep();
+    if (!task) {
+        if (failure && error) *error = failure;
+        return failure == nil;
+    }
+    if (![tasks submitInstance:instance toTask:task error:&failure]) {
+        if ([LBTasks isUnreachable:failure]) return keep();
+        if (error) *error = failure;
+        return NO;
+    }
+    for (LBPendingSubmission *kept in [store.appState pendingSubmissions]) {
+        if ([kept.formName isEqualToString:formName] && [kept.businessKey isEqualToString:businessKey]) [store.appState removeSubmission:kept];
+    }
+    [store statusChanged];
+    if (submitted) *submitted = YES;
+    return YES;
 }
 
 @end

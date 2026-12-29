@@ -46,6 +46,8 @@ NS_ASSUME_NONNULL_BEGIN
 // barcode or the maker's serial), where it is and a note.
 @property (nonatomic, readonly, copy) NSArray<StockUnit *> *stockUnits;
 @property (nonatomic, readonly, copy) NSArray<ReorderRule *> *reorderRules;
+// Shown at the unit: its Units tab, its row chosen.
+- (void)showUnit:(StockUnit *)unit;
 // Its maintenance plan, the maker's (docs/CSDP.md, A maintenance plan):
 // each plan task a task or a checklist, every so much usage or so many
 // months; every asset of it follows it. What a plan task chooses from: the
