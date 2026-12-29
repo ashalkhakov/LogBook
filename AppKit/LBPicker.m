@@ -79,7 +79,16 @@
 
 - (void)countChosen {
     NSUInteger chosen = [self chosenObjects].count;
-    self.countText = chosen ? [NSString stringWithFormat:@"%lu selected", (unsigned long)chosen] : _several ? @"None selected: all" : @"";
+    self.countText = chosen ? [NSString stringWithFormat:@"%lu selected", (unsigned long)chosen] : _several && !_needsOne ? @"None selected: all" : @"";
+}
+
+- (void)setNeedsOne:(BOOL)needsOne {
+    _needsOne = needsOne;
+    /* It opens on the one it has. */
+    if (needsOne && !_several) {
+        for (LBPickerRow *row in _rows) if (row.chosen) [_list setSelectedObjects:@[ row ]];
+    }
+    [self countChosen];
 }
 
 - (NSArray *)chosenObjects {
@@ -127,6 +136,7 @@
                                                               text, text, text, text, text]];
     }
     _list.filterPredicate = narrowing.count ? [NSCompoundPredicate andPredicateWithSubpredicates:narrowing] : nil;
+    if (_needsOne && !_list.selectedObjects.count && [_list.arrangedObjects count]) [_list setSelectionIndex:0];
 }
 
 - (IBAction)rowTicked:(id)sender {
@@ -164,7 +174,15 @@
 
 - (IBAction)choose:(id)sender {
     if (![_panel makeFirstResponder:nil]) return;
-    [self end:[self chosenObjects]];
+    NSArray *chosen = [self chosenObjects];
+    LBPickerRow *highlighted = _list.selectedObjects.firstObject;
+    /* Of one, it is the row highlighted: a search may have put another
+       item at the same row, which the table does not say. */
+    if (_needsOne && (!_several || !chosen.count)) {
+        if (!highlighted) return NSBeep();
+        chosen = @[ highlighted.object ];
+    }
+    [self end:chosen];
 }
 
 - (IBAction)cancel:(id)sender {

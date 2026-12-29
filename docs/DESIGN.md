@@ -59,6 +59,12 @@ out again.
 - **Collaborates with:** `Service`, `ORMFlowSession`, `ORMFormSession`,
   `LBTasks`, `LBLocalStore`.
 
+### Tasks (`LBTasks`)
+- **Does:** asks the server for a user's open tasks and submits a step's
+  form to its task, or keeps it to send later (`submitForm:…`), for work
+  orders and stock orders alike.
+- **Collaborates with:** `LBLocalStore` (what waits to be sent).
+
 ### User
 - **Knows:** their name, their units, their currency (else the device's).
 - **Does:** takes what they have not set from the device
@@ -88,8 +94,15 @@ out again.
   questions, a question its options); a checklist adds a question at its
   end, a question an option; an exchange rate is made for today.
 
-### Units (`DistanceUnit`, `VolumeUnit`, `StockUnit`)
+### Units of measure (`DistanceUnit`, `VolumeUnit`)
 - **Finds:** a unit by its code; the codes of a dimension's units.
+
+### Stock items and their units (`StockItem`, `StockUnit`)
+- **Knows:** a unit, which one of its item it is (its serial number, else
+  its tag) and where it is.
+- **Finds:** the items or units a scanned code is of (`lb_coded:inContext:`;
+  a tag through `LBTags`).
+- **Does:** an item makes a unit of itself.
 
 ### Equipment classes (`EquipmentClass`)
 - **Finds:** the names of the kinds of vehicle, or of the other classes.
@@ -104,6 +117,8 @@ out again.
   transfer asked for.
 
 ### Stock orders (`SaleOrder`, `PurchaseOrder`)
+- **Decides:** whether it may be received or shipped (`lb_mayBeReceived:`,
+  `lb_mayBeShipped:`: once confirmed; the model's rules hold it as saved).
 - **Does:** confirm, close, cancel, reopen; ship or receive lines; return
   them; each refused where its state or holdings do not allow it.
 - **Knows:** the next number of its shipments, receipts and returns, and

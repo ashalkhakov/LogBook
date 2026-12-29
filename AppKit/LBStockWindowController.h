@@ -20,6 +20,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong) IBOutlet NSTabView *tabs;
 
 // Items: the catalog's, as the search leaves them (itemList).
+// Return in the search opens what a scanned code is of: a unit (by its tag
+// or serial number) at its item's Units, else the item (its SKU or code).
 @property (nonatomic, readonly, copy) NSArray<StockItem *> *items;
 @property (nonatomic, strong) IBOutlet NSArrayController *itemList;
 @property (nonatomic, strong) IBOutlet NSTableView *itemsTable;

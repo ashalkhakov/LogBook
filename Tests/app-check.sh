@@ -6,6 +6,8 @@
 #   Tests/app-check.sh build/logbook-server xcrun xctest -XCTest LBLogbookAppTests,LBStockAppTests build/LogbookAppTests.xctest
 #   xvfb-run -a Tests/app-check.sh obj/logbook-server xctest -XCTest LBLogbookAppTests,LBStockAppTests LogbookAppTests.bundle   (GNUstep)
 #
+# On a Mac they run unseen, never taking the focus; LB_SHOW_WINDOWS=1 shows
+# their windows.
 # LB_SERVER_ARGS: more of the server's settings (Tests/signed-in-check.sh's
 # sign-in: -JWTIssuer, -JWTAudience, -AllowAnonymous NO).
 set -e

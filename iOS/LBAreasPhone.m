@@ -26,7 +26,7 @@ static NSArray<FunctionalLocation *> *LBPlaceAndWithin(FunctionalLocation *place
 }
 
 /* The camera over the controller; what it reads, handed on. */
-static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)) {
+void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)) {
     LBScanViewController *scanner = [[LBScanViewController alloc] initWithCompletion:^(NSString *text) {
         [over dismissViewControllerAnimated:YES completion:^{
             if (text.length) read(text);
@@ -395,7 +395,15 @@ static void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)
     AVCaptureMetadataOutput *output = [[AVCaptureMetadataOutput alloc] init];
     [_session addOutput:output];
     [output setMetadataObjectsDelegate:self queue:dispatch_get_main_queue()];
-    if ([output.availableMetadataObjectTypes containsObject:AVMetadataObjectTypeQRCode]) output.metadataObjectTypes = @[ AVMetadataObjectTypeQRCode ];
+    /* A label's QR code, and the codes makers print serial numbers and
+       products in. */
+    NSMutableArray *kinds = [NSMutableArray array];
+    for (AVMetadataObjectType kind in @[ AVMetadataObjectTypeQRCode, AVMetadataObjectTypeDataMatrixCode, AVMetadataObjectTypeCode128Code,
+                                         AVMetadataObjectTypeCode39Code, AVMetadataObjectTypeCode93Code, AVMetadataObjectTypeITF14Code,
+                                         AVMetadataObjectTypeEAN13Code, AVMetadataObjectTypeEAN8Code, AVMetadataObjectTypeUPCECode ]) {
+        if ([output.availableMetadataObjectTypes containsObject:kind]) [kinds addObject:kind];
+    }
+    output.metadataObjectTypes = kinds;
     AVCaptureVideoPreviewLayer *preview = [AVCaptureVideoPreviewLayer layerWithSession:_session];
     preview.videoGravity = AVLayerVideoGravityResizeAspectFill;
     preview.frame = self.view.layer.bounds;

@@ -14,6 +14,10 @@
 set -e
 server=$1
 tool=$2
+# Its sign-ins in memory (Shared/LBSignIn.m): nothing of a check in the
+# Keychain, which would ask for what another build left there.
+LB_SIGN_IN_TOKENS='{}'
+export LB_SIGN_IN_TOKENS
 export_file=$3
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 log=$(mktemp)

@@ -1,4 +1,5 @@
 #import "LBStockOrderWindowController.h"
+#import "LBPicker.h"
 #import "LBTasks.h"
 #import "LBLocalStore.h"
 #import "LBConflicts.h"
@@ -16,6 +17,7 @@
 @property (nonatomic, readwrite, copy) NSArray *returns;
 @property (nonatomic, readwrite, copy) NSArray *parties;
 @property (nonatomic, readwrite, copy) NSArray<StockItem *> *catalogItems;
+@property (nonatomic, readwrite, strong) LBPicker *itemPicker;
 @property (nonatomic, readwrite, copy) NSArray<Location *> *locations;
 @property (nonatomic, readwrite, strong) LBFormValues *orderForm;
 @property (nonatomic, readwrite, strong) LBFormValues *confirmForm;
@@ -269,13 +271,52 @@
 
 #pragma mark Its lines
 
+/* The items its form offers a line. */
+- (NSArray<StockItem *> *)itemChoices {
+    NSArray *offered = _lineItemChoices.arrangedObjects;
+    return offered.count ? offered : _catalogItems;
+}
+
+/* The picker over the window; what it chose, one or more, handed on. */
+- (void)pickItems:(NSString *)title chosen:(NSArray<StockItem *> *)chosen several:(BOOL)several
+             done:(void (^)(LBStockOrderWindowController *editor, NSArray<StockItem *> *items))done {
+    if (_itemPicker || self.window.attachedSheet) return;
+    NSArray *items = [self itemChoices];
+    if (!items.count) return [self refuse:@"The catalog has no items yet: add one in its Items first."];
+    self.itemPicker = [self itemPickerTitled:title of:items chosen:chosen several:several];
+    __weak LBStockOrderWindowController *weakSelf = self;
+    [_itemPicker beginSheetForWindow:self.window completion:^(NSArray *picked) {
+        LBStockOrderWindowController *editor = weakSelf;
+        editor.itemPicker = nil;
+        if (editor && picked.count) done(editor, picked);
+    }];
+}
+
 - (IBAction)addLine:(id)sender {
     if (![self commitEdits]) return;
-    StockItem *item = _catalogItems.firstObject;
-    NSManagedObject *line = _sale ? [(SaleOrder *)_order lb_addLineOf:item quantity:[NSDecimalNumber one] price:nil currency:nil]
-                                  : [(PurchaseOrder *)_order lb_addLineOf:item quantity:[NSDecimalNumber one] cost:nil currency:nil];
-    self.lines = [_lines arrayByAddingObject:line];
-    [_lineList setSelectedObjects:@[ line ]];
+    [self pickItems:@"Add Items" chosen:@[] several:YES done:^(LBStockOrderWindowController *editor, NSArray<StockItem *> *items) {
+        [editor addLinesOf:items];
+    }];
+}
+
+- (void)addLinesOf:(NSArray<StockItem *> *)items {
+    NSMutableArray *added = [NSMutableArray array];
+    for (StockItem *item in items) {
+        [added addObject:_sale ? [(SaleOrder *)_order lb_addLineOf:item quantity:[NSDecimalNumber one] price:nil currency:nil]
+                               : [(PurchaseOrder *)_order lb_addLineOf:item quantity:[NSDecimalNumber one] cost:nil currency:nil]];
+    }
+    self.lines = [_lines arrayByAddingObjectsFromArray:added];
+    [_lineList setSelectedObjects:@[ added.firstObject ]];
+}
+
+- (IBAction)chooseLineItem:(id)sender {
+    if (![self commitEdits]) return;
+    NSManagedObject *line = _lineList.selectedObjects.firstObject;
+    if (!line) return [self refuse:@"Choose a line."];
+    StockItem *now = [line valueForKey:@"stockItem"];
+    [self pickItems:@"Choose the Item" chosen:now ? @[ now ] : @[] several:NO done:^(LBStockOrderWindowController *editor, NSArray<StockItem *> *items) {
+        [line setValue:items.firstObject forKey:@"stockItem"];
+    }];
 }
 
 - (IBAction)removeLine:(id)sender {
@@ -305,6 +346,16 @@
     [self trigger:control];
 }
 
+/* Whether goods of the order may go out, or come in (the order's to say):
+   else said why, back at the order. */
+- (BOOL)mayMove {
+    NSError *error = nil;
+    if (_sale ? [(SaleOrder *)_order lb_mayBeShipped:&error] : [(PurchaseOrder *)_order lb_mayBeReceived:&error]) return YES;
+    [_flow beginAt:@"Order" key:[[_order valueForKey:@"id"] UUIDString] error:NULL];
+    [self reportError:error];
+    return NO;
+}
+
 /* Ship the goods' sheet (ShipGoods): a shipment of the order, its next,
    recorded by the user now, shipped today from moveAt, a move of each line
    chosen so many; changed there, and submitted. Each move's item, place,
@@ -313,6 +364,7 @@
     NSArray *lines = _moving, *quantities = _movingQuantities;
     _moving = nil;
     _movingQuantities = nil;
+    if (![self mayMove]) return;
     if (!lines.count) {
         [_flow beginAt:@"Order" key:[[_order valueForKey:@"id"] UUIDString] error:NULL];
         return [self refuse:@"Nothing of it is to be shipped."];
@@ -357,6 +409,7 @@
     NSArray *lines = _moving, *quantities = _movingQuantities;
     _moving = nil;
     _movingQuantities = nil;
+    if (![self mayMove]) return;
     if (!lines) {
         NSMutableArray *chosen = [NSMutableArray array], *left = [NSMutableArray array];
         for (PurchaseLine *line in _lines) {

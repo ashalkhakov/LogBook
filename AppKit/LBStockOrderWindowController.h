@@ -58,6 +58,12 @@ NS_ASSUME_NONNULL_BEGIN
 // locations.
 @property (nonatomic, readonly, copy) NSArray *parties;
 @property (nonatomic, readonly, copy) NSArray<StockItem *> *catalogItems;
+// The items its form offers a line; the picker of them (LBPicker.h) while
+// its sheet is shown: Add Line's, several at once, a line of one each; and
+// the line's Item's …, another item for the line chosen.
+@property (nonatomic, strong) IBOutlet NSArrayController *lineItemChoices;
+@property (nonatomic, readonly, strong, nullable) LBPicker *itemPicker;
+- (IBAction)chooseLineItem:(nullable id)sender;
 @property (nonatomic, readonly, copy) NSArray<Location *> *locations;
 // What a line is about to ship or receive: how many, from or at where.
 @property (nonatomic, copy, nullable) NSString *moveQuantity;

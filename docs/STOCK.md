@@ -149,8 +149,15 @@ EAN-13, UPC-A, EAN-8; a Code 128; a QR code), or read from its RFID tag
 (an EPC), and how many units each stands for (a case's barcode, its
 count). An RFID tag of a GTIN's (an SGTIN: a GTIN and a serial) is read
 as its GTIN, so no tag need be entered one by one; its serial is the
-unit's, once there are [serials](#lots-serials-and-expiry). Scanning is
-not in the first version; the codes are kept from the start.
+unit's ([Units](#units-manufacturers-and-components)).
+
+**Scanning** finds what is in hand. On the phone, Stock's Items has
+**Scan**: it reads QR and Data Matrix codes and the usual barcodes. On the
+desktop, scan with a barcode reader (or type) into the Items search and
+press Return. Either opens the unit whose tag or serial number it is, on
+its item; else the item whose SKU or code it is. A serial number is unique
+only within an item, so where units of two items have it, both are offered
+or listed.
 
 ## Kits
 
@@ -190,7 +197,10 @@ partly, fully), its total; the open first.
 **An order:** its supplier or customer, number, date, note; its lines, each
 an item, a quantity, a price (sales) or unit cost (purchases), and for an
 open order what is received or shipped and what is outstanding; its
-receipts or shipments. A sale line of a phantom kit shows its component
+receipts or shipments. On the desktop, **+** under the lines chooses the
+items from a list searched by name, SKU or code and narrowed by category,
+several at once, a line made for each; a line's **…** changes its item (its
+price or cost is left as it was). A sale line of a phantom kit shows its component
 lines under it, unpriced.
 
 **Its states,** as the model has them: a draft, confirmed, closed, or
@@ -202,6 +212,11 @@ cancelled. The procedures:
 | `Close` | done with, whatever is outstanding: no longer committed or incoming | confirmed |
 | `Cancel` | never to be filled: refused once something is received or shipped | draft, confirmed |
 | `Reopen` | a closed one confirmed again | closed |
+
+Goods are received or shipped only on a confirmed order: on a draft it is
+refused (the model's rules `ReceivedUnconfirmed` and `ShippedUnconfirmed`,
+so wherever it is entered), and the phone offers it only once the order is
+confirmed.
 
 A draft's lines are changed freely; a confirmed order's too, but a line
 cannot go below what is already received or shipped.
@@ -322,6 +337,12 @@ Damas '21"), or the asset it is ("In service: Damas '21", "Disposed: …"),
 or else what took it out last ("Out: Shipment SO-GAR-0002/1"). So an
 asset's product counts none on hand and lists its one unit, the asset;
 double-clicking that unit shows the asset's page.
+
+**A unit's serial number and tag** are entered there: **+** adds a unit,
+then type its serial number and its tag (what its QR label says) in its
+row, and save. On the phone, an item's page has **Units**, with Add Unit…;
+a unit's page takes both, typed or scanned. A unit entered so is in no
+place until a move of it: it is not counted on hand by being listed.
 
 **Imported from InvenTree** ([SERVER.md](SERVER.md#importing-another-apps-data),
 or the desktop's File > Import from InvenTree…): its parts are items (a

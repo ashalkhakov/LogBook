@@ -3,6 +3,8 @@
 #import "LBDisplay.h"
 #import "LBiOSControllers.h"
 #import "LBFormRows.h"
+#import "LBAreasPhone.h"
+#import "StockUnit+CoreDataClass.h"
 
 static NSString *LBNumber(NSDecimalNumber *number) {
     return number ? number.stringValue : @"0";
@@ -59,6 +61,7 @@ static void LBOffer(UIViewController *over, UITableViewCell *cell, NSString *tit
 
 @interface LBStockItemsViewController ()
 @property (nonatomic, readonly) LBStockPhone *phone;
+@property (nonatomic, readwrite, copy) NSString *lastSaid;
 @end
 
 @implementation LBStockItemsViewController {
@@ -70,8 +73,11 @@ static void LBOffer(UIViewController *over, UITableViewCell *cell, NSString *tit
         _phone = phone;
         _searchText = @"";
         self.title = @"Items";
-        self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self
-                                                                                               action:@selector(add:)];
+        UIBarButtonItem *add = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(add:)];
+        UIBarButtonItem *scan = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"barcode.viewfinder"]
+                                                                 style:UIBarButtonItemStylePlain target:self action:@selector(scan:)];
+        scan.accessibilityLabel = @"Scan a Code";
+        self.navigationItem.rightBarButtonItems = @[ add, scan ];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:LBLocalStoreDidChangeNotification
                                                    object:phone.store];
         [self reload];
@@ -86,7 +92,7 @@ static void LBOffer(UIViewController *over, UITableViewCell *cell, NSString *tit
 - (void)viewDidLoad {
     [super viewDidLoad];
     UISearchBar *search = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, 320, 56)];
-    search.placeholder = @"Name, SKU or description";
+    search.placeholder = @"Name, SKU, serial number or code";
     search.delegate = self;
     self.tableView.tableHeaderView = search;
 }
@@ -152,6 +158,33 @@ static void LBOffer(UIViewController *over, UITableViewCell *cell, NSString *tit
     return [self openItem:[_phone newItem]];
 }
 
+- (IBAction)scan:(id)sender {
+    __weak LBStockItemsViewController *weakSelf = self;
+    LBPresentScanner(self, ^(NSString *text) { [weakSelf scanned:text]; });
+}
+
+- (UIViewController *)scanned:(NSString *)code {
+    self.lastSaid = nil;
+    NSManagedObjectContext *context = _phone.store.context;
+    NSArray *found = [StockUnit lb_coded:code inContext:context];
+    if (!found.count) found = [StockItem lb_coded:code inContext:context];
+    if (found.count == 1) return [self openFound:found.firstObject];
+    if (found.count) {
+        LBOffer(self, nil, [NSString stringWithFormat:@"%@: which?", code], found, self, @selector(openFound:));
+        return nil;
+    }
+    self.lastSaid = [NSString stringWithFormat:@"No unit or item has the code %@.", code];
+    if (!NSClassFromString(@"XCTestCase")) LBTell(self, @"Not Found", @[ self.lastSaid ]);
+    return nil;
+}
+
+- (UIViewController *)openFound:(NSManagedObject *)found {
+    if ([found isKindOfClass:[StockItem class]]) return [self openItem:(StockItem *)found];
+    LBStockUnitViewController *screen = [[LBStockUnitViewController alloc] initWithUnit:(StockUnit *)found phone:_phone];
+    [self.navigationController pushViewController:screen animated:NO];
+    return screen;
+}
+
 - (LBStockItemViewController *)openItem:(StockItem *)item {
     LBStockItemViewController *screen = [[LBStockItemViewController alloc] initWithItem:item phone:_phone];
     [self.navigationController pushViewController:screen animated:NO];
@@ -166,6 +199,7 @@ typedef NS_ENUM(NSInteger, LBItemSection) {
     LBItemSectionDetails,
     LBItemSectionQuantities,
     LBItemSectionStock,
+    LBItemSectionUnits,
     LBItemSectionHoldings,
     LBItemSectionMoves,
 };
@@ -174,6 +208,7 @@ typedef NS_ENUM(NSInteger, LBItemSection) {
     LBStockPhone *_phone;
     NSArray<Holding *> *_holdings;
     NSArray<Move *> *_moves;
+    NSArray<StockUnit *> *_units;
 }
 
 /* Its fields: title, key, whether a number. */
@@ -208,6 +243,7 @@ static NSArray<NSArray *> *LBItemFields(void) {
     if (_item.isDeleted || !_item.managedObjectContext) return;
     _holdings = _item.isInserted ? @[] : [_phone holdingsOf:_item];
     _moves = _item.isInserted ? @[] : [_phone movesOf:_item];
+    _units = _item.isInserted ? @[] : [_phone unitsOf:_item];
     if (self.isViewLoaded) [self.tableView reloadData];
 }
 
@@ -293,11 +329,11 @@ static NSArray<NSArray *> *LBItemFields(void) {
 #pragma mark Its table
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return _item.isInserted ? 1 : 5;
+    return _item.isInserted ? 1 : 6;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return @[ @"Item", @"Quantities", @"Stock", @"Held at", @"Moves" ][(NSUInteger)section];
+    return @[ @"Item", @"Quantities", @"Stock", @"Units", @"Held at", @"Moves" ][(NSUInteger)section];
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -305,6 +341,7 @@ static NSArray<NSArray *> *LBItemFields(void) {
         case LBItemSectionDetails: return (NSInteger)LBItemFields().count;
         case LBItemSectionQuantities: return 4;
         case LBItemSectionStock: return 2;
+        case LBItemSectionUnits: return (NSInteger)_units.count + 1;
         case LBItemSectionHoldings: return (NSInteger)_holdings.count;
         case LBItemSectionMoves: return (NSInteger)MIN(_moves.count, 20u);
     }
@@ -334,6 +371,11 @@ static NSArray<NSArray *> *LBItemFields(void) {
         }
         case LBItemSectionStock:
             return LBActionCell(row == 0 ? @"Adjust…" : @"Transfer…", YES);
+        case LBItemSectionUnits: {
+            if (row >= _units.count) return LBActionCell(@"Add Unit…", YES);
+            StockUnit *unit = _units[row];
+            return LBOpeningCell(LBValueCell(unit.lbCode.length ? unit.lbCode : @"No serial number", unit.lbWhereTitle));
+        }
         case LBItemSectionHoldings: {
             Holding *holding = _holdings[row];
             return LBOpeningCell(LBValueCell(holding.lbLocationTitle, LBNumber(holding.quantity)));
@@ -360,6 +402,10 @@ static NSArray<NSArray *> *LBItemFields(void) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     NSUInteger row = (NSUInteger)indexPath.row;
+    if (indexPath.section == LBItemSectionUnits) {
+        [self openUnit:row < _units.count ? _units[row] : nil];
+        return;
+    }
     if (indexPath.section == LBItemSectionHoldings) {
         [self openHoldingAt:row];
         return;
@@ -371,6 +417,25 @@ static NSArray<NSArray *> *LBItemFields(void) {
     if (indexPath.section != LBItemSectionStock) return;
     LBStockMoveViewController *move = [[LBStockMoveViewController alloc] initWithItemController:self transfer:indexPath.row == 1];
     [self presentViewController:[[UINavigationController alloc] initWithRootViewController:move] animated:YES completion:nil];
+}
+
+- (NSArray<NSString *> *)unitRows {
+    NSMutableArray *rows = [NSMutableArray array];
+    for (StockUnit *unit in _units) [rows addObject:[NSString stringWithFormat:@"%@: %@", unit.lbCode, unit.lbWhereTitle]];
+    return rows;
+}
+
+- (LBStockUnitViewController *)openUnit:(StockUnit *)unit {
+    /* The item's own changes first: the unit's page saves, or lets go,
+       what is unsaved. */
+    NSArray *problems = nil;
+    if (_phone.store.context.hasChanges && ![self saveProblems:&problems]) {
+        LBTell(self, @"Not Saved", problems ?: @[]);
+        return nil;
+    }
+    LBStockUnitViewController *screen = [[LBStockUnitViewController alloc] initWithUnit:unit ?: [_item lb_newUnitWithSerial:nil] phone:_phone];
+    [self.navigationController pushViewController:screen animated:YES];
+    return screen;
 }
 
 - (UIViewController *)openHoldingAt:(NSUInteger)row {
@@ -389,6 +454,142 @@ static NSArray<NSArray *> *LBItemFields(void) {
 
 - (LBStockPhone *)phone {
     return _phone;
+}
+
+@end
+
+#pragma mark - A unit
+
+/* Its fields: title, key. */
+static NSArray<NSArray<NSString *> *> *LBUnitFields(void) {
+    return @[ @[ @"Serial number", @"serialNumber" ], @[ @"Tag (QR)", @"assetTag" ], @[ @"Note", @"note" ] ];
+}
+
+@implementation LBStockUnitViewController {
+    LBStockPhone *_phone;
+    LBFormRows *_rows;
+}
+
+- (instancetype)initWithUnit:(StockUnit *)unit phone:(LBStockPhone *)phone {
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        _unit = unit;
+        _phone = phone;
+        _rows = [[LBFormRows alloc] initWithForm:nil];
+        _rows.object = unit;
+        for (NSArray<NSString *> *field in LBUnitFields()) [_rows addField:field[1] title:field[0]];
+        self.title = unit.isInserted ? @"New Unit" : unit.lbCode.length ? unit.lbCode : @"Unit";
+        self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSave target:self
+                                                                                               action:@selector(save:)];
+        if (unit.isInserted) {
+            self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self
+                                                                                                  action:@selector(cancel:)];
+        }
+    }
+    return self;
+}
+
+- (NSArray<NSString *> *)shownRows {
+    NSMutableArray *rows = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"Item: %@", _unit.stockItem.lbTitle]];
+    [rows addObject:[NSString stringWithFormat:@"Where: %@", _unit.lbWhereTitle]];
+    for (NSArray<NSString *> *field in LBUnitFields()) [rows addObject:[NSString stringWithFormat:@"%@: %@", field[0], [_unit valueForKey:field[1]] ?: @""]];
+    return rows;
+}
+
+- (BOOL)enter:(NSString *)text intoField:(NSString *)title {
+    for (NSArray<NSString *> *field in LBUnitFields()) {
+        if (![field[0] isEqualToString:title]) continue;
+        NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        [_unit setValue:trimmed.length ? trimmed : nil forKey:field[1]];
+        return YES;
+    }
+    return NO;
+}
+
+- (BOOL)saveProblems:(NSArray<NSString *> **)problems {
+    [self.view endEditing:YES];
+    NSError *error = nil;
+    BOOL saved = [_phone.store save:&error];
+    /* What a field breaks said at it; the rest, for an alert. */
+    NSArray *rest = [_rows showRefusal:saved ? nil : error in:self.isViewLoaded ? self.tableView : nil section:1];
+    if (problems) *problems = rest;
+    if (!saved) return NO;
+    self.title = _unit.lbCode.length ? _unit.lbCode : @"Unit";
+    self.navigationItem.leftBarButtonItem = nil;
+    [self.tableView reloadData];
+    return YES;
+}
+
+- (IBAction)save:(id)sender {
+    NSArray *problems = nil;
+    if (![self saveProblems:&problems] && problems.count) LBTell(self, @"Not Saved", problems);
+}
+
+- (void)cancel:(id)sender {
+    [_phone.store.context rollback];
+    [self.navigationController popViewControllerAnimated:YES];
+}
+
+/* Left with the back button: what was typed and not saved let go. */
+- (void)didMoveToParentViewController:(UIViewController *)parent {
+    [super didMoveToParentViewController:parent];
+    if (!parent && _unit.managedObjectContext.hasChanges && _unit.hasChanges) [_phone.store.context rollback];
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+    return 3;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    return section == 2 ? @"Scan reads a QR code or a bar code into the field; then Save." : nil;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return section == 1 ? _rows.count : 2;
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.section == 0) {
+        if (indexPath.row == 0) return LBOpeningCell(LBValueCell(@"Item", _unit.stockItem.lbTitle));
+        return LBValueCell(@"Where", _unit.lbWhereTitle);
+    }
+    if (indexPath.section == 2) return LBActionCell(indexPath.row == 0 ? @"Scan Serial Number…" : @"Scan Tag…", YES);
+    BOOL note = NO;
+    NSUInteger index = [_rows fieldAt:indexPath.row note:&note];
+    if (note) return [_rows noteCellAt:indexPath.row];
+    NSArray<NSString *> *field = LBUnitFields()[index];
+    UITableViewCell *cell = LBFieldCell(field[0], [_unit valueForKey:field[1]], nil, UIKeyboardTypeDefault, (NSInteger)index, self);
+    [_rows styleTitleOf:cell field:index];
+    return cell;
+}
+
+- (void)fieldChanged:(UITextField *)field {
+    [self enter:field.text intoField:LBUnitFields()[(NSUInteger)field.tag][0]];
+}
+
+- (BOOL)textFieldShouldReturn:(UITextField *)textField {
+    [textField resignFirstResponder];
+    return YES;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if (indexPath.section == 0 && indexPath.row == 0) {
+        /* Back to the item's page where it came from it; else one opened. */
+        for (UIViewController *below in self.navigationController.viewControllers) {
+            if ([below isKindOfClass:[LBStockItemViewController class]] && ((LBStockItemViewController *)below).item == _unit.stockItem) {
+                [self.navigationController popToViewController:below animated:YES];
+                return;
+            }
+        }
+        [self.navigationController pushViewController:[[LBStockItemViewController alloc] initWithItem:_unit.stockItem phone:_phone] animated:YES];
+    } else if (indexPath.section == 2) {
+        NSString *title = LBUnitFields()[(NSUInteger)indexPath.row][0];
+        __weak LBStockUnitViewController *weakSelf = self;
+        LBPresentScanner(self, ^(NSString *text) {
+            [weakSelf enter:text intoField:title];
+            [weakSelf.tableView reloadData];
+        });
+    }
 }
 
 @end
@@ -781,6 +982,21 @@ static NSString *LBPartyOf(NSManagedObject *order) {
     return moved;
 }
 
+- (BOOL)mayConfirm {
+    return [[(id)_order orderState] isEqualToString:LBOrderDraft];
+}
+
+/* Whether its lines may be shipped (received) now: its own to say. */
+- (BOOL)mayMove {
+    return _sale ? [(SaleOrder *)_order lb_mayBeShipped:NULL] : [(PurchaseOrder *)_order lb_mayBeReceived:NULL];
+}
+
+- (BOOL)confirmProblems:(NSArray<NSString *> **)problems {
+    BOOL confirmed = [_phone confirm:_order problems:problems];
+    [self reload];
+    return confirmed;
+}
+
 - (BOOL)moveLine:(NSManagedObject *)line quantity:(NSString *)quantity problems:(NSArray<NSString *> **)problems {
     NSDecimalNumber *number = LBNumberOf(quantity);
     if (!number) {
@@ -821,11 +1037,12 @@ static NSString *LBPartyOf(NSManagedObject *order) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return section == 1 ? (_sale ? @"Tap a line to ship some of it." : @"Tap a line to receive some of it.") : nil;
+    if (section == 0 && self.mayConfirm) return _sale ? @"A draft: confirm it, then ship it." : @"A draft: confirm it, then receive it.";
+    return section == 1 && self.mayMove ? (_sale ? @"Tap a line to ship some of it." : @"Tap a line to receive some of it.") : nil;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return [@[ @4, @(_lines.count), @2, @(_documents.count) ][(NSUInteger)section] integerValue];
+    return [@[ @(self.mayConfirm ? 5 : 4), @(_lines.count), @2, @(_documents.count) ][(NSUInteger)section] integerValue];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -833,6 +1050,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
     id order = _order;
     switch (indexPath.section) {
         case 0: {
+            if (row == 4) return LBActionCell(@"Confirm the Order", YES);
             NSArray *rows = @[ @[ @"Number", [order lb_number] ], @[ _sale ? @"Customer" : @"Supplier", LBPartyOf(order) ],
                                @[ @"State", [order orderState] ?: @"" ], @[ @"Filled", [order lbFilled] ?: @"" ] ];
             return LBValueCell(rows[row][0], rows[row][1]);
@@ -852,7 +1070,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
                 cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
                 return cell;
             }
-            return LBActionCell(_sale ? @"Ship All Outstanding" : @"Receive All Outstanding", YES);
+            return LBActionCell(_sale ? @"Ship All Outstanding" : @"Receive All Outstanding", self.mayMove);
         }
         default: {
             id document = _documents[row];
@@ -872,7 +1090,10 @@ static NSString *LBPartyOf(NSManagedObject *order) {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
     NSArray *problems = nil;
-    if (indexPath.section == 2 && indexPath.row == 0) {
+    if (indexPath.section == 0 && indexPath.row == 4) {
+        BOOL confirmed = [self confirmProblems:&problems];
+        if (problems.count) LBTell(self, confirmed ? @"Confirmed, But" : @"Not Confirmed", problems);
+    } else if (indexPath.section == 2 && indexPath.row == 0) {
         LBOffer(self, cell, _sale ? @"Ship from" : @"Receive at", [_phone locations], self, @selector(chooseAt:));
     } else if (indexPath.section == 2) {
         if (![self moveAllProblems:&problems]) LBTell(self, _sale ? @"Not Shipped" : @"Not Received", problems ?: @[]);

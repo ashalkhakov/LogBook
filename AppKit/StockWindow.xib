@@ -97,6 +97,7 @@
                       </searchFieldCell>
                       <connections>
                         <action selector="search:" target="-2" id="itemSearchAction"/>
+                        <outlet property="delegate" destination="-2" id="itemSearchDelegate"/>
                       </connections>
                     </searchField>
                     <scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="itemsTableScroll">

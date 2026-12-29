@@ -1,5 +1,7 @@
 #import "LBStockWindowController.h"
 #import "LBWorkspace.h"
+#import "LBSelectors.h"
+#import "StockUnit+CoreDataClass.h"
 #import "LBStore.h"
 #import "LBStockDisplay.h"
 #import "LBStockItemWindowController.h"
@@ -311,6 +313,28 @@
     /* By name, SKU or description; and by a code scanned (or typed): one
        of the item's barcodes, or a unit's serial number. */
     _itemList.filterPredicate = [StockItem lb_matching:text];
+}
+
+/* Return in the search, as a scanner ends what it reads: the unit of that
+   tag or serial shown, in its item's window; else the item of that code,
+   or the one item found. */
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)editor doCommandBySelector:(SEL)command {
+    if (control != _itemSearch || !LBSameSelector(command, @selector(insertNewline:))) return NO;
+    return [self openCoded:editor.string];
+}
+
+- (BOOL)openCoded:(NSString *)code {
+    NSArray<StockUnit *> *units = [StockUnit lb_coded:code inContext:self.context];
+    NSArray<StockItem *> *items = units.count ? @[] : [StockItem lb_coded:code inContext:self.context];
+    [self search:nil];
+    /* Of several items, those listed: one is chosen there. */
+    if (units.count > 1 || items.count > 1) return NO;
+    NSArray<StockItem *> *listed = _itemList.arrangedObjects;
+    StockItem *item = units.firstObject.stockItem ?: items.firstObject ?: (code.length && listed.count == 1 ? listed.firstObject : nil);
+    if (!item) return NO;
+    [self show:[self windowOf:item] ?: [[LBStockItemWindowController alloc] initWithStore:self.store item:item catalog:item.catalog]];
+    if (units.count) [(LBStockItemWindowController *)[self windowOf:item] showUnit:units.firstObject];
+    return YES;
 }
 
 #pragma mark Orders

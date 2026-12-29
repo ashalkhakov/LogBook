@@ -9,6 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 static inline NSModalResponse LBAskInSheet(NSAlert *alert, NSWindow *_Nullable window) {
 #ifdef GNUSTEP
+    /* A modal session over the alert's sheet never ends there. */
     (void)window;
     return [alert runModal];
 #else

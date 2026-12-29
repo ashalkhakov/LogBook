@@ -10,6 +10,8 @@
 //                               holdings and moves; adjusted, transferred;
 //                               a holding opens its moves, a move its
 //                               order (a receipt's, a shipment's) or itself
+//   LBStockUnitViewController   one unit of an item: its serial number, tag
+//                               and note, typed or scanned; where it is
 //   LBStockHoldingViewController  an item's holding: the moves there
 //   LBStockMoveDetailViewController  a move: what, when, how many, from,
 //                               to, whose, the unit, its note; its order
@@ -28,7 +30,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class LBStockItemViewController, LBStockOrderViewController, LBStockCountViewController, Move, Holding, LBFormRows;
+@class LBStockItemViewController, LBStockOrderViewController, LBStockCountViewController, LBStockUnitViewController, StockUnit, Move, Holding, LBFormRows;
 
 // What a move opens: its order (a receipt's purchase, a shipment's sale),
 // else the move itself.
@@ -52,6 +54,12 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone);
 @property (nonatomic, copy) NSString *searchText;
 - (NSArray<StockItem *> *)shownItems;
 - (NSArray<NSString *> *)shownRows;
+// Scan: the camera over the screen; what it reads, -scanned:. A unit's tag
+// or serial opens the unit, an item's SKU or code the item; of several, they
+// are offered. nil where none was opened: of no code here, said (lastSaid).
+- (IBAction)scan:(nullable id)sender;
+- (nullable UIViewController *)scanned:(NSString *)code;
+@property (nonatomic, readonly, copy, nullable) NSString *lastSaid;
 // A new item's screen, shown; an item's.
 - (LBStockItemViewController *)addItem;
 - (LBStockItemViewController *)openItem:(StockItem *)item;
@@ -62,6 +70,9 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone);
 // A row of Held at, or of Moves, tapped: what it opens, pushed.
 - (UIViewController *)openHoldingAt:(NSUInteger)row;
 - (UIViewController *)openMoveAt:(NSUInteger)row;
+// Its units ("SN-0001: Not in stock"); one's page, or a new one's (none).
+- (NSArray<NSString *> *)unitRows;
+- (nullable LBStockUnitViewController *)openUnit:(nullable StockUnit *)unit;
 - (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
@@ -83,8 +94,22 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone);
 - (IBAction)save:(nullable id)sender;
 @end
 
-// What moving an item's stock is about to do: how many, where (from),
-// where to (a transfer), why (an adjustment). Done moves it.
+// A unit of an item: which item, where it is, its serial number, tag and
+// note, each typed, the first two scanned too. Save keeps it.
+@interface LBStockUnitViewController : UITableViewController <UITextFieldDelegate>
+- (instancetype)initWithUnit:(StockUnit *)unit phone:(LBStockPhone *)phone NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
+- (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
+- (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
+@property (nonatomic, readonly) StockUnit *unit;
+// "Item: Router", "Where: Not in stock", "Serial number: SN-0001"...
+- (NSArray<NSString *> *)shownRows;
+// Into its field "Serial number", "Tag (QR)" or "Note", as typed or read.
+- (BOOL)enter:(nullable NSString *)text intoField:(NSString *)title;
+- (BOOL)saveProblems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
+- (IBAction)save:(nullable id)sender;
+@end
+
 // An item's holding: where, how many, and the moves in and out of there,
 // each opening its order or itself.
 @interface LBStockHoldingViewController : UITableViewController
@@ -111,6 +136,8 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone);
 @property (nonatomic, readonly, nullable) NSManagedObject *order;
 @end
 
+// What moving an item's stock is about to do: how many, where (from),
+// where to (a transfer), why (an adjustment). Done moves it.
 @interface LBStockMoveViewController : UITableViewController <UITextFieldDelegate>
 - (instancetype)initWithItemController:(LBStockItemViewController *)item transfer:(BOOL)transfer NS_DESIGNATED_INITIALIZER;
 // Its fields: how many, where (and where to), or why.
@@ -142,6 +169,9 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone);
 // Where its lines are shipped from (received at): the first location,
 // until chosen.
 @property (nonatomic, strong, nullable) Location *moveAt;
+// While it is a draft, confirmed: only then is it shipped or received.
+@property (nonatomic, readonly) BOOL mayConfirm;
+- (BOOL)confirmProblems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 // "Bolt: 3, shipped 2"
 - (NSArray<NSString *> *)lineRows;
 - (NSArray *)lines;

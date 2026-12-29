@@ -5,7 +5,8 @@ NSString * const LBSignInClientID = @"logbook";
 /* Tokens handed in, for a check run against an identity provider (the
    app's suites signed in through Keycloak, Tests/signed-in-check.sh):
    LB_SIGN_IN_TOKENS, the provider's token answer as JSON, kept in memory
-   as the device flow keeps them, never in the system's store. */
+   as the device flow keeps them, never in the system's store. With no
+   answer, the store of a run that keeps nothing. */
 @interface LBHandedTokens : NSObject <ODataSecretStoring>
 @end
 
@@ -50,11 +51,18 @@ NSString * const LBSignInClientID = @"logbook";
 }
 @end
 
+static BOOL LBKeepsNoSignIn;
+
+void LBSignInKeepNothing(void) {
+    LBKeepsNoSignIn = YES;
+}
+
 ODataSignIn *LBSignInTo(NSURL *serviceRoot) {
     NSString *handed = [NSProcessInfo processInfo].environment[@"LB_SIGN_IN_TOKENS"];
     NSDictionary *answer = handed.length ? [NSJSONSerialization JSONObjectWithData:[handed dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL] : nil;
     static LBHandedTokens *tokens;
-    if ([answer isKindOfClass:[NSDictionary class]] && !tokens) tokens = [[LBHandedTokens alloc] initWithAnswer:answer];
+    if (![answer isKindOfClass:[NSDictionary class]]) answer = nil;
+    if ((answer || LBKeepsNoSignIn) && !tokens) tokens = [[LBHandedTokens alloc] initWithAnswer:answer];
     id<ODataSecretStoring> secrets = tokens ?: (id<ODataSecretStoring>)[[ODataSecretStore alloc] initWithServiceName:@"Logbook sign-in"];
     ODataSignIn *signIn = [[ODataSignIn alloc] initWithServiceRoot:serviceRoot secrets:secrets];
     signIn.clientID = LBSignInClientID;

@@ -1,6 +1,7 @@
 #import "LBStockDisplay.h"
 #import "VehicleKind+CoreDataClass.h"
 #import "LBProcedures.h"
+#import "LBTags.h"
 
 @implementation Catalog (LBStockDisplay)
 
@@ -49,8 +50,15 @@ static NSString *LBToldTitle(NSManagedObject *object, NSString *title, Catalog *
 + (NSPredicate *)lb_matching:(NSString *)text {
     if (!text.length) return nil;
     return [NSPredicate predicateWithFormat:@"itemName CONTAINS[cd] %@ OR sku CONTAINS[cd] %@ OR descriptionValue CONTAINS[cd] %@ "
-                                            @"OR ANY itemCodes.codeText ==[c] %@ OR ANY stockUnits.serialNumber ==[c] %@",
-                                            text, text, text, text, text];
+                                            @"OR ANY itemCodes.codeText ==[c] %@ OR ANY stockUnits.serialNumber ==[c] %@ "
+                                            @"OR ANY stockUnits.assetTag ==[c] %@",
+                                            text, text, text, text, text, text];
+}
++ (NSArray<StockItem *> *)lb_coded:(NSString *)code inContext:(NSManagedObjectContext *)context {
+    NSString *read = [code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (!read.length) return @[];
+    return [self lb_where:[NSPredicate predicateWithFormat:@"sku ==[c] %@ OR ANY itemCodes.codeText ==[c] %@", read, read] sortedBy:LBByTitle()
+                inContext:context error:NULL] ?: @[];
 }
 - (NSString *)lbToldTitle {
     return LBToldTitle(self, self.lbTitle ?: @"", self.catalog, ^Catalog *(StockItem *other) { return other.catalog; });
@@ -100,6 +108,18 @@ static NSString *LBToldTitle(NSManagedObject *object, NSString *title, Catalog *
 @end
 
 @implementation StockUnit (LBStockDisplay)
++ (NSArray<StockUnit *> *)lb_coded:(NSString *)code inContext:(NSManagedObjectContext *)context {
+    NSString *read = [code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (!read.length) return @[];
+    NSArray *byItem = @[ [NSSortDescriptor sortDescriptorWithKey:@"stockItem.itemName" ascending:YES] ];
+    /* A tag is one unit's; a serial, one of each item's. */
+    StockUnit *tagged = [LBTags unitTagged:read inContext:context];
+    if (tagged) return @[ tagged ];
+    return [self lb_where:[NSPredicate predicateWithFormat:@"serialNumber ==[c] %@", read] sortedBy:byItem inContext:context error:NULL] ?: @[];
+}
+- (NSString *)lbCode {
+    return self.serialNumber.length ? self.serialNumber : self.assetTag ?: @"";
+}
 - (NSString *)lbWhereTitle {
     if (self.location) return self.location.lbTitle;
     Asset *host = [self lb_fittedTo];

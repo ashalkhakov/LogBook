@@ -1,4 +1,5 @@
 #import "LBRun.h"
+#import "LBSignIn.h"
 
 NSURL *LBRunRoot;
 NSNotificationName const LBLogbookDidOpenNotification = @"LBLogbookDidOpenNotification";
@@ -7,6 +8,7 @@ NSString *const LBRunErrorKey = @"LBRunError";
 
 void LBRunBegin(NSURL *root) {
     LBRunRoot = root;
+    LBSignInKeepNothing();
 }
 
 void LBSetDefault(NSString *key, id value) {

@@ -42,6 +42,10 @@ and every minute; with sync off (a switch), what is saved waits.
   from Areas, its order in an open job, else its work orders. The app
   opens on Areas where you have some. The assets in your areas are among
   the phone's assets, beside those you own or drive.
+- **Stock** ([STOCK.md](STOCK.md)): an item's page lists its **Units**, each
+  with its serial number and tag, and adds one; **Scan**, over the items,
+  opens the unit or item a code is of. A draft order's page has **Confirm
+  the Order**; it is received or shipped once confirmed.
 - **Calendar:** a month of the chosen assets' reminders and work orders,
   by day, a job's orders on a day one row (the job); a work order's row
   opens it, a job's the job's page.

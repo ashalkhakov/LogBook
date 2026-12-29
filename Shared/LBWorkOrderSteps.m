@@ -43,50 +43,11 @@ static NSString *LBRaisable(id where, NSString *element, NSString *whereWhy, NSS
     NSString *key = order.id.UUIDString;
     if (!key) return LBFail(error, @"The work order has no id.");
     if (store.context.hasChanges && ![store save:error]) return NO;
-    /* No server: nothing to go on with. */
-    if (!store.serviceRoot) return YES;
-    ORMForm *form = [ORMForm formNamed:formName error:error];
-    if (!form) return NO;
-    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form given:@{}];
-    [session useContext:store.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
-        return [store save:failure];
-    }];
-    session.key = key;
-    if (![session open:error]) return NO;
-    NSString *instance = [LBTasks instanceOf:session];
-    /* The facts at the server before its task is told: offline, the step
-       waits. */
-    NSError *failure = nil;
-    if (![store syncAndWait:&failure]) return [self keep:formName about:key instance:instance in:store waiting:waiting];
-    LBTasks *tasks = [[LBTasks alloc] initWithServiceRoot:store.serviceRoot signIn:store.signIn];
-    /* A draft just synced: its process may take a moment to start. */
-    LBTask *task = nil;
-    for (int asked = 0; asked < 10; asked++) {
-        failure = nil;
-        task = [tasks openTaskOfForm:formName about:key error:&failure];
-        if (task || failure) break;
-        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
-    }
-    if (!task && [LBTasks isUnreachable:failure]) return [self keep:formName about:key instance:instance in:store waiting:waiting];
-    if (!task) {
-        if (failure) {
-            if (error) *error = failure;
-            return NO;
-        }
-        return LBFail(error, [NSString stringWithFormat:@"“%@” has no step of %@ open for you: it was saved, and nothing more was done.",
-                                                           order.lbOrderTitle,
-                                                           [formName hasPrefix:@"Plan"] ? @"planning" : @"work"]);
-    }
-    if (![tasks submitInstance:instance toTask:task error:&failure]) {
-        if ([LBTasks isUnreachable:failure]) return [self keep:formName about:key instance:instance in:store waiting:waiting];
-        if (error) *error = failure;
-        return NO;
-    }
-    for (LBPendingSubmission *kept in [store.appState pendingSubmissions]) {
-        if ([kept.formName isEqualToString:formName] && [kept.businessKey isEqualToString:key]) [store.appState removeSubmission:kept];
-    }
-    [store statusChanged];
-    return YES;
+    BOOL submitted = NO;
+    if (![LBTasks submitForm:formName on:key about:key given:@{} asking:10 store:store waiting:waiting submitted:&submitted error:error]) return NO;
+    if (submitted) return YES;
+    return LBFail(error, [NSString stringWithFormat:@"“%@” has no step of %@ open for you: it was saved, and nothing more was done.",
+                                                    order.lbOrderTitle, [formName hasPrefix:@"Plan"] ? @"planning" : @"work"]);
 }
 
 + (Service *)raiseWorkOrderAtPlace:(FunctionalLocation *)place title:(NSString *)title type:(MaintenanceType *)type store:(LBLocalStore *)store
@@ -146,13 +107,6 @@ static NSString *LBRaisable(id where, NSString *element, NSString *whereWhy, NSS
     ORMFlowWay *done = [flow wayOn:@"SubmitDone" control:nil];
     if (done) [flow take:done row:nil result:session.savedKey ?: order.id.UUIDString values:session.values];
     return order;
-}
-
-+ (BOOL)keep:(NSString *)formName about:(NSString *)key instance:(NSString *)instance in:(LBLocalStore *)store waiting:(BOOL *)waiting {
-    [store.appState keepSubmissionOfForm:formName about:key taskName:nil instance:instance];
-    [store statusChanged];
-    if (waiting) *waiting = YES;
-    return YES;
 }
 
 @end

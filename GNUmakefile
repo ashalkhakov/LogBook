@@ -102,7 +102,7 @@ endif
 BUNDLE_NAME = LogbookTests
 LogbookTests_OBJC_FILES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBStockTests.m Tests/LBFormTests.m \
 	Tests/LBImportTests.m Tests/LBSyncTests.m \
-	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBPlaces.m \
+	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBPlaces.m \
 	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 LogbookTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
@@ -123,7 +123,7 @@ XCTEST ?= xctest
 # process, under X; each test starts a server of its own (Tests/app-check.sh).
 ifneq ($(LB_SERVER_ONLY),yes)
 BUNDLE_NAME += LogbookAppTests
-LogbookAppTests_OBJC_FILES = $(filter-out AppKit/main.m,$(LB_APP_OBJC_FILES)) Tests/LBTestCase.m Tests/LBAppTests.m
+LogbookAppTests_OBJC_FILES = $(filter-out AppKit/main.m,$(LB_APP_OBJC_FILES)) Tests/LBTestCase.m Tests/LBUnseen.m Tests/LBAppTests.m
 LogbookAppTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
 LogbookAppTests_COREDATA_CODEGEN = yes
 LogbookAppTests_INCLUDE_DIRS = $(Logbook_INCLUDE_DIRS) -ITests

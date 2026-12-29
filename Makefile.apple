@@ -198,7 +198,7 @@ $(TESTS): $(MODEL)/.made $(TEST_SOURCES) Tests/LBTestCase.h $(TEST_SHARED) $(wil
 	codesign --force --sign "$(CODE_SIGN_IDENTITY)" $@
 
 # The stock model's derivations and rules checked over a store of its own.
-STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBDisplay.m Shared/LBProcedures.m \
+STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBDisplay.m Shared/LBProcedures.m \
 	$(MODEL)/Constraints/LogbookValidation.m
 
 
@@ -249,12 +249,12 @@ $(APP): $(MODEL)/.made $(APP_SOURCES) $(wildcard AppKit/*.h Shared/*.h UDCalenda
 	  --app-icon AppIcon --output-partial-info-plist $(BUILD)/mac-assets.plist >/dev/null
 	/usr/libexec/PlistBuddy -c "Merge $(BUILD)/mac-assets.plist" $@/Contents/Info.plist >/dev/null
 
-$(APP_TESTS): $(MODEL)/.made $(APP_SOURCES) Tests/LBTestCase.m Tests/LBTestCase.h Tests/LBAppTests.m \
+$(APP_TESTS): $(MODEL)/.made $(APP_SOURCES) Tests/LBTestCase.m Tests/LBTestCase.h Tests/LBUnseen.m Tests/LBUnseen.h Tests/LBAppTests.m \
 		$(wildcard AppKit/*.h Shared/*.h UDCalendar/*.h UDQuantity/*.h UDWorkbench/*.h) $(XIBS) $(wildcard Reports/*.rdl) \
 		$(GENERATED)/.made $(BUILD)/Logbook.momd $(ORMKIT_PRODUCTS)/ORMRuntime.framework $(shell find $(FIXTURES) -type f)
 	rm -rf $@ && mkdir -p $@/Contents/MacOS $@/Contents/Resources/Forms $@/Contents/Resources/fixtures
 	$(CC) $(FLAGS) $(INC) -ITests -F$(XCTEST_DEV)/Library/Frameworks -bundle $(filter-out AppKit/main.m,$(APP_SOURCES)) \
-	  Tests/LBTestCase.m Tests/LBAppTests.m $(GENERATED)/*.m $(LIBS) $(APP_LIBS) $(XCTEST_LIBS) -o $@/Contents/MacOS/LogbookAppTests
+	  Tests/LBTestCase.m Tests/LBUnseen.m Tests/LBAppTests.m $(GENERATED)/*.m $(LIBS) $(APP_LIBS) $(XCTEST_LIBS) -o $@/Contents/MacOS/LogbookAppTests
 	printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
 	  '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
 	  '<plist version="1.0"><dict>' \

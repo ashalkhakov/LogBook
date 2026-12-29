@@ -45615,8 +45615,8 @@ it, warned), or a shipment or receipt of an order not confirmed.</ormq:Note>
 				</ormq:Step>
 			</ormq:Node>
 		</ormq:Query>
-		<ormq:Query id="_90223879-7634-44AC-8A32-368C56DDF749" Name="ReceivedUnconfirmed" Kind="Constraint" Modality="Deontic">
-			<ormq:Note>Goods ought to be received only on a confirmed order, not a draft or a cancelled one.</ormq:Note>
+		<ormq:Query id="_90223879-7634-44AC-8A32-368C56DDF749" Name="ReceivedUnconfirmed" Kind="Constraint">
+			<ormq:Note>Goods are received only on a confirmed order, not a draft or a cancelled one: confirm it first.</ormq:Note>
 			<ormq:Node id="_787E70FE-EB65-4BEA-9F91-B52FA49316F3" ref="_56CBBF38-F276-4384-80B3-22ECD8F9F6E6" Projected="true">
 				<ormq:Step id="_E48DA298-FF46-4F67-9CB0-813D7C442BA4" ref="_AA85A76F-788F-4A31-ACF6-54A8ADAD59C4" Role="_0F272B8B-7E81-4087-8456-DD0A67486910">
 					<ormq:Node id="_E991740D-A67C-46BC-99C0-D61A3843B900" Role="_33EC655B-8A10-4328-8D99-BA66834814CA">
@@ -45627,8 +45627,8 @@ it, warned), or a shipment or receipt of an order not confirmed.</ormq:Note>
 				</ormq:Step>
 			</ormq:Node>
 		</ormq:Query>
-		<ormq:Query id="_E28EBC05-86A3-4681-9746-CCC36B85D64A" Name="ShippedUnconfirmed" Kind="Constraint" Modality="Deontic">
-			<ormq:Note>Goods ought to be shipped only on a confirmed order, not a draft or a cancelled one.</ormq:Note>
+		<ormq:Query id="_E28EBC05-86A3-4681-9746-CCC36B85D64A" Name="ShippedUnconfirmed" Kind="Constraint">
+			<ormq:Note>Goods are shipped only on a confirmed order, not a draft or a cancelled one: confirm it first.</ormq:Note>
 			<ormq:Node id="_8D351E38-9C75-46FA-9C70-7D4A999BEB69" ref="_E88A7609-676C-4DAF-BAEE-E24029F2E40A" Projected="true">
 				<ormq:Step id="_9D446B2F-E85C-4F1C-B114-A1AD8A847F46" ref="_8433B71E-4168-4FA0-A8E5-38622772AE7B" Role="_BBD412F9-C134-4718-A4F8-ED1E793663B4">
 					<ormq:Node id="_C250A19F-4391-4B07-9B30-81920AD2BAF0" Role="_4A3C94A6-9097-4633-A910-03BAAFD87A83">

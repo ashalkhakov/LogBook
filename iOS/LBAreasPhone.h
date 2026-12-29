@@ -68,8 +68,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy, nullable) NSString *lastSaid;
 @end
 
+// The camera over the controller; what it reads (a QR code, a bar code),
+// handed on once it is gone.
+FOUNDATION_EXPORT void LBPresentScanner(UIViewController *over, void (^read)(NSString *text));
+
 @interface LBScanViewController : UIViewController
-// The camera's view; the completion called once with what a QR code holds,
+// The camera's view; the completion called once with what a code holds,
 // or nil for Cancel.
 - (instancetype)initWithCompletion:(void (^)(NSString *_Nullable text))completion NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
