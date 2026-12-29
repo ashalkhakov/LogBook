@@ -365,6 +365,14 @@ static NSPredicate *LBOf(NSString *key, id object) {
     [self add:unit list:@"stockUnits" to:_stockUnitList editing:0 of:_stockUnitsTable];
 }
 
+/* Its units entered are of those in stock already, where they can only be
+   that. */
+- (BOOL)saveChanges {
+    if (![self commitEdits]) return NO;
+    [_item lb_placeUnitsBy:self.user at:[NSDate date]];
+    return [super saveChanges];
+}
+
 - (IBAction)removeStockUnit:(id)sender {
     [self remove:_stockUnitList list:@"stockUnits"];
 }

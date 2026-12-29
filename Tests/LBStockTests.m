@@ -60,6 +60,7 @@
 #import "Expense+CoreDataClass.h"
 #import "DistanceUnit+CoreDataClass.h"
 #import "CostKind+CoreDataClass.h"
+#import "WarehouseStaff+CoreDataClass.h"
 
 
 
@@ -1369,6 +1370,92 @@ static void LBUnits(void) {
 @interface LBStockTests : LBTestCase
 @end
 
+/* A unit entered by hand (its serial scanned), of an item in stock: the
+   one there already, where it can only be that; how many are held as it
+   was. */
+static void LBUnitsPlaced(void) {
+    NSManagedObjectContext *context = LBNewStore();
+    LBStock stock = { .context = context };
+    User *anna = LBInsert([User class], context), *bob = LBInsert([User class], context);
+    anna.email = @"anna@example.org";
+    bob.email = @"bob@example.org";
+    stock.anna = anna;
+    Catalog *catalog = LBInsert([Catalog class], context);
+    catalog.catalogName = @"Home";
+    catalog.catalogOwner = anna;
+    stock.catalog = catalog;
+    Warehouse *home = LBInsert([Warehouse class], context);
+    home.warehouseName = @"Home";
+    home.catalog = catalog;
+    stock.warehouse = home;
+    Location *shelf = LBInsert([Location class], context), *room = LBInsert([Location class], context);
+    shelf.locationName = @"Shelf";
+    shelf.warehouse = home;
+    room.locationName = @"Room";
+    room.warehouse = home;
+    stock.shelf = shelf;
+    WarehouseStaff *staff = LBInsert([WarehouseStaff class], context);
+    staff.warehouse = home;
+    staff.user = bob;
+    staff.staffRole = @"Keeper";
+    NSString *why = nil;
+
+    StockItem *printer = LBItem(&stock, @"Printer");
+    StockUnit *one = [printer lb_newUnitWithSerial:@"P-1"];
+    [printer lb_placeUnitsBy:anna at:[NSDate date]];
+    LBCheck(@"none in stock: the unit in no place", LBSave(context, &why) && !one.location && !one.moves.count, why);
+    Move *in = LBAdjust(&stock, printer, @"1", @"Found");
+    in.moment = [NSDate dateWithTimeIntervalSinceNow:-3600];
+    LBCheck(@"one brought in, told from none", LBSave(context, &why) && !one.location, why);
+    [printer lb_placeUnitsBy:anna at:[NSDate date]];
+    LBCheck(@"the unit is that one: there, by the move that brought it in", LBSave(context, &why) && one.location == shelf && in.stockUnit == one
+                && printer.moves.count == 1 && LBSame([shelf lb_heldOf:printer], @"1"), why ?: one.location.locationName);
+    StockUnit *extra = [printer lb_newUnitWithSerial:@"P-2"];
+    [printer lb_placeUnitsBy:anna at:[NSDate date]];
+    LBCheck(@"a second of the one there: in no place", LBSave(context, &why) && !extra.location && one.location == shelf && printer.moves.count == 1, why);
+
+    StockItem *phone = LBItem(&stock, @"Phone");
+    Move *three = LBAdjust(&stock, phone, @"3", @"Found");
+    three.moment = [NSDate dateWithTimeIntervalSinceNow:-3600];
+    LBCheck(@"three brought in at once", LBSave(context, &why), why);
+    NSMutableArray<StockUnit *> *each = [NSMutableArray array];
+    for (NSString *serial in @[ @"T-1", @"T-2", @"T-3", @"T-4" ]) [each addObject:[phone lb_newUnitWithSerial:serial]];
+    [phone lb_placeUnitsBy:anna at:[NSDate date]];
+    NSUInteger placed = 0;
+    BOOL saved = LBSave(context, &why);
+    for (StockUnit *unit in each) if (unit.location == shelf) placed++;
+    LBCheck(@"four units entered: three there, three held, the receipt as it was", saved && placed == 3 && !three.stockUnit && LBSame(three.moved, @"3")
+                && LBSame([shelf lb_heldOf:phone], @"3") && LBSame(phone.holdings.anyObject.quantity, @"3"), why ?: @(placed));
+
+    StockItem *lamp = LBItem(&stock, @"Lamp");
+    Move *lit = LBAdjust(&stock, lamp, @"1", @"Found");
+    lit.moment = [NSDate dateWithTimeIntervalSinceNow:-3600];
+    StockUnit *kept = [lamp lb_newUnitWithSerial:@"L-1"];
+    [lamp lb_placeUnitsBy:bob at:[NSDate date]];
+    LBCheck(@"entered by a keeper, who changes no move: there, by a move of theirs", LBSave(context, &why) && kept.location == shelf && !lit.stockUnit
+                && kept.moves.count == 1 && kept.moves.anyObject.user == bob && LBSame([shelf lb_heldOf:lamp], @"1"), why ?: kept.location.locationName);
+
+    StockItem *cable = LBItem(&stock, @"Cable");
+    LBAdjust(&stock, cable, @"2", @"Found").moment = [NSDate dateWithTimeIntervalSinceNow:-3600];
+    LBCheck(@"two cables", LBSave(context, &why), why);
+    NSError *error = nil;
+    LBCheck(@"one to the room", [cable lb_transfer:LBN(@"1") from:shelf to:room by:anna at:[NSDate dateWithTimeIntervalSinceNow:-60] error:&error]
+                && LBSave(context, &why), error.localizedDescription ?: why);
+    StockUnit *either = [cable lb_newUnitWithSerial:@"C-1"];
+    [cable lb_placeUnitsBy:anna at:[NSDate date]];
+    LBCheck(@"some at two locations: which is not said, in no place", LBSave(context, &why) && !either.location, why ?: either.location.locationName);
+
+    /* A tyre taken off and thrown away, never moved; a new one on the shelf. */
+    StockItem *tyre = LBItem(&stock, @"Tyre");
+    LBAdjust(&stock, tyre, @"1", @"Found").moment = [NSDate dateWithTimeIntervalSinceNow:-3600];
+    StockUnit *worn = [tyre lb_newUnitWithSerial:nil];
+    ComponentChange *off = LBInsert([ComponentChange class], context);
+    off.removedStockUnit = worn;
+    [tyre lb_placeUnitsBy:anna at:[NSDate date]];
+    LBCheck(@"one taken off an asset: never put on the shelf", !worn.moves.count, @(worn.moves.count));
+    [context rollback];
+}
+
 @implementation LBStockTests
 
 - (void)testKits {
@@ -1401,6 +1488,10 @@ static void LBUnits(void) {
 
 - (void)testUnits {
     LBUnits();
+}
+
+- (void)testUnitsPlaced {
+    LBUnitsPlaced();
 }
 
 @end

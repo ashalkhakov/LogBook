@@ -550,6 +550,8 @@ static BOOL LBSame(id number, NSString *value) {
     LBSay([unit enter:@" SN-0001 " intoField:@"Serial number"] && [unit enter:@"QR-77" intoField:@"Tag (QR)"] && [unit saveProblems:&problems],
           [NSString stringWithFormat:@"a unit of the router, its serial and tag (%@)", [problems componentsJoinedByString:@"; "]]);
     LBSay([[card unitRows].firstObject hasPrefix:@"SN-0001: "], [NSString stringWithFormat:@"its item's Units list it (%@)", [card unitRows]]);
+    LBSay(unit.unit.location == router.holdings.anyObject.location && unit.unit.location && ![[unit shownRows] containsObject:@"Where: Not in stock"],
+          [NSString stringWithFormat:@"of those received: it is where they are (%@)", [unit shownRows]]);
     for (NSString *code in @[ @"sn-0001", @"QR-77" ]) {
         LBStockUnitViewController *found = (LBStockUnitViewController *)[items scanned:code];
         LBSay([found isKindOfClass:[LBStockUnitViewController class]] && found.unit == unit.unit && [[found shownRows] containsObject:@"Item: Router"],

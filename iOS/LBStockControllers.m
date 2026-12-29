@@ -507,6 +507,8 @@ static NSArray<NSArray<NSString *> *> *LBUnitFields(void) {
 
 - (BOOL)saveProblems:(NSArray<NSString *> **)problems {
     [self.view endEditing:YES];
+    /* One of those in stock already, where it can only be that. */
+    [_unit.stockItem lb_placeUnitsBy:_phone.store.user at:LBNow()];
     NSError *error = nil;
     BOOL saved = [_phone.store save:&error];
     /* What a field breaks said at it; the rest, for an alert. */

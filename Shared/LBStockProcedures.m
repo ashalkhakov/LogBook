@@ -256,6 +256,15 @@ static NSString *LBNumber(Catalog *catalog, NSString *kind, int32_t number) {
     return held;
 }
 
+- (BOOL)lb_isManagedBy:(User *)user {
+    if (!user) return NO;
+    if (self.warehouse.catalog.catalogOwner == user) return YES;
+    for (WarehouseStaff *member in self.warehouse.warehouseStaffs) {
+        if (!member.isDeleted && member.user == user && [member.staffRole isEqualToString:@"Manager"]) return YES;
+    }
+    return NO;
+}
+
 - (Holding *)lb_holdingOf:(StockItem *)item {
     for (Holding *holding in item.holdings) {
         if (holding.location == self && !holding.isDeleted) return holding;
@@ -290,6 +299,55 @@ static NSString *LBNumber(Catalog *catalog, NSString *kind, int32_t number) {
     unit.stockItem = self;
     unit.serialNumber = serial.length ? serial : nil;
     return unit;
+}
+
+/* The latest of the moves; none, nil. */
+static Move *LBLatestMove(id<NSFastEnumeration> moves) {
+    Move *latest = nil;
+    for (Move *move in moves) {
+        if (!move.isDeleted && move.moment && (!latest || [move.moment compare:latest.moment] == NSOrderedDescending)) latest = move;
+    }
+    return latest;
+}
+
+/* The one location with some of it told from no unit: more held there than
+   units are there (by their moves, the unsaved ones too). None, or
+   several: nil. */
+- (Location *)lb_onlyPlaceOfUntold {
+    Location *only = nil;
+    for (Holding *holding in self.holdings) {
+        Location *location = holding.location;
+        if (holding.isDeleted || !location) continue;
+        NSUInteger told = 0;
+        for (StockUnit *unit in self.stockUnits) {
+            if (!unit.isDeleted && LBLatestMove(unit.moves).destination == location) told++;
+        }
+        NSDecimalNumber *with = [NSDecimalNumber decimalNumberWithMantissa:told + 1 exponent:0 isNegative:NO];
+        if ([[location lb_heldOf:self] compare:with] == NSOrderedAscending) continue;
+        if (only) return nil;
+        only = location;
+    }
+    return only;
+}
+
+- (void)lb_placeUnitsBy:(User *)user at:(NSDate *)moment {
+    for (StockUnit *unit in [self.stockUnits.allObjects sortedArrayUsingFunction:LBByID context:NULL]) {
+        if (unit.isDeleted || LBLatestMove(unit.moves) || unit.asset) continue;
+        /* Fitted, or taken off: on an asset, or gone. */
+        if (unit.componentChanges.count || unit.wasRemovedByComponentChanges.count) continue;
+        Location *location = [self lb_onlyPlaceOfUntold];
+        if (!location) return;
+        NSMutableArray *untold = [NSMutableArray array];
+        for (Move *move in self.moves) {
+            if (move.destination == location && !move.stockUnit) [untold addObject:move];
+        }
+        Move *in = LBLatestMove(untold);
+        BOOL one = in && [in.moved compare:[NSDecimalNumber one]] == NSOrderedSame;
+        if (!one || ![location lb_isManagedBy:user]) {
+            in = LBMove(self.managedObjectContext, nil, self, [NSDecimalNumber one], location, location, user, moment);
+        }
+        in.stockUnit = unit;
+    }
 }
 
 - (Supplier *)lb_preferredSupplier {
