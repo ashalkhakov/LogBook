@@ -1,6 +1,6 @@
 // A run of the app that keeps nothing: connected at once to a server, its
-// store in a temporary directory, its settings for this run only, and no
-// alert waiting for an answer (what it would have asked, said instead).
+// store in a temporary directory, its settings and sign-in for this run
+// only, and no alert waiting for an answer (what it would have asked, said instead).
 // The tests run it so (Tests/LBAppTestCase.h), and so does
 //
 //   Logbook --connect http://127.0.0.1:8080/odata/

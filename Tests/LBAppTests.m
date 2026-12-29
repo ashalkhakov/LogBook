@@ -1440,7 +1440,7 @@ static NSArray<NSString *> *LBTasksOf(LBTasksWindowController *tasks, NSManagedO
 static void LBPickItems(LBStockOrderWindowController *editor, NSArray<NSString *> *names) {
     LBPicker *picker = editor.itemPicker;
     LBCheck(@"the item picker, a sheet over the order", picker && editor.window.attachedSheet == picker.panel, editor.lastError);
-    BOOL several = ![picker.table tableColumnWithIdentifier:@"chosen"].hidden;
+    BOOL several = ![[picker.table tableColumnWithIdentifier:@"chosen"] isHidden];
     for (NSString *name in names) {
         picker.searchField.stringValue = name;
         [picker search:nil];
@@ -5140,7 +5140,7 @@ static NSTask *LBStartServer(NSURL **root, NSString **why) {
         LBCheck(@"the alert, a sheet on the window", attached, window.attachedSheet);
         LBCheck(@"its answer: the button clicked", said == NSAlertFirstButtonReturn + button.integerValue, @(said));
         LBSpin();
-        LBCheck(@"the sheet gone", !window.attachedSheet && !alert.window.isVisible && !NSApp.modalWindow, window.attachedSheet);
+        LBCheck(@"the sheet gone", !window.attachedSheet && ![(NSWindow *)alert.window isVisible] && !NSApp.modalWindow, window.attachedSheet);
     }
 }
 

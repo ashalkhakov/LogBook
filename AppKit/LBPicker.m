@@ -84,6 +84,10 @@
 
 - (void)setNeedsOne:(BOOL)needsOne {
     _needsOne = needsOne;
+    /* It opens on the one it has. */
+    if (needsOne && !_several) {
+        for (LBPickerRow *row in _rows) if (row.chosen) [_list setSelectedObjects:@[ row ]];
+    }
     [self countChosen];
 }
 
@@ -172,7 +176,9 @@
     if (![_panel makeFirstResponder:nil]) return;
     NSArray *chosen = [self chosenObjects];
     LBPickerRow *highlighted = _list.selectedObjects.firstObject;
-    if (_needsOne && !chosen.count) {
+    /* Of one, it is the row highlighted: a search may have put another
+       item at the same row, which the table does not say. */
+    if (_needsOne && (!_several || !chosen.count)) {
         if (!highlighted) return NSBeep();
         chosen = @[ highlighted.object ];
     }
