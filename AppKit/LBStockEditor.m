@@ -22,7 +22,9 @@
 NSNotificationName const LBStockDidChangeNotification = @"LBStockDidChangeNotification";
 NSString *const LBStockCatalogKey = @"LBStockCatalog";
 
-@implementation LBStockEditor
+@implementation LBStockEditor {
+    BOOL _printing;
+}
 
 @synthesize task = _task, tasks = _tasks, waiting = _waiting;
 
@@ -463,6 +465,55 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
         [picker narrowBy:@"Category:" choices:titles where:where];
     }
     return picker;
+}
+
+#pragma mark Labels
+
+- (void)pick:(LBPicker *)picker then:(void (^)(NSArray *chosen))then {
+    picker.needsOne = YES;
+    _labelPicker = picker;
+    [picker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        self->_labelPicker = nil;
+        if (chosen.count) then(chosen);
+    }];
+}
+
+- (void)chooseLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things titled:(NSString *)title {
+    if (![self commitEdits] || !things.count) return;
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    NSMutableArray *unlabelled = [NSMutableArray array];
+    for (NSManagedObject<LBLabelled> *thing in things) {
+        [rows addObject:[LBPickerRow rowOf:thing columns:@[ thing.lb_labelTitle, thing.lb_labelDetail, thing.assetTag ?: @"", thing.lbLabelState ]]];
+        if (!thing.label) [unlabelled addObject:thing];
+    }
+    [self pick:[[LBPicker alloc] initWithTitle:title columns:@[ @"Label of", @"Where or which", @"Code", @"Label" ] rows:rows
+                                        chosen:unlabelled several:YES]
+          then:^(NSArray *chosen) { [self printLabelsOf:chosen]; }];
+}
+
+- (void)printLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things {
+    NSArray<Printer *> *printers = self.catalog.lb_printers;
+    if (!printers.count) return [self refuse:@"Set up a printer first, on the catalog's Printers page."];
+    void (^on)(Printer *) = ^(Printer *printer) {
+        [self print:^BOOL(LBPrinting *printing, NSError **error) { return [printing printLabelsOf:things on:printer error:error]; }];
+    };
+    if (printers.count == 1) return on(printers[0]);
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (Printer *printer in printers) [rows addObject:[LBPickerRow rowOf:printer columns:@[ printer.lbTitle, printer.printerAddress ?: @"" ]]];
+    [self pick:[[LBPicker alloc] initWithTitle:@"Print On" columns:@[ @"Printer", @"Address" ] rows:rows chosen:@[ printers[0] ] several:NO]
+          then:^(NSArray *chosen) { on(chosen[0]); }];
+}
+
+- (BOOL)print:(BOOL (^)(LBPrinting *, NSError **))what {
+    /* The run loop turns while the server is asked: not twice at once. */
+    if (_printing || ![self saveChanges]) return NO;
+    _printing = YES;
+    NSError *error = nil;
+    BOOL printed = what([[LBPrinting alloc] initWithStore:_store.local], &error);
+    _printing = NO;
+    [self reportError:printed ? nil : error];
+    [self announce];
+    return printed;
 }
 
 @end

@@ -438,7 +438,7 @@ def target(name, phases, prod, ptype, base=None):
 
 t_app = target("Logbook", app_phases, p_app, "com.apple.product-type.application")
 t_ios = target("Logbook-iOS", ios_phases, p_ios, "com.apple.product-type.application", xcconfig_ref)
-t_server = target("logbook-server", tool_phases("logbook-server", SERVER_SOURCES, [workflowkit[f] for f in WORKFLOWKIT]), p_server,
+t_server = target("logbook-server", tool_phases("logbook-server", SERVER_SOURCES, [workflowkit[f] for f in WORKFLOWKIT] + [rdlkit["RDLKit"], sdk["AppKit"]]), p_server,
                   "com.apple.product-type.tool")
 t_tests = target("LogbookTests", tests_phases, p_tests, "com.apple.product-type.bundle.unit-test")
 t_app_tests = target("LogbookAppTests", app_tests_phases, p_app_tests, "com.apple.product-type.bundle.unit-test")

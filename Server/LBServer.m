@@ -38,6 +38,11 @@
 //                database of that name), apart from the logbook's tables
 //   Processes    the processes, as wf-build built them (default
 //                Logbook.wfdeployment beside the server)
+//   Printers     where labels may be printed (LBPrintQueue.h; LB_PRINTERS):
+//                a print server's queues (ipp://192.168.1.5/printers/ZP888),
+//                or its host for all of them, by commas; none, nothing is
+//   LabelReport  what a label looks like (default Label.rdl beside the
+//                server)
 //   Permissions  who may see and change the stock, as relations (default
 //                Logbook.permissions.plist here; ODataKit's
 //                docs/permissions.md): read once a sign-in is set, and one
@@ -64,6 +69,7 @@
 #import "LBStockProcedures.h"
 #import "LBPlaces.h"
 #import "LBWorkflow.h"
+#import "LBPrintActions.h"
 #include <dlfcn.h>
 #include <stdlib.h>
 
@@ -78,7 +84,7 @@
 + (NSArray<NSString *> *)knownSettings {
     return [[super knownSettings] arrayByAddingObjectsFromArray:@[ @"Model", @"Plans", @"StoreType", @"StoreURL", @"ServiceRoot",
                                                                    @"AllowAnonymous", @"Permissions", @"Workflow", @"WorkflowStoreType",
-                                                                   @"WorkflowSchema", @"Processes" ]];
+                                                                   @"WorkflowSchema", @"Processes", @"Printers", @"LabelReport" ]];
 }
 
 - (id<HSAuthenticator>)authenticatorWithError:(NSError **)error {
@@ -276,6 +282,7 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
             return NO;
         }
         if ([context lb_prepareForSave:&why]) return YES;
+        if ([why.domain isEqualToString:LBProceduresErrorDomain]) why = ODataServiceError(400, why.localizedDescription ?: @"Refused");
         /* Each violation said, for whoever runs it: a batch's answer has
            the message alone. */
         NSLog(@"a change refused: %@", LBDetailed(why, @"broken").localizedDescription);
@@ -300,6 +307,9 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
         _service.permissions = permissions;
         LBServePermissions(_service);
     }
+    /* What labels are printed with, and where (LBPrintActions.h). */
+    LBSetUpPrinting([[LBLabelReport alloc] initWithURL:LBBeside(c, @"LabelReport", @"Label.rdl")],
+                    [[LBPrintAllowance alloc] initWithSetting:[c setting:@"Printers"]]);
     _histories = [[ODataSyncService alloc] initWithService:_service];
     /* The procedures, as actions (LBActions.h): each declared, or the
        server does not start. */

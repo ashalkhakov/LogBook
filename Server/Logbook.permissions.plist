@@ -291,6 +291,7 @@
     // The owner's: the catalog's items, its contacts and what is of them.
     StockItem = {
       owner  = ( { relation = owner; from = catalog; } );
+      keeper = ( { relation = keeper; from = catalog; } );
       // Seen too by whoever an asset of it is shared with: its product.
       read   = ( { relation = read; from = catalog; }, { relation = user; from = stockUnits; } );
       insert = ( { relation = owner; } );
@@ -385,6 +386,23 @@
       update  = ( { relation = manager; } );
       delete  = ( { relation = manager; } );
     };
+    // The label printers: the catalog's owner's; its warehouses' staff
+    // print on them (LBPrintActions.h).
+    Printer = {
+      read   = ( { relation = read; from = catalog; } );
+      insert = ( { relation = owner; from = catalog; } );
+      update = ( { relation = owner; from = catalog; } );
+      delete = ( { relation = owner; from = catalog; } );
+      "call.PrintLabels" = ( { relation = keeper; from = catalog; } );
+      "call.TestPrint"   = ( { relation = owner; from = catalog; } );
+    };
+    // A label is made as it is printed (the server's action); stuck on by
+    // the staff who scan it. Removed with what it is of.
+    Label = {
+      read   = ( { relation = read; from = location; }, { relation = read; from = stockUnit; } );
+      update = ( { relation = keeper; from = location; }, { relation = keeper; from = stockUnit; } );
+      delete = ( { relation = manager; from = location; }, { relation = owner; from = stockUnit; } );
+    };
     ReorderRule = {
       read   = ( { relation = read; from = warehouse; } );
       insert = ( { relation = manager; from = warehouse; } );
@@ -449,6 +467,8 @@
     // model and serial are the asset's.
     StockUnit = {
       user   = ( { relation = driver; from = asset; } );
+      owner  = ( { relation = owner; from = stockItem; } );
+      keeper = ( { relation = keeper; from = stockItem; } );
       read   = ( { relation = read; from = stockItem; }, { relation = user; } );
       insert = ( { relation = owner; from = stockItem; } );
       update = ( { relation = owner; from = stockItem; } );

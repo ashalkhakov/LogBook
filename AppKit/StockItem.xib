@@ -1513,6 +1513,20 @@ Gw
                                   <binding destination="stockUnitList" name="value" keyPath="arrangedObjects.assetTag" id="stockUnitsTableTagValue"/>
                                 </connections>
                               </tableColumn>
+                              <tableColumn identifier="label" width="85" minWidth="30" maxWidth="1000" id="stockUnitsTableLabelColumn">
+                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Label">
+                                  <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                  <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                </tableHeaderCell>
+                                <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="stockUnitsTableLabelCell">
+                                  <font key="font" metaFont="system"/>
+                                  <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                  <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                                <connections>
+                                  <binding destination="stockUnitList" name="value" keyPath="arrangedObjects.lbLabelState" id="stockUnitsTableLabelValue"/>
+                                </connections>
+                              </tableColumn>
                               <tableColumn identifier="note" width="120" minWidth="30" maxWidth="1000" id="stockUnitsTableNoteColumn">
                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Note">
                                   <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
@@ -1565,6 +1579,18 @@ Gw
                       <connections>
                         <action selector="removeStockUnit:" target="-2" id="removeStockUnitAction"/>
                         <binding destination="stockUnitList" name="enabled" keyPath="canRemove" id="removeStockUnitEnabled"/>
+                      </connections>
+                    </button>
+                    <button verticalHuggingPriority="750" identifier="printUnitLabels" id="printUnitLabels">
+                      <rect key="frame" x="479" y="16" width="131" height="32"/>
+                      <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+                      <buttonCell key="cell" type="push" title="Print Labels…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="printUnitLabelsCell">
+                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                        <font key="font" metaFont="system"/>
+                      </buttonCell>
+                      <connections>
+                        <action selector="printUnitLabels:" target="-2" id="printUnitLabelsAction"/>
+                        <binding destination="stockUnitList" name="enabled" keyPath="arrangedObjects.@count" id="printUnitLabelsEnabled"/>
                       </connections>
                     </button>
                   </subviews>

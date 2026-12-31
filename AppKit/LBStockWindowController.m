@@ -279,10 +279,14 @@
     [self showSettings:sender];
 }
 
+- (LBCatalogSettingsWindowController *)settings {
+    return (LBCatalogSettingsWindowController *)[self windowOfClass:[LBCatalogSettingsWindowController class]]
+           ?: [[LBCatalogSettingsWindowController alloc] initWithStore:self.store catalog:self.catalog];
+}
+
 - (IBAction)showSettings:(id)sender {
     if (!self.catalog) return;
-    LBCatalogSettingsWindowController *editor = (LBCatalogSettingsWindowController *)[self windowOfClass:[LBCatalogSettingsWindowController class]]
-                                                ?: [[LBCatalogSettingsWindowController alloc] initWithStore:self.store catalog:self.catalog];
+    LBCatalogSettingsWindowController *editor = [self settings];
     /* At its own page: the catalog's name, currency, prefix and units. */
     [editor view];
     [editor.tabs selectTabViewItemWithIdentifier:@"settings"];
@@ -316,8 +320,8 @@
 }
 
 /* Return in the search, as a scanner ends what it reads: the unit of that
-   tag or serial shown, in its item's window; else the item of that code,
-   or the one item found. */
+   tag or serial shown, in its item's window; else the location of that
+   code, in the settings; else the item of it, or the one item found. */
 - (BOOL)control:(NSControl *)control textView:(NSTextView *)editor doCommandBySelector:(SEL)command {
     if (control != _itemSearch || !LBSameSelector(command, @selector(insertNewline:))) return NO;
     return [self openCoded:editor.string];
@@ -325,6 +329,12 @@
 
 - (BOOL)openCoded:(NSString *)code {
     NSArray<StockUnit *> *units = [StockUnit lb_coded:code inContext:self.context];
+    Location *place = units.count ? nil : [Location lb_coded:code inContext:self.context].firstObject;
+    if (place.warehouse.catalog == self.catalog && place) {
+        [self search:nil];
+        [[self settings] showLocation:place];
+        return YES;
+    }
     NSArray<StockItem *> *items = units.count ? @[] : [StockItem lb_coded:code inContext:self.context];
     [self search:nil];
     /* Of several items, those listed: one is chosen there. */

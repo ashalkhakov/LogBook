@@ -56,7 +56,7 @@ static __weak LBWorkspace *LBCurrentWorkspace;
                                @[ @"preventive", @"Preventive Maintenance" ], @[ @"calendar", @"Calendar" ], @[ @"crews", @"Crews" ], \
                                @[ @"indicators", @"Indicators" ] ])
 /* A catalog's tabs that are its settings' pages (LBCatalogSettingsWindowController). */
-#define LBSettingsPages (@[ @"warehouses", @"contacts", @"categories", @"settings" ])
+#define LBSettingsPages (@[ @"warehouses", @"contacts", @"categories", @"printers", @"settings" ])
 static void *LBVehiclesChanged = &LBVehiclesChanged;
 static void *LBScreenTitled = &LBScreenTitled;
 
@@ -227,7 +227,8 @@ static void *LBScreenTitled = &LBScreenTitled;
     NSArray<NSArray<NSString *> *> *tabs = @[ @[ @"overview", @"Overview" ], @[ @"items", @"Items" ], @[ @"purchaseOrders", @"Purchases" ],
                                               @[ @"saleOrders", @"Sales" ], @[ @"counts", @"Counts" ], @[ @"changes", @"Changelog" ],
                                               @[ @"warehouses", @"Warehouses" ], @[ @"contacts", @"Contacts" ],
-                                              @[ @"categories", @"Categories" ], @[ @"settings", @"Settings" ] ];
+                                              @[ @"categories", @"Categories" ], @[ @"printers", @"Printers" ],
+                                              @[ @"settings", @"Settings" ] ];
     for (Catalog *catalog in [self catalogs]) {
         NSString *key = [@"catalog " stringByAppendingString:[self keyOfObject:catalog]];
         NSMutableArray<LBSidebarItem *> *pages = [NSMutableArray array];

@@ -23,7 +23,9 @@
 //   them; more than is held, and a used part reduced, refused;
 // - a work order's parts reserved: a draft's nothing, a planned one's
 //   committed and not shipped (more than is held too: short), a cancelled
-//   one's given back, a done one's shipped.
+//   one's given back, a done one's shipped;
+// - codes and labels: a code made once, of one thing; a label printed, to be
+//   stuck on, and once more when it is printed again; gone with its thing.
 
 #import <Foundation/Foundation.h>
 #import "StockUnit+CoreDataClass.h"
@@ -61,6 +63,7 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "CostKind+CoreDataClass.h"
 #import "WarehouseStaff+CoreDataClass.h"
+#import "LBLabels.h"
 
 
 
@@ -1456,7 +1459,67 @@ static void LBUnitsPlaced(void) {
     [context rollback];
 }
 
+/* Saved as a client and the server do: LBProcedures' own preparation too. */
+static BOOL LBPreparedSave(NSManagedObjectContext *context, NSString **why) {
+    NSError *error = nil;
+    BOOL saved = [context lb_prepareForSave:&error] && [context save:&error];
+    if (!saved) {
+        *why = LBSaid(error);
+        [context rollback];
+    }
+    return saved;
+}
+
+static void LBLabelSteps(void) {
+    NSManagedObjectContext *context = LBNewStore();
+    LBStock stock = { context, nil, nil, nil, nil };
+    NSString *why = nil;
+    User *anna = LBInsert([User class], context);
+    anna.email = @"anna@example.org";
+    stock.anna = anna;
+    Catalog *catalog = [Catalog lb_newCatalogNamed:@"Home" owner:anna inContext:context];
+    stock.catalog = catalog;
+    Location *shelf = catalog.warehouses.anyObject.locations.anyObject;
+    StockItem *item = LBItem(&stock, @"Router");
+    StockUnit *unit = [item lb_newUnitWithSerial:@"R-1"];
+    LBCheck(@"a catalog, its location, a unit", LBPreparedSave(context, &why) && shelf, why);
+    [catalog lb_newPrinterNamed:@"Nowhere"].printerAddress = nil;
+    LBCheck(@"a printer of no address: refused", !LBPreparedSave(context, &why), nil);
+    Printer *printer = [catalog lb_newPrinterNamed:@"Zebra"];
+    printer.printerAddress = @"ipp://127.0.0.1/printers/Zebra";
+    LBCheck(@"a printer", LBPreparedSave(context, &why), why);
+    LBCheck(@"no label yet", !shelf.label && !shelf.lbLabelState.length && !shelf.assetTag, shelf.assetTag);
+
+    NSDate *then = [NSDate dateWithTimeIntervalSinceReferenceDate:700000000];
+    Label *label = [shelf lb_labelPrintedOn:printer at:then];
+    Label *its = [unit lb_labelPrintedOn:printer at:[then dateByAddingTimeInterval:60]];
+    LBCheck(@"the shelf's label and the unit's, saved", LBPreparedSave(context, &why), why);
+    NSString *code = shelf.assetTag;
+    LBCheck(@"each a code of its kind", [code hasPrefix:@"LC-"] && [unit.assetTag hasPrefix:@"LB-"], unit.assetTag);
+    LBCheck(@"found by it, spaces around it or not", [LBTags locationTagged:[NSString stringWithFormat:@" %@\n", code] inContext:context] == shelf
+                && ![LBTags unitTagged:code inContext:context] && [LBTags unitTagged:unit.assetTag inContext:context] == unit, code);
+    LBCheck(@"what they say", [label.lbTitle isEqualToString:shelf.locationName] && [its.lbTitle isEqualToString:@"Router"] && [its.lbDetail isEqualToString:@"S/N R-1"],
+            its.lbDetail);
+    LBCheck(@"both to be stuck on, the last printed first", [stock.catalog.lb_labelsToStickOn isEqualToArray:@[ its, label ]], stock.catalog.lb_labelsToStickOn);
+    [label lb_stuckOnAt:[then dateByAddingTimeInterval:120]];
+    LBCheck(@"one stuck on", LBPreparedSave(context, &why) && [stock.catalog.lb_labelsToStickOn isEqualToArray:@[ its ]] && [shelf.lbLabelState isEqualToString:@"Stuck on"], why);
+    LBCheck(@"printed again: the same label and code, to be stuck on again", [shelf lb_labelPrintedOn:printer at:[NSDate date]] == label && !label.stuckOnAt
+                && [shelf.assetTag isEqualToString:code] && LBPreparedSave(context, &why), why);
+
+    unit.assetTag = code;
+    LBCheck(@"the shelf's code given to the unit: refused", !LBPreparedSave(context, &why) && [why containsString:code], why);
+    [context deleteObject:printer];
+    LBCheck(@"the printer removed: the labels stay", LBPreparedSave(context, &why) && shelf.label == label && !label.printer, why);
+    [context deleteObject:unit];
+    LBCheck(@"the unit removed: its label with it", LBPreparedSave(context, &why)
+                && [context countForFetchRequest:[NSFetchRequest fetchRequestWithEntityName:@"Label"] error:NULL] == 1, why);
+}
+
 @implementation LBStockTests
+
+- (void)testLabels {
+    LBLabelSteps();
+}
 
 - (void)testKits {
     LBKits();

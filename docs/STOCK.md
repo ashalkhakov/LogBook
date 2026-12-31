@@ -356,6 +356,44 @@ supplier items, its stock items with serials units, and its tracking
 history moves. A supplier's SKU may be a marketplace's long product slug,
 so SKUs have room for 120 characters.
 
+## Labels
+
+Every location and every unit can carry a **label**: a QR code, its name,
+and under it where it is (a location) or its serial number (a unit). A
+scan then says which one it is.
+
+1. **A printer is set up** once, by the catalog's owner, on the desktop:
+   the catalog's **Printers** page, **+**, its name, its address (the
+   queue at the print server, `ipp://server/printers/name`), its labels'
+   width and height in millimetres and its dots per inch. **Print Test
+   Label** tries it. The server prints, never the desktop or the phone, and
+   only on the queues its settings allow ([SERVER.md](SERVER.md#label-printers)).
+2. **Labels are printed.** On the desktop, **Print Labels…** under a
+   warehouse's locations, or under an item's units: those with no label yet
+   are ticked, to be changed. On the phone, **Print Label** on a location's
+   page or a unit's. With several printers, one is chosen. Each thing that
+   has no code is given one as it is printed (`LC-1A2B3C4D` a location's,
+   `LB-1A2B3C4D` a unit's); one that has a code keeps it. A code already on
+   a shelf can be typed on the desktop (its Code), or scanned on the
+   phone (Scan the Code on It…).
+3. **They are stuck on.** A label printed is *To stick on* until it is said
+   to be stuck on: on the phone, Overview, **Labels to Stick On**, scan
+   each one where it now is; on the desktop, the Printers page's list,
+   **Mark as Stuck On**. **Print Again…** there prints one that was spoilt.
+
+**Scanned** on the phone (Items, Scan), a location's label opens its page,
+what it holds; a unit's, the unit. Where a move, a receipt, a shipment or a
+count asks for a location, **Scan Its Label…** chooses it. On the desktop,
+a scanner's reading in Stock's search opens either.
+
+A code belongs to the thing, not to its label (`Shared/LBTags.h`), so an
+RFID tag could carry the same code later. A code is on one thing only.
+Printing needs the server: offline, it is refused, and nothing is printed.
+
+The Assets page's Print Labels… is another thing: a sheet of the assets'
+labels, printed on an ordinary printer by the desktop itself
+([MAINTENANCE.md](MAINTENANCE.md)).
+
 ## Moves: transfers and adjustments
 
 **A transfer** moves so many of an item from one location to another (a
@@ -546,6 +584,8 @@ set.
 |---|---|---|---|
 | catalog, items, kits, categories, suppliers, customers | yes | | |
 | warehouses, locations, staff | yes | locations of theirs | |
+| label printers: set up, try | yes | | |
+| print labels, say they are stuck on | yes | at theirs | at theirs |
 | orders: make, confirm, close, cancel | yes | yes | |
 | receive, ship, return, transfer, adjust, count, assemble | yes | at theirs | at theirs |
 | a record's parts: its sale, from where it ships | yes | at theirs | at theirs |
@@ -571,6 +611,7 @@ Logbook's namespace):
 | an assembly's moves | `<assembly id> uses <item id>`, `<assembly id> makes` |
 | a count's adjustment | `<count id> for <item id> at <location id>` |
 | a holding | `<item id> at <location id>` |
+| a label | `label of <location or unit id>` |
 | a reorder's draft order, its lines | `reorder <rule date> from <supplier id>`, `<order id> for <item id>` |
 
 A holding named by its item and location is one holding however many
@@ -593,6 +634,8 @@ devices make it.
   | `Assemble` | a kit | `Batches`, `At`, `Day`, `Disassemble` | the assembly |
   | `Count` | a warehouse | `Location` (none: all of it), `Found` [{Item, Location, Quantity}], `Day` | the count |
   | `Reorder` | a warehouse | `Day` | the drafts |
+  | `PrintLabels` | a printer | `Locations` [id], `Units` [id] (200 at most) | the labels |
+  | `TestPrint` | a printer | | nothing |
 
   An order or a count posted with no number is given the next.
 - **The desktop app** shows stock in its one window: the sidebar lists
@@ -600,7 +643,8 @@ devices make it.
   catalog's units), Items, Purchases, Sales, Counts, Changelog (each move
   with what its locations held before and after), and its settings, a
   row a page: Warehouses (and the chosen one's locations), Contacts (its
-  customers and suppliers), Categories, and Settings (its name,
+  customers and suppliers), Categories, Printers (and the labels to
+  stick on), and Settings (its name,
   currency, prefix and units); one save saves them all. File > Save
   and File > Revert to Saved act on the screen shown (the logbook's
   page, an item, an order, a catalog's settings, the lists); the
@@ -619,7 +663,7 @@ devices make it.
   launches): KiWi's tabs, Items, Orders, Overview, Settings. On the phone
   an item is looked up, added and edited, its stock adjusted and moved;
   an order's lines shipped or received, one or all; a count taken and
-  posted. It runs the procedures in its own store, as the server does,
+  posted; a location looked up, labels printed and ticked off. It runs the procedures in its own store, as the server does,
   and syncs. A catalog's setup, recipes, supplier items and codes are the
   desktop's.
 
@@ -734,7 +778,7 @@ Holding is of Lot.                           -- optional; one per item, location
   lot: designed so now, nothing changes when lots come.
 - A serial is where its last move left it: `Serial is at Location`,
   derived. A serial shipped is gone; returned, it is back.
-- RFID: a serial's EPC is its tag (an SGTIN, its GTIN and its serial,
+- RFID: a unit's, or a location's, EPC is its tag (an SGTIN, its GTIN and its serial,
   or a code of the catalog's own); a tag read is the unit it is on.
 - Expiry: picking takes the earliest expiry first; the overview lists lots
   expiring soon; an expired lot is adjusted away (reason "Expired").

@@ -44,7 +44,11 @@ and every minute; with sync off (a switch), what is saved waits.
   the phone's assets, beside those you own or drive.
 - **Stock** ([STOCK.md](STOCK.md)): an item's page lists its **Units**, each
   with its serial number and tag, and adds one; **Scan**, over the items,
-  opens the unit or item a code is of. A draft order's page has **Confirm
+  opens the unit, location or item a code is of. A location's page shows
+  what it holds and prints its label, as a unit's does; Overview has
+  **Locations** and **Labels to Stick On**, each ticked off by a scan; and
+  where a location is asked for, its label can be scanned
+  ([STOCK.md](STOCK.md#labels)). A draft order's page has **Confirm
   the Order**; it is received or shipped once confirmed.
 - **Calendar:** a month of the chosen assets' reminders and work orders,
   by day, a job's orders on a day one row (the job); a work order's row

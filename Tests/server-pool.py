@@ -8,7 +8,8 @@ lets it go after.
 
 It listens on loopback, on a free port it writes to <port file>; then
 
-    POST   /servers           a server started: {"root": "http://127.0.0.1:<port>/odata/"}
+    POST   /servers           a server started: {"root": "http://127.0.0.1:<port>/odata/",
+                              "printer": the address of a queue it may print on}
     DELETE /servers/<port>    that server stopped
     POST   /pictures/<name>   the simulator's screen taken (LB_SIMULATOR, its
                               udid) into LB_PICTURES/ios-<name>.png
@@ -27,9 +28,13 @@ import tempfile
 import time
 import urllib.request
 
+from print_queue import serve
+
 server_path, port_file = sys.argv[1], sys.argv[2]
 here = os.path.dirname(os.path.abspath(__file__))
 servers = {}
+# Where they may print (Server/LBPrintQueue.h): nothing is printed.
+printer = "ipp://127.0.0.1:%d/printers/Labels" % serve()
 
 
 def free_port():
@@ -44,7 +49,7 @@ def start():
     port = free_port()
     log = tempfile.NamedTemporaryFile(prefix="lb-pool-", suffix=".log", delete=False)
     process = subprocess.Popen([server_path, "-StoreURL", "Temporary", "-Port", str(port), "-Localhost", "YES", "-AccessLog", "NO"],
-                               stdout=log, stderr=subprocess.STDOUT)
+                               stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ, LB_PRINTERS=printer))
     root = "http://127.0.0.1:%d/odata/" % port
     # Up to a minute: a CI runner can be slow to start it.
     for _ in range(600):
@@ -97,7 +102,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path != "/servers":
             return self.answer(404, {"error": "no such path"})
         try:
-            self.answer(201, {"root": start()})
+            self.answer(201, {"root": start(), "printer": printer})
         except Exception as e:
             self.answer(500, {"error": str(e)})
 

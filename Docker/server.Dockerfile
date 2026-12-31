@@ -7,8 +7,9 @@
 # image is (TopoText's Docker/server.Dockerfile), built on the releases
 # .github/pins.env names, as CI builds: the GNUstep stack, FreeCoreData with
 # its PostgreSQL and MySQL stores, GCDWebServer, ODataKit, ORMKit (its
-# ormtool generates from the model), DiagramKit (which ormtool links) and
-# WorkflowKit (the processes' engine, and wf-build), each an archive
+# ormtool generates from the model), DiagramKit (which ormtool links),
+# WorkflowKit (the processes' engine, and wf-build) and RDLKit (the labels it
+# prints, drawn by the stack's gnustep-gui with no display), each an archive
 # unpacked at / (gnustep-release-actions' docker.yml passes their versions
 # as build arguments of the same names; built by hand, pins.env's are
 # taken); the server from here.
@@ -22,6 +23,8 @@
 #   LB_STORE_TYPE    SQLite (default), PostgreSQL, MySQL
 #   LB_SERVICE_ROOT  the public URL it is reached at (behind a proxy)
 #   LB_PORT          8080
+#   LB_PRINTERS      the label printers' queues it may print on
+#                    (ipp://cups.example.org/printers/Labels, ...)
 #   LB_JWT_ISSUER, LB_TRUSTED_USER_HEADER, LB_ALLOW_ANONYMOUS   signing in
 #   ...and every other of HTTPServerKit's (HS_ settings, LB_ here).
 # The processes' store is beside a SQLite logbook (/data/Workflow.sqlite),
@@ -49,6 +52,7 @@ ARG ODATAKIT_VERSION
 ARG ORMKIT_VERSION
 ARG DIAGRAMKIT_VERSION
 ARG WORKFLOWKIT_VERSION
+ARG RDLKIT_VERSION
 # Through caching proxies that answer with stale indexes: no pipelining, no
 # proxy caches, retries (as ODataKit's images).
 RUN printf 'Acquire::http::No-Cache "true";\nAcquire::BrokenProxy "true";\nAcquire::http::Pipeline-Depth "0";\nAcquire::Retries "3";\n' \
@@ -56,10 +60,10 @@ RUN printf 'Acquire::http::No-Cache "true";\nAcquire::BrokenProxy "true";\nAcqui
 COPY .github/pins.env /tmp/pins.env
 # The archives, the stack first; then the packages building on the stack
 # needs (its own list, beside it), and the server's: FreeCoreData's SQLite,
-# PostgreSQL and MySQL clients, and the time zones.
+# PostgreSQL and MySQL clients, the time zones, and the labels' font.
 RUN set -e; \
     apt-get update; apt-get install -y --no-install-recommends ca-certificates curl xz-utils; \
-    for name in GNUSTEP_PATCHES FREECOREDATA GCDWEBSERVER ODATAKIT ORMKIT DIAGRAMKIT WORKFLOWKIT; do \
+    for name in GNUSTEP_PATCHES FREECOREDATA GCDWEBSERVER ODATAKIT ORMKIT DIAGRAMKIT WORKFLOWKIT RDLKIT; do \
       eval "version=\${${name}_VERSION:-}"; \
       [ -n "$version" ] || version=$(sed -n "s/^${name}_VERSION=//p" /tmp/pins.env); \
       repo=$(echo "$name" | tr 'A-Z_' 'a-z-'); \
@@ -70,13 +74,12 @@ RUN set -e; \
       done; \
     done; \
     grep -v '^#' /opt/gnustep/share/gnustep-patches/packages-ubuntu.txt \
-      | xargs apt-get install -y --no-install-recommends libsqlite3-dev libpq-dev libmariadb-dev tzdata; \
+      | xargs apt-get install -y --no-install-recommends libsqlite3-dev libpq-dev libmariadb-dev tzdata fonts-dejavu-core; \
     update-alternatives --install /usr/bin/ld ld /usr/bin/ld.gold 10; \
     rm -rf /var/lib/apt/lists/*
 ENV CC=clang CXX=clang++ LIBRARY_COMBO=ng-gnu-gnu RUNTIME_VERSION=gnustep-2.0
 
-# The server and logbook-import, alone (LB_SERVER_ONLY: no app, no
-# gnustep-gui), with what they read beside them in obj/.
+# The server and logbook-import, alone (LB_SERVER_ONLY: no app), with what they read beside them in obj/.
 FROM libraries AS build
 ARG VERSION=0.0.0
 COPY . /usr/src/logbook

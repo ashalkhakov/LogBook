@@ -65,6 +65,7 @@ it with environment variables, `LB_` and a setting's name:
 | `LB_SERVICE_ROOT` | `http://<container>:8080/odata/` | the public URL the service is reached at: set it behind a reverse proxy, as its links begin with it |
 | `LB_PORT` | `8080` | |
 | `LB_JWT_ISSUER`, `LB_ALLOW_ANONYMOUS` | | signing in (below) |
+| `LB_PRINTERS` | none | the label printers' queues it may print on (below) |
 | `LB_ACCESS_LOG` | `json` | JSON lines, for a log collector |
 | `LB_HEALTH_PATH` | `/health` | for the orchestrator or the proxy |
 
@@ -84,6 +85,34 @@ file still: `-v logbook:/data -e LB_WORKFLOW=/data/Workflow.sqlite`.
 Behind a reverse proxy (Nginx Proxy Manager, Caddy, Traefik), forward a
 host to the container's port 8080, and give the address users reach as
 `LB_SERVICE_ROOT` (`https://logbook.example.com/odata/`).
+
+## Label printers
+
+The server prints the labels ([STOCK.md](STOCK.md#labels)): it draws them
+(`Label.rdl`, beside it) and sends them by IPP, as a PDF, to a print server
+such as CUPS, which knows the printer. The apps only ask it to.
+
+Which printers a catalog has is set up in the app. Where the server may
+print at all is its administrator's to say, as a printer's address is
+typed by a user and the server is inside the network:
+
+```sh
+docker run -p 8080:8080 -v logbook:/data \
+  -e LB_PRINTERS="ipp://192.0.2.10/printers/Labels" \
+  ghcr.io/ashalkhakov/logbook-server
+```
+
+- Several are separated by spaces or commas. Each is a queue's own address:
+  `ipp://host/printers/name` (port 631 unless it says another), `ipps://`
+  over TLS; or a host alone, for every queue it has. Any other address is refused, and nothing is sent to it.
+- The address is reached from the server (its container), so
+  `localhost` is the container itself: name the print server's host.
+- In CUPS, the queue is to be shared and to take jobs from the server's
+  address. Its driver's label size is best set to the labels' too.
+- Not set, the server prints nothing, and says so when asked.
+
+`LB_LABEL_REPORT` names another report file in place of `Label.rdl` (RDL,
+made in RDLDesigner): its parameters are `Code`, `Title` and `Detail`.
 
 ## Importing another app's data
 

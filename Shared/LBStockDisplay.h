@@ -60,6 +60,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Its title, with its catalog's name ("Corner Workshop: Main / Default")
 // where a location of another catalog has the same.
 @property (nonatomic, readonly) NSString *lbToldTitle;
+// The location a scan read the code of (LBTags.h), as an array: one or none.
++ (NSArray<Location *> *)lb_coded:(NSString *)code inContext:(NSManagedObjectContext *)context;
 @end
 // Where a unit is, as its item's Units list shows it: its location's
 // title in stock; out of stock, the asset it is fitted to ("Fitted to

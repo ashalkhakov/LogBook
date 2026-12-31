@@ -377,6 +377,10 @@ static NSPredicate *LBOf(NSString *key, id object) {
     [self remove:_stockUnitList list:@"stockUnits"];
 }
 
+- (IBAction)printUnitLabels:(id)sender {
+    [self chooseLabelsOf:_stockUnitList.arrangedObjects titled:@"Print Labels"];
+}
+
 - (IBAction)addReorderRule:(id)sender {
     if (![self commitEdits]) return;
     NSArray *taken = [_reorderRules valueForKey:@"warehouse"];

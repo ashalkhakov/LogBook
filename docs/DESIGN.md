@@ -13,8 +13,8 @@ out again.
 |---|---|
 | **Information holder** knows facts and answers questions about them | the model's objects (`Model/Logbook.orm`), with their `lb_` categories in `Shared/` |
 | **Structurer** keeps objects and the links between them | `LBLocalStore`, `LBStore`, `LBAppState` |
-| **Service provider** does one kind of work on request | `LBRuleIssues`, `LBTasks`, `LBQRCode`, `LBImport`, `LBConflictResolver` |
-| **Coordinator** runs a process by asking others, deciding little | `LBWorkOrderSteps`, `LBLocalActions`, the server's actions (`Server/LBActions.m`) |
+| **Service provider** does one kind of work on request | `LBRuleIssues`, `LBTasks`, `LBServerCalls`, `LBPrinting`, `LBLabelReport`, `LBPrintQueue`, `LBQRCode`, `LBImport`, `LBConflictResolver` |
+| **Coordinator** runs a process by asking others, deciding little | `LBWorkOrderSteps`, `LBLocalActions`, the server's actions (`Server/LBActions.m`, `Server/LBPrintActions.m`) |
 | **Controller** decides how a screen answers the user | the window and view controllers (`AppKit/`, `iOS/`) |
 | **Interfacer** turns objects into what a person sees, and back | `LBFieldIssues`, `LBFormRows`, `LBFormValues`, the `LBDisplay` categories |
 
@@ -63,7 +63,13 @@ out again.
 - **Does:** asks the server for a user's open tasks and submits a step's
   form to its task, or keeps it to send later (`submitForm:…`), for work
   orders and stock orders alike.
-- **Collaborates with:** `LBLocalStore` (what waits to be sent).
+- **Collaborates with:** `LBServerCalls` (its requests), `LBLocalStore`
+  (what waits to be sent).
+
+### Server calls (`LBServerCalls`)
+- **Does:** sends a request to the server signed in as the logbook is, and
+  says what it refuses in its own words.
+- **Decides:** whether the server refused, or was not reached.
 
 ### User
 - **Knows:** their name, their units, their currency (else the device's).
@@ -106,6 +112,32 @@ out again.
 - **Does:** an item makes a unit of itself, and places those entered
   (`lb_placeUnitsBy:at:`).
 
+### Codes (`LBTagged`: `Location`, `StockUnit`; `LBTags`)
+- **Knows:** the code it carries, whatever it is on (a label, an RFID tag).
+- **Does:** makes its own where it has none (`lb_tagMadeIfNone`).
+- **Finds:** the unit, or the location, a code is of.
+- **Decides:** (the context, before a save) that no code is on both.
+
+### Labels (`LBLabelled`: `Location`, `StockUnit`; `Label`)
+- **Knows:** a thing, what its label says and its catalog; a label, what it
+  is of, when it was printed, whether it is to be stuck on.
+- **Does:** a thing is labelled (`lb_labelPrintedOn:at:`), its code made and
+  its one label printed anew; a label is stuck on (`lb_stuckOnAt:`), and
+  goes with its thing.
+
+### Label printer (`Printer`)
+- **Knows:** its queue's address, its labels' size, its resolution.
+- **Does:** (at the server) prints labels and a test
+  (`Server/LBPrintActions.h`): the labels are kept only once the print
+  server took them.
+- **Collaborates with:** `LBLabelReport` (draws them, a PDF),
+  `LBPrintQueue` (sends it by IPP, only where `LBPrintAllowance` lets).
+
+### Printing (`LBPrinting`)
+- **Does:** asks the server to print, from an app: what is here goes up
+  first, what was printed comes down after.
+- **Collaborates with:** `LBLocalStore`, `LBServerCalls`.
+
 ### Equipment classes (`EquipmentClass`)
 - **Finds:** the names of the kinds of vehicle, or of the other classes.
 
@@ -113,8 +145,9 @@ out again.
 - **Knows:** its items, warehouses and locations, its currency, its next
   SKU and its documents' next numbers.
 - **Finds:** its items matching a search (name, SKU, description), its
-  warehouses and locations, its reorder rules due.
-- **Does:** makes a new item and a contact; a warehouse makes a count, a
+  warehouses and locations, its reorder rules due, its printers, its labels
+  to stick on.
+- **Does:** makes a new item, a contact and a printer; a warehouse makes a count, a
   count its lines (one for each item held where it counts), an item a
   transfer asked for.
 

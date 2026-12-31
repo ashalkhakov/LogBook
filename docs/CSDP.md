@@ -1003,6 +1003,27 @@ A tag tells apart units that look alike, where a serial number is under
 a cover or worn off. It is the unit's, as its serial is: unique, printed
 on a label once, and read by the phone's camera.
 
+### A label
+
+> Cid puts a label on every shelf of the stockroom, so that whoever counts
+> or puts away scans the shelf instead of looking for its name. The label
+> printer is the server's to print on; he prints twenty, sticks them on,
+> and scans each where it now is, so nobody wonders which are done.
+
+- Location 'Garage / Shelf A' is tagged AssetTag 'LC-1A2B3C4D'.
+- Printer p1 is of Catalog 'Garage'; has PrinterName 'Zebra'; is at
+  PrinterAddress 'ipp://cups.example.org/printers/Labels'; prints labels
+  wide 76.2 mm, high 88.9 mm, at 203 dots an inch.
+- Label b1 is of Location 'Garage / Shelf A'; was printed at Moment
+  2026-12-30 10:02 on Printer p1; was stuck on at Moment 2026-12-30 10:15.
+- Label b2 is of StockUnit u31; was printed at Moment 2026-12-30 10:02 on
+  Printer p1. *(not stuck on yet)*
+
+A code is a fact of the thing, not of the label: the label carries it now,
+an RFID tag may later, and the thing keeps its code. A label is kept as it
+was last printed: printed again, it is to be stuck on again. A code is of
+one thing, a location or a unit: a scan says which.
+
 ### Reports
 
 Reports are information outputs too: each says derived facts. Per asset,
@@ -1134,7 +1155,8 @@ written `v1`, `t3` here):
   Labour, WorkRequest, Failure, Downtime, MeterReading, TyreSet,
   TyreChange, Document, Expense, Income, Schedule, Reminder, PlanTask,
   Attachment, Checklist, Question, Option, Inspection, Answer,
-  FunctionalLocation, Installation, Crew, CrewMembership, Job.
+  FunctionalLocation, Installation, Crew, CrewMembership, Job,
+  Printer, Label.
 
 The rest are identified by what they are:
 
@@ -1155,6 +1177,9 @@ The rest are identified by what they are:
 | PlaceKind | name, from a fixed list: 'Site', 'Area', 'System' (ISO 14224's levels 3 to 5) |
 | PlaceName, CrewName | text |
 | AssetTag | text, printed as a QR code |
+| PrinterName, PrinterAddress | text; an address is a queue's at its print server |
+| Millimetres | a length, a label's |
+| DotsPerInch | a count, a printer's |
 | Position | a count, 1 or more |
 | Instalments | a count, 1 or more |
 | Currency | ISO code ('EUR', 'USD') |
@@ -1721,6 +1746,18 @@ Service is part of Job                          s101 | j100
                                                 s107 | j100
 Service was raised from Service                 s121 | s107
 StockUnit is tagged AssetTag                    u31 | 'LB-0000031'
+Location is tagged AssetTag                     'Garage / Shelf A' | 'LC-1A2B3C4D'
+Printer is of Catalog                           p1 | 'Garage'
+Printer has PrinterName                         p1 | 'Zebra'
+Printer is at PrinterAddress                    p1 | 'ipp://cups.example.org/printers/Labels'
+Printer prints labels wide Millimetres          p1 | 76.2
+Printer prints labels high Millimetres          p1 | 88.9
+Printer prints at DotsPerInch                   p1 | 203
+Label is of Location                            b1 | 'Garage / Shelf A'
+Label is of StockUnit                           b2 | u31
+Label was printed at Moment                     b1 | 2026-12-30 10:02
+Label was printed on Printer                    b1 | p1
+Label was stuck on at Moment                    b1 | 2026-12-30 10:15
 ```
 
 \* Derived (step 5): an asset is at the place its latest installation put
@@ -2081,6 +2118,12 @@ one order but a reminder's order is one of many over the years.
   unique within the place it is in, for its keeper (two sites may each
   have a 'Workshop'); a crew's name for its keeper. A tag is one unit's,
   and a unit has at most one tag.
+- **Printers and labels:** a printer has one catalog, name, address, label
+  size and resolution, its name unique in its catalog; a location at most
+  one tag and one label, a unit at most one label; a label one moment
+  printed, at most one printer and one moment stuck on. That no tag is
+  both a unit's and a location's is checked by the procedures
+  (`Shared/LBTags.h`), as the two are absorbed into different tables.
 
 ### Many to many
 
@@ -2354,6 +2397,8 @@ starting ones are data.
 | Year built | 1886 and on | |
 | Tread | 0 to 20 mm | |
 | Instalments, Position | ≥ 1 | |
+| Millimetres, of a label | 10 to 300 | what label printers take |
+| DotsPerInch | 100 to 1200 | |
 | Currency | three capital letters, ISO 4217 | |
 
 A usage is one type (step 3), so its ranges are on the roles, not the
@@ -2553,6 +2598,7 @@ change is; in Core Data Record's subentity, as the others.
   EquipmentClass* names no VehicleKind, and a vehicle says *Vehicle is of
   VehicleKind* instead;
 - *Document covers StockUnit* only for a unit that is no asset;
+- *Label is of Location* and *Label is of StockUnit*: exactly one;
 - *WorkRequest was turned down on Date* and *Service was raised from
   WorkRequest*: a request is turned down or ordered, not both;
 - *Schedule follows PlanTask* and the schedule's own work and intervals:

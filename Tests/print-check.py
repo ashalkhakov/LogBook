@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Labels printed by the server (Server/LBPrintActions.h).
+
+    Tests/print-check.py build/logbook-server [labels.pdf]
+
+On a server of its own, signed in by a proxy's header, a temporary store;
+a print server of its own here stands in for CUPS: what is posted to it by
+IPP is read back. Nothing is printed. labels.pdf, when given, is where the
+labels sent are kept, to be looked at. Anna owns a catalog, Bob keeps its
+warehouse, Carl is no one of it.
+
+- a printer's address is one the server's settings allow (LB_PRINTERS):
+  another machine, another port, another queue of a server of which one is
+  named, or an address of no queue is refused, and nothing is sent there;
+- Anna sets a printer up, and tries it; Bob does neither, and prints;
+  Carl does not;
+- a location's and a unit's label are printed: one job, a PDF of two pages
+  of the printer's label's size, its media named so, unscaled; each has a
+  code of its own from then on, and is to be stuck on;
+- printed again, a label is the same one, to be stuck on again; Bob says
+  it is stuck on, Carl does not;
+- where the print server refuses the job, or sends us elsewhere, or is not
+  there, the action is refused, in words that say so, and nothing is saved;
+- no code is on both a location and a unit; a location removed takes its
+  label with it;
+- a server with no printers in its settings prints nothing, and says so.
+"""
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import uuid
+import zlib
+
+from print_queue import Queue, attributes, serve
+
+SERVER = sys.argv[1] if len(sys.argv) > 1 else "build/logbook-server"
+KEPT = sys.argv[2] if len(sys.argv) > 2 else None
+ANNA, BOB, CARL = "anna@example.org", "bob@example.org", "carl@example.org"
+failures = []
+
+
+def check(what, ok, detail=""):
+    print(("ok   " if ok else "FAIL ") + what + ("" if ok else ": " + str(detail)))
+    if not ok:
+        failures.append(what)
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def page_boxes(pdf):
+    """Each page's size, in points; the pages of a PDF whose objects may be
+    in compressed streams."""
+    text = pdf
+    for stream in re.finditer(rb"stream\r?\n(.*?)endstream", pdf, re.S):
+        try:
+            text += zlib.decompress(stream.group(1))
+        except zlib.error:
+            pass
+    pages = len(re.findall(rb"/Type\s*/Page[^s]", text))
+    boxes = [tuple(float(x) for x in m.split()) for m in re.findall(rb"/MediaBox\s*\[([^\]]*)\]", text)]
+    return pages, [(round(b[2] - b[0], 1), round(b[3] - b[1], 1)) for b in boxes]
+
+
+def request(method, url, body=None, user=ANNA):
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(url, data=data, method=method,
+                               headers={"Content-Type": "application/json", "Accept": "application/json", "X-User": user})
+    try:
+        with urllib.request.urlopen(r, timeout=60) as response:
+            text = response.read().decode()
+            return response.status, json.loads(text) if text else None
+    except urllib.error.HTTPError as e:
+        text = e.read().decode()
+        try:
+            return e.code, json.loads(text) if text else None
+        except ValueError:
+            return e.code, text
+
+
+def said(answer):
+    return answer["error"]["message"] if isinstance(answer, dict) and "error" in answer else str(answer)
+
+
+class Server:
+    def __init__(self, printers):
+        port = free_port()
+        self.root = "http://127.0.0.1:%d/odata/" % port
+        self.log = tempfile.TemporaryFile(mode="w+")
+        env = dict(os.environ)
+        env.pop("DISPLAY", None)  # as in its image: no display
+        if printers:
+            env["LB_PRINTERS"] = printers
+        if os.environ.get("LB_FRAMEWORK_PATH"):
+            env["DYLD_FRAMEWORK_PATH"] = os.environ["LB_FRAMEWORK_PATH"]
+        self.process = subprocess.Popen([SERVER, "-StoreURL", "Temporary", "-Port", str(port), "-Localhost", "YES", "-TrustedUserHeader", "X-User"],
+                                        stdout=self.log, stderr=subprocess.STDOUT, text=True, env=env)
+
+    def __enter__(self):
+        for _ in range(600):
+            try:
+                urllib.request.urlopen(urllib.request.Request(self.root, headers={"X-User": ANNA}), timeout=1).read()
+                return self
+            except Exception:
+                if self.process.poll() is not None:
+                    self.log.seek(0)
+                    sys.exit("the server stopped: " + self.log.read())
+                time.sleep(0.1)
+        sys.exit("the server did not start")
+
+    def __exit__(self, *_):
+        self.process.terminate()
+        self.process.wait()
+        if failures:
+            self.log.seek(0)
+            print("the server's log:\n" + self.log.read())
+
+    def made(self, entity_set, body, user=ANNA):
+        body = dict(body, Id=str(uuid.uuid4()))
+        status, answer = request("POST", self.root + entity_set, body, user)
+        if status >= 300:
+            sys.exit("%s not made: %s %s" % (entity_set, status, answer))
+        return body["Id"]
+
+    def printer(self, catalog, address, name=None, user=ANNA):
+        return request("POST", self.root + "Printers",
+                       {"Id": str(uuid.uuid4()), "Catalog@odata.bind": "Catalogs(%s)" % catalog, "PrinterName": name or "Printer " + uuid.uuid4().hex[:6],
+                        "PrinterAddress": address, "LabelWidth": 76.2, "LabelHeight": 89.96, "DotsPerInch": 203}, user)
+
+    def act(self, printer, action, body=None, user=ANNA):
+        return request("POST", self.root + "Printers(%s)/Default.%s" % (printer, action), body or {}, user)
+
+    def catalog(self):
+        """A catalog of Anna's: a warehouse Bob keeps, a shelf, a unit."""
+        catalog = self.made("Catalogs", {"CatalogName": "Garage", "Currency": "EUR"})
+        warehouse = self.made("Warehouses", {"Catalog@odata.bind": "Catalogs(%s)" % catalog, "WarehouseName": "Main"})
+        request("POST", self.root + "Users", {"Email": BOB})
+        self.made("WarehouseStaffs", {"Warehouse@odata.bind": "Warehouses(%s)" % warehouse, "User@odata.bind": "Users('%s')" % BOB,
+                                     "StaffRole": "Keeper"})
+        shelf = self.made("Locations", {"Warehouse@odata.bind": "Warehouses(%s)" % warehouse, "LocationName": "Shelf A"})
+        item = self.made("StockItems", {"Catalog@odata.bind": "Catalogs(%s)" % catalog, "ItemName": "Принтер этикеток", "Sku": "GAR-1", "Created": "2026-12-30T10:00:00Z"})
+        unit = self.made("StockUnits", {"StockItem@odata.bind": "StockItems(%s)" % item, "SerialNumber": "SN-0001"})
+        return catalog, warehouse, shelf, unit
+
+
+def printing(port):
+    host = "127.0.0.1:%d" % port
+    gone = "127.0.0.1:%d" % free_port()
+    with Server("ipp://%s/printers/Labels, ipp://%s/printers/Broken http://%s/printers/Moved ipp://%s/printers/Gone"
+                % (host, host, host, gone)) as s:
+        catalog, warehouse, shelf, unit = s.catalog()
+        both = {"Locations": [shelf], "Units": [unit]}
+
+        for what, address in (("another machine", "ipp://localhost:%d/printers/Labels" % port),
+                              ("another port", "ipp://127.0.0.1:1/printers/Labels"),
+                              ("a queue not named", "ipp://%s/printers/Secret" % host),
+                              ("no queue", "ipp://%s/" % host),
+                              ("a file", "file:///etc/passwd")):
+            status, made = s.printer(catalog, address)
+            status, answer = s.act(made["Id"], "TestPrint")
+            check("%s is refused, and not asked" % what, status == 400 and not Queue.jobs, (status, answer, len(Queue.jobs)))
+
+        status, made = s.printer(catalog, "ipp://%s/printers/Labels" % host, "Zebra")
+        check("Anna sets a printer up", status == 201, made)
+        printer = made["Id"]
+        status, answer = s.printer(catalog, "ipp://%s/printers/Labels" % host, user=BOB)
+        check("Bob sets none up", status == 403, (status, answer))
+        status, answer = request("PATCH", s.root + "Printers(%s)" % printer, {"LabelWidth": 5000}, ANNA)
+        check("a label five metres wide is refused", status == 400, (status, answer))
+        status, answer = s.act(printer, "TestPrint")
+        check("Anna tries it", status in (200, 204) and len(Queue.jobs) == 1, (status, answer))
+        status, answer = s.act(printer, "TestPrint", user=BOB)
+        check("Bob does not", status == 403 and len(Queue.jobs) == 1, (status, answer))
+        status, answer = s.act(printer, "PrintLabels", both, CARL)
+        check("Carl prints nothing", status in (403, 404) and len(Queue.jobs) == 1, (status, answer))
+
+        del Queue.jobs[:]
+        status, answer = s.act(printer, "PrintLabels", both, BOB)
+        labels = answer.get("value", []) if status == 200 else []
+        check("Bob prints two labels, in one job", len(labels) == 2 and len(Queue.jobs) == 1, (status, answer))
+        if Queue.jobs:
+            path, kind, body = Queue.jobs[0]
+            said_of_it, pdf = attributes(body)
+            check("the job is sent to the queue, by IPP", path == "/printers/Labels" and kind == "application/ipp" and body[2:4] == b"\0\2"
+                  and said_of_it.get("printer-uri") == "ipp://%s/printers/Labels" % host, (path, kind, said_of_it))
+            check("a PDF, unscaled, on the label's size", pdf[:4] == b"%PDF" and said_of_it.get("print-scaling") == "none"
+                  and said_of_it.get("media") == "custom_76.2x89.96mm_76.2x89.96mm", said_of_it)
+            pages, boxes = page_boxes(pdf)
+            check("two pages, 76.2 by 89.96 mm", pages == 2 and boxes and all(b == (216.0, 255.0) for b in boxes), (pages, boxes))
+            if KEPT:
+                open(KEPT, "wb").write(pdf)
+        code = request("GET", s.root + "Locations(%s)" % shelf)[1].get("AssetTag") or ""
+        tag = request("GET", s.root + "StockUnits(%s)" % unit)[1].get("AssetTag") or ""
+        check("the shelf has a code now", code == "LC-" + shelf.replace("-", "")[:8].upper(), code)
+        check("and the unit", tag == "LB-" + unit.replace("-", "")[:8].upper(), tag)
+        check("both are to be stuck on", all(l["PrintedAt"] and l["StuckOnAt"] is None for l in labels), labels)
+
+        label = request("GET", s.root + "Locations(%s)/Label" % shelf)[1]
+        stuck = {"StuckOnAt": "2026-12-30T12:00:00Z"}
+        status, answer = request("PATCH", s.root + "Labels(%s)" % label["Id"], stuck, CARL)
+        check("Carl sticks none on", status >= 400 and not request("GET", s.root + "Labels(%s)" % label["Id"])[1]["StuckOnAt"], (status, answer))
+        status, answer = request("PATCH", s.root + "Labels(%s)" % label["Id"], stuck, BOB)
+        check("Bob sticks the shelf's on", status in (200, 204), (status, answer))
+        status, answer = s.act(printer, "PrintLabels", {"Locations": [shelf]}, BOB)
+        again = answer["value"] if status == 200 else []
+        check("printed again, it is the same label, to be stuck on again, its code kept",
+              [l["Id"] for l in again] == [label["Id"]] and again[0]["StuckOnAt"] is None
+              and request("GET", s.root + "Locations(%s)" % shelf)[1]["AssetTag"] == code, (status, answer))
+
+        bench = s.made("Locations", {"Warehouse@odata.bind": "Warehouses(%s)" % warehouse, "LocationName": "Bench"})
+        for queue, words in (("Broken", "Out of labels"), ("Moved", "307"), ("Gone", "does not answer")):
+            address = "ipp://%s/printers/%s" % (gone if queue == "Gone" else host, queue)
+            made = s.printer(catalog, address)[1]
+            before = len(Queue.jobs)
+            status, answer = s.act(made["Id"], "PrintLabels", {"Locations": [bench]})
+            row = request("GET", s.root + "Locations(%s)" % bench)[1]
+            check("a job %s: refused, nothing saved" % {"Broken": "refused", "Moved": "sent elsewhere", "Gone": "no one takes"}[queue],
+                  status == 400 and words in said(answer) and not row["AssetTag"] and len(Queue.jobs) - before == (queue == "Broken"),
+                  (status, answer, row["AssetTag"]))
+        status, answer = s.act(printer, "PrintLabels", {})
+        check("nothing to print is refused", status == 400, (status, answer))
+        status, answer = s.act(printer, "PrintLabels", {"Locations": [str(uuid.uuid4())]})
+        check("a location of none is refused", status == 400, (status, answer))
+
+        status, answer = request("PATCH", s.root + "Locations(%s)" % bench, {"AssetTag": tag})
+        check("a unit's code is no location's too", status == 400 and "already" in said(answer), (status, answer))
+        status, answer = request("DELETE", s.root + "Locations(%s)" % shelf)
+        left = [l["Id"] for l in request("GET", s.root + "Labels")[1]["value"]]
+        check("the shelf removed, its label is too", status == 204 and label["Id"] not in left and len(left) == 1, (status, answer, left))
+
+
+def main():
+    port = serve()
+    printing(port)
+    with Server(None) as s:
+        catalog, _, shelf, _ = s.catalog()
+        made = s.printer(catalog, "ipp://127.0.0.1:%d/printers/Labels" % port)[1]
+        before = len(Queue.jobs)
+        status, answer = s.act(made["Id"], "PrintLabels", {"Locations": [shelf]})
+        check("a server not set up to print says so", status == 400 and "LB_PRINTERS" in said(answer) and len(Queue.jobs) == before, (status, answer))
+    if failures:
+        sys.exit("%d failed" % len(failures))
+    print("labels are printed as they should be")
+
+
+main()

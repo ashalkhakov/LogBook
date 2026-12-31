@@ -96,6 +96,10 @@ static NSString *LBToldTitle(NSManagedObject *object, NSString *title, Catalog *
 @end
 
 @implementation Location (LBStockDisplay)
++ (NSArray<Location *> *)lb_coded:(NSString *)code inContext:(NSManagedObjectContext *)context {
+    Location *tagged = [LBTags locationTagged:code inContext:context];
+    return tagged ? @[ tagged ] : @[];
+}
 - (NSString *)lbToldTitle {
     return LBToldTitle(self, self.lbTitle ?: @"", self.warehouse.catalog, ^Catalog *(Location *other) { return other.warehouse.catalog; });
 }

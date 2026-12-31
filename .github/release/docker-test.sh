@@ -15,12 +15,15 @@
 #   refused (401), which needs the image's CA certificates to fetch the
 #   provider's keys.
 #
+# - a label printed (LB_PRINTERS): drawn in the image, which has no display,
+#   and sent to a print server that prints nothing (Tests/print_queue.py).
+#
 # Its containers, volume and network are its own, removed at the end.
 #
 #   .github/release/docker-test.sh '' logbook-server
 set -euo pipefail
 image=$2
-names="logbook-db logbook-sqlite logbook-postgres logbook-oidc"
+names="logbook-db logbook-sqlite logbook-postgres logbook-oidc logbook-labels logbook-printer"
 trap 'docker rm -f $names > /dev/null 2>&1 || true
       docker volume rm logbook-test-data > /dev/null 2>&1 || true
       docker network rm logbook-test > /dev/null 2>&1 || true' EXIT
@@ -105,3 +108,23 @@ answer=$(mktemp)
 status=$(curl -s -o "$answer" -w '%{http_code}' -H "Authorization: Bearer $header.$claims.c2ln" http://127.0.0.1:18092/odata/Assets)
 echo "signed in, a token it cannot check: $status $(cat "$answer")"
 [ "$status" = 401 ] || { docker logs logbook-oidc; exit 1; }
+
+docker create --name logbook-printer --network logbook-test python:3-slim python3 /queue.py /address logbook-printer 6631 > /dev/null
+docker cp Tests/print_queue.py logbook-printer:/queue.py > /dev/null
+docker start logbook-printer > /dev/null
+docker run -d --name logbook-labels --network logbook-test -p 18093:8080 -e LB_PRINTERS=ipp://logbook-printer:6631/printers/Labels "$image" > /dev/null
+up 18093 logbook-labels
+id() { python3 -c 'import uuid; print(uuid.uuid4())'; }
+catalog=$(id) warehouse=$(id) shelf=$(id) printer=$(id)
+post 18093 Users '{"Email":"anna@example.org"}' logbook-labels
+post 18093 Catalogs "{\"Id\":\"$catalog\",\"CatalogName\":\"Garage\",\"Currency\":\"EUR\",\"CatalogOwner@odata.bind\":\"Users('anna@example.org')\"}" logbook-labels
+post 18093 Warehouses "{\"Id\":\"$warehouse\",\"WarehouseName\":\"Main\",\"Catalog@odata.bind\":\"Catalogs($catalog)\"}" logbook-labels
+post 18093 Locations "{\"Id\":\"$shelf\",\"LocationName\":\"Полка A\",\"Warehouse@odata.bind\":\"Warehouses($warehouse)\"}" logbook-labels
+post 18093 Printers "{\"Id\":\"$printer\",\"PrinterName\":\"Zebra\",\"PrinterAddress\":\"ipp://logbook-printer:6631/printers/Labels\",\"LabelWidth\":76.2,\"LabelHeight\":88.9,\"DotsPerInch\":203,\"Catalog@odata.bind\":\"Catalogs($catalog)\"}" logbook-labels
+status=$(curl -s -o "$answer" -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+  "http://127.0.0.1:18093/odata/Printers($printer)/Default.PrintLabels" -d "{\"Locations\":[\"$shelf\"]}")
+[ "$status" = 200 ] || { echo "the label not printed: $status $(cat "$answer")"; docker logs logbook-labels; exit 1; }
+sleep 1
+docker cp logbook-printer:/address-1.pdf "${LB_LABEL_KEPT:-$answer}" > /dev/null
+[ "$(head -c 5 "${LB_LABEL_KEPT:-$answer}")" = "%PDF-" ] || { echo "what was printed is no PDF"; exit 1; }
+echo "a label printed: a PDF of $(wc -c < "${LB_LABEL_KEPT:-$answer}") bytes, drawn with no display"

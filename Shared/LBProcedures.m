@@ -1,4 +1,5 @@
 #import "LBProcedures.h"
+#import "LBLabels.h"
 #import "VehicleDriver+CoreDataClass.h"
 #import "Attachment+CoreDataClass.h"
 #import "Inspection+CoreDataClass.h"
@@ -1794,6 +1795,8 @@ static NSString * const LBConflictNote = @"From the logbook before plans:";
 
 - (BOOL)lb_prepareForSave:(NSError **)error {
     [self lb_deleteRecordsOfDeletedAssets];
+    [self lb_removeLabelsOfNothing];
+    if (![self lb_checkChangedTags:error]) return NO;
     LBPriceInTheServicesCurrency(self);
     return [self orm_prepareForSave:error];
 }

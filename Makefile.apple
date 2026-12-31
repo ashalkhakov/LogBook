@@ -129,17 +129,22 @@ xcode-model: $(MODEL)/.made $(GENERATED)/.made $(BUILD)/Logbook.momd $(BUILD)/Lo
 $(GENERATED)/LogbookClasses.inc: $(GENERATED)/.made
 	for m in $(GENERATED)/*.m; do echo "#include \"$$(basename $$m)\""; done > $@
 
-SERVER = Server/LBServer.m Server/LBPermissions.m Server/LBActions.m Server/LBStockActions.m Server/LBWorkflow.m Shared/LBProcedures.m \
-	Shared/LBStockProcedures.m Shared/LBPlaces.m $(MODEL)/Constraints/LogbookValidation.m
+SERVER = Server/LBServer.m Server/LBPermissions.m Server/LBActions.m Server/LBStockActions.m Server/LBWorkflow.m Server/LBPrintActions.m Server/LBPrintQueue.m Server/LBLabelReport.m Shared/LBProcedures.m \
+	Shared/LBStockProcedures.m Shared/LBPlaces.m Shared/LBTags.m Shared/LBLabels.m $(MODEL)/Constraints/LogbookValidation.m
 # WorkflowKit's engine and its API (LBWorkflow.h): its XCFrameworks in .deps,
 # or WORKFLOWKIT_DIRS other macOS slices of them; its wf-build, which builds
 # the processes, WFBUILD.
 WORKFLOWKIT_DIRS ?= $(foreach f,WorkflowKit WorkflowKitOData,$(abspath .deps/$(f).xcframework/macos-arm64_x86_64))
 WFBUILD ?= $(abspath .deps/bin/wf-build)
 
-$(BUILD)/logbook-server: $(MODEL)/.made $(SERVER) Server/LBPermissions.h Server/LBActions.h Server/LBStockActions.h Server/LBWorkflow.h Shared/LBProcedures.h Shared/LBStockProcedures.h $(GENERATED)/.made $(ORMKIT_PRODUCTS)/ORMRuntime.framework $(BUILD)/Logbook.wfdeployment
-	$(CC) $(FLAGS) $(INC) $(addprefix -F,$(WORKFLOWKIT_DIRS)) $(SERVER) $(GENERATED)/*.m $(LIBS) \
-	  $(addprefix -F,$(WORKFLOWKIT_DIRS)) $(addprefix -Wl$(comma)-rpath$(comma),$(WORKFLOWKIT_DIRS)) -framework WorkflowKitOData -framework WorkflowKit -o $@
+$(BUILD)/logbook-server: $(MODEL)/.made $(SERVER) Server/LBPermissions.h Server/LBActions.h Server/LBStockActions.h Server/LBWorkflow.h Shared/LBProcedures.h Shared/LBStockProcedures.h $(wildcard Server/LBPrint*.h Server/LBLabel*.h) Shared/LBTags.h Shared/LBLabels.h $(GENERATED)/.made $(ORMKIT_PRODUCTS)/ORMRuntime.framework $(BUILD)/Logbook.wfdeployment $(BUILD)/Label.rdl
+	$(CC) $(FLAGS) $(INC) $(addprefix -F,$(WORKFLOWKIT_DIRS) $(RDLKIT_DIRS)) $(SERVER) $(GENERATED)/*.m $(LIBS) \
+	  $(addprefix -F,$(WORKFLOWKIT_DIRS) $(RDLKIT_DIRS)) $(addprefix -Wl$(comma)-rpath$(comma),$(WORKFLOWKIT_DIRS) $(RDLKIT_DIRS)) -framework WorkflowKitOData -framework WorkflowKit \
+	  -framework RDLKit -framework AppKit -o $@
+
+# What a label looks like, beside the server (Server/LBLabelReport.h).
+$(BUILD)/Label.rdl: Server/Label.rdl
+	mkdir -p $(BUILD) && cp $< $@
 
 # The model's processes (Model/*.bpmn), with the model and the flow they
 # import, whose entries their tasks are done with (ormkit:flow:), built and
@@ -198,7 +203,7 @@ $(TESTS): $(MODEL)/.made $(TEST_SOURCES) Tests/LBTestCase.h $(TEST_SHARED) $(wil
 	codesign --force --sign "$(CODE_SIGN_IDENTITY)" $@
 
 # The stock model's derivations and rules checked over a store of its own.
-STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBDisplay.m Shared/LBProcedures.m \
+STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBLabels.m Shared/LBDisplay.m Shared/LBProcedures.m \
 	$(MODEL)/Constraints/LogbookValidation.m
 
 
@@ -212,7 +217,7 @@ STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Share
 # server's logbook, as the desktop's File > Import… does it; the forms'
 # contracts it enters records through beside it, in Forms.
 IMPORT_TOOL = Server/LBImportTool.m Shared/LBImport.m Shared/LBSignIn.m Shared/LBLocalStore.m Shared/LBConflicts.m Shared/LBVehicleSummary.m \
-	Shared/LBDisplay.m Shared/LBProcedures.m Shared/LBStockProcedures.m $(MODEL)/Constraints/LogbookValidation.m
+	Shared/LBDisplay.m Shared/LBProcedures.m Shared/LBStockProcedures.m Shared/LBTags.m Shared/LBLabels.m $(MODEL)/Constraints/LogbookValidation.m
 $(BUILD)/logbook-import: $(MODEL)/.made $(IMPORT_TOOL) $(wildcard Shared/*.h) $(GENERATED)/.made $(ORMKIT_PRODUCTS)/ORMRuntime.framework
 	$(CC) $(FLAGS) $(INC) $(IMPORT_TOOL) $(GENERATED)/*.m $(LIBS) -o $@
 
@@ -280,6 +285,7 @@ check: all
 	python3 Tests/serve-and-check.py $(BUILD)/logbook-server
 	python3 Tests/process-check.py $(BUILD)/logbook-server
 	python3 Tests/roles-check.py $(BUILD)/logbook-server
+	python3 Tests/print-check.py $(BUILD)/logbook-server
 	Tests/sync-check.sh $(BUILD)/logbook-server xcrun xctest -XCTest LBSyncTests $(TESTS)
 	Tests/app-check.sh $(BUILD)/logbook-server xcrun xctest -XCTest $(subst $(space),$(comma),$(APP_SUITES)) $(APP_TESTS)
 	@if xcrun simctl list devices available 2>/dev/null | grep -q 'iPhone'; then \

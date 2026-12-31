@@ -1,6 +1,7 @@
 #import "LBAssets.h"
 #import "Event+CoreDataClass.h"
 #import "LBiOSApp.h"
+#import "LBLabelsPhone.h"
 #import "LBWorkOrdersPhone.h"
 #import "LBFormRows.h"
 #import "LBAreasPhone.h"
@@ -109,6 +110,7 @@ static UIImage *LBReceiptPhoto(void) {
 
 /* Servers made to order (Tests/server-pool.py, LB_SERVER_POOL: this Mac's,
    which the simulator shares): one for each test, on a temporary store. */
+static NSString *LBPrinterAddress; /* a queue the servers may print on (Tests/print_queue.py) */
 static NSURL *LBNewServer(void) {
     NSString *pool = [NSProcessInfo processInfo].environment[@"LB_SERVER_POOL"];
     if (!pool.length) return nil;
@@ -123,6 +125,7 @@ static NSURL *LBNewServer(void) {
     NSDate *until = [NSDate dateWithTimeIntervalSinceNow:90];
     while (!done && [until timeIntervalSinceNow] > 0) LBSpin(0.05);
     NSString *root = [answer isKindOfClass:[NSDictionary class]] ? answer[@"root"] : nil;
+    LBPrinterAddress = root ? answer[@"printer"] : nil;
     return root.length ? [NSURL URLWithString:root] : nil;
 }
 
@@ -562,7 +565,45 @@ static BOOL LBSame(id number, NSString *value) {
     LBSay(![items scanned:@"NOPE-9"] && [items.lastSaid containsString:@"NOPE-9"], items.lastSaid ?: @"no such code: said");
     LBSync(store, @"synced");
     LBSay(LBServerHas([NSString stringWithFormat:@"StockUnits(%@)", LBKey(unit.unit.id)]) != nil, @"the server has the unit");
+    [self labelSteps:items unit:unit.unit];
     [items.navigationController popToRootViewControllerAnimated:NO];
+}
+
+/* Labels (docs/STOCK.md, Labels): a printer set up here as the desktop
+   would; a location's and the unit's labels printed by the server, each
+   given its code; the location found by it, and chosen by it where one is
+   asked for; each label then ticked off by its code. */
+- (void)labelSteps:(LBStockItemsViewController *)items unit:(StockUnit *)unit {
+    LBStockPhone *phone = [items valueForKey:@"phone"];
+    LBLocalStore *store = phone.store;
+    Location *place = unit.location;
+    NSArray *problems = nil;
+    Printer *printer = [phone.catalog lb_newPrinterNamed:@"Zebra"];
+    printer.printerAddress = LBPrinterAddress ?: @"";
+    LBSay([phone saveProblems:&problems], [NSString stringWithFormat:@"a printer set up (%@)", problems]);
+    NSString *given = [unit.assetTag copy];
+    LBSay([phone printLabelsOf:@[ place, unit ] on:printer problems:&problems], [NSString stringWithFormat:@"two labels printed by the server (%@)", problems]);
+    LBSay([place.assetTag hasPrefix:@"LC-"] && [unit.assetTag isEqualToString:given],
+          [NSString stringWithFormat:@"the location given a code, the unit's kept (%@, %@)", place.assetTag, unit.assetTag]);
+
+    LBStockLocationViewController *page = (LBStockLocationViewController *)[items scanned:place.assetTag];
+    LBSay([page isKindOfClass:[LBStockLocationViewController class]] && page.location == place
+              && [[page shownRows] containsObject:@"Label: To stick on"] && [[[page heldRows] componentsJoinedByString:@"\n"] containsString:@"Router: "],
+          [NSString stringWithFormat:@"its code scanned: its page, what it holds (%@ %@)", [page shownRows], [page heldRows]]);
+    LBSay(![page takeCode:unit.assetTag problems:&problems] && [place.assetTag hasPrefix:@"LC-"],
+          [NSString stringWithFormat:@"the unit's code is not taken for it (%@)", [problems componentsJoinedByString:@"; "]]);
+    LBCountPlace *count = [phone placeAmong:[phone countPlaces] coded:place.assetTag];
+    LBSay([phone placeAmong:[phone locations] coded:place.assetTag] == place && count.location == place && ![phone placeAmong:[phone locations] coded:given],
+          @"scanned where a location is asked for, or what to count: it is the one");
+
+    LBStockLabelsViewController *labels = [[LBStockLabelsViewController alloc] initWithStockPhone:phone];
+    LBSay([labels shownRows].count == 2, [NSString stringWithFormat:@"both to stick on (%@)", [labels shownRows]]);
+    LBSay(![labels scanned:@"NOPE-9"] && [labels.lastSaid containsString:@"NOPE-9"], labels.lastSaid ?: @"no such label: said");
+    LBSay([labels scanned:place.assetTag] && [labels scanned:given] && ![labels shownRows].count,
+          [NSString stringWithFormat:@"each scanned: ticked off (%@)", [labels shownRows]]);
+    LBSync(store, @"synced");
+    id stuck = LBServerHas([NSString stringWithFormat:@"Labels(%@)", LBKey(place.label.id)])[@"StuckOnAt"];
+    LBSay([stuck isKindOfClass:[NSString class]], [NSString stringWithFormat:@"the server knows (%@)", stuck]);
 }
 
 /* Stock on the phone (docs/STOCK.md): a catalog set up here as the desktop
