@@ -2,15 +2,24 @@
 // bound to the catalog's printer: the devices ask, the server prints.
 //
 //   POST Printers(<id>)/Default.PrintLabels {Locations?: ["<id>", ...],
-//        Units?: ["<id>", ...]}                 the labels, to be stuck on
+//        Units?: ["<id>", ...], Places?: ["<id>", ...]}
+//                                               the labels, to be stuck on
 //   POST Printers(<id>)/Default.TestPrint       nothing (204): a label that
 //                                               says it is a test
 //
-// A code is made for each location and unit that has none, in the same
+//   POST Locations(<id>)/Default.TakeCode {Code: "...", From?: "<id>"}
+//        (StockUnits and FunctionalLocations too)   nothing (204): the code
+//                                               is its, taken from the thing
+//                                               From, which has none then
+//
+// A code is made for each thing that has none, in the same
 // save. The labels are kept as printed once the print server has taken
 // them: where it does not, the action is refused (400, its words), and
-// nothing is saved. Who may (the permissions' call.<Name>): the staff of
-// any of the catalog's warehouses print, its owner tries a printer out.
+// nothing is saved. Who may is the permissions': call.<Name>, and of each
+// thing a label or a code is of, its relation labeller (who works there:
+// its labels printed) or tagger (who is responsible for it: its code given
+// or taken). A code on another thing than From says, or on one where From
+// is not given, is not taken: whoever asks has seen what it is on.
 
 #pragma once
 #import <ODataService/ODataService.h>
@@ -25,11 +34,23 @@ NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT void LBSetUpPrinting(LBLabelReport *report, LBPrintAllowance *allowance);
 
 @protocol LBPrinterActions <ODataActions>
-- (nullable NSArray<Label *> *)printLabelsWithLocations:(nullable NSArray *)locations units:(nullable NSArray *)units reply:(ODataReply *)reply;
+- (nullable NSArray<Label *> *)printLabelsWithLocations:(nullable NSArray *)locations units:(nullable NSArray *)units
+                                           places:(nullable NSArray *)places reply:(ODataReply *)reply;
 - (void)testPrint:(ODataReply *)reply;
 @end
 
 @interface Printer (LBPrintActions) <LBPrinterActions>
+@end
+
+@protocol LBCodeActions <ODataActions>
+- (void)takeCodeWithCode:(NSString *)code from:(nullable NSString *)from reply:(ODataReply *)reply;
+@end
+
+@interface Location (LBCodeActions) <LBCodeActions>
+@end
+@interface StockUnit (LBCodeActions) <LBCodeActions>
+@end
+@interface FunctionalLocation (LBCodeActions) <LBCodeActions>
 @end
 
 NS_ASSUME_NONNULL_END

@@ -281,6 +281,8 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
             }
             return NO;
         }
+        /* Each code given, by whom (LBTags.h). */
+        [context lb_keepChangedTagsBy:LBWriterIn(context) at:[NSDate date]];
         if ([context lb_prepareForSave:&why]) return YES;
         if ([why.domain isEqualToString:LBProceduresErrorDomain]) why = ODataServiceError(400, why.localizedDescription ?: @"Refused");
         /* Each violation said, for whoever runs it: a batch's answer has

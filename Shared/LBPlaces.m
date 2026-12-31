@@ -54,6 +54,7 @@ static BOOL LBRestand(CrewMembership *membership, NSDate *now) {
     place.id = [NSUUID UUID];
     place.keeper = keeper;
     place.container = within;
+    place.labelCatalog = within.labelCatalog;
     place.placeKind = !within ? @"Site" : [within.placeKind isEqualToString:@"Site"] ? @"Area" : @"System";
     return place;
 }

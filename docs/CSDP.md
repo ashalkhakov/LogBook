@@ -1022,7 +1022,24 @@ on a label once, and read by the phone's camera.
 A code is a fact of the thing, not of the label: the label carries it now,
 an RFID tag may later, and the thing keeps its code. A label is kept as it
 was last printed: printed again, it is to be stuck on again. A code is of
-one thing, a location or a unit: a scan says which.
+one thing, a location, a unit or a place: a scan says which.
+
+> The generator room has a label by its door. The old one from the shed is
+> stuck on the workshop instead: Anna scans it there, is told it is the
+> shed's, and moves it.
+
+- FunctionalLocation 'House / Garage' is tagged AssetTag 'PL-1A2B3C4D';
+  has labels printed by Catalog 'Garage'.
+- Label b3 is of FunctionalLocation 'House / Garage'; was printed at Moment
+  2026-12-31 09:00 on Printer p1.
+- TagAssignment g1 gives AssetTag 'PL-1A2B3C4D'; was made at Moment
+  2026-12-31 09:00 by User 'anna@example.org'; is to FunctionalLocation
+  'House / Garage'.
+
+A code may move from one thing to another; what was recorded of either stays
+its own. So who gave which code to what, and when, is a fact of its own, kept
+as the thing's code changes. An asset has no code of its own: it is its
+unit's.
 
 ### Reports
 
@@ -1129,6 +1146,13 @@ what, for the service and the apps to enforce:
   orders assigned to their crews, or to them, through their states.
 - Whoever oversees a place sees the same, and changes nothing.
 - An asset's owner, and whoever it is shared with, see it wherever it is.
+- A code is given to a thing, or moved from another, by who is responsible
+  for it, for both where it moves: a location's by its warehouse's managers
+  and its catalog's owner, a unit's by its catalog's owner and its asset's,
+  a place's by its keeper. A label is printed, and said to be stuck on, by
+  who works there too: a warehouse's keepers, an asset's users, a crew at
+  its places. No one makes a label but by printing it, and no one writes
+  what is kept of the codes given: the server does.
 - Who may add a record is checked as it is added. A record stays as it
   was when its entrant, or the driver of its event, no longer uses the
   asset: a vehicle no longer shared with them, a membership ended, the
@@ -1156,7 +1180,7 @@ written `v1`, `t3` here):
   TyreChange, Document, Expense, Income, Schedule, Reminder, PlanTask,
   Attachment, Checklist, Question, Option, Inspection, Answer,
   FunctionalLocation, Installation, Crew, CrewMembership, Job,
-  Printer, Label.
+  Printer, Label, TagAssignment.
 
 The rest are identified by what they are:
 
@@ -1747,6 +1771,8 @@ Service is part of Job                          s101 | j100
 Service was raised from Service                 s121 | s107
 StockUnit is tagged AssetTag                    u31 | 'LB-0000031'
 Location is tagged AssetTag                     'Garage / Shelf A' | 'LC-1A2B3C4D'
+FunctionalLocation is tagged AssetTag           'House / Garage' | 'PL-1A2B3C4D'
+FunctionalLocation has labels printed by Catalog 'House / Garage' | 'Garage'
 Printer is of Catalog                           p1 | 'Garage'
 Printer has PrinterName                         p1 | 'Zebra'
 Printer is at PrinterAddress                    p1 | 'ipp://cups.example.org/printers/Labels'
@@ -1755,9 +1781,16 @@ Printer prints labels high Millimetres          p1 | 88.9
 Printer prints at DotsPerInch                   p1 | 203
 Label is of Location                            b1 | 'Garage / Shelf A'
 Label is of StockUnit                           b2 | u31
+Label is of FunctionalLocation                  b3 | 'House / Garage'
 Label was printed at Moment                     b1 | 2026-12-30 10:02
 Label was printed on Printer                    b1 | p1
 Label was stuck on at Moment                    b1 | 2026-12-30 10:15
+TagAssignment gives AssetTag                    g1 | 'PL-1A2B3C4D'
+TagAssignment was made at Moment                g1 | 2026-12-31 09:00
+TagAssignment was made by User                  g1 | 'anna@example.org'
+TagAssignment is to FunctionalLocation          g1 | 'House / Garage'
+TagAssignment is to Location                    g2 | 'Garage / Shelf A'
+TagAssignment is to StockUnit                   g3 | u31
 ```
 
 \* Derived (step 5): an asset is at the place its latest installation put
@@ -2119,11 +2152,13 @@ one order but a reminder's order is one of many over the years.
   have a 'Workshop'); a crew's name for its keeper. A tag is one unit's,
   and a unit has at most one tag.
 - **Printers and labels:** a printer has one catalog, name, address, label
-  size and resolution, its name unique in its catalog; a location at most
-  one tag and one label, a unit at most one label; a label one moment
-  printed, at most one printer and one moment stuck on. That no tag is
-  both a unit's and a location's is checked by the procedures
-  (`Shared/LBTags.h`), as the two are absorbed into different tables.
+  size and resolution, its name unique in its catalog; a location and a
+  place at most one tag and one label, a unit at most one label; a place at
+  most one catalog its labels are printed by; a label one moment printed, at
+  most one printer and one moment stuck on; an assignment one tag, one
+  moment, at most one user. That no tag is of two kinds of thing at once (a
+  unit's, a location's, a place's) is checked by the procedures
+  (`Shared/LBTags.h`), as they are absorbed into different tables.
 
 ### Many to many
 
@@ -2598,7 +2633,8 @@ change is; in Core Data Record's subentity, as the others.
   EquipmentClass* names no VehicleKind, and a vehicle says *Vehicle is of
   VehicleKind* instead;
 - *Document covers StockUnit* only for a unit that is no asset;
-- *Label is of Location* and *Label is of StockUnit*: exactly one;
+- *Label is of Location*, *Label is of StockUnit* and *Label is of
+  FunctionalLocation*: exactly one; a TagAssignment, the same three;
 - *WorkRequest was turned down on Date* and *Service was raised from
   WorkRequest*: a request is turned down or ordered, not both;
 - *Schedule follows PlanTask* and the schedule's own work and intervals:

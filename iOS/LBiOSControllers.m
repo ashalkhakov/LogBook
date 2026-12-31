@@ -1,4 +1,5 @@
 #import "LBiOSControllers.h"
+#import "LBLabelsPhone.h"
 #import "LBPlaceLists.h"
 #import "LBAreasPhone.h"
 #import "LBWorkOrdersPhone.h"
@@ -868,6 +869,7 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
                 if (vehicle.lb_components) [rows addObject:@[ @"Components", vehicle.lb_components ]];
                 [rows addObject:@[ @"State", vehicle.lb_state ]];
                 if (vehicle.criticality) [rows addObject:@[ @"Criticality", vehicle.criticality ]];
+                if (vehicle.stockUnit) [rows addObject:@[ @"Label", vehicle.stockUnit.label ? vehicle.stockUnit.lbLabelState : vehicle.stockUnit.assetTag ?: @"None" ]];
             }
             [rows addObject:@[ @"Add an Asset…", @"" ]];
             return rows;
@@ -928,7 +930,7 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
     cell.detailTextLabel.text = row[1];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     BOOL last = (NSUInteger)indexPath.row == rows.count - 1;
-    if ((section == LBVehicleSectionVehicle && (indexPath.row == 0 || last)) || (section == LBVehicleSectionSharing && last)
+    if ((section == LBVehicleSectionVehicle && (indexPath.row == 0 || last || [row[0] isEqualToString:@"Label"])) || (section == LBVehicleSectionSharing && last)
         || (section == LBVehicleSectionAccount && last) || (section == LBVehicleSectionSync && indexPath.row >= 3)
         || section == LBVehicleSectionStock) {
         cell.selectionStyle = UITableViewCellSelectionStyleDefault;
@@ -953,6 +955,8 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
     BOOL last = (NSUInteger)indexPath.row == count - 1;
     if (section == LBVehicleSectionVehicle && indexPath.row == 0) [self chooseVehicle:[tableView cellForRowAtIndexPath:indexPath]];
     else if (section == LBVehicleSectionVehicle && last) [self addAsset:[tableView cellForRowAtIndexPath:indexPath]];
+    else if (section == LBVehicleSectionVehicle && [[self rowsOf:section][(NSUInteger)indexPath.row][0] isEqualToString:@"Label"])
+        [self.navigationController pushViewController:[[LBLabelViewController alloc] initWithThing:_phone.vehicle.stockUnit store:_phone.store] animated:YES];
     else if (section == LBVehicleSectionSharing && last) [self askEmail];
     else if (section == LBVehicleSectionSync && indexPath.row == 3) [self showIssues];
     else if (section == LBVehicleSectionSync && indexPath.row == 4)

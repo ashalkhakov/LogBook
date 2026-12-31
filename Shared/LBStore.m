@@ -5,6 +5,7 @@
 #import "LogbookValidation.h"
 #import "LBStockProcedures.h"
 #import "LBLocalStore.h"
+#import "LBPrinting.h"
 #import "LBLocalActions.h"
 #import "User+CoreDataClass.h"
 
@@ -166,7 +167,6 @@
 }
 
 - (BOOL)save:(NSError **)error {
-    if (_local) return [_local save:error];
     return [self saveContext:_context error:error];
 }
 
@@ -179,6 +179,30 @@
 }
 
 - (BOOL)saveContext:(NSManagedObjectContext *)context error:(NSError **)error {
+    if (!_local || !_movesCode || !context.lb_hasUnsavedChanges) return [self saveChangesOf:context error:error];
+    NSMutableArray<LBCodeMove *> *moves = [NSMutableArray array];
+    NSArray<LBCodeMove *> *inUse = [context lb_takeBackCodesInUse];
+    for (LBCodeMove *move in inUse) if (_movesCode(move)) [moves addObject:move];
+    if (![self saveChangesOf:context error:error]) {
+        /* As typed, to put right and save again. */
+        for (LBCodeMove *move in moves) move.thing.assetTag = move.code;
+        return NO;
+    }
+#ifdef GNUSTEP
+    /* FreeCoreData keeps the code taken back as a change still, though it
+       says none, over what the server then gives the thing: saved, the
+       thing has none to lose. */
+    for (LBCodeMove *move in inUse) [context refreshObject:move.thing mergeChanges:NO];
+#endif
+    LBPrinting *server = moves.count ? [[LBPrinting alloc] initWithStore:_local] : nil;
+    for (LBCodeMove *move in moves) {
+        NSManagedObject<LBLabelled> *thing = (NSManagedObject<LBLabelled> *)[_context objectWithID:move.thing.objectID];
+        if (![server giveCode:move.code to:thing moving:YES usedBy:NULL error:error]) return NO;
+    }
+    return YES;
+}
+
+- (BOOL)saveChangesOf:(NSManagedObjectContext *)context error:(NSError **)error {
     if (_local && context == _context) return [_local save:error];
     if (!context.lb_hasUnsavedChanges) return YES;
     for (NSManagedObject *object in context.insertedObjects) {

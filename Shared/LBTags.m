@@ -1,5 +1,6 @@
 #import "LBTags.h"
 #import "LBProcedures.h"
+#import "TagAssignment+CoreDataClass.h"
 
 /* The object of the class with the tag. */
 static id LBTaggedOf(Class cls, NSString *tag, NSManagedObjectContext *context) {
@@ -16,9 +17,8 @@ static NSString *LBMadeTag(NSManagedObject<LBTagged> *thing, NSString *prefix) {
     NSString *hex = [[identifier.UUIDString ?: [NSUUID UUID].UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""] uppercaseString];
     for (NSUInteger length = 8; length <= hex.length; length += 4) {
         NSString *tag = [prefix stringByAppendingString:[hex substringToIndex:length]];
-        id unit = [LBTags unitTagged:tag inContext:thing.managedObjectContext];
-        id location = [LBTags locationTagged:tag inContext:thing.managedObjectContext];
-        if ((unit && unit != thing) || (location && location != thing)) continue;
+        id other = [LBTags thingTagged:tag inContext:thing.managedObjectContext];
+        if (other && other != thing) continue;
         thing.assetTag = tag;
         return tag;
     }
@@ -31,6 +31,10 @@ static NSString *LBMadeTag(NSManagedObject<LBTagged> *thing, NSString *prefix) {
 
 @implementation Location (LBTags)
 - (NSString *)lb_tagMadeIfNone { return LBMadeTag(self, @"LC-"); }
+@end
+
+@implementation FunctionalLocation (LBTags)
+- (NSString *)lb_tagMadeIfNone { return LBMadeTag(self, @"PL-"); }
 @end
 
 @implementation Asset (LBTags)
@@ -64,21 +68,73 @@ static NSString *LBMadeTag(NSManagedObject<LBTagged> *thing, NSString *prefix) {
     return LBTaggedOf([Location class], tag, context);
 }
 
++ (FunctionalLocation *)placeTagged:(NSString *)tag inContext:(NSManagedObjectContext *)context {
+    return LBTaggedOf([FunctionalLocation class], tag, context);
+}
+
++ (NSManagedObject<LBTagged> *)thingTagged:(NSString *)tag besides:(NSManagedObject *)thing inContext:(NSManagedObjectContext *)context {
+    for (Class kind in @[ [StockUnit class], [Location class], [FunctionalLocation class] ]) {
+        for (NSManagedObject<LBTagged> *each in [kind lb_where:[NSPredicate predicateWithFormat:@"assetTag == %@", tag] sortedBy:nil
+                                                     inContext:context error:NULL]) {
+            if (each != thing && !each.isDeleted) return each;
+        }
+    }
+    return nil;
+}
+
++ (NSManagedObject<LBTagged> *)thingTagged:(NSString *)tag inContext:(NSManagedObjectContext *)context {
+    return [self unitTagged:tag inContext:context] ?: [self locationTagged:tag inContext:context]
+        ?: (NSManagedObject<LBTagged> *)[self placeTagged:tag inContext:context];
+}
+
 @end
 
 @implementation NSManagedObjectContext (LBTags)
 
+- (NSArray<NSManagedObject<LBTagged> *> *)lb_newlyTagged {
+    NSMutableArray *things = [NSMutableArray array];
+    for (NSManagedObject *object in [self.insertedObjects setByAddingObjectsFromSet:self.updatedObjects]) {
+        if (![object conformsToProtocol:@protocol(LBTagged)] || object.isDeleted) continue;
+        if (!((id<LBTagged>)object).assetTag.length || !(object.isInserted || object.changedValues[@"assetTag"])) continue;
+        [things addObject:object];
+    }
+    return things;
+}
+
 - (BOOL)lb_checkChangedTags:(NSError **)error {
-    NSSet *changed = [self.insertedObjects setByAddingObjectsFromSet:self.updatedObjects];
-    for (NSManagedObject *object in changed) {
-        BOOL unit = [object isKindOfClass:[StockUnit class]];
-        if (!unit && ![object isKindOfClass:[Location class]]) continue;
-        NSString *tag = ((id<LBTagged>)object).assetTag;
-        if (!tag.length || !(object.isInserted || object.changedValues[@"assetTag"])) continue;
-        id other = unit ? [LBTags locationTagged:tag inContext:self] : (id)[LBTags unitTagged:tag inContext:self];
-        if (other) return LBFail(error, [NSString stringWithFormat:unit ? @"The code %@ is a location's already." : @"The code %@ is a unit's already.", tag]);
+    for (NSManagedObject<LBTagged> *thing in [self lb_newlyTagged]) {
+        NSString *tag = thing.assetTag;
+        BOOL unit = [thing isKindOfClass:[StockUnit class]], location = [thing isKindOfClass:[Location class]];
+        NSString *whose = !unit && [LBTags unitTagged:tag inContext:self] ? @"a unit's"
+            : !location && [LBTags locationTagged:tag inContext:self] ? @"a location's"
+            : (unit || location) && [LBTags placeTagged:tag inContext:self] ? @"a place's" : nil;
+        if (whose) return LBFail(error, [NSString stringWithFormat:@"The code %@ is %@ already.", tag, whose]);
     }
     return YES;
+}
+
+- (void)lb_keepChangedTagsBy:(User *)user at:(NSDate *)moment {
+    NSMutableSet *kept = [NSMutableSet set];
+    for (NSManagedObject *object in self.insertedObjects) {
+        if (![object isKindOfClass:[TagAssignment class]]) continue;
+        TagAssignment *given = (TagAssignment *)object;
+        id thing = given.stockUnit ?: given.location ?: (id)given.functionalLocation;
+        if (thing) [kept addObject:[thing objectID]];
+    }
+    for (NSManagedObject<LBTagged> *thing in [self lb_newlyTagged]) {
+        if ([kept containsObject:thing.objectID]) continue;
+        NSString *was = thing.isInserted ? nil : [thing committedValuesForKeys:@[ @"assetTag" ]][@"assetTag"];
+        if ([was isEqual:thing.assetTag]) continue;
+        TagAssignment *given = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([TagAssignment class])
+                                                             inManagedObjectContext:self];
+        given.id = [NSUUID UUID];
+        given.assetTag = thing.assetTag;
+        given.assignedAt = moment;
+        given.assignedBy = user;
+        if ([thing isKindOfClass:[StockUnit class]]) given.stockUnit = (StockUnit *)thing;
+        else if ([thing isKindOfClass:[Location class]]) given.location = (Location *)thing;
+        else given.functionalLocation = (FunctionalLocation *)thing;
+    }
 }
 
 @end

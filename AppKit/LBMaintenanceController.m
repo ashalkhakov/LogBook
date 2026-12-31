@@ -37,6 +37,8 @@
 #import "LBJobWindowController.h"
 #import "LBTags.h"
 #import "LBLabelsView.h"
+#import "LBLabels.h"
+#import "LBPrinting.h"
 
 /* What each list's search looks in. */
 static NSString *const LBAssetsSearched = @"vehicleName CONTAINS[cd] $s OR lbKindText CONTAINS[cd] $s OR lbStateText CONTAINS[cd] $s "
@@ -66,6 +68,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 @end
 
 @implementation LBMaintenanceController {
+    /* The server asked to print or to move a code: not twice at once. */
+    BOOL _asksTheServer;
     LBMainWindowController *_logbook;
     ORMFlowSession *_flow;
     /* The indicators are behind: worked out again as their page is shown
@@ -449,7 +453,111 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     }];
 }
 
+/* On a label printer, by the server, where their catalog has one, chosen
+   here with the sheet of labels this computer prints; else that sheet. */
 - (void)printLabelsOf:(NSArray<Asset *> *)assets {
+    NSArray<StockUnit *> *units = [assets valueForKeyPath:@"@unionOfObjects.stockUnit"];
+    NSSet *catalogs = [NSSet setWithArray:[units valueForKeyPath:@"@distinctUnionOfObjects.lb_labelCatalog"]];
+    NSArray<Printer *> *printers = catalogs.count == 1 && units.count == assets.count ? units[0].lb_labelPrinters : @[];
+    if (!printers.count) return [self printSheetOf:assets];
+    __weak LBMaintenanceController *weakSelf = self;
+    [self choosePrinter:printers sheet:YES then:^(Printer *printer) {
+        if (printer) [weakSelf printLabelsOfThings:units on:printer];
+        else [weakSelf printSheetOf:assets];
+    }];
+}
+
+/* One of the printers; nil given for the sheet, where it is offered. One
+   printer alone is not asked about. */
+- (void)choosePrinter:(NSArray<Printer *> *)printers sheet:(BOOL)sheet then:(void (^)(Printer *))then {
+    if (printers.count == 1 && !sheet) return then(printers[0]);
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (Printer *printer in printers) [rows addObject:[LBPickerRow rowOf:printer columns:@[ printer.lbTitle, printer.printerAddress ?: @"" ]]];
+    if (sheet) [rows addObject:[LBPickerRow rowOf:[NSNull null] columns:@[ @"A sheet of labels (A4)", @"This computer's printer" ]]];
+    _labelPrinterPicker = [[LBPicker alloc] initWithTitle:@"Print On" columns:@[ @"Printer", @"Address" ] rows:rows chosen:@[ printers[0] ] several:NO];
+    _labelPrinterPicker.needsOne = YES;
+    __weak LBMaintenanceController *weakSelf = self;
+    [_labelPrinterPicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_labelPrinterPicker = nil;
+        if (chosen.count) then(chosen[0] == [NSNull null] ? nil : chosen[0]);
+    }];
+}
+
+- (void)printLabelsOfThings:(NSArray<NSManagedObject<LBLabelled> *> *)things on:(Printer *)printer {
+    /* The run loop turns while the server is asked: not twice at once. */
+    if (_asksTheServer || (_logbook.context.hasChanges && ![self saveChanges])) return;
+    _asksTheServer = YES;
+    NSError *error = nil;
+    BOOL printed = [[[LBPrinting alloc] initWithStore:_logbook.store.local] printLabelsOf:things on:printer error:&error];
+    _asksTheServer = NO;
+    [self reload];
+    if (!printed) [self refuse:error.localizedDescription ?: @"Not printed."];
+}
+
+- (IBAction)printPlaceLabels:(id)sender {
+    if (_labelPrinterPicker || _placePicker || self.window.attachedSheet) return;
+    NSArray<FunctionalLocation *> *places = self.placeRows;
+    if (!places.count) return;
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    NSMutableArray *unlabelled = [NSMutableArray array];
+    for (FunctionalLocation *place in places) {
+        [rows addObject:[LBPickerRow rowOf:place columns:@[ place.lb_labelTitle, place.lb_labelDetail, place.assetTag ?: @"", place.lbLabelState ]]];
+        if (!place.label) [unlabelled addObject:place];
+    }
+    _placePicker = [[LBPicker alloc] initWithTitle:@"Print Labels" columns:@[ @"Label of", @"Within", @"Code", @"Label" ] rows:rows
+                                            chosen:unlabelled several:YES];
+    _placePicker.needsOne = YES;
+    __weak LBMaintenanceController *weakSelf = self;
+    [_placePicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_placePicker = nil;
+        if (chosen.count) [controller printLabelsOfPlaces:chosen];
+    }];
+}
+
+/* The printers every one of them may be printed on. */
+- (void)printLabelsOfPlaces:(NSArray<FunctionalLocation *> *)places {
+    NSMutableArray<Printer *> *printers = [places[0].lb_labelPrinters mutableCopy];
+    for (FunctionalLocation *place in places) {
+        NSArray *its = place.lb_labelPrinters;
+        [printers filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id printer, NSDictionary *bindings) { return [its containsObject:printer]; }]];
+    }
+    if (!printers.count) return [self refuse:@"No printer prints the labels of all of these: set one up on a catalog's Printers page, or choose fewer places."];
+    __weak LBMaintenanceController *weakSelf = self;
+    [self choosePrinter:printers sheet:NO then:^(Printer *printer) { [weakSelf printLabelsOfThings:places on:printer]; }];
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingPlaceCode {
+    return [NSSet setWithObject:@"placesList.selection.assetTag"];
+}
+
+- (NSString *)placeCode {
+    return [[self chosenIn:_placesList] assetTag];
+}
+
+/* The place's code, typed or scanned, saved at once (what is on something
+   else, the save asks about: LBStore's movesCode). The field reads it again
+   once it is done setting it: what was typed may not be what the place has. */
+- (void)setPlaceCode:(NSString *)typed {
+    FunctionalLocation *place = [self chosenIn:_placesList];
+    NSString *code = [typed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] ?: @"";
+    [self performSelector:@selector(placeCodeSettled) withObject:nil afterDelay:0];
+    if (!place || _asksTheServer || [code isEqualToString:place.assetTag ?: @""]) return;
+    place.assetTag = code.length ? code : nil;
+    _asksTheServer = YES;
+    [self saveChanges];
+    _asksTheServer = NO;
+}
+
+- (void)placeCodeSettled {
+    [self willChangeValueForKey:@"placeCode"];
+    [self didChangeValueForKey:@"placeCode"];
+}
+
+- (void)printSheetOf:(NSArray<Asset *> *)assets {
     NSMutableArray<LBLabel *> *labels = [NSMutableArray array];
     for (Asset *asset in assets) {
         NSString *tag = [asset lb_tagMadeIfNone];

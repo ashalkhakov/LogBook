@@ -1,4 +1,5 @@
 #import "LBWorkspace.h"
+#import "FunctionalLocation+CoreDataClass.h"
 #import "LBMainWindowController.h"
 #import "LBScreen.h"
 #import "LBStore.h"
@@ -434,6 +435,17 @@ static void *LBScreenTitled = &LBScreenTitled;
     [maintenance.tabs selectTabViewItemWithIdentifier:tab];
     _navigating = NO;
     return [self present:maintenance place:[@"maintenance " stringByAppendingString:tab] recording:YES asking:NO];
+}
+
+- (BOOL)showPlace:(FunctionalLocation *)place {
+    if (![self showMaintenanceTab:@"locations"]) return NO;
+    LBMaintenanceController *maintenance = self.maintenance;
+    for (FunctionalLocation *each in maintenance.placesList.arrangedObjects) {
+        if (![each.id isEqual:place.id]) continue;
+        [maintenance.placesList setSelectedObjects:@[ each ]];
+        return YES;
+    }
+    return NO;
 }
 
 - (LBReviewController *)review {

@@ -33,6 +33,31 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
     return object && [service request:request holds:relation onObject:object];
 }
 
+/* Who each context works for, while it lives: requests run side by side.
+   (GNUstep's context has no userInfo.) */
+static NSMapTable<NSManagedObjectContext *, NSString *> *LBWriters(void) {
+    static NSMapTable *writers;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ writers = [NSMapTable weakToStrongObjectsMapTable]; });
+    return writers;
+}
+
+void LBActsIn(NSManagedObjectContext *context, ODataRequest *request) {
+    NSString *email = LBEmailOf(request);
+    NSMapTable *writers = LBWriters();
+    @synchronized (writers) {
+        if (email) [writers setObject:email forKey:context];
+        else [writers removeObjectForKey:context];
+    }
+}
+
+User *LBWriterIn(NSManagedObjectContext *context) {
+    NSMapTable *writers = LBWriters();
+    NSString *email;
+    @synchronized (writers) { email = [writers objectForKey:context]; }
+    return email ? [User lb_withEmail:email inContext:context] : nil;
+}
+
 #pragma mark The handlers
 
 /* What every set's handler does: what a signed-in user writes is theirs
@@ -72,6 +97,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
         [reply failWithError:ODataServiceError(403, why)];
         return nil;
     }
+    LBActsIn(request.context, request);
     NSManagedObject *made = [super insertObjectWithValues:values request:request reply:reply];
     if (made) [self made:made by:email];
     return made;
@@ -86,6 +112,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
         [reply failWithError:ODataServiceError(403, why)];
         return nil;
     }
+    LBActsIn(request.context, request);
     return [super updateObject:object values:[self changeable:values] request:request reply:reply];
 }
 
@@ -157,13 +184,18 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
 
 @implementation LBUserHandler
 
-/* The users one sees: themselves, and whoever they share a vehicle with. */
+/* The users one sees: themselves, whoever they share a vehicle with, and
+   whoever gave a code to what they are responsible for. */
 static NSPredicate *LBUsersSeenBy(NSString *email) {
     return [NSPredicate predicateWithFormat:@"email == %@"
                                              " OR SUBQUERY(vehicleDrivers, $d, $d.vehicle.owner.email == %@"
                                              " OR ANY $d.vehicle.vehicleDrivers.user.email == %@).@count > 0"
-                                             " OR SUBQUERY(ownedVehicles, $v, ANY $v.vehicleDrivers.user.email == %@).@count > 0",
-                                             email, email, email, email];
+                                             " OR SUBQUERY(ownedVehicles, $v, ANY $v.vehicleDrivers.user.email == %@).@count > 0"
+                                             " OR SUBQUERY(tagAssignmentsAsAssignedBy, $g, $g.location.warehouse.catalog.catalogOwner.email == %@"
+                                             " OR ANY $g.location.warehouse.warehouseStaffs.user.email == %@"
+                                             " OR $g.stockUnit.stockItem.catalog.catalogOwner.email == %@ OR $g.stockUnit.asset.owner.email == %@"
+                                             " OR $g.functionalLocation.keeper.email == %@).@count > 0",
+                                             email, email, email, email, email, email, email, email, email];
 }
 
 - (NSPredicate *)visibleTo:(NSString *)email request:(ODataRequest *)request {

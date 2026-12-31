@@ -4180,6 +4180,62 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     [card close];
 }
 
+/* Places' labels and an asset's, as the stock's are: the yard's and the
+   room's printed by the server on the catalog's printer, each given a
+   code; the Golf's, that printer chosen over the sheet; the room's code
+   typed for the yard: asked first, not moved, then moved; the room's label
+   by the server's record; a scan in Stock's search opens the place. */
+static void LBPlaceLabelSteps(LBMainWindowController *controller, LBMaintenanceController *maintenance, FunctionalLocation *yard, FunctionalLocation *room,
+                              Vehicle *golf) {
+    NSWindow *window = controller.window;
+    Catalog *catalog = golf.stockUnit.stockItem.catalog;
+    Printer *printer = [catalog lb_newPrinterNamed:@"Zebra"];
+    printer.printerAddress = [NSProcessInfo processInfo].environment[@"LB_PRINTERS"] ?: @"";
+    NSError *error = nil;
+    LBCheck(@"a printer of the Golf's catalog", [controller.store saveContext:controller.context error:&error], error);
+    LBClick(window, @"printPlaceLabels");
+    LBPicker *picker = maintenance.placePicker;
+    LBCheck(@"Print Labels… under Locations: the places, those with no label ticked", picker && picker.chosenObjects.count == maintenance.placeRows.count, picker.countText);
+    if (!picker) return;
+    LBClick(picker.panel, @"pickerChoose");
+    LBSpin();
+    LBCheck(@"printed: each a code, to stick on; printed from now on by that catalog", [yard.assetTag hasPrefix:@"PL-"] && [room.assetTag hasPrefix:@"PL-"]
+                && [room.lbLabelState isEqual:@"To stick on"] && room.labelCatalog == catalog && [[LBServerOf(room) assetTag] isEqual:room.assetTag],
+            controller.lastError ?: room.assetTag);
+    [maintenance printLabelsOf:@[ golf ]];
+    LBPicker *printers = maintenance.labelPrinterPicker;
+    LBCheck(@"an asset's: the printer, or the sheet", printers.rows.count == 2 && [printers.chosenObjects isEqualToArray:@[ printer ]], printers.countText);
+    if (printers) LBClick(printers.panel, @"pickerChoose");
+    LBSpin();
+    LBCheck(@"printed by the server", [golf.stockUnit.lbLabelState isEqual:@"To stick on"] && golf.lb_tag.length, controller.lastError ?: golf.lb_tag);
+
+    [maintenance.placesList setSelectedObjects:@[ yard ]];
+    LBSpin();
+    LBCheck(@"the yard's label, printed", yard.label && [LBServerOf(yard) label], yard.label);
+    LBType(window, @"placeCode", @"YARD-1");
+    [controller.store syncAndWait:NULL];
+    LBSpin();
+    LBCheck(@"a code of its own typed: the label printed with the other one is no longer its, at the server neither", [yard.assetTag isEqual:@"YARD-1"]
+                && !yard.label && [[LBServerOf(yard) assetTag] isEqual:@"YARD-1"] && ![LBServerOf(yard) label],
+            controller.lastError ?: [NSString stringWithFormat:@"%@: here %@, there %@", yard.assetTag, yard.label.id, [(Label *)[LBServerOf(yard) label] id]]);
+    NSString *code = [room.assetTag copy], *its = [yard.assetTag copy];
+    LBType(window, @"placeCode", code);
+    LBSpin();
+    LBCheck(@"the room's code typed for the yard: asked first; not moved, both as they were", [controller.lastAsked containsString:code]
+                && [yard.assetTag isEqual:its] && [room.assetTag isEqual:code], controller.lastAsked);
+    LBCheck(@"and its field says its own again", [[(NSTextField *)LBControl(window.contentView, @"placeCode") stringValue] isEqual:its], its);
+    controller.movesLabels = YES;
+    LBType(window, @"placeCode", code);
+    LBSpin();
+    LBCheck(@"moved: the yard's, the room with none; the server's the same", [yard.assetTag isEqual:code] && !room.assetTag && !room.label
+                && [[LBServerOf(yard) assetTag] isEqual:code] && ![LBServerOf(room) assetTag], controller.lastError ?: yard.assetTag);
+    LBCheck(@"who gave it is kept", [[yard.tagAssignments.allObjects valueForKey:@"assetTag"] containsObject:code], yard.tagAssignments);
+    LBCheck(@"its label scanned: Locations, the yard chosen", [controller.workspace showPlace:[LBTags placeTagged:code inContext:controller.context]]
+                && maintenance.placesList.selectedObjects.firstObject == yard, maintenance.placesList.selectedObjects);
+    [controller.context deleteObject:printer];
+    LBCheck(@"the printer removed", [controller.store saveContext:controller.context error:&error], error);
+}
+
 /* Maintenance's Locations and Crews, as a user: a site, then an area
    within it, each in the model's form SetUpPlace; the Golf installed in
    the area (InstallAsset), in it and in the site, and among its records
@@ -4249,6 +4305,7 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
                 && [record.session.form.name isEqual:@"RecordInstallation"] && [record valueForKey:@"installedAt"] == room,
             [NSString stringWithFormat:@"%@, tab %@, at %@", record.session.form.name, controller.recordForms.selectedTabViewItem.identifier,
                                        [[record valueForKey:@"installedAt"] valueForKey:@"lbPath"]]);
+    LBPlaceLabelSteps(controller, maintenance, yard, room, golf);
     [maintenance.placesList setSelectedObjects:@[ yard ]];
     LBSpin();
     LBCheck(@"the yard chosen: the Golf under it, installed at the room",
@@ -4512,6 +4569,21 @@ static void LBTagSteps(LBMainWindowController *controller, Vehicle *kept, Vehicl
     NSArray *read = LBReadLabels(labels);
     LBCheck(@"each label's QR code read back: its tag", [read isEqualToArray:tags], read);
 #endif
+
+    /* The Polo's label on the Golf: asked, then moved. */
+    [controller.workspace showAsset:golf];
+    LBSpin();
+    LBType(window, @"assetTag", poloTag);
+    LBMenuCommand(window, @selector(save:));
+    LBCheck(@"the Polo's tag typed on the Golf's page: asked, not moved", [controller.lastAsked containsString:poloTag]
+                && [golf.lb_tag isEqual:@"GOLF-01"] && [polo.lb_tag isEqual:poloTag] && !controller.lastError, controller.lastAsked);
+    controller.movesLabels = YES;
+    LBType(window, @"assetTag", poloTag);
+    LBMenuCommand(window, @selector(save:));
+    LBSpin();
+    LBCheck(@"moved: the Golf's, the Polo with none, the server's the same", [golf.lb_tag isEqual:poloTag] && !polo.lb_tag
+                && [[LBServerOf(golf.stockUnit) assetTag] isEqual:poloTag] && ![LBServerOf(polo.stockUnit) assetTag], controller.lastError ?: golf.lb_tag);
+    controller.movesLabels = NO;
 }
 
 /* A job, as a user plans one (docs/CSDP.md, A job): New Job… under Work
@@ -5530,6 +5602,25 @@ static void LBPrintPicked(LBStockEditor *editor, NSUInteger ticked) {
     LBCheck(@"the shelf's code scanned: the warehouses' page, at the shelf", [settings.tabs.selectedTabViewItem.identifier isEqual:@"warehouses"]
                 && [LBWorkspace current].shownScreen == settings && settings.locationList.selectedObjects.firstObject == shelf,
             settings.locationList.selectedObjects);
+
+    /* The shelf's label, typed on a new one: asked as it is saved. */
+    LBMainWindowController *main = [LBWorkspace current].windowController;
+    NSString *code = [shelf.assetTag copy];
+    LBClick(settings.window, @"addLocation");
+    LBTypeInRow(settings.window, @"a second location's name", @"Shelf B");
+    Location *other = settings.locationList.selectedObjects.firstObject;
+    LBTypeInCell(settings.window, @"locationsTable", 2, code);
+    LBSavedIn(settings, @"the new shelf saved");
+    LBCheck(@"Shelf A's code typed on Shelf B: asked, not moved: B with none, A as it was", [main.lastAsked containsString:code] && other != shelf
+                && [other.locationName isEqual:@"Shelf B"] && !other.assetTag && [shelf.assetTag isEqual:code], main.lastAsked);
+    main.movesLabels = YES;
+    LBTypeInCell(settings.window, @"locationsTable", 2, code);
+    LBMenuCommand(settings.window, @selector(save:));
+    LBSpin();
+    LBCheck(@"nothing left to save", !settings.context.lb_hasUnsavedChanges && !settings.lastError, settings.lastError ?: settings.context.lb_unsavedChanges);
+    LBCheck(@"moved: B's, A with none, the server's the same", [other.assetTag isEqual:code] && !shelf.assetTag && !shelf.label
+                && [[LBServerOf(other) assetTag] isEqual:code] && ![LBServerOf(shelf) assetTag], settings.lastError ?: other.assetTag);
+    main.movesLabels = NO;
 }
 
 @end

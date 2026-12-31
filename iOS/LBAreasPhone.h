@@ -5,7 +5,10 @@
 //                          those they oversee or keep), each with its assets
 //                          and open orders; the open work at those places;
 //                          the open jobs of their assets; a place chosen
-//                          shows its assets' work orders; Scan reads a label
+//                          shows its assets' work orders, its (i) its page;
+//                          the labels to stick on; Scan reads a label
+//   LBPlaceViewController  a place: its code and its label (LBLabelsPhone.h),
+//                          the assets in it, the open work there
 //   LBJobViewController    a job: when, by whom, and its orders as a
 //                          checklist, each ticked once done; Scan opens the
 //                          order of the asset whose label it reads
@@ -44,10 +47,23 @@ NS_ASSUME_NONNULL_BEGIN
 - (UIViewController *)showJob:(Job *)job;
 // Scan: the camera over the screen; what it reads, -scanned:.
 - (IBAction)scan:(nullable id)sender;
-// A tag read: the order of its asset in an open job, shown; else the
-// asset's work orders. nil, and said, where no asset has the tag.
+// A place's page shown (its (i) tapped, its label scanned).
+- (UIViewController *)showPlace:(FunctionalLocation *)place;
+// A tag read: a place's, its page; an asset's, its order in an open job,
+// shown, else its work orders. nil, and said, where neither has the tag.
 - (nullable UIViewController *)scanned:(NSString *)tag;
 @property (nonatomic, readonly, copy, nullable) NSString *lastSaid;
+@end
+
+@interface LBPlaceViewController : UITableViewController
+- (instancetype)initWithPlace:(FunctionalLocation *)place phone:(LBPhone *)phone NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
+- (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
+- (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
+@property (nonatomic, readonly) FunctionalLocation *place;
+// "Where: Leipzig yard / Generator room", "Code: PL-1A2B3C4D", "Label: To
+// stick on", then its assets' names, then its open work's titles.
+- (NSArray<NSString *> *)shownRows;
 @end
 
 @interface LBJobViewController : UITableViewController

@@ -360,7 +360,9 @@ so SKUs have room for 120 characters.
 
 Every location and every unit can carry a **label**: a QR code, its name,
 and under it where it is (a location) or its serial number (a unit). A
-scan then says which one it is.
+scan then says which one it is. An asset's label is its unit's, the same
+one; a place of the maintenance side has a label too, printed, stuck on
+and moved in the same way ([MAINTENANCE.md](MAINTENANCE.md#labels)).
 
 1. **A printer is set up** once, by the catalog's owner, on the desktop:
    the catalog's **Printers** page, **+**, its name, its address (the
@@ -387,12 +389,22 @@ count asks for a location, **Scan Its Label…** chooses it. On the desktop,
 a scanner's reading in Stock's search opens either.
 
 A code belongs to the thing, not to its label (`Shared/LBTags.h`), so an
-RFID tag could carry the same code later. A code is on one thing only.
+RFID tag could carry the same code later. A code is on one thing only, of
+whatever kind.
+
+**A code in use is moved** where it is given to another thing: typed there
+on the desktop and saved, or scanned onto it on the phone. Both say what it
+is on and ask first. Moved, the first is left with no code and no label,
+and what was recorded of each stays its own. Not moved, both are as they
+were. The server moves it, so offline it is refused. Giving or moving a
+code is for who is responsible for the thing, and moving it for who is
+responsible for both ([Who may](#who-may)). Each code given is kept, with who gave
+it and when.
 Printing needs the server: offline, it is refused, and nothing is printed.
 
-The Assets page's Print Labels… is another thing: a sheet of the assets'
-labels, printed on an ordinary printer by the desktop itself
-([MAINTENANCE.md](MAINTENANCE.md)).
+The Assets page's Print Labels… prints on these printers too, or on a
+sheet, on an ordinary printer, by the desktop itself
+([MAINTENANCE.md](MAINTENANCE.md#labels)).
 
 ## Moves: transfers and adjustments
 
@@ -586,6 +598,8 @@ set.
 | warehouses, locations, staff | yes | locations of theirs | |
 | label printers: set up, try | yes | | |
 | print labels, say they are stuck on | yes | at theirs | at theirs |
+| give a location a code, or move it | yes | at theirs | |
+| give a unit a code, or move it | yes, and its asset's owner | | |
 | orders: make, confirm, close, cancel | yes | yes | |
 | receive, ship, return, transfer, adjust, count, assemble | yes | at theirs | at theirs |
 | a record's parts: its sale, from where it ships | yes | at theirs | at theirs |
@@ -611,7 +625,7 @@ Logbook's namespace):
 | an assembly's moves | `<assembly id> uses <item id>`, `<assembly id> makes` |
 | a count's adjustment | `<count id> for <item id> at <location id>` |
 | a holding | `<item id> at <location id>` |
-| a label | `label of <location or unit id>` |
+| a label | `label of <location, unit or place id>` |
 | a reorder's draft order, its lines | `reorder <rule date> from <supplier id>`, `<order id> for <item id>` |
 
 A holding named by its item and location is one holding however many
@@ -634,7 +648,8 @@ devices make it.
   | `Assemble` | a kit | `Batches`, `At`, `Day`, `Disassemble` | the assembly |
   | `Count` | a warehouse | `Location` (none: all of it), `Found` [{Item, Location, Quantity}], `Day` | the count |
   | `Reorder` | a warehouse | `Day` | the drafts |
-  | `PrintLabels` | a printer | `Locations` [id], `Units` [id] (200 at most) | the labels |
+  | `PrintLabels` | a printer | `Locations` [id], `Units` [id], `Places` [id] (200 at most) | the labels |
+  | `TakeCode` | a location, a unit, a place | `Code`, `From` (what it is on now, where it is in use) | nothing |
   | `TestPrint` | a printer | | nothing |
 
   An order or a count posted with no number is given the next.

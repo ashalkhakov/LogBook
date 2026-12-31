@@ -1,5 +1,6 @@
 #import "LBPrintActions.h"
 #import "LBActions.h"
+#import "LBPermissions.h"
 #import "LBProcedures.h"
 #import <ODataKit/ODataError.h>
 
@@ -17,9 +18,10 @@ void LBSetUpPrinting(LBLabelReport *report, LBPrintAllowance *allowance) {
 @implementation Printer (LBPrintActions)
 
 + (NSDictionary<NSString *, NSString *> *)ODataOperationTypes {
-    return @{ @"printLabelsWithLocations:units:reply:" : @"Collection(Default.Label)",
-              @"printLabelsWithLocations:units:reply:.locations" : @"Edm.Untyped",
-              @"printLabelsWithLocations:units:reply:.units" : @"Edm.Untyped" };
+    return @{ @"printLabelsWithLocations:units:places:reply:" : @"Collection(Default.Label)",
+              @"printLabelsWithLocations:units:places:reply:.locations" : @"Edm.Untyped",
+              @"printLabelsWithLocations:units:places:reply:.units" : @"Edm.Untyped",
+              @"printLabelsWithLocations:units:places:reply:.places" : @"Edm.Untyped" };
 }
 
 /* The labels drawn and sent to it. */
@@ -37,7 +39,11 @@ void LBSetUpPrinting(LBLabelReport *report, LBPrintAllowance *allowance) {
     for (id each in [ids isKindOfClass:[NSArray class]] ? ids : @[ [NSNull null] ]) {
         NSManagedObject<LBLabelled> *thing = [each isKindOfClass:[NSString class]] ? [cls lb_withID:each inContext:self.managedObjectContext] : nil;
         if (!thing || thing.lb_labelCatalog != self.catalog) {
-            [reply failWithError:ODataServiceError(400, @"Locations and Units are the ids of those of the printer's catalog: [\"<id>\", ...]")];
+            [reply failWithError:ODataServiceError(400, @"Locations, Units and Places are the ids of those of the printer's catalog: [\"<id>\", ...]")];
+            return NO;
+        }
+        if (!LBHolds(reply.request, @"labeller", thing)) {
+            [reply failWithError:ODataServiceError(403, [NSString stringWithFormat:@"The labels of %@ are printed by who works there", thing.lb_labelTitle])];
             return NO;
         }
         if (![things containsObject:thing]) [things addObject:thing];
@@ -45,15 +51,18 @@ void LBSetUpPrinting(LBLabelReport *report, LBPrintAllowance *allowance) {
     return YES;
 }
 
-- (NSArray<Label *> *)printLabelsWithLocations:(NSArray *)locations units:(NSArray *)units reply:(ODataReply *)reply {
+- (NSArray<Label *> *)printLabelsWithLocations:(NSArray *)locations units:(NSArray *)units places:(NSArray *)places
+                                           reply:(ODataReply *)reply {
     NSMutableArray<NSManagedObject<LBLabelled> *> *things = [NSMutableArray array];
-    if (![self lb_add:locations of:[Location class] to:things reply:reply] || ![self lb_add:units of:[StockUnit class] to:things reply:reply]) return nil;
+    if (![self lb_add:locations of:[Location class] to:things reply:reply] || ![self lb_add:units of:[StockUnit class] to:things reply:reply]
+        || ![self lb_add:places of:[FunctionalLocation class] to:things reply:reply]) return nil;
     NSError *error = nil;
     if (!things.count || things.count > LBMostLabels) {
         LBFail(&error, things.count ? [NSString stringWithFormat:@"Print at most %lu labels at once.", (unsigned long)LBMostLabels]
                                     : @"Say what to print the labels of.");
         return LBRefuseReply(reply, error), nil;
     }
+    LBActsIn(self.managedObjectContext, reply.request);
     NSDate *now = [NSDate date];
     NSMutableArray<Label *> *labels = [NSMutableArray array];
     NSMutableArray<LBLabelText *> *texts = [NSMutableArray array];
@@ -75,4 +84,33 @@ void LBSetUpPrinting(LBLabelReport *report, LBPrintAllowance *allowance) {
     if (![self lb_print:@[ text ] named:@"LogBook: test" error:&error]) LBRefuseReply(reply, error);
 }
 
+@end
+
+/* The code given to the thing by who is responsible for it, and for what
+   has it now. */
+static void LBTakeCode(NSManagedObject<LBLabelled> *thing, NSString *code, NSString *from, ODataReply *reply) {
+    NSManagedObject<LBTagged> *has = [LBTags thingTagged:code inContext:thing.managedObjectContext];
+    if (has && (id)has != thing) {
+        NSUUID *said = from.length ? [[NSUUID alloc] initWithUUIDString:from] : nil;
+        NSString *title = ((NSManagedObject<LBLabelled> *)has).lb_labelTitle;
+        if (![[has valueForKey:@"id"] isEqual:said])
+            return [reply failWithError:ODataServiceError(400, [NSString stringWithFormat:@"The code %@ is on %@ already.", code, title])];
+        if (!LBHolds(reply.request, @"tagger", has))
+            return [reply failWithError:ODataServiceError(403, [NSString stringWithFormat:@"The code is on %@: only who is responsible for that takes it", title])];
+    }
+    LBActsIn(thing.managedObjectContext, reply.request);
+    NSError *error = nil;
+    if (!LBGiveCode(thing, code, &error)) LBRefuseReply(reply, error);
+}
+
+@implementation Location (LBCodeActions)
+- (void)takeCodeWithCode:(NSString *)code from:(NSString *)from reply:(ODataReply *)reply { LBTakeCode(self, code, from, reply); }
+@end
+
+@implementation StockUnit (LBCodeActions)
+- (void)takeCodeWithCode:(NSString *)code from:(NSString *)from reply:(ODataReply *)reply { LBTakeCode(self, code, from, reply); }
+@end
+
+@implementation FunctionalLocation (LBCodeActions)
+- (void)takeCodeWithCode:(NSString *)code from:(NSString *)from reply:(ODataReply *)reply { LBTakeCode(self, code, from, reply); }
 @end

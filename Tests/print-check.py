@@ -23,7 +23,10 @@ warehouse, Carl is no one of it.
   there, the action is refused, in words that say so, and nothing is saved;
 - no code is on both a location and a unit; a location removed takes its
   label with it;
-- a server with no printers in its settings prints nothing, and says so.
+- a server with no printers in its settings prints nothing, and says so;
+- a place is labelled as a shelf is; only who works there prints its label,
+  only who is responsible gives a code or moves one, for both things; each
+  code given is kept, with who gave it, and no one changes that.
 """
 import json
 import os
@@ -42,7 +45,7 @@ from print_queue import Queue, attributes, serve
 
 SERVER = sys.argv[1] if len(sys.argv) > 1 else "build/logbook-server"
 KEPT = sys.argv[2] if len(sys.argv) > 2 else None
-ANNA, BOB, CARL = "anna@example.org", "bob@example.org", "carl@example.org"
+ANNA, BOB, CARL, DAVE, ERIN = "anna@example.org", "bob@example.org", "carl@example.org", "dave@example.org", "erin@example.org"
 failures = []
 
 
@@ -239,9 +242,86 @@ def printing(port):
         check("the shelf removed, its label is too", status == 204 and label["Id"] not in left and len(left) == 1, (status, answer, left))
 
 
+def codes(port):
+    """Codes and labels of shelves, units (assets) and places alike: who
+    prints, who gives and takes a code, and what is kept of it. Dave
+    manages the warehouse; Erin keeps another, and is of the crew of the
+    garage, a place Anna keeps; Carl is no one."""
+    with Server("ipp://127.0.0.1:%d/printers/Labels" % port) as s:
+        catalog, warehouse, shelf, unit = s.catalog()
+        get = lambda path, user=ANNA: request("GET", s.root + path, user=user)[1]
+        code_of = lambda kind, one: get("%s(%s)" % (kind, one))["AssetTag"]
+
+        def take(kind, one, code, user, source=None):
+            return request("POST", s.root + "%s(%s)/Default.TakeCode" % (kind, one), dict({"Code": code}, **({"From": source} if source else {})), user)
+
+        for user in (CARL, DAVE, ERIN):
+            request("POST", s.root + "Users", {"Email": user})
+        other = s.made("Warehouses", {"Catalog@odata.bind": "Catalogs(%s)" % catalog, "WarehouseName": "Annex"})
+        for who, where, role in ((DAVE, warehouse, "Manager"), (ERIN, other, "Keeper")):
+            s.made("WarehouseStaffs", {"Warehouse@odata.bind": "Warehouses(%s)" % where, "User@odata.bind": "Users('%s')" % who, "StaffRole": role})
+        printed_by = {"LabelCatalog@odata.bind": "Catalogs(%s)" % catalog}
+        house = s.made("FunctionalLocations", dict(printed_by, PlaceName="House", PlaceKind="Site"))
+        garage = s.made("FunctionalLocations", dict(printed_by, PlaceName="Garage", PlaceKind="Area",
+                                                    **{"Container@odata.bind": "FunctionalLocations(%s)" % house}))
+        crew = s.made("Crews", {"CrewName": "Crew"})
+        s.made("CrewMemberships", {"FromDate": "2026-01-01", "Member@odata.bind": "Users('%s')" % ERIN, "Crew@odata.bind": "Crews(%s)" % crew})
+        s.made("CrewCoverages", {"Crew@odata.bind": "Crews(%s)" % crew, "FunctionalLocation@odata.bind": "FunctionalLocations(%s)" % garage})
+        printer = s.printer(catalog, "ipp://127.0.0.1:%d/printers/Labels" % port)[1]["Id"]
+
+        status, answer = request("POST", s.root + "FunctionalLocations", dict(printed_by, Id=str(uuid.uuid4()), PlaceName="Carl's", PlaceKind="Site"), CARL)
+        check("Carl's place is not printed by Anna's catalog", status in (400, 403, 404), (status, answer))
+        status, answer = s.act(printer, "PrintLabels", {"Places": [garage]}, BOB)
+        check("Bob, who does not work at the garage, prints it no label", status == 403 and not code_of("FunctionalLocations", garage), (status, answer))
+        status, answer = s.act(printer, "PrintLabels", {"Places": [garage]}, ERIN)
+        garage_code = code_of("FunctionalLocations", garage)
+        check("Erin, of its crew, does, and it has a code", status == 200 and (garage_code or "").startswith("PL-"), (status, answer, garage_code))
+        status, answer = s.act(printer, "PrintLabels", {"Locations": [shelf]}, ERIN)
+        check("a shelf of a warehouse she does not keep: refused", status == 403 and not code_of("Locations", shelf), (status, answer))
+        label = answer = get("FunctionalLocations(%s)/Label" % garage)
+        status, answer = request("PATCH", s.root + "Labels(%s)" % label["Id"], {"StuckOnAt": "2026-12-30T12:00:00Z"}, ERIN)
+        check("she sticks the garage's on", status in (200, 204), (status, answer))
+
+        status, answer = take("Locations", shelf, "SHELF-1", BOB)
+        check("Bob, a keeper, gives the shelf no code", status == 403, (status, answer))
+        status, answer = take("Locations", shelf, "SHELF-1", DAVE)
+        check("Dave, its manager, does", status == 204 and code_of("Locations", shelf) == "SHELF-1", (status, answer))
+        status, answer = take("StockUnits", unit, "SHELF-1", ANNA)
+        check("a code in use is not taken unless it is said from what", status == 400 and "Shelf A" in said(answer), (status, answer))
+        status, answer = take("Locations", shelf, garage_code, DAVE, garage)
+        check("Dave does not take the garage's: he does not keep it", status == 403 and code_of("FunctionalLocations", garage) == garage_code, (status, answer))
+        status, answer = take("StockUnits", unit, "SHELF-1", ANNA, shelf)
+        check("Anna moves the shelf's to the unit: the shelf has none", status == 204 and code_of("StockUnits", unit) == "SHELF-1" and code_of("Locations", shelf) is None,
+              (status, answer, code_of("Locations", shelf)))
+        second = s.made("Locations", {"Warehouse@odata.bind": "Warehouses(%s)" % warehouse, "LocationName": "Shelf B", "AssetTag": "SHELF-2"}, DAVE)
+        status, answer = take("Locations", shelf, "SHELF-2", DAVE, second)
+        check("and one shelf's to another", status == 204 and code_of("Locations", shelf) == "SHELF-2" and code_of("Locations", second) is None, (status, answer))
+        status, answer = take("StockUnits", unit, garage_code, ANNA, garage)
+        left = get("Labels")["value"]
+        check("the garage's to the unit: its old label is no longer its", status == 204 and code_of("StockUnits", unit) == garage_code
+              and label["Id"] not in [l["Id"] for l in left], (status, answer, left))
+        status, answer = request("PATCH", s.root + "FunctionalLocations(%s)" % garage, {"AssetTag": "SHELF-2"})
+        check("a shelf's code typed on a place: refused", status == 400 and "already" in said(answer), (status, answer))
+
+        kept = sorted(get("TagAssignments?$expand=AssignedBy,Location,StockUnit,FunctionalLocation")["value"], key=lambda g: g["AssignedAt"])
+        told = [(g["AssetTag"], g["AssignedBy"] and g["AssignedBy"]["Email"],
+                 next((g[k]["Id"].lower() for k in ("Location", "StockUnit", "FunctionalLocation") if g[k]), None)) for g in kept]
+        check("each code given is kept, with who gave it", told == [
+            (garage_code, ERIN, garage), ("SHELF-1", DAVE, shelf), ("SHELF-1", ANNA, unit), ("SHELF-2", DAVE, second), ("SHELF-2", DAVE, shelf),
+            (garage_code, ANNA, unit)], told)
+        status, answer = request("PATCH", s.root + "TagAssignments(%s)" % kept[0]["Id"], {"AssetTag": "OTHER"})
+        gone, _ = request("DELETE", s.root + "TagAssignments(%s)" % kept[0]["Id"])
+        check("and no one changes that, its owner neither", status == 403 and gone == 403, (status, gone, answer))
+        status, answer = request("POST", s.root + "Labels", {"Id": str(uuid.uuid4()), "PrintedAt": "2026-12-30T12:00:00Z",
+                                                             "Location@odata.bind": "Locations(%s)" % second}, DAVE)
+        check("a label is made by printing alone", status == 403, (status, answer))
+        check("Carl sees none of it", not get("TagAssignments", CARL)["value"] and not get("Labels", CARL)["value"])
+
+
 def main():
     port = serve()
     printing(port)
+    codes(port)
     with Server(None) as s:
         catalog, _, shelf, _ = s.catalog()
         made = s.printer(catalog, "ipp://127.0.0.1:%d/printers/Labels" % port)[1]

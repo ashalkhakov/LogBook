@@ -82,7 +82,6 @@ FOUNDATION_EXPORT NSString * const LBCatalogDefaultsKey;     // @"LBCatalog"
 // The things' labels printed by the server on the printer (LBPrinting.h);
 // the label of that code said to be stuck on, saved. NO, and why.
 - (BOOL)printLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things on:(Printer *)printer problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
-- (BOOL)stuckOnCoded:(NSString *)code problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 - (nullable StockCount *)count:(LBCountPlace *)place found:(NSArray<LBCounted *> *)found
                       problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 @end

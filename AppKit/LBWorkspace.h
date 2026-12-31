@@ -29,6 +29,8 @@
 @class Asset, LBNewAssetSheet, LBReviewController, LBMaintenanceController, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
     UDPaneSplitController, Catalog;
 
+@class FunctionalLocation;
+
 NS_ASSUME_NONNULL_BEGIN
 
 // The panes, as the split view has them.
@@ -92,6 +94,8 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 // indicators).
 @property (nonatomic, readonly, strong) LBMaintenanceController *maintenance;
 - (BOOL)showMaintenanceTab:(NSString *)tab;
+// Locations, the place chosen (its label scanned).
+- (BOOL)showPlace:(FunctionalLocation *)place;
 // The tasks' screen, shown.
 @property (nonatomic, readonly, strong) LBTasksWindowController *tasks;
 - (BOOL)showTasks;

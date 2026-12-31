@@ -112,18 +112,30 @@ out again.
 - **Does:** an item makes a unit of itself, and places those entered
   (`lb_placeUnitsBy:at:`).
 
-### Codes (`LBTagged`: `Location`, `StockUnit`; `LBTags`)
+### Codes (`LBTagged`: `Location`, `StockUnit`, `FunctionalLocation`; `LBTags`)
 - **Knows:** the code it carries, whatever it is on (a label, an RFID tag).
 - **Does:** makes its own where it has none (`lb_tagMadeIfNone`).
-- **Finds:** the unit, or the location, a code is of.
-- **Decides:** (the context, before a save) that no code is on both.
+- **Finds:** the unit, the location or the place a code is of.
+- **Decides:** (the context, before a save) that no code is on two.
+- **Does:** (the context, at the server) keeps each code given, by whom and
+  when (`TagAssignment`, `lb_keepChangedTagsBy:at:`).
 
-### Labels (`LBLabelled`: `Location`, `StockUnit`; `Label`)
-- **Knows:** a thing, what its label says and its catalog; a label, what it
+### A code moved (`LBCodeMove`, `LBGiveCode`)
+- **Knows:** the code, the thing it is given to and the one it is on; the
+  question to ask.
+- **Does:** `LBGiveCode` gives it: the other left with no code or label.
+- **Collaborates with:** `LBStore` (as it saves, asks by its `movesCode`,
+  saves the rest, then has the server move it: every desktop screen's codes
+  by the one way), `LBPrinting` (asks the server: `TakeCode`), the phone's
+  `LBScanCodeOnto`.
+
+### Labels (`LBLabelled`: `Location`, `StockUnit`, `FunctionalLocation`; `Label`)
+- **Knows:** a thing, what its label says, its catalog and the printers it
+  may be printed on (an asset's are its unit's); a label, what it
   is of, when it was printed, whether it is to be stuck on.
 - **Does:** a thing is labelled (`lb_labelPrintedOn:at:`), its code made and
   its one label printed anew; a label is stuck on (`lb_stuckOnAt:`), and
-  goes with its thing.
+  goes with its thing, or once its thing has another code.
 
 ### Label printer (`Printer`)
 - **Knows:** its queue's address, its labels' size, its resolution.
@@ -134,8 +146,8 @@ out again.
   `LBPrintQueue` (sends it by IPP, only where `LBPrintAllowance` lets).
 
 ### Printing (`LBPrinting`)
-- **Does:** asks the server to print, from an app: what is here goes up
-  first, what was printed comes down after.
+- **Does:** asks the server to print, or to move a code, from an app: what
+  is here goes up first, what was done comes down after.
 - **Collaborates with:** `LBLocalStore`, `LBServerCalls`.
 
 ### Equipment classes (`EquipmentClass`)
