@@ -7,6 +7,7 @@
 
 #pragma once
 #import <Foundation/Foundation.h>
+#import "LBLabels.h"
 #import "LBLocalStore.h"
 #import "LBStockProcedures.h"
 #import "LBStockDisplay.h"
@@ -41,6 +42,13 @@ FOUNDATION_EXPORT NSString * const LBCatalogDefaultsKey;     // @"LBCatalog"
 // An item's holdings (by location), its moves (newest first).
 - (NSArray<Holding *> *)holdingsOf:(StockItem *)item;
 - (NSArray<Move *> *)movesOf:(StockItem *)item;
+// What a location holds, by item.
+- (NSArray<Holding *> *)holdingsAt:(Location *)location;
+// The one of the places (locations, or what a count may be of) that is the
+// location of that code; nil, none.
+- (nullable id)placeAmong:(NSArray *)places coded:(NSString *)code;
+// The labels printed and not stuck on yet.
+- (NSArray<Label *> *)labelsToStickOn;
 // An item's units, by serial number.
 - (NSArray<StockUnit *> *)unitsOf:(StockItem *)item;
 // The overview: the figures, the rules due, the orders open.
@@ -71,6 +79,10 @@ FOUNDATION_EXPORT NSString * const LBCatalogDefaultsKey;     // @"LBCatalog"
     problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 - (BOOL)receive:(PurchaseOrder *)order lines:(NSDictionary<NSUUID *, NSDecimalNumber *> *)lines at:(Location *)location
        problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
+// The things' labels printed by the server on the printer (LBPrinting.h);
+// the label of that code said to be stuck on, saved. NO, and why.
+- (BOOL)printLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things on:(Printer *)printer problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
+- (BOOL)stuckOnCoded:(NSString *)code problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 - (nullable StockCount *)count:(LBCountPlace *)place found:(NSArray<LBCounted *> *)found
                       problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 @end

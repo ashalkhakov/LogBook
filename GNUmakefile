@@ -16,7 +16,7 @@
 #                            synced through it; the app driven from within
 #                            against one (under xvfb-run when there is no
 #                            display)
-#   make LB_SERVER_ONLY=yes  the server alone, on Foundation only
+#   make LB_SERVER_ONLY=yes  the server and logbook-import alone
 #
 # The model is Model/Logbook.orm, and nothing else: ormtool generates from
 # it, into obj/Model, the Core Data model (Logbook.xcdatamodeld, which
@@ -73,14 +73,15 @@ TOOL_NAME = logbook-server logbook-import
 # server's logbook, as the desktop's File > Import… does it; the forms'
 # contracts it enters records through beside it, in Forms.
 logbook-import_OBJC_FILES = Server/LBImportTool.m Shared/LBImport.m Shared/LBSignIn.m Shared/LBLocalStore.m Shared/LBConflicts.m \
-	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBProcedures.m Shared/LBStockProcedures.m $(LB_MODEL)/Constraints/LogbookValidation.m
+	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBProcedures.m Shared/LBStockProcedures.m Shared/LBTags.m Shared/LBLabels.m $(LB_MODEL)/Constraints/LogbookValidation.m
 logbook-import_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
 logbook-import_COREDATA_CODEGEN = yes
 logbook-import_INCLUDE_DIRS = $(logbook-server_INCLUDE_DIRS)
 logbook-import_OBJCFLAGS = $(logbook-server_OBJCFLAGS)
 logbook-import_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lsqlite3
 logbook-server_OBJC_FILES = Server/LBServer.m Server/LBPermissions.m Server/LBActions.m Server/LBStockActions.m Server/LBWorkflow.m \
-	Shared/LBProcedures.m Shared/LBStockProcedures.m Shared/LBPlaces.m \
+	Server/LBPrintActions.m Server/LBPrintQueue.m Server/LBLabelReport.m \
+	Shared/LBProcedures.m Shared/LBStockProcedures.m Shared/LBPlaces.m Shared/LBTags.m Shared/LBLabels.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 logbook-server_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
 # Vehicle+CoreDataClass and the rest, generated from the model as it builds,
@@ -88,7 +89,9 @@ logbook-server_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
 logbook-server_COREDATA_CODEGEN = yes
 logbook-server_INCLUDE_DIRS = -I$(LB_MODEL)/Constraints -IShared $(ODATASYNC_INCLUDE_DIRS)
 logbook-server_OBJCFLAGS = $(ODATAKIT_OBJCFLAGS) -Wall -Wno-unused-parameter
-logbook-server_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lWorkflowKitOData -lWorkflowKit
+# RDLKit, and gnustep-gui under it: the labels it prints (Server/LBLabelReport.h).
+logbook-server_NEEDS_GUI = yes
+logbook-server_TOOL_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lWorkflowKitOData -lWorkflowKit -lRDLKit -lgnustep-gui
 # The server opens FreeCoreData's SQL stores with dlopen: dlfcn-win32 on
 # Windows, which names their DLLs its own way.
 ifneq ($(filter mingw% windows%,$(GNUSTEP_TARGET_OS)),)
@@ -102,7 +105,7 @@ endif
 BUNDLE_NAME = LogbookTests
 LogbookTests_OBJC_FILES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBStockTests.m Tests/LBFormTests.m \
 	Tests/LBImportTests.m Tests/LBSyncTests.m \
-	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBPlaces.m \
+	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBLabels.m Shared/LBPlaces.m \
 	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 LogbookTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
@@ -184,7 +187,7 @@ after-all::
 	rm -rf obj/Logbook.momd && momc $(LB_MODEL)/Logbook.xcdatamodeld obj/Logbook.momd
 	cp $(LB_MODEL)/Constraints/Logbook.ormplans obj/
 	$(ODATAKIT_PERMISSIONS) check obj/Logbook.momd Server/Logbook.permissions.plist
-	cp Server/Logbook.permissions.plist obj/
+	cp Server/Logbook.permissions.plist Server/Label.rdl obj/
 	rm -rf obj/Forms && mkdir -p obj/Forms && cp $(LB_MODEL)/Forms/*.ormform obj/Forms/
 	mkdir -p LogbookTests.bundle/Resources/Forms LogbookTests.bundle/Resources/fixtures
 	cp $(LB_MODEL)/Forms/*.ormform LogbookTests.bundle/Resources/Forms/
@@ -197,7 +200,7 @@ endif
 
 # Installed, the server finds them beside itself too (logbook-server.exe
 # on Windows).
-LB_SERVER_FILES = Logbook.momd Logbook.ormplans Logbook.permissions.plist Logbook.wfdeployment Forms
+LB_SERVER_FILES = Logbook.momd Logbook.ormplans Logbook.permissions.plist Logbook.wfdeployment Label.rdl Forms
 after-install::
 	@server=$$(find "$(GNUSTEP_TOOLS)" -type f \( -name logbook-server -o -name logbook-server.exe \) -perm -u+x | head -n 1); \
 	  [ -n "$$server" ] || { echo "install: no logbook-server under $(GNUSTEP_TOOLS)"; exit 1; }; \
@@ -229,6 +232,7 @@ check:: all
 	python3 Tests/serve-and-check.py obj/logbook-server
 	python3 Tests/process-check.py obj/logbook-server
 	python3 Tests/roles-check.py obj/logbook-server
+	python3 Tests/print-check.py obj/logbook-server
 	Tests/sync-check.sh obj/logbook-server $(XCTEST) -XCTest LBSyncTests LogbookTests.bundle
 ifneq ($(LB_SERVER_ONLY),yes)
 	$(XVFB) Tests/app-check.sh obj/logbook-server $(XCTEST) -XCTest $(LB_APP_SUITES) LogbookAppTests.bundle

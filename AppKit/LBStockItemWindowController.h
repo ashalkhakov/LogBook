@@ -48,6 +48,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSArray<ReorderRule *> *reorderRules;
 // Shown at the unit: its Units tab, its row chosen.
 - (void)showUnit:(StockUnit *)unit;
+// Its units' labels, those to print chosen.
+- (IBAction)printUnitLabels:(nullable id)sender;
 // Its maintenance plan, the maker's (docs/CSDP.md, A maintenance plan):
 // each plan task a task or a checklist, every so much usage or so many
 // months; every asset of it follows it. What a plan task chooses from: the

@@ -3,6 +3,7 @@
 #import "User+CoreDataClass.h"
 #import "StockUnit+CoreDataClass.h"
 #import "LBTasks.h"
+#import "LBPrinting.h"
 
 NSString * const LBCatalogDefaultsKey = @"LBCatalog";
 
@@ -81,6 +82,23 @@ NSString * const LBCatalogDefaultsKey = @"LBCatalog";
               sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"moment" ascending:NO] ]];
 }
 
+- (NSArray<Holding *> *)holdingsAt:(Location *)location {
+    return [self fetch:[Holding class] where:[NSPredicate predicateWithFormat:@"location == %@ AND quantity != 0", location]
+              sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"stockItem.itemName" ascending:YES] ]];
+}
+
+- (id)placeAmong:(NSArray *)places coded:(NSString *)code {
+    Location *location = [Location lb_coded:code inContext:_store.context].firstObject;
+    for (id place in location ? places : @[]) {
+        if (place == location || ([place isKindOfClass:[LBCountPlace class]] && ((LBCountPlace *)place).location == location)) return place;
+    }
+    return nil;
+}
+
+- (NSArray<Label *> *)labelsToStickOn {
+    return self.catalog.lb_labelsToStickOn ?: @[];
+}
+
 - (NSArray<StockUnit *> *)unitsOf:(StockItem *)item {
     return [self fetch:[StockUnit class] where:[NSPredicate predicateWithFormat:@"stockItem == %@", item]
               sortedBy:@[ [NSSortDescriptor sortDescriptorWithKey:@"serialNumber" ascending:YES] ]];
@@ -131,6 +149,25 @@ NSString * const LBCatalogDefaultsKey = @"LBCatalog";
     if (made && [self saveProblems:problems]) return YES;
     if (!made && problems) *problems = error ? [LBLocalStore sentencesOfError:error] : @[ @"Refused." ];
     [_store.context rollback];
+    return NO;
+}
+
+- (BOOL)printLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things on:(Printer *)printer problems:(NSArray<NSString *> **)problems {
+    if (_store.context.hasChanges && ![self saveProblems:problems]) return NO;
+    NSError *error = nil;
+    if ([[[LBPrinting alloc] initWithStore:_store] printLabelsOf:things on:printer error:&error]) return YES;
+    if (problems) *problems = @[ error.localizedDescription ?: @"Not printed." ];
+    return NO;
+}
+
+- (BOOL)stuckOnCoded:(NSString *)code problems:(NSArray<NSString *> **)problems {
+    NSString *read = [code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    for (Label *label in [self labelsToStickOn]) {
+        if (![label.lbCode isEqualToString:read]) continue;
+        [label lb_stuckOnAt:LBNow()];
+        return [self saveProblems:problems];
+    }
+    if (problems) *problems = @[ [NSString stringWithFormat:@"No label to stick on has the code %@.", read] ];
     return NO;
 }
 

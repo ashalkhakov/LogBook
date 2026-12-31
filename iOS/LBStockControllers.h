@@ -11,7 +11,8 @@
 //                               a holding opens its moves, a move its
 //                               order (a receipt's, a shipment's) or itself
 //   LBStockUnitViewController   one unit of an item: its serial number, tag
-//                               and note, typed or scanned; where it is
+//                               and note, typed or scanned; where it is; its
+//                               label printed
 //   LBStockHoldingViewController  an item's holding: the moves there
 //   LBStockMoveDetailViewController  a move: what, when, how many, from,
 //                               to, whose, the unit, its note; its order
@@ -20,7 +21,8 @@
 //   LBStockOrderViewController  an order: its lines shipped (received),
 //                               one or all, from (at) a location
 //   LBStockOverviewViewController  the figures, the rules due, the orders
-//                               open; a count begun
+//                               open; a count begun; the locations, and
+//                               the labels to stick on (LBLabelsPhone.h)
 //   LBStockCountViewController  a count: of a place, what was found, posted
 //   LBStockSettingsViewController  the catalog chosen, sync, the logbook
 
@@ -55,8 +57,8 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone);
 - (NSArray<StockItem *> *)shownItems;
 - (NSArray<NSString *> *)shownRows;
 // Scan: the camera over the screen; what it reads, -scanned:. A unit's tag
-// or serial opens the unit, an item's SKU or code the item; of several, they
-// are offered. nil where none was opened: of no code here, said (lastSaid).
+// or serial opens the unit, a location's code the location, an item's SKU
+// or code the item; of several, they are offered. nil where none was opened: of no code here, said (lastSaid).
 - (IBAction)scan:(nullable id)sender;
 - (nullable UIViewController *)scanned:(NSString *)code;
 @property (nonatomic, readonly, copy, nullable) NSString *lastSaid;
@@ -67,6 +69,7 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone);
 
 @interface LBStockItemViewController : UITableViewController <UITextFieldDelegate>
 - (instancetype)initWithItem:(StockItem *)item phone:(LBStockPhone *)phone NS_DESIGNATED_INITIALIZER;
+@property (nonatomic, readonly) LBStockPhone *phone;
 // A row of Held at, or of Moves, tapped: what it opens, pushed.
 - (UIViewController *)openHoldingAt:(NSUInteger)row;
 - (UIViewController *)openMoveAt:(NSUInteger)row;

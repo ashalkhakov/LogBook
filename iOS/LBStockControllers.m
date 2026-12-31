@@ -4,6 +4,7 @@
 #import "LBiOSControllers.h"
 #import "LBFormRows.h"
 #import "LBAreasPhone.h"
+#import "LBLabelsPhone.h"
 #import "StockUnit+CoreDataClass.h"
 
 static NSString *LBNumber(NSDecimalNumber *number) {
@@ -13,17 +14,16 @@ static NSString *LBNumber(NSDecimalNumber *number) {
 /* Each object's title offered in a sheet over the cell; the one chosen
    given to the target's action (with the object). */
 static void LBOffer(UIViewController *over, UITableViewCell *cell, NSString *title, NSArray *objects, id target, SEL action) {
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-    for (id object in objects) {
-        NSString *name = [object respondsToSelector:@selector(lbTitle)] ? [object lbTitle] : [object description];
-        [sheet addAction:[UIAlertAction actionWithTitle:name style:UIAlertActionStyleDefault handler:^(UIAlertAction *chosen) {
-            ((void (*)(id, SEL, id))[target methodForSelector:action])(target, action, object);
-        }]];
-    }
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-    sheet.popoverPresentationController.sourceView = cell ?: over.view;
-    sheet.popoverPresentationController.sourceRect = cell ? cell.bounds : over.view.bounds;
-    [over presentViewController:sheet animated:YES completion:nil];
+    LBOfferChoices(over, cell, title, objects, ^(id object) {
+        ((void (*)(id, SEL, id))[target methodForSelector:action])(target, action, object);
+    });
+}
+
+/* The same of places, whose labels may be scanned instead. */
+static void LBOfferPlace(UIViewController *over, UITableViewCell *cell, NSString *title, NSArray *places, LBStockPhone *phone, id target, SEL action) {
+    LBOfferPlaces(over, cell, title, places, phone, ^(id place) {
+        ((void (*)(id, SEL, id))[target methodForSelector:action])(target, action, place);
+    });
 }
 
 #pragma mark - The tabs
@@ -167,20 +167,23 @@ static void LBOffer(UIViewController *over, UITableViewCell *cell, NSString *tit
     self.lastSaid = nil;
     NSManagedObjectContext *context = _phone.store.context;
     NSArray *found = [StockUnit lb_coded:code inContext:context];
+    if (!found.count) found = [Location lb_coded:code inContext:context];
     if (!found.count) found = [StockItem lb_coded:code inContext:context];
     if (found.count == 1) return [self openFound:found.firstObject];
     if (found.count) {
         LBOffer(self, nil, [NSString stringWithFormat:@"%@: which?", code], found, self, @selector(openFound:));
         return nil;
     }
-    self.lastSaid = [NSString stringWithFormat:@"No unit or item has the code %@.", code];
+    self.lastSaid = [NSString stringWithFormat:@"No unit, location or item has the code %@.", code];
     if (!NSClassFromString(@"XCTestCase")) LBTell(self, @"Not Found", @[ self.lastSaid ]);
     return nil;
 }
 
 - (UIViewController *)openFound:(NSManagedObject *)found {
     if ([found isKindOfClass:[StockItem class]]) return [self openItem:(StockItem *)found];
-    LBStockUnitViewController *screen = [[LBStockUnitViewController alloc] initWithUnit:(StockUnit *)found phone:_phone];
+    UIViewController *screen = [found isKindOfClass:[Location class]]
+        ? [[LBStockLocationViewController alloc] initWithLocation:(Location *)found phone:_phone]
+        : [[LBStockUnitViewController alloc] initWithUnit:(StockUnit *)found phone:_phone];
     [self.navigationController pushViewController:screen animated:NO];
     return screen;
 }
@@ -491,8 +494,13 @@ static NSArray<NSArray<NSString *> *> *LBUnitFields(void) {
 - (NSArray<NSString *> *)shownRows {
     NSMutableArray *rows = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"Item: %@", _unit.stockItem.lbTitle]];
     [rows addObject:[NSString stringWithFormat:@"Where: %@", _unit.lbWhereTitle]];
+    [rows addObject:[NSString stringWithFormat:@"Label: %@", [self labelText]]];
     for (NSArray<NSString *> *field in LBUnitFields()) [rows addObject:[NSString stringWithFormat:@"%@: %@", field[0], [_unit valueForKey:field[1]] ?: @""]];
     return rows;
+}
+
+- (NSString *)labelText {
+    return _unit.label ? _unit.lbLabelState : @"Not printed";
 }
 
 - (BOOL)enter:(NSString *)text intoField:(NSString *)title {
@@ -542,19 +550,19 @@ static NSArray<NSArray<NSString *> *> *LBUnitFields(void) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return section == 2 ? @"Scan reads a QR code or a bar code into the field; then Save." : nil;
+    return section == 2 ? @"Scan reads a QR code or a bar code into the field; then Save. Printing saves it, and gives it a tag where it has none." : nil;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 1 ? _rows.count : 2;
+    return section == 1 ? _rows.count : 3;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.section == 0) {
         if (indexPath.row == 0) return LBOpeningCell(LBValueCell(@"Item", _unit.stockItem.lbTitle));
-        return LBValueCell(@"Where", _unit.lbWhereTitle);
+        return indexPath.row == 1 ? LBValueCell(@"Where", _unit.lbWhereTitle) : LBValueCell(@"Label", [self labelText]);
     }
-    if (indexPath.section == 2) return LBActionCell(indexPath.row == 0 ? @"Scan Serial Number…" : @"Scan Tag…", YES);
+    if (indexPath.section == 2) return LBActionCell(@[ @"Scan Serial Number…", @"Scan Tag…", @"Print Label" ][(NSUInteger)indexPath.row], YES);
     BOOL note = NO;
     NSUInteger index = [_rows fieldAt:indexPath.row note:&note];
     if (note) return [_rows noteCellAt:indexPath.row];
@@ -584,6 +592,14 @@ static NSArray<NSArray<NSString *> *> *LBUnitFields(void) {
             }
         }
         [self.navigationController pushViewController:[[LBStockItemViewController alloc] initWithItem:_unit.stockItem phone:_phone] animated:YES];
+    } else if (indexPath.section == 2 && indexPath.row == 2) {
+        NSArray *problems = nil;
+        if (![self saveProblems:&problems]) {
+            if (problems.count) LBTell(self, @"Not Saved", problems);
+            return;
+        }
+        __weak LBStockUnitViewController *weakSelf = self;
+        LBPrintLabel(self, [tableView cellForRowAtIndexPath:indexPath], _phone, _unit, ^{ [weakSelf.tableView reloadData]; });
     } else if (indexPath.section == 2) {
         NSString *title = LBUnitFields()[(NSUInteger)indexPath.row][0];
         __weak LBStockUnitViewController *weakSelf = self;
@@ -730,7 +746,7 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
         _item = item;
         _transfer = transfer;
         _reason = @"Found";
-        _locations = [(LBStockPhone *)[item valueForKey:@"phone"] locations];
+        _locations = [item.phone locations];
         _at = _locations.firstObject;
         _to = _locations.count > 1 ? _locations[1] : nil;
         /* A transfer as its form (RequestTransfer) has it; an adjustment
@@ -788,8 +804,8 @@ UIViewController *LBStockScreenOfMove(Move *move, LBStockPhone *phone) {
     BOOL note = NO;
     NSUInteger field = [_rows fieldAt:indexPath.row note:&note];
     if (note) return;
-    if (field == 1) LBOffer(self, cell, _transfer ? @"From" : @"At", _locations, self, @selector(chooseAt:));
-    else if (field == 2 && _transfer) LBOffer(self, cell, @"To", _locations, self, @selector(chooseTo:));
+    if (field == 1) LBOfferPlace(self, cell, _transfer ? @"From" : @"At", _locations, _item.phone, self, @selector(chooseAt:));
+    else if (field == 2 && _transfer) LBOfferPlace(self, cell, @"To", _locations, _item.phone, self, @selector(chooseTo:));
     else if (field == 2) LBOffer(self, cell, @"Why", @[ @"Opening", @"Found", @"Damaged", @"Lost", @"Expired", @"Other" ], self,
                                          @selector(chooseReason:));
 }
@@ -1096,7 +1112,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
         BOOL confirmed = [self confirmProblems:&problems];
         if (problems.count) LBTell(self, confirmed ? @"Confirmed, But" : @"Not Confirmed", problems);
     } else if (indexPath.section == 2 && indexPath.row == 0) {
-        LBOffer(self, cell, _sale ? @"Ship from" : @"Receive at", [_phone locations], self, @selector(chooseAt:));
+        LBOfferPlace(self, cell, _sale ? @"Ship from" : @"Receive at", [_phone locations], _phone, self, @selector(chooseAt:));
     } else if (indexPath.section == 2) {
         if (![self moveAllProblems:&problems]) LBTell(self, _sale ? @"Not Shipped" : @"Not Received", problems ?: @[]);
     } else if (indexPath.section == 1) {
@@ -1185,15 +1201,15 @@ static NSString *LBPartyOf(NSManagedObject *order) {
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 4;
+    return 5;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return @[ @"At a Glance", @"Due for Reorder", @"Open Orders", @"Count" ][(NSUInteger)section];
+    return @[ @"At a Glance", @"Due for Reorder", @"Open Orders", @"Count", @"Locations and Labels" ][(NSUInteger)section];
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return [@[ @(_figures.count), @(_due.count), @(_open.count), @1 ][(NSUInteger)section] integerValue];
+    return [@[ @(_figures.count), @(_due.count), @(_open.count), @1, @2 ][(NSUInteger)section] integerValue];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -1212,7 +1228,11 @@ static NSString *LBPartyOf(NSManagedObject *order) {
             cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
             return cell;
         }
-        default: return LBActionCell(@"Count Stock…", YES);
+        case 3: return LBActionCell(@"Count Stock…", YES);
+        default: {
+            NSUInteger count = row == 0 ? [_phone locations].count : [_phone labelsToStickOn].count;
+            return LBOpeningCell(LBValueCell(row == 0 ? @"Locations" : @"Labels to Stick On", [NSString stringWithFormat:@"%lu", (unsigned long)count]));
+        }
     }
 }
 
@@ -1223,6 +1243,10 @@ static NSString *LBPartyOf(NSManagedObject *order) {
         [self.navigationController pushViewController:order animated:YES];
     } else if (indexPath.section == 3) {
         [self beginCount];
+    } else if (indexPath.section == 4) {
+        UIViewController *screen = indexPath.row == 0 ? [[LBStockLocationsViewController alloc] initWithStockPhone:_phone]
+                                                      : [[LBStockLabelsViewController alloc] initWithStockPhone:_phone];
+        [self.navigationController pushViewController:screen animated:YES];
     }
 }
 
@@ -1368,7 +1392,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
 /* An item found, then where. */
 - (void)chooseFoundItem:(StockItem *)item {
     _pendingItem = item;
-    LBOffer(self, nil, @"Where", _countPlace.locations, self, @selector(chooseFoundAt:));
+    LBOfferPlace(self, nil, @"Where", _countPlace.locations, _phone, self, @selector(chooseFoundAt:));
 }
 
 - (void)chooseFoundAt:(Location *)location {
@@ -1380,7 +1404,7 @@ static NSString *LBPartyOf(NSManagedObject *order) {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
     if (indexPath.section == 0 && indexPath.row == 0) {
-        LBOffer(self, cell, @"Count", [_phone countPlaces], self, @selector(choosePlace:));
+        LBOfferPlace(self, cell, @"Count", [_phone countPlaces], _phone, self, @selector(choosePlace:));
     } else if (indexPath.section == 1 && (NSUInteger)indexPath.row == _rows.count) {
         LBOffer(self, cell, @"Found", [_phone itemsMatching:nil], self, @selector(chooseFoundItem:));
     } else if (indexPath.section == 2) {

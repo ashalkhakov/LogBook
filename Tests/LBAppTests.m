@@ -5432,6 +5432,106 @@ static NSArray<NSString *> *LBServerSerials(StockItem *item) {
     }
 }
 
+/* The labels to print chosen in the picker shown, which has those ticked
+   that have none: that many. */
+static void LBPrintPicked(LBStockEditor *editor, NSUInteger ticked) {
+    LBPicker *picker = editor.labelPicker;
+    LBCheck([NSString stringWithFormat:@"Print Labels…: a picker, those of no label ticked: %lu", (unsigned long)ticked],
+            picker && editor.window.attachedSheet == picker.panel && picker.chosenObjects.count == ticked, picker.countText);
+    LBClick(picker.panel, @"pickerChoose");
+    LBSpin();
+    LBCheck(@"printed", !editor.lastError && !editor.labelPicker, editor.lastError);
+}
+
+/* Labels (docs/STOCK.md, Labels): a printer set up on the catalog's
+   Printers page, its address one the server allows (Tests/app-check.sh's,
+   which prints nothing), tried; a warehouse's locations' labels printed,
+   then a unit's, each given a code; those to stick on listed, one said to
+   be stuck on; the location then found by its code scanned. */
+- (void)testLabels {
+    NSString *address = [NSProcessInfo processInfo].environment[@"LB_PRINTERS"];
+    LBCheck(@"a print server to print on (LB_PRINTERS)", address.length > 0, nil);
+    LBStockWindowController *stock = [self stockWithCatalog];
+    [stock showSettings:nil];
+    LBSpin();
+    LBCatalogSettingsWindowController *settings = LBOpened(stock, [LBCatalogSettingsWindowController class]);
+    settings.quiet = YES;
+    [settings showTab:@"warehouses"];
+    LBSpin();
+    [settings.warehouseList setSelectedObjects:@[ settings.warehouses.firstObject ]];
+    LBSpin();
+    LBClick(settings.window, @"printLocationLabels");
+    LBPicker *early = settings.labelPicker;
+    if (early) LBClick(early.panel, @"pickerChoose");
+    LBCheck(@"no printer yet: said, with where to set one up", [settings.lastError.localizedDescription containsString:@"Printers page"], settings.lastError);
+
+    LBSettingsPage(settings, @"printers", @"Printers");
+    LBClick(settings.window, @"addPrinter");
+    LBTypeInRow(settings.window, @"the printer's name", @"Zebra");
+    LBTypeInCell(settings.window, @"printersTable", 1, @"ipp://127.0.0.1:1/printers/Other");
+    LBSavedIn(settings, @"the printer saved");
+    LBClick(settings.window, @"printTestLabel");
+    LBSpin();
+    LBCheck(@"an address the server does not allow: refused, in its words", [settings.lastError.localizedDescription containsString:@"LB_PRINTERS"],
+            settings.lastError);
+    LBTypeInCell(settings.window, @"printersTable", 1, address);
+    LBClick(settings.window, @"printTestLabel");
+    LBSpin();
+    LBCheck(@"its address put right: the test label printed", !settings.lastError, settings.lastError);
+
+    [settings showTab:@"warehouses"];
+    LBSpin();
+    LBClick(settings.window, @"addLocation");
+    LBTypeInRow(settings.window, @"a location's name", @"Shelf A");
+    LBClick(settings.window, @"printLocationLabels");
+    LBPrintPicked(settings, settings.warehouseLocations.count);
+    Location *shelf = nil;
+    for (Location *each in settings.locationList.arrangedObjects) if ([each.locationName isEqualToString:@"Shelf A"]) shelf = each;
+    LBCheck(@"the shelf has a code, shown, its label to stick on", [shelf.assetTag hasPrefix:@"LC-"] && [shelf.lbLabelState isEqualToString:@"To stick on"],
+            [NSString stringWithFormat:@"%@ %@", shelf.assetTag, shelf.lbLabelState]);
+    LBSnapshot(settings.window, @"stock-locations");
+    Location *kept = LBServerOf(shelf);
+    LBCheck(@"the server's the same", [kept.assetTag isEqualToString:shelf.assetTag] && kept.label, kept.assetTag);
+
+    LBStockItemWindowController *card = LBAddStockItem(stock, @"Router");
+    [card.cardTabs selectTabViewItemWithIdentifier:@"units"];
+    LBSpin();
+    LBClick(card.window, @"addStockUnit");
+    LBTypeInRow(card.window, @"the unit's serial", @"SN-0001");
+    LBClick(card.window, @"printUnitLabels");
+    LBPrintPicked(card, 1);
+    StockUnit *unit = card.stockUnitList.arrangedObjects[0];
+    LBCheck(@"the unit has a code, its label to stick on", [unit.assetTag hasPrefix:@"LB-"]
+                && [LBColumnText(card.stockUnitsTable, @"label", 0) isEqualToString:@"To stick on"], unit.assetTag);
+    LBSnapshot(card.window, @"stock-units");
+    [card close];
+
+    [settings showTab:@"printers"];
+    LBSpin();
+    NSUInteger all = settings.labelsToStickOn.count;
+    LBCheck(@"the labels to stick on: the locations' and the unit's", all == settings.warehouseLocations.count + 1 && settings.labelsTable.numberOfRows == (NSInteger)all,
+            [settings.labelsToStickOn valueForKey:@"lbTitle"]);
+    for (Label *each in settings.labelList.arrangedObjects) if ([each.location.id isEqual:shelf.id]) [settings.labelList setSelectedObjects:@[ each ]];
+    LBSnapshot(settings.window, @"stock-printers");
+    LBClick(settings.window, @"markStuckOn");
+    LBSpin();
+    LBCheck(@"the shelf's stuck on: no longer listed", !settings.lastError && settings.labelsToStickOn.count == all - 1
+                && [shelf.lbLabelState isEqualToString:@"Stuck on"], settings.lastError ?: shelf.lbLabelState);
+    LBSpin();
+    [settings.warehouseList setSelectedObjects:@[]];
+
+    LBShown(stock);
+    [stock.window makeFirstResponder:stock.itemSearch];
+    NSTextView *editor = (NSTextView *)stock.itemSearch.currentEditor;
+    [editor selectAll:nil];
+    [editor insertText:shelf.assetTag replacementRange:NSMakeRange(NSNotFound, 0)];
+    [editor doCommandBySelector:@selector(insertNewline:)];
+    LBSpin();
+    LBCheck(@"the shelf's code scanned: the warehouses' page, at the shelf", [settings.tabs.selectedTabViewItem.identifier isEqual:@"warehouses"]
+                && [LBWorkspace current].shownScreen == settings && settings.locationList.selectedObjects.firstObject == shelf,
+            settings.locationList.selectedObjects);
+}
+
 @end
 
 /* The README's pictures (Tests/pictures.sh, over a server

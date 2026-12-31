@@ -113,6 +113,9 @@ Details: [docs/BUILDING.md](docs/BUILDING.md).
   Code 128, QR, EPC), serial numbers of units.
 - **Warehouses** and the locations within them, each warehouse with its
   staff: keepers who receive, ship and count; managers who also order.
+- **Labels** for locations and units: a QR code each, printed on a label
+  printer through the server, ticked off as they are stuck on, and scanned
+  on the phone to open the thing or to choose where stock goes.
 - **Holdings** per location: on hand, committed, available and coming.
 - **Purchase and sale orders**: confirmed, then received and shipped in
   parts, kits expanded into their parts. Returns go both ways.

@@ -13,6 +13,8 @@
 #import <AppKit/AppKit.h>
 #import <CoreData/CoreData.h>
 #import "LBScreen.h"
+#import "LBLabels.h"
+#import "LBPrinting.h"
 
 @class LBStore, Catalog, User, LBTask, LBTasks, LBFormValues, LBPendingSubmission, Move;
 
@@ -122,6 +124,17 @@ extern NSString *const LBStockCatalogKey;
 // A picker (LBPicker.h) of the items: each its name, SKU, category, how many
 // on hand and its codes, any of which finds it; narrowed by category.
 - (LBPicker *)itemPickerTitled:(NSString *)title of:(NSArray<StockItem *> *)items chosen:(NSArray<StockItem *> *)chosen several:(BOOL)several;
+
+// Labels (docs/STOCK.md, Labels): of the things, those to print chosen in a
+// picker (those with no label yet ticked), then the printer where the
+// catalog has several, and printed by the server, what is here saved
+// first. Its picker while it is shown.
+- (void)chooseLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things titled:(NSString *)title;
+- (void)printLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things;
+@property (nonatomic, readonly, strong, nullable) LBPicker *labelPicker;
+// Asked of the server's printing: what is here saved first, what came back
+// shown; refused, said.
+- (BOOL)print:(BOOL (^)(LBPrinting *printing, NSError **error))what;
 
 @end
 

@@ -2,21 +2,14 @@
 #import <ORMRuntime/ORMForm.h>
 #import <ORMRuntime/ORMFormSession.h>
 #import <ORMRuntime/ORMFlowSession.h>
-#import <ODataSync/ODataSignIn.h>
 #import "LBConflicts.h"
 #import "LBLocalStore.h"
+#import "LBServerCalls.h"
 
 NSNotificationName const LBTasksDidChangeNotification = @"LBTasksDidChange";
 
 static NSString * const LBModelFormPrefix = @"ormkit:form:";
 static NSString * const LBModelFlowPrefix = @"ormkit:flow:";
-
-static NSString * const LBTasksErrorDomain = @"LBTasks";
-
-/* Its code the server's status (0: none, the request not answered). */
-static NSError *LBTasksError(NSString *message, NSInteger status) {
-    return [NSError errorWithDomain:LBTasksErrorDomain code:status userInfo:@{ NSLocalizedDescriptionKey : message }];
-}
 
 @interface LBTask ()
 @property (nonatomic, readwrite, copy) NSString *taskId;
@@ -54,55 +47,15 @@ static NSError *LBTasksError(NSString *message, NSInteger status) {
 @end
 
 @implementation LBTasks {
-    ODataSignIn *_signIn;
+    LBServerCalls *_server;
 }
 
 - (instancetype)initWithServiceRoot:(NSURL *)serviceRoot signIn:(ODataSignIn *)signIn {
     if ((self = [super init])) {
         _workflowRoot = [[NSURL URLWithString:@"../workflow/" relativeToURL:serviceRoot] absoluteURL];
-        _signIn = signIn;
+        _server = [[LBServerCalls alloc] initWithSignIn:signIn];
     }
     return self;
-}
-
-/* The request sent, signed in where the store is (the sign-in's access
-   token as a bearer: refreshed, and sent again, once the server refuses
-   it), and its answer awaited. ODataSignIn's -send: is its own way to the
-   identity provider, and signs nothing. */
-- (NSData *)send:(NSMutableURLRequest *)request status:(NSInteger *)status error:(NSError **)error {
-    [request setValue:@"application/json" forHTTPHeaderField:@"Accept"];
-    __block NSData *data = nil;
-    __block NSHTTPURLResponse *response = nil;
-    __block NSError *failure = nil;
-    __block BOOL done = NO;
-    ODataSignIn *signIn = _signIn.isSignedIn && _signIn.kind == ODataSignInOpenID ? _signIn : nil;
-    /* Off the main thread: a refresh asks the identity provider, waited for. */
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        for (int attempt = 0; attempt < 2; attempt++) {
-            NSString *token = signIn ? [signIn accessTokenForAuthorization:nil refresh:attempt > 0] : nil;
-            if (token.length) [request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
-            dispatch_semaphore_t answered = dispatch_semaphore_create(0);
-            [[[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
-                data = d;
-                response = [r isKindOfClass:[NSHTTPURLResponse class]] ? (NSHTTPURLResponse *)r : nil;
-                failure = e;
-                dispatch_semaphore_signal(answered);
-            }] resume];
-            dispatch_semaphore_wait(answered, DISPATCH_TIME_FOREVER);
-            if (!signIn || response.statusCode != 401) break;
-        }
-        done = YES;
-    });
-    while (!done) [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
-    *status = response.statusCode;
-    if (failure || response.statusCode >= 400) {
-        NSDictionary *body = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
-        NSString *said = [body isKindOfClass:[NSDictionary class]] ? body[@"error"][@"message"] : nil;
-        if (error) *error = failure ?: LBTasksError(said ?: [NSString stringWithFormat:@"The server answered %ld.", (long)response.statusCode],
-                                                    response.statusCode);
-        return nil;
-    }
-    return data ?: [NSData data];
 }
 
 - (NSArray<LBTask *> *)openTasks:(NSError **)error {
@@ -112,8 +65,7 @@ static NSError *LBTasksError(NSString *message, NSInteger status) {
        the instances, an operator's (Operations.Read), and were refused. */
     NSURL *url = [NSURL URLWithString:@"Tasks?$select=TaskId,Name,CreatedAt,BusinessKey&$expand=Form($select=FormKey)&$orderby=CreatedAt"
                         relativeToURL:_workflowRoot];
-    NSInteger status = 0;
-    NSData *data = [self send:[NSMutableURLRequest requestWithURL:url] status:&status error:error];
+    NSData *data = [_server send:[NSMutableURLRequest requestWithURL:url] error:error];
     NSDictionary *body = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:error] : nil;
     if (![body isKindOfClass:[NSDictionary class]]) return nil;
     NSISO8601DateFormatter *dates = [[NSISO8601DateFormatter alloc] init];
@@ -170,15 +122,14 @@ static NSString *LBEscaped(NSString *text) {
 }
 
 + (BOOL)isUnreachable:(NSError *)error {
-    if ([error.domain isEqualToString:NSURLErrorDomain]) return YES;
-    return [error.domain isEqualToString:LBTasksErrorDomain] && (error.code == 0 || error.code >= 500);
+    return [LBServerCalls isUnreachable:error];
 }
 
 - (BOOL)submitWaiting:(LBPendingSubmission *)waiting in:(LBAppState *)state error:(NSError **)error {
     NSError *failure = nil;
     LBTask *task = [self openTaskOfForm:waiting.formName about:waiting.businessKey error:&failure];
     if (!task && !failure) {
-        failure = LBTasksError(@"Its task is not open at the server: done another way, or not reached yet. Start it again, or wait.", 404);
+        failure = LBServerError(@"Its task is not open at the server: done another way, or not reached yet. Start it again, or wait.", 404);
     }
     if (task && [self submitInstance:waiting.instance toTask:task error:&failure]) {
         [state removeSubmission:waiting];
@@ -219,12 +170,7 @@ static NSMutableSet<NSManagedObjectID *> *LBHeld;
 
 - (BOOL)submitInstance:(NSString *)instance toTask:(LBTask *)task error:(NSError **)error {
     NSString *path = [NSString stringWithFormat:@"Tasks('%@')/WorkflowKit.SubmitForm", task.taskId];
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:path relativeToURL:_workflowRoot]];
-    request.HTTPMethod = @"POST";
-    [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-    request.HTTPBody = [NSJSONSerialization dataWithJSONObject:@{ @"Instance" : instance ?: @"" } options:0 error:error];
-    NSInteger status = 0;
-    if (!request.HTTPBody || ![self send:request status:&status error:error]) return NO;
+    if (![_server post:@{ @"Instance" : instance ?: @"" } to:[NSURL URLWithString:path relativeToURL:_workflowRoot] error:error]) return NO;
     [self noteChange];
     return YES;
 }
