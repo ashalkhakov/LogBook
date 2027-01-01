@@ -110,6 +110,11 @@
 #import "LBCatalogSettingsWindowController.h"
 #import "LBShelves.h"
 #import "LBLabelSettingsController.h"
+#import "Reminder+CoreDataClass.h"
+#import "Schedule+CoreDataClass.h"
+#import "LBAssetDetails.h"
+#import "LBOrdersChange.h"
+#import "LBWorkRequests.h"
 #import "LBTiming.h"
 #import "LBPartsPanelController.h"
 #import "LBStockDisplay.h"
@@ -4683,7 +4688,243 @@ static void LBJobSteps(LBMainWindowController *controller, Vehicle *kept, Vehicl
             jobRows.count == 1 && [[jobRows.firstObject object] isEqual:job] && [[jobRows.firstObject detail] hasPrefix:@"0 of 2 done"]
                 && ![[onCalendar valueForKey:@"object"] containsObject:orders.firstObject],
             [onCalendar valueForKey:@"title"]);
+
+    /* One put off: out of the job, on its own, a week on. */
+    [planning.ordersList setSelectedObjects:@[]];
+    LBCheck(@"none chosen: nothing to put off", planning.putOffPanel && !planning.canPutOff, nil);
+    [planning.ordersList setSelectedObjects:@[ planning.orders.firstObject ]];
+    LBSpin();
+    NSUUID *putOff = planning.orders.firstObject.id;
+    LBClick(window, @"putOff");
+    LBCheck(@"Put Off…: its sheet, the day a week on", window.attachedSheet == planning.putOffPanel
+                && [planning.putOffDate isEqual:[tomorrow dateByAddingTimeInterval:7 * 86400]] && planning.putOffText.length,
+            planning.putOffDate);
+    LBSnapshot(planning.putOffPanel, @"put-off-sheet");
+    LBClick(planning.putOffPanel, @"submitPutOff");
+    LBSpin();
+    Service *cancelled = [LBServerObjects([Service class], [NSPredicate predicateWithFormat:@"id == %@", putOff]) firstObject];
+    Service *again = cancelled.servicesAsRaisedAgainFrom.anyObject;
+    LBCheck(@"put off: cancelled in the job at the server; raised again for a week on, planned, the user's, in no job",
+            [cancelled.workState isEqual:LBWorkCancelled] && [again.workState isEqual:LBWorkPlanned] && !again.job && !window.attachedSheet
+                && [again.plannedDate isEqual:[tomorrow dateByAddingTimeInterval:7 * 86400]] && [again.title isEqual:cancelled.title]
+                && [again.assignee.email isEqual:controller.store.user.email],
+            planning.lastError ?: [NSString stringWithFormat:@"%@ %@", cancelled.workState, again.workState]);
+    if (!again) return;
+    names = LBTasksOf(tasks, again, @[ @"Do the work" ]);
+    LBCheck(@"its process: Do the work next", [names isEqualToArray:@[ @"Do the work" ]], names);
+    LBCheck(@"the cancelled one's: nothing left to do", LBTasksOf(tasks, cancelled, @[]).count == 0, nil);
     [planning close];
+
+    /* The two left changed at once, then cancelled at once. */
+    [controller readAgain];
+    LBMenuCommand(window, @selector(showWorkOrders:));
+    LBSpin();
+    maintenance.workOrderState = 0;
+    NSPredicate *oil = [NSPredicate predicateWithFormat:@"title == 'Oil service'"];
+    NSArray<Service *> *two = [maintenance.workOrders filteredArrayUsingPredicate:oil];
+    LBCheck(@"two of them open", two.count == 2 && maintenance.ordersChangePanel, [maintenance.workOrders valueForKey:@"lbOrderTitle"]);
+    [maintenance.workOrdersList setSelectedObjects:two];
+    LBSpin();
+    LBCheck(@"both chosen in the table", maintenance.workOrdersTable.numberOfSelectedRows == 2, @(maintenance.workOrdersTable.numberOfSelectedRows));
+    LBClick(window, @"changeOrders");
+    LBCheck(@"Change…: its sheet, nothing to apply yet", window.attachedSheet == maintenance.ordersChangePanel && !maintenance.ordersChange.canApply
+                && !((NSButton *)LBControl(maintenance.ordersChangePanel.contentView, @"applyChange")).isEnabled,
+            maintenance.ordersChange.summary);
+    LBSnapshot(maintenance.ordersChangePanel, @"change-orders-sheet");
+    LBClick(maintenance.ordersChangePanel, @"changesDate");
+    LBClick(maintenance.ordersChangePanel, @"changesAssignee");
+    NSDate *soon = [tomorrow dateByAddingTimeInterval:3 * 86400];
+    maintenance.ordersChange.date = soon;
+    LBChoose(maintenance.ordersChangePanel, @"changeAssignee", @"Nobody");
+    LBCheck(@"a day, and nobody: said", maintenance.ordersChange.canApply && [maintenance.ordersChange.summary hasSuffix:@"assigned to nobody."],
+            maintenance.ordersChange.summary);
+    LBClick(maintenance.ordersChangePanel, @"applyChange");
+    LBSpin();
+    NSArray<Service *> *changed = LBServerObjects([Service class], [NSPredicate predicateWithFormat:@"id IN %@", [two valueForKey:@"id"]]);
+    LBCheck(@"changed, both, at the server", changed.count == 2 && [changed[0].plannedDate isEqual:soon] && [changed[1].plannedDate isEqual:soon]
+                && !changed[0].assignee && !changed[1].assignee && !window.attachedSheet,
+            maintenance.lastRefusal ?: [changed valueForKey:@"plannedDate"]);
+    two = [maintenance.workOrders filteredArrayUsingPredicate:oil];
+    [maintenance.workOrdersList setSelectedObjects:two];
+    LBClick(window, @"cancelOrders");
+    LBSpin();
+    changed = LBServerObjects([Service class], [NSPredicate predicateWithFormat:@"id IN %@", [two valueForKey:@"id"]]);
+    LBCheck(@"Cancel Orders…: both cancelled at the server, listed open no longer",
+            [[changed valueForKey:@"workState"] isEqualToArray:(@[ LBWorkCancelled, LBWorkCancelled ])]
+                && [maintenance.workOrders filteredArrayUsingPredicate:oil].count == 0,
+            maintenance.lastRefusal ?: [changed valueForKey:@"workState"]);
+    for (Service *each in changed) LBCheck(@"nothing left to do of it", LBTasksOf(tasks, each, @[]).count == 0, each.id);
+}
+
+/* Work asked for, as its page shows it: New Request… on the Golf, turned
+   down, asked again, and made a work order, its sheet filled in. */
+static void LBRequestSteps(LBMainWindowController *controller, Vehicle *kept) {
+    NSWindow *window = controller.window;
+    LBMenuCommand(window, @selector(showRequests:));
+    LBSpin();
+    LBMaintenanceController *maintenance = controller.workspace.maintenance;
+    LBCheck(@"Go > Requests: its page, loaded and connected, chosen in the sidebar", [maintenance.tabs.selectedTabViewItem.identifier isEqual:@"requests"]
+                && maintenance.requestsList && maintenance.requestsTable && maintenance.requestFilterControl && maintenance.requestPanel
+                && maintenance.requestAssetChoices && controller.workspace.sidebar.selectedRow == LBSidebarRow(@"Requests"),
+            maintenance.tabs.selectedTabViewItem.identifier);
+    LBClick(window, @"newRequest");
+    LBCheck(@"New Request…: its sheet, the form RequestWork, Normal", window.attachedSheet == maintenance.requestPanel
+                && [maintenance.requestForm.session.form.name isEqual:@"RequestWork"] && [[maintenance.requestForm valueForKey:@"priority"] isEqual:@"Normal"],
+            controller.lastError ?: maintenance.requestForm.session.form.name);
+    if (window.attachedSheet != maintenance.requestPanel) return;
+    LBClick(maintenance.requestPanel, @"chooseRequestAsset");
+    for (LBPickerRow *row in maintenance.assetPicker.rows) row.chosen = [[row.object valueForKey:@"id"] isEqual:kept.id];
+    LBClick(maintenance.assetPicker.panel, @"pickerChoose");
+    LBClick(maintenance.requestPanel, @"createRequest");
+    LBCheck(@"asked for nothing: refused", window.attachedSheet == maintenance.requestPanel && maintenance.lastRefusal.length, maintenance.lastRefusal);
+    LBType(maintenance.requestPanel, @"requestTitle", @"Mirror cracked");
+    LBChoose(maintenance.requestPanel, @"requestPriority", @"High");
+    LBType(maintenance.requestPanel, @"requestNote", @"The left one");
+    LBSnapshot(maintenance.requestPanel, @"new-request-sheet");
+    WorkRequest *request = (WorkRequest *)maintenance.requestForm.object;
+    LBClick(maintenance.requestPanel, @"createRequest");
+    LBSpin();
+    WorkRequest *there = LBServerOf(request);
+    LBCheck(@"Ask: at the server, by the user; listed, chosen", !window.attachedSheet && [there.title isEqual:@"Mirror cracked"] && [there.priority isEqual:@"High"]
+                && [there.note isEqual:@"The left one"] && [there.requestedBy.email isEqual:controller.store.user.email] && [there.vehicle.id isEqual:kept.id]
+                && [maintenance.requestsList.selectedObjects isEqualToArray:@[ request ]] && maintenance.canDecideRequest && !maintenance.canAskAgain,
+            maintenance.lastRefusal ?: there.title);
+    LBSnapshot(window, @"requests");
+    LBClick(window, @"turnDownRequest");
+    LBSpin();
+    LBCheck(@"Turn Down: at the server; open no longer", [LBServerOf(request) turnedDownOn] && maintenance.requests.count == 0, [maintenance.requests valueForKey:@"lbTitle"]);
+    maintenance.requestFilter = 1;
+    [maintenance.requestsList setSelectedObjects:@[ request ]];
+    LBSpin();
+    LBCheck(@"Answered: it, to ask again only", maintenance.canAskAgain && !maintenance.canDecideRequest && [request.lbStateText hasPrefix:@"Turned down"],
+            request.lbStateText);
+    LBClick(window, @"askAgain");
+    LBSpin();
+    maintenance.requestFilter = 0;
+    [maintenance.requestsList setSelectedObjects:@[ request ]];
+    LBSpin();
+    LBCheck(@"Ask Again: open", ![LBServerOf(request) turnedDownOn] && maintenance.canDecideRequest, nil);
+    LBClick(window, @"orderRequest");
+    LBCheck(@"Make Work Order…: New Work Order's sheet, filled in", window.attachedSheet == maintenance.workOrderPanel
+                && [[maintenance.raiseForm valueForKey:@"title"] isEqual:@"Mirror cracked"]
+                && [[[maintenance.raiseForm valueForKey:@"vehicle"] id] isEqual:kept.id],
+            [maintenance.raiseForm valueForKey:@"title"]);
+    if (window.attachedSheet != maintenance.workOrderPanel) return;
+    LBClick(maintenance.workOrderPanel, @"cancelWorkOrder");
+    LBSpin();
+    LBCheck(@"cancelled: the request open still", request.lb_isOpen && !controller.context.hasChanges && maintenance.canDecideRequest, request.lbStateText);
+    LBClick(window, @"orderRequest");
+    LBClick(maintenance.workOrderPanel, @"createWorkOrder");
+    LBSpin();
+    Service *order = [LBServerOf(request) service];
+    LBWorkOrderWindowController *planning = (LBWorkOrderWindowController *)controller.workspace.shownScreen;
+    LBCheck(@"created: the request's order at the server, a draft; its screen, Plan's sheet over it", [order.workState isEqual:LBWorkDraft]
+                && [order.title isEqual:@"Mirror cracked"] && [planning isKindOfClass:[LBWorkOrderWindowController class]]
+                && window.attachedSheet == planning.planPanel,
+            controller.lastError ?: order.workState);
+    if (![planning isKindOfClass:[LBWorkOrderWindowController class]]) return;
+    planning.quiet = YES;
+    /* Planned for today, the day it was asked for. */
+    [planning.planForm setValue:LBLocalDay([NSDate date]) forKey:@"plannedDate"];
+    LBChoose(planning.planPanel, @"planState", @"Planned");
+    LBClick(planning.planPanel, @"submitPlan");
+    LBCheck(@"planned for today: the server has it", [[(Service *)LBServerOf(order) workState] isEqual:LBWorkPlanned],
+            planning.lastError);
+    [planning close];
+    LBMenuCommand(window, @selector(showRequests:));
+    maintenance.requestFilter = 1;
+    LBCheck(@"answered: ordered, planned", [maintenance.requests isEqualToArray:@[ request ]] && [request.lbStateText containsString:@"Planned"], request.lbStateText);
+}
+
+/* What an asset's class describes it by, on its page: none at first; Rated
+   power added for every generator, the generator's 2.2 kW typed, saved. */
+static void LBDetailSteps(LBMainWindowController *controller) {
+    NSWindow *window = controller.window;
+    Asset *generator = controller.vehicles.selectedObjects.firstObject;
+    [(NSTabView *)LBControl(window.contentView, @"tabs") selectTabViewItemWithIdentifier:@"vehicle"];
+    LBSpin();
+    LBCheck(@"the generator's page: its details, none yet", controller.assetDetailsList && controller.detailPanel && LBControl(window.contentView, @"detailsTable")
+                && controller.assetDetails.count == 0,
+            generator.vehicleName);
+    LBClick(window, @"addDetail");
+    LBCheck(@"Add Detail…: its sheet says for whom", window.attachedSheet == controller.detailPanel && [controller.detailIntro containsString:@"Generator"],
+            controller.detailIntro);
+    LBSnapshot(controller.detailPanel, @"add-detail-sheet");
+    LBType(controller.detailPanel, @"detailName", @"Rated power");
+    LBType(controller.detailPanel, @"detailUnit", @"kW");
+    LBClick(controller.detailPanel, @"createDetail");
+    LBSpin();
+    LBCheck(@"added: its row, with no value", !window.attachedSheet && [controller.assetDetailsList.arrangedObjects count] == 1
+                && [controller.assetDetails.firstObject.name isEqual:@"Rated power"],
+            controller.lastError);
+    LBAssetDetail *detail = [controller.assetDetailsList.arrangedObjects firstObject];
+    detail.value = [NSDecimalNumber decimalNumberWithString:@"2.2"];
+    LBSpin();
+    LBSnapshot(window, @"asset-details");
+    LBMenuCommand(window, @selector(save:));
+    LBSpin();
+    Asset *there = (Asset *)LBVehicleNamed(generator.vehicleName);
+    LBRefreshAll(there.managedObjectContext);
+    LBCheck(@"saved: the server's generator rated 2.2, in kW", [there.lb_details.firstObject.value compare:detail.value] == NSOrderedSame
+                && [there.lb_details.firstObject.unit isEqual:@"kW"],
+            controller.lastError ?: there.lb_details.firstObject.lbText);
+}
+
+/* The same work due on two generators: one job of it, each order raised
+   from its own reminder. */
+static void LBDueTogetherSteps(LBMainWindowController *controller) {
+    NSWindow *window = controller.window;
+    LBAddAsset(window, @{ @"newAssetName": @"Yard Generator", @"newAssetKind": @"Generator", @"newAssetMake": @"Honda", @"newAssetModel": @"EU22i",
+                          @"newAssetSerial": @"EAJJ-7654321", @"newAssetMeter": @"h", @"newAssetReading": @"5" });
+    LBMenuCommand(window, @selector(showPreventiveMaintenance:));
+    LBSpin();
+    LBMaintenanceController *maintenance = controller.workspace.maintenance;
+    LBClick(window, @"dueTogether");
+    LBCheck(@"nothing due: said, no picker", !maintenance.duePicker && !window.attachedSheet, nil);
+    NSManagedObjectContext *server = LBServerContext();
+    LBRefreshAll(server);
+    PlanTask *plan = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([PlanTask class]) inManagedObjectContext:server];
+    plan.id = [NSUUID UUID];
+    plan.stockItem = ((Asset *)LBVehicleNamed(@"Yard Generator")).stockUnit.stockItem;
+    plan.task = @"Oil service";
+    plan.duration = 12;
+    NSError *error = nil;
+    LBCheck(@"the maker's plan: an oil service every 12 months", LBServerSaved(&error), error);
+    [controller.store syncAndWait:NULL];
+    [controller readAgain];
+    LBSpin();
+    NSArray<Schedule *> *both = [maintenance.schedules filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"task == 'Oil service'"]];
+    for (Schedule *schedule in both) {
+        [schedule.lb_openReminder lb_rescheduleToDate:LBLocalDay([NSDate dateWithTimeIntervalSinceNow:5 * 86400]) mileage:nil unit:nil note:nil
+                                                   by:controller.store.user at:[NSDate date] error:&error];
+    }
+    LBCheck(@"both due in five days", both.count == 2 && [controller.store save:&error], error ?: [maintenance.schedules valueForKey:@"task"]);
+    LBClick(window, @"dueTogether");
+    LBCheck(@"New Job from Due…: a picker, the service on 2 assets, ticked", maintenance.duePicker.rows.count == 1
+                && [maintenance.duePicker.rows[0].column0 isEqual:@"Oil service"] && [maintenance.duePicker.rows[0].column2 isEqual:@"2 assets"]
+                && maintenance.duePicker.chosenObjects.count == 1,
+            controller.lastError ?: [maintenance.duePicker.rows valueForKey:@"column0"]);
+    if (!maintenance.duePicker) return;
+    LBSnapshot(maintenance.duePicker.panel, @"due-together");
+    LBClick(maintenance.duePicker.panel, @"pickerChoose");
+    LBSpin();
+    LBCheck(@"then New Job's sheet, filled in: its title, its assets, preventive", window.attachedSheet == maintenance.jobPanel
+                && [[maintenance.jobForm valueForKey:@"title"] isEqual:@"Oil service"] && maintenance.jobAssets.count == 2
+                && [[[maintenance.jobForm valueForKey:@"maintenanceType"] name] isEqual:LBPreventivePredetermined],
+            [maintenance.jobForm valueForKey:@"title"]);
+    if (window.attachedSheet != maintenance.jobPanel) return;
+    Job *job = (Job *)maintenance.jobForm.object;
+    LBClick(maintenance.jobPanel, @"createJob");
+    LBSpin();
+    NSArray<Service *> *orders = LBServerObjects([Service class], [NSPredicate predicateWithFormat:@"job.id == %@", job.id]);
+    BOOL raised = orders.count == 2;
+    for (Service *order in orders) raised = raised && order.raisedFrom && order.raisedFrom.vehicle == order.vehicle && [[order.serviceItems.anyObject task] isEqual:@"Oil service"];
+    LBCheck(@"the job at the server: an order of each, raised from its reminder, the service its task", raised, maintenance.lastRefusal ?: orders);
+    LBJobWindowController *screen = (LBJobWindowController *)controller.workspace.shownScreen;
+    if (![screen isKindOfClass:[LBJobWindowController class]]) return;
+    screen.quiet = YES;
+    [screen dismissForm:nil];
+    [screen close];
 }
 
 /* The maintenance pages (Maintenance.xib), as a CMMS shows them: the
@@ -4968,7 +5209,7 @@ static void LBMenuSteps(LBMainWindowController *controller) {
         @"Edit": @[ @"undo:", @"redo:", @"cut:", @"copy:", @"paste:", @"delete:", @"selectAll:", @"findInScreen:" ],
         @"View": @[ @"toggleToolbarShown:", @"runToolbarCustomizationPalette:", @"toggleSidebarPane:", @"toggleInspectorPane:",
                     @"toggleFullScreen:" ],
-        @"Go": @[ @"goBack:", @"goForward:", @"showLogbook:", @"showAssets:", @"showLocations:", @"showWorkOrders:",
+        @"Go": @[ @"goBack:", @"goForward:", @"showLogbook:", @"showAssets:", @"showLocations:", @"showRequests:", @"showWorkOrders:",
                   @"showPreventiveMaintenance:", @"showMaintenanceCalendar:", @"showCrews:", @"showIndicators:", @"showStock:", @"showTasks:", @"showExpenseKinds:", @"showChecklists:",
                   @"showExchangeRates:" ],
         @"Window": @[ @"performMiniaturize:", @"performZoom:", @"arrangeInFront:" ],
@@ -5393,6 +5634,16 @@ static NSString *LBAppsUnitOfReading(NSUUID *uuid) {
     Vehicle *polo = LBVehicleNamed(@"Pool Polo");
     LBCheck(@"the Polo added", polo != nil, nil);
     if (polo) LBJobSteps(self.controller, golf, polo);
+}
+
+- (void)testRequests {
+    LBRequestSteps(self.controller, [self addGolf]);
+}
+
+- (void)testDetailsAndDueTogether {
+    LBGeneratorSteps(self.controller);
+    LBDetailSteps(self.controller);
+    LBDueTogetherSteps(self.controller);
 }
 
 - (void)testMainTrack {

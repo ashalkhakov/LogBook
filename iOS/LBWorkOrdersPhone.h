@@ -15,6 +15,7 @@
 //                                planned, or cancelled
 //   LBDoWorkOrderViewController  Do the work: when, at what reading, the
 //                                tasks done; done, or cancelled
+//   LBPutOffViewController       a job's order put off to another day
 //   LBMaintenanceCalendarViewController  the Calendar tab: a month of the
 //                                chosen assets' reminders and work orders,
 //                                read only
@@ -30,6 +31,13 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+// One of the titles picked, in a list over the controller's navigation.
+FOUNDATION_EXPORT void LBPick(UIViewController *over, NSString *title, NSArray<NSString *> *titles, NSInteger chosen, void (^picked)(NSInteger index));
+// A refusal's sentences; "Not saved." where it has none.
+FOUNDATION_EXPORT NSArray<NSString *> *LBSentences(NSError *_Nullable error);
+// A day of the model (UTC) as a date picker shows it, here; today for none.
+FOUNDATION_EXPORT NSDate *LBShownDay(NSDate *_Nullable day);
+
 @interface LBWorkOrdersViewController : UITableViewController
 - (instancetype)initWithPhone:(LBPhone *)phone NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
@@ -44,6 +52,8 @@ NS_ASSUME_NONNULL_BEGIN
 // +: New Work Order's form; Assets: the assets chosen.
 - (IBAction)newWorkOrder:(nullable id)sender;
 - (IBAction)chooseAssets:(nullable id)sender;
+// Requests (beside +): the work asked for (LBRequestsPhone.h), shown.
+- (UIViewController *)showRequests:(nullable id)sender;
 // Areas (beside Assets): the user's areas and jobs (LBAreasPhone.h), shown.
 - (UIViewController *)showAreas:(nullable id)sender;
 // A work order on the asset, a draft, saved: its process started once the
@@ -98,6 +108,20 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSArray<NSString *> *)shownRows;
 - (UIViewController *)plan:(nullable id)sender;
 - (UIViewController *)doWork:(nullable id)sender;
+// Put Off…, offered where it is in a job and the user's to put off.
+- (UIViewController *)putOff:(nullable id)sender;
+@end
+
+// An order of a job put off: the day; Put Off cancels it in the job and
+// raises it again on its own for that day (Shared/LBWorkOrderSteps.h).
+@interface LBPutOffViewController : UITableViewController
+- (instancetype)initWithOrder:(Service *)order phone:(LBPhone *)phone NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
+- (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
+- (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
+@property (nonatomic, copy) NSDate *day;
+// The new order, or nil and why.
+- (nullable Service *)putOffWithProblems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 @end
 
 @interface LBPlanWorkOrderViewController : UITableViewController

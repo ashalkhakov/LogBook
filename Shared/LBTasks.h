@@ -31,6 +31,16 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, strong, nullable) NSDate *createdAt;
 @end
 
+// A step to submit: its form, opened on the object of the key (given so),
+// for the open task about the business key.
+@interface LBTaskStep : NSObject
++ (instancetype)stepOfForm:(NSString *)formName on:(NSString *)key about:(NSString *)businessKey given:(NSDictionary *)given;
+@property (nonatomic, readonly, copy) NSString *formName;
+@property (nonatomic, readonly, copy) NSString *key;
+@property (nonatomic, readonly, copy) NSString *businessKey;
+@property (nonatomic, readonly, copy) NSDictionary *given;
+@end
+
 // Posted (object: the tasks) once a step of a task's may have been done.
 FOUNDATION_EXPORT NSNotificationName const LBTasksDidChangeNotification;
 
@@ -70,6 +80,15 @@ FOUNDATION_EXPORT NSNotificationName const LBTasksDidChangeNotification;
 // other does meanwhile. NO where another holds it.
 + (BOOL)hold:(LBPendingSubmission *)waiting;
 + (void)letGo:(LBPendingSubmission *)waiting;
+// Several steps whose facts are set already, as one: saved and synced once,
+// each form opened on its object and submitted to its object's open task
+// (that form's, else whichever step of it is open), asked for so many times,
+// half a second apart. YES: each submitted, or kept to be after a sync
+// (waiting YES), but for those with no task open to the user (unopened:
+// their business keys). NO, and why: not saved, or one refused; the rest
+// were submitted all the same.
++ (BOOL)submitSteps:(NSArray<LBTaskStep *> *)steps asking:(NSUInteger)times store:(LBLocalStore *)store waiting:(nullable BOOL *)waiting
+           unopened:(NSArray<NSString *> *_Nullable *_Nullable)unopened error:(NSError **)error;
 // A step whose facts are set already (the phone's): saved and synced, its
 // form opened on the object of the key as it now is, given so, and its
 // instance submitted to the open task about the business key (an order's

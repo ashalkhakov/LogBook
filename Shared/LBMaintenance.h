@@ -62,6 +62,21 @@ typedef NS_ENUM(NSInteger, LBWorkOrderFilter) {
 // draft or planned; Do while it is planned (or on its way).
 @property (nonatomic, readonly) BOOL lb_mayPlan;
 @property (nonatomic, readonly) BOOL lb_mayDo;
+// Whose it is to plan, change and cancel: its asset's owner, or its place's
+// keepers (of it or of what it is within).
+- (BOOL)lb_isKeptBy:(nullable User *)user;
+// Whether the user may put it off: it is open, in a job, and theirs, or
+// assigned to them (docs/CSDP.md, A job).
+- (BOOL)lb_mayBePutOffBy:(nullable User *)user;
+// Put off to the day: cancelled here, and raised again on its own, out of
+// the job: a draft of the same work (its title, type, note, tasks, crew and
+// person), for that day; what it was raised from (a reminder, a request) is
+// the new one's. Parts reserved for it are no longer. The new one, inserted,
+// not saved; nil, and why.
+- (nullable Service *)lb_putOffTo:(nullable NSDate *)day by:(nullable User *)user error:(NSError **)error;
+// Raised from the reminder: its task the work's, so that the work done
+// closes it (docs/CSDP.md, What is due). Nothing saved.
+- (void)lb_raiseFrom:(Reminder *)reminder;
 // A task of the work done, at the cost (nil: not known), in its currency
 // (else its enterer's). Nothing saved.
 - (ServiceItem *)lb_addTask:(NSString *)task cost:(nullable NSDecimalNumber *)cost;

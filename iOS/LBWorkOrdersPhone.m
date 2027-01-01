@@ -1,6 +1,7 @@
 #import "LBWorkOrdersPhone.h"
 #import "LBFormRows.h"
 #import "LBAreasPhone.h"
+#import "LBRequestsPhone.h"
 #import "Job+CoreDataClass.h"
 #import "LBPlaceLists.h"
 #import "LBMaintenance.h"
@@ -15,13 +16,13 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "User+CoreDataClass.h"
 
-static NSArray<NSString *> *LBSentences(NSError *error) {
+NSArray<NSString *> *LBSentences(NSError *error) {
     NSArray<NSString *> *sentences = error ? [LBLocalStore sentencesOfError:error] : @[];
     return sentences.count ? sentences : @[ error.localizedDescription ?: @"Not saved." ];
 }
 
 /* The model day as the picker shows it: that day, here. */
-static NSDate *LBShownDay(NSDate *day) {
+NSDate *LBShownDay(NSDate *day) {
     if (!day) return [NSDate date];
     NSCalendar *utc = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
     utc.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
@@ -57,7 +58,7 @@ static NSDate *LBShownDay(NSDate *day) {
 }
 @end
 
-static void LBPick(UIViewController *over, NSString *title, NSArray<NSString *> *titles, NSInteger chosen, void (^picked)(NSInteger)) {
+void LBPick(UIViewController *over, NSString *title, NSArray<NSString *> *titles, NSInteger chosen, void (^picked)(NSInteger)) {
     LBPickViewController *pick = [[LBPickViewController alloc] initWithStyle:UITableViewStyleInsetGrouped];
     pick.title = title;
     pick.titles = titles;
@@ -125,9 +126,12 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self
-                                                                                           action:@selector(newWorkOrder:)];
-    self.navigationItem.rightBarButtonItem.accessibilityLabel = @"New Work Order";
+    UIBarButtonItem *add = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(newWorkOrder:)];
+    add.accessibilityLabel = @"New Work Order";
+    UIBarButtonItem *requests = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"tray"] style:UIBarButtonItemStylePlain target:self
+                                                                action:@selector(showRequests:)];
+    requests.accessibilityLabel = @"Requests";
+    self.navigationItem.rightBarButtonItems = @[ add, requests ];
     UIBarButtonItem *assets = [[UIBarButtonItem alloc] initWithTitle:LBAssetsTitle(_phone) style:UIBarButtonItemStylePlain target:self
                                                               action:@selector(chooseAssets:)];
     UIBarButtonItem *areas = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"map"] style:UIBarButtonItemStylePlain
@@ -227,6 +231,12 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
 
 - (IBAction)chooseAssets:(id)sender {
     LBPresentAssetPicker(self, _phone);
+}
+
+- (UIViewController *)showRequests:(id)sender {
+    LBRequestsViewController *requests = [[LBRequestsViewController alloc] initWithPhone:_phone];
+    [self.navigationController pushViewController:requests animated:sender != nil];
+    return requests;
 }
 
 - (UIViewController *)showAreas:(id)sender {
@@ -575,7 +585,12 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     for (NSArray<NSString *> *fact in [self facts]) [rows addObject:[NSString stringWithFormat:@"%@: %@", fact[0], fact[1]]];
     if (_order.lb_mayPlan) [rows addObject:@"Plan…"];
     if (_order.lb_mayDo) [rows addObject:@"Do the Work…"];
+    if (self.mayPutOff) [rows addObject:@"Put Off…"];
     return rows;
+}
+
+- (BOOL)mayPutOff {
+    return [_order lb_mayBePutOffBy:_phone.store.user];
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
@@ -583,7 +598,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? (NSInteger)[self facts].count : 2;
+    return section == 0 ? (NSInteger)[self facts].count : self.mayPutOff ? 3 : 2;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -598,7 +613,8 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
         return LBValueCell(fact[0], fact[1]);
     }
     return indexPath.row == 0 ? LBActionCell(@"Plan…", _order.lb_mayPlan)
-                              : LBActionCell(@"Do the Work…", _order.lb_mayDo);
+         : indexPath.row == 1 ? LBActionCell(@"Do the Work…", _order.lb_mayDo)
+                              : LBActionCell(@"Put Off…", YES);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -606,6 +622,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     if (indexPath.section != 1) return;
     if (indexPath.row == 0 && _order.lb_mayPlan) [self plan:nil];
     if (indexPath.row == 1 && _order.lb_mayDo) [self doWork:nil];
+    if (indexPath.row == 2) [self putOff:nil];
 }
 
 - (UIViewController *)plan:(id)sender {
@@ -614,10 +631,74 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
     return form;
 }
 
+- (UIViewController *)putOff:(id)sender {
+    LBPutOffViewController *form = [[LBPutOffViewController alloc] initWithOrder:_order phone:_phone];
+    [self.navigationController pushViewController:form animated:YES];
+    return form;
+}
+
 - (UIViewController *)doWork:(id)sender {
     LBDoWorkOrderViewController *form = [[LBDoWorkOrderViewController alloc] initWithOrder:_order phone:_phone];
     [self.navigationController pushViewController:form animated:YES];
     return form;
+}
+
+@end
+
+#pragma mark - Put off
+
+@implementation LBPutOffViewController {
+    Service *_order;
+    LBPhone *_phone;
+}
+
+- (instancetype)initWithOrder:(Service *)order phone:(LBPhone *)phone {
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        _order = order;
+        _phone = phone;
+        /* A week after its day, or tomorrow where that is past. */
+        NSDate *tomorrow = LBLocalDay([NSDate dateWithTimeIntervalSinceNow:86400]);
+        NSDate *week = [order.plannedDate dateByAddingTimeInterval:7 * 86400];
+        _day = week ? [week laterDate:tomorrow] : tomorrow;
+        self.title = @"Put Off";
+    }
+    return self;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Put Off" style:UIBarButtonItemStyleDone target:self
+                                                                             action:@selector(submit:)];
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return 2;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    return @"It leaves its job, and is raised again on its own for the day.";
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    return indexPath.row == 0 ? LBValueCell(_order.workPlace ? @"At" : @"Asset", _order.lbAssetText)
+                              : LBDateCell(@"To", LBShownDay(_day), UIDatePickerModeDate, self, @selector(dayPicked:));
+}
+
+- (void)dayPicked:(UIDatePicker *)picker {
+    _day = LBLocalDay(picker.date);
+}
+
+- (Service *)putOffWithProblems:(NSArray<NSString *> **)problems {
+    NSError *error = nil;
+    Service *again = [LBWorkOrderSteps putOffOrder:_order to:_day store:_phone.store waiting:NULL error:&error];
+    if (!again && problems) *problems = LBSentences(error);
+    return again;
+}
+
+- (void)submit:(id)sender {
+    NSArray *problems = nil;
+    if (![self putOffWithProblems:&problems]) return LBTell(self, @"Not Put Off", problems);
+    [self.navigationController popViewControllerAnimated:YES];
 }
 
 @end

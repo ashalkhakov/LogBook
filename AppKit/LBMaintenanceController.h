@@ -8,9 +8,16 @@
 //                           done or all; New Work Order… (a draft, its
 //                           process started: Plan the work, then Do the
 //                           work); Open: its screen (WorkOrder.xib)
+//                           Several chosen: Change… (a day, a person, or
+//                           both), Cancel Orders…
+//   Requests                the work asked for on the assets chosen, to be
+//                           decided, answered or all: New Request…, Make
+//                           Work Order… (New Work Order's sheet, filled
+//                           in), Turn Down, Ask Again; Open: its order
 //   Preventive Maintenance  the schedules in force of the assets chosen,
 //                           the maker's plans' and the owner's, the
-//                           soonest due first; Open: the asset's reminders
+//                           soonest due first; Open: the asset's reminders;
+//                           New Job from Due…: the same work due on several
 //   Calendar                the work orders on their planned days and the
 //                           reminders on their due days, of the assets
 //                           chosen (LBCalendarController); Open: an
@@ -43,7 +50,7 @@
 #import "LBScreen.h"
 
 @class LBFieldIssues, LBMainWindowController, LBCalendarController, LBCalendarEntry, LBPicker, LBFormValues, Asset, Service, Schedule, MaintenanceType,
-    FunctionalLocation, Crew;
+    FunctionalLocation, Crew, WorkRequest, LBOrdersChange;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -51,7 +58,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype)initWithLogbook:(LBMainWindowController *)logbook;
 
-// Its pages, by identifier: assets, workOrders, preventive, calendar,
+// Its pages, by identifier: assets, requests, workOrders, preventive, calendar,
 // locations, crews, indicators.
 @property (nonatomic, strong) IBOutlet NSTabView *tabs;
 - (void)showTab:(NSString *)identifier;
@@ -66,6 +73,43 @@ NS_ASSUME_NONNULL_BEGIN
 // Open, Done, All: chosen, the list's workOrderState set; kept as it says.
 @property (nonatomic, strong) IBOutlet NSSegmentedControl *workOrderStateControl;
 - (IBAction)workOrderStateChosen:(nullable id)sender;
+// Requests: the chosen assets' (requestFilter: LBRequestFilter,
+// Shared/LBWorkRequests.h), chosen by the segments.
+@property (nonatomic, readonly, copy) NSArray<WorkRequest *> *requests;
+@property (nonatomic) NSInteger requestFilter;
+@property (nonatomic, strong) IBOutlet NSSegmentedControl *requestFilterControl;
+- (IBAction)requestFilterChosen:(nullable id)sender;
+@property (nonatomic, strong) IBOutlet NSArrayController *requestsList;
+@property (nonatomic, strong) IBOutlet NSTableView *requestsTable;
+// Whether the one chosen is the user's to decide; to ask again.
+@property (nonatomic, readonly) BOOL canDecideRequest;
+@property (nonatomic, readonly) BOOL canAskAgain;
+// New Request…: the model's form RequestWork on a new request, in a sheet.
+- (IBAction)newRequest:(nullable id)sender;
+- (IBAction)chooseRequestAsset:(nullable id)sender;
+- (IBAction)createRequest:(nullable id)sender;
+- (IBAction)dismissRequestPanel:(nullable id)sender;
+@property (nonatomic, strong) IBOutlet NSWindow *requestPanel;
+@property (nonatomic, strong) IBOutlet NSArrayController *requestAssetChoices;
+@property (nonatomic, readonly, strong, nullable) LBFormValues *requestForm;
+// The one chosen: New Work Order's sheet, filled in from it; turned down;
+// to be decided again.
+- (IBAction)orderRequest:(nullable id)sender;
+- (IBAction)turnDownRequest:(nullable id)sender;
+- (IBAction)askAgain:(nullable id)sender;
+// Work Orders, several chosen: Change…, its sheet (LBOrdersChange.h); and
+// Cancel Orders…, once confirmed.
+- (IBAction)changeOrders:(nullable id)sender;
+- (IBAction)applyOrdersChange:(nullable id)sender;
+- (IBAction)dismissOrdersChange:(nullable id)sender;
+@property (nonatomic, strong) IBOutlet NSWindow *ordersChangePanel;
+@property (nonatomic, readonly, strong, nullable) LBOrdersChange *ordersChange;
+- (IBAction)cancelOrders:(nullable id)sender;
+// New Job from Due… (Preventive Maintenance): the picker of the work due on
+// several of the assets chosen (LBDueTogether.h); then New Job's sheet,
+// filled in, each order raised from its asset's reminder.
+- (IBAction)newJobFromDue:(nullable id)sender;
+@property (nonatomic, readonly, strong, nullable) LBPicker *duePicker;
 @property (nonatomic, strong) IBOutlet NSArrayController *assetsList;
 @property (nonatomic, strong) IBOutlet NSArrayController *workOrdersList;
 @property (nonatomic, strong) IBOutlet NSArrayController *schedulesList;

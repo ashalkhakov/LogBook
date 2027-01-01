@@ -32,6 +32,17 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)planJob:(nullable id)sender;
 - (IBAction)submitStep:(nullable id)sender;
 - (IBAction)dismissForm:(nullable id)sender;
+// Put Off… (the order chosen: its asset can't be got at today): a sheet
+// with the day; then it is cancelled here and raised again on its own for
+// that day, out of the job (docs/CSDP.md, A job).
+@property (nonatomic, readonly) BOOL canPutOff;
+@property (nonatomic, strong, nullable) NSDate *putOffDate;
+// "Yard 3: Oil service", as the sheet says it.
+@property (nonatomic, readonly, copy) NSString *putOffText;
+@property (nonatomic, strong) IBOutlet NSWindow *putOffPanel;
+- (IBAction)putOff:(nullable id)sender;
+- (IBAction)submitPutOff:(nullable id)sender;
+- (IBAction)dismissPutOff:(nullable id)sender;
 // The order chosen, in its own window.
 - (IBAction)openOrder:(nullable id)sender;
 

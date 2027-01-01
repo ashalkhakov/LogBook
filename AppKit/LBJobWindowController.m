@@ -4,6 +4,10 @@
 #import "LBFormValues.h"
 #import "LBTasks.h"
 #import "LBJobLists.h"
+#import "LBMaintenance.h"
+#import "LBWorkOrderSteps.h"
+#import "LBLocalStore.h"
+#import "LBStore.h"
 #import <ORMRuntime/ORMFlowSession.h>
 
 @interface LBJobWindowController ()
@@ -14,6 +18,7 @@
 @implementation LBJobWindowController {
     ORMFlowSession *_flow;
     NSError *_flowError;
+    BOOL _puttingOff;
 }
 
 - (instancetype)initWithStore:(LBStore *)store job:(Job *)job {
@@ -38,6 +43,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     LBDayPickersInUTC(_planPanel.contentView);
+    LBDayPickersInUTC(_putOffPanel.contentView);
     _ordersTable.target = self;
     _ordersTable.doubleAction = @selector(openOrder:);
 }
@@ -48,8 +54,10 @@
         [self fetch:[Service class] where:[NSPredicate predicateWithFormat:@"job == %@", _job] sortedBy:nil];
     }
     self.orders = _job.lbOrders;
-    [self willChangeValueForKey:@"job"];
-    [self didChangeValueForKey:@"job"];
+    for (NSString *key in @[ @"job", @"canPutOff" ]) {
+        [self willChangeValueForKey:key];
+        [self didChangeValueForKey:key];
+    }
 }
 
 /* Opened for its task: that step's sheet over it at once. */
@@ -98,7 +106,62 @@
 }
 
 - (void)cancelOperation:(id)sender {
-    if (self.window.attachedSheet) [self dismissForm:sender];
+    if (self.window.attachedSheet == _putOffPanel) [self dismissPutOff:sender];
+    else if (self.window.attachedSheet) [self dismissForm:sender];
+}
+
+#pragma mark Put Off…
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingCanPutOff {
+    return [NSSet setWithObject:@"ordersList.selectedObjects"];
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingPutOffText {
+    return [self keyPathsForValuesAffectingCanPutOff];
+}
+
+- (Service *)chosenOrder {
+    NSArray<Service *> *chosen = _ordersList.selectedObjects;
+    return chosen.count == 1 ? chosen.firstObject : nil;
+}
+
+- (BOOL)canPutOff {
+    return self.store.local && [[self chosenOrder] lb_mayBePutOffBy:self.user];
+}
+
+- (NSString *)putOffText {
+    Service *order = [self chosenOrder];
+    return order ? [NSString stringWithFormat:@"%@: %@", order.lbAssetText, order.lbOrderTitle] : @"";
+}
+
+/* A week after its day, or tomorrow where that is past. */
+- (IBAction)putOff:(id)sender {
+    if (!self.canPutOff || self.window.attachedSheet || ![self commitEdits]) return;
+    NSDate *tomorrow = [LBLocalDay([NSDate date]) dateByAddingTimeInterval:86400];
+    NSDate *week = [[self chosenOrder].plannedDate dateByAddingTimeInterval:7 * 86400];
+    self.putOffDate = week ? [week laterDate:tomorrow] : tomorrow;
+    [self.window beginSheet:_putOffPanel completionHandler:nil];
+}
+
+- (IBAction)dismissPutOff:(id)sender {
+    [self.window endSheet:_putOffPanel];
+    [_putOffPanel orderOut:nil];
+}
+
+/* In the store's own context, whose steps are submitted (LBTasks.h); this
+   window's hears of it. */
+- (IBAction)submitPutOff:(id)sender {
+    if (_puttingOff || ![_putOffPanel makeFirstResponder:nil]) return;
+    LBLocalStore *local = self.store.local;
+    Service *order = (Service *)[local.context existingObjectWithID:[self chosenOrder].objectID error:NULL];
+    [self dismissPutOff:sender];
+    if (!order) return;
+    _puttingOff = YES;
+    NSError *error = nil;
+    Service *again = [LBWorkOrderSteps putOffOrder:order to:_putOffDate store:local waiting:NULL error:&error];
+    _puttingOff = NO;
+    [self readAgain];
+    if (!again) [self reportError:error];
 }
 
 - (IBAction)openOrder:(id)sender {

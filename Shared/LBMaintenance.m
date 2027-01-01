@@ -12,6 +12,9 @@
 #import "LBPlaceLists.h"
 #import "LBWorkOrderSteps.h"
 #import "VehicleDriver+CoreDataClass.h"
+#import "WorkRequest+CoreDataClass.h"
+#import "Crew+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
 #import "LogbookValidation.h"
 #import <ORMRuntime/ORMQueryInterpreter.h>
 
@@ -123,6 +126,49 @@ static BOOL LBIsState(Service *service, NSString *state) {
 
 - (BOOL)lb_mayDo {
     return self.lb_isOpenWorkOrder && !LBIsState(self, LBWorkDraft);
+}
+
+- (BOOL)lb_isKeptBy:(User *)user {
+    if (!user) return NO;
+    for (FunctionalLocation *up = self.workPlace; up; up = up.container) if (up.keeper == user) return YES;
+    return self.vehicle && self.vehicle.owner == user;
+}
+
+- (BOOL)lb_mayBePutOffBy:(User *)user {
+    return self.job && self.lb_isOpenWorkOrder && ([self lb_isKeptBy:user] || (user && self.assignee == user));
+}
+
+- (Service *)lb_putOffTo:(NSDate *)day by:(User *)user error:(NSError **)error {
+    NSString *why = !self.job ? @"It is in no job: plan it for another day instead."
+                  : !self.lb_isOpenWorkOrder ? @"It is done with: there is nothing to put off."
+                  : ![self lb_mayBePutOffBy:user] ? @"Only its owner, or whoever it is assigned to, puts it off."
+                  : !day ? @"Say to which day." : nil;
+    if (why) {
+        LBFail(error, why);
+        return nil;
+    }
+    Service *again = self.workPlace ? [Service lb_newDraftAtPlace:self.workPlace by:user] : [Service lb_newDraftOfAsset:self.vehicle by:user];
+    again.title = self.title;
+    again.maintenanceType = self.maintenanceType;
+    again.note = self.note;
+    again.crew = self.crew;
+    again.assignee = self.assignee;
+    again.plannedDate = day;
+    again.raisedAgainFrom = self;
+    for (ServiceItem *item in self.serviceItems) if (!item.isDeleted && item.task.length) [again lb_addTask:item.task cost:nil];
+    Reminder *reminder = self.raisedFrom;
+    WorkRequest *request = self.workRequest;
+    self.raisedFrom = nil;
+    self.workRequest = nil;
+    again.raisedFrom = reminder;
+    again.workRequest = request;
+    self.workState = LBWorkCancelled;
+    return again;
+}
+
+- (void)lb_raiseFrom:(Reminder *)reminder {
+    self.raisedFrom = reminder;
+    if (reminder.lbWork.length) [self lb_addTask:reminder.lbWork cost:nil];
 }
 
 - (ServiceItem *)lb_addTask:(NSString *)task cost:(NSDecimalNumber *)cost {

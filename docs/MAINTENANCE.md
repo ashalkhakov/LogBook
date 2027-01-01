@@ -32,6 +32,13 @@ on it. Its **state** is worked out, never set: in service; out of service
 while a downtime lasts; in stock while its unit is on a shelf; disposed
 of once sold or scrapped.
 
+Beneath them, the asset's **details** are what its class describes its
+assets by: a generator's rated power, in kW. Each is a row, its value
+typed in, and emptied to take it off. **Add Detail…** adds one to the class,
+with its unit: from then on every asset of the class has a row for it,
+everyone's, and it is kept for good. The values are changed by the asset's
+owner.
+
 ## The maintenance pages
 
 The sidebar's **Maintenance** has the pages a CMMS shows, each also in
@@ -43,6 +50,8 @@ the Go menu:
   chosen in the sidebar.
 - **Locations**: the places (below), as a tree, each with the assets in
   it and the crews covering it.
+- **Requests**: the work asked for on the assets chosen (below), Open,
+  Answered or All, the most urgent first. **+** is New Request….
 - **Work Orders**: the work orders of the assets chosen, Open, Done or
   All. **+** is New Work Order… (also File > New Work Order… and the
   sidebar's +); **New Job…** is the same work on several assets (below);
@@ -60,12 +69,12 @@ the Go menu:
   covers.
 - **Indicators**: the Maintenance report (below).
 
-The **Assets** field of Work Orders, Preventive Maintenance and the
-Calendar says the assets they show; its **Choose…** opens a picker of
+The **Assets** field of Work Orders, Requests, Preventive Maintenance and
+the Calendar says the assets they show; its **Choose…** opens a picker of
 every asset, searched, each with a box to tick: all (none ticked), one,
 or several. Its **Area** column says where each asset is, and its **Area**
 pop-up narrows it to a place, the places within it included. The choice
-is the same on all three. Each list has a search
+is the same on all of them. Each list has a search
 field, and the inspector shows its chosen row.
 
 ## Places and crews
@@ -123,6 +132,17 @@ and type become each order's, and each order is planned, its own Plan the
 work done. Each order is then done on its own, at its own reading, with
 its own parts and failures, so that each asset's history and indicators
 are its own. A job is done once each of its orders is done or cancelled.
+
+**New Job from Due…** (Work Orders) offers the work of a maker's plan due
+on two assets or more, overdue or within 30 days: "Oil service, 20
+assets". The one chosen opens New Job filled in, its assets, title and type;
+each order is raised from its asset's reminder, which it closes once done.
+Work that has an open order already is not offered.
+
+**Put Off…** (a job's page, its order chosen) takes one asset out of the
+job to another day: its order is cancelled there, and raised again on its
+own for the day given, with what it was for and what it was raised from.
+The rest of the job goes on.
 
 ![A job's page on macOS: the spring check of two cars, its orders](images/macos-job.png)
 
@@ -221,6 +241,23 @@ starts its order, and shows it with Plan the work's sheet over it.
 shows the work order, its step's sheet over it. An order can be
 cancelled at either step.
 
+### Several work orders at once
+
+Work Orders takes several rows chosen together. **Change…** gives them a
+day, a person, or both: what is ticked is set on each, and a draft given a
+day is planned by it. **Cancel Orders…** cancels them, once confirmed. Both are
+for orders not done yet, and of the assets' owner or whom they are
+assigned to.
+
+### Work requests
+
+A **work request** asks for work on an asset: what is wrong or wanted, how
+urgently. Anyone who uses the asset may ask: **New Request…** on the page
+Requests (Go > Requests). Inspections ask too (below). The asset's owner
+answers it: **Make Work Order…** makes a draft order of it, which says
+the request it came from, and goes on to plan it; **Turn Down** says no, and
+**Ask Again** takes that back.
+
 ### On the phone
 
 The phone's **Work Orders** tab lists the work orders of the assets
@@ -235,11 +272,13 @@ Plans, schedules and the assets' data are the desktop's.
 
 Work Orders' **Areas** lists your areas, each with its assets and open
 work orders, the open work at them, and the open jobs. A job's page is its checklist of units;
-**Scan** reads a unit's label and opens its order in the job.
+**Scan** reads a unit's label and opens its order in the job. An order
+of a job has **Put Off…**, for another day.
 
-A **work request** asks for work on an asset: what is wanted, how
-urgently. Inspections raise them (below); an order may say the request it
-was raised from.
+Work Orders' **Requests** lists the work asked for; a request's page makes
+a work order of it or turns it down, for the asset's owner. **Request
+Work…**, on an asset's page, asks for some. The asset's page has its details
+too, each changed by a tap.
 
 ## Failures and downtime
 

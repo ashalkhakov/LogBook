@@ -18,6 +18,8 @@
                 <outlet property="addRecordButton" destination="addRecord" id="addRecordOutlet"/>
                 <outlet property="reports" destination="reportsController" id="reportsOutlet"/>
                 <outlet property="vehicleDrivers" destination="vehicleDrivers" id="vehicleDriversOutlet"/>
+<outlet property="assetDetailsList" destination="assetDetailsList" id="assetDetailsListOutlet"/>
+<outlet property="detailPanel" destination="detailPanel" id="detailPanelOutlet"/>
                 <outlet property="remindersController" destination="remindersController" id="remindersControllerOutlet"/>
                 <outlet property="answersController" destination="answersController" id="answersControllerOutlet"/>
                 <outlet property="calendarController" destination="calendarController" id="calendarControllerOutlet"/>
@@ -50,6 +52,9 @@
                 <outlet property="windowController" destination="-2" id="vehiclesWindowController"/>
             </connections>
         </arrayController>
+<arrayController objectClassName="LBAssetDetail" editable="NO" userLabel="assetDetailsList" id="assetDetailsList">
+<connections><binding destination="-2" name="contentArray" keyPath="assetDetails" id="assetDetailsListContent"/></connections>
+</arrayController>
         <arrayController mode="entity" entityName="VehicleDriver" userLabel="Vehicle Drivers" id="vehicleDrivers">
             <connections>
                 <binding destination="-2" name="managedObjectContext" keyPath="context" id="vehicleDriversContext"/>
@@ -887,6 +892,82 @@
                                                 <binding destination="vehicleDrivers" name="enabled" keyPath="canRemove" id="unshareEnabled"/>
                                             </connections>
                                         </button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="detailsLabel">
+<rect key="frame" x="12" y="122" width="112" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Details:" id="detailsLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="detailsTableScroll">
+<rect key="frame" x="132" y="40" width="580" height="100"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<clipView key="contentView" id="detailsTableClip">
+<rect key="frame" x="1" y="1" width="578" height="98"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="detailsTableHeader" identifier="detailsTable" id="detailsTable">
+<rect key="frame" x="0" y="0" width="578" height="75"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<size key="intercellSpacing" width="3" height="2"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+<tableColumns>
+<tableColumn identifier="name" width="240" minWidth="40" maxWidth="4000" editable="NO" id="detailsTableNameColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Detail">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="detailsTableNameCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="assetDetailsList" name="value" keyPath="arrangedObjects.name" id="detailsTableNameValue"/></connections>
+</tableColumn>
+<tableColumn identifier="value" width="130" minWidth="40" maxWidth="4000" id="detailsTableValueColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="right" title="Value">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="right" title="Text Cell" id="detailsTableValueCell">
+<numberFormatter key="formatter" formatterBehavior="custom10_4" generatesDecimalNumbers="YES" usesGroupingSeparator="NO" groupingSize="0" minimumIntegerDigits="1" maximumIntegerDigits="42" maximumFractionDigits="4" id="detailsTableValueFormatter"/>
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="assetDetailsList" name="value" keyPath="arrangedObjects.value" id="detailsTableValueValue"/></connections>
+</tableColumn>
+<tableColumn identifier="unit" width="120" minWidth="40" maxWidth="4000" editable="NO" id="detailsTableUnitColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="In">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="detailsTableUnitCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="assetDetailsList" name="value" keyPath="arrangedObjects.unit" id="detailsTableUnitValue"/></connections>
+</tableColumn>
+</tableColumns>
+</tableView>
+</subviews>
+</clipView>
+<scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="detailsTableHScroller">
+<rect key="frame" x="1" y="84" width="578" height="15"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+</scroller>
+<scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="detailsTableVScroller">
+<rect key="frame" x="564" y="1" width="15" height="98"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
+</scroller>
+<tableHeaderView key="headerView" wantsLayer="YES" id="detailsTableHeader">
+<rect key="frame" x="0" y="0" width="578" height="23"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+</tableHeaderView>
+</scrollView>
+<button toolTip="Something every asset of its kind is described by, as rated power" verticalHuggingPriority="750" identifier="addDetail" id="addDetail">
+<rect key="frame" x="126" y="5" width="130" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Add Detail…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="addDetailCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="addDetail:" target="-2" id="addDetailAction"/>
+<binding destination="vehicles" name="enabled" keyPath="selectedObjects.@count" id="addDetailEnabled"/>
+</connections>
+</button>
                                     </subviews>
                                 </view>
                             </tabViewItem>
@@ -6870,6 +6951,80 @@
                 <outlet property="delegate" destination="-2" id="windowDelegate"/>
             </connections>
         </window>
+<window title="Add Detail" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="detailPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="160"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="detailPanelContent">
+<rect key="frame" x="0" y="0" width="440" height="160"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="detailIntro" id="detailIntro">
+<rect key="frame" x="20" y="112" width="400" height="34"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="detailIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="detailIntro" id="detailIntroValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="detailNameLabel">
+<rect key="frame" x="4" y="84" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Detail:" id="detailNameLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="detailName" id="detailName">
+<rect key="frame" x="106" y="82" width="314" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="detailNameCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="detailName" id="detailNameValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="detailUnitLabel">
+<rect key="frame" x="4" y="54" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Measured in:" id="detailUnitLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="detailUnit" id="detailUnit">
+<rect key="frame" x="106" y="52" width="120" height="22"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="detailUnitCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="detailUnit" id="detailUnitValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<button verticalHuggingPriority="750" identifier="cancelDetail" id="cancelDetail">
+<rect key="frame" x="220" y="10" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelDetailCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissDetail:" target="-2" id="cancelDetailAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="createDetail" id="createDetail">
+<rect key="frame" x="324" y="10" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Add" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="createDetailCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="createDetail:" target="-2" id="createDetailAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
     </objects>
     <resources>
         <image name="NSAddTemplate" width="14" height="13"/>

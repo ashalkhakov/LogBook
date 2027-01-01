@@ -38,6 +38,7 @@ NS_ASSUME_NONNULL_BEGIN
 // Go > Assets, Work Orders, Preventive Maintenance, Maintenance Calendar,
 // Indicators: the Maintenance screen at that page (LBMaintenanceController.h).
 - (IBAction)showAssets:(nullable id)sender;
+- (IBAction)showRequests:(nullable id)sender;
 - (IBAction)showWorkOrders:(nullable id)sender;
 - (IBAction)showPreventiveMaintenance:(nullable id)sender;
 - (IBAction)showMaintenanceCalendar:(nullable id)sender;

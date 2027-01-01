@@ -94,8 +94,14 @@ Details: [docs/BUILDING.md](docs/BUILDING.md).
   - Done: at what reading, the tasks, the labour, the failures it
     repaired. Then closed by its process.
   - Each step is a task in Go > Tasks for the person whose job it is.
-  - An inspection's answer out of its limits raises a work request.
-- **Maintenance's pages**: the assets, the work orders, the preventive
+  - Several at once: given a day or a person, or cancelled.
+- **Work requests**: asked for by whoever uses an asset, or by an
+  inspection's answer out of its limits; its owner makes a work order of it,
+  or turns it down.
+- **Jobs**: the same work on several assets, chosen by hand or from what is
+  due together; one asset can be put off to another day.
+- **Equipment details** by class: a generator's rated power, in kW.
+- **Maintenance's pages**: the assets, the work orders, the requests, the preventive
   maintenance, a calendar of the work planned and the indicators. Each is
   narrowed to the assets chosen in a picker, however many there are.
 - **Failures and downtime** by ISO 14224's failure modes, and **warranties**

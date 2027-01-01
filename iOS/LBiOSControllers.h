@@ -148,6 +148,9 @@ typedef NS_ENUM(NSInteger, LBSignOutChoice) {
 - (NSArray<NSString *> *)shownSections;
 // The Asset section's rows, as shown: "Meter: h".
 - (NSArray<NSString *> *)shownAssetRows;
+// A detail of the asset's class (Shared/LBAssetDetails.h) given a value, as
+// typed ("" takes it off), saved; NO, and why.
+- (BOOL)setDetail:(NSString *)name to:(nullable NSString *)typed problems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 - (BOOL)showsSharing;
 // The vehicle shared with the person of the email (a user of the logbook,
 // made when there is none), saved; NO and why.

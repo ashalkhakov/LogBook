@@ -1,4 +1,5 @@
 #import "DistanceUnit+CoreDataClass.h"
+#import "LBAssetDetails.h"
 #import "EquipmentClass+CoreDataClass.h"
 #import "VehicleKind+CoreDataClass.h"
 #import "LBAssets.h"
@@ -527,6 +528,44 @@ static CGFloat LBUsedHeight(NSView *view) {
     if (![self commitEdits]) return;
     for (VehicleDriver *sharing in [_vehicleDrivers.selectedObjects copy]) [self.context deleteObject:sharing];
     [self vehicleChosen];
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingAssetDetails {
+    return [NSSet setWithObject:@"vehicles.selection.lb_kind"];
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingDetailIntro {
+    return [self keyPathsForValuesAffectingAssetDetails];
+}
+
+- (NSArray<LBAssetDetail *> *)assetDetails {
+    return [self chosenVehicle].lb_details ?: @[];
+}
+
+- (NSString *)detailIntro {
+    NSString *kind = [self chosenVehicle].lb_class.name;
+    return kind ? [NSString stringWithFormat:@"Every asset of the kind %@ gets it, for everyone in this logbook. It can’t be taken back.", kind] : @"";
+}
+
+- (IBAction)addDetail:(id)sender {
+    if (self.window.attachedSheet || ![self commitEdits]) return;
+    if (![self chosenVehicle].lb_class) return [self reportError:LBRefusal(@"Choose what kind of thing it is first: its details are its kind's.")];
+    self.detailName = self.detailUnit = nil;
+    [self.window beginSheet:_detailPanel completionHandler:nil];
+}
+
+- (IBAction)createDetail:(id)sender {
+    if (![_detailPanel makeFirstResponder:nil]) return;
+    NSError *error = nil;
+    if (![[self chosenVehicle].lb_class lb_addAttribute:_detailName unit:_detailUnit error:&error]) return [self reportError:error];
+    [self dismissDetail:sender];
+    [self willChangeValueForKey:@"assetDetails"];
+    [self didChangeValueForKey:@"assetDetails"];
+}
+
+- (IBAction)dismissDetail:(id)sender {
+    [self.window endSheet:_detailPanel];
+    [_detailPanel orderOut:nil];
 }
 
 - (IBAction)openAttachment:(id)sender {

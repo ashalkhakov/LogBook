@@ -1143,8 +1143,11 @@ what, for the service and the apps to enforce:
   driver their fill-ups, a technician their labour), and what is of a
   record they entered (a service's items and labour, an inspection's
   answers, photos), with it or later. They may not change or remove any
-  record, but for moving a work order assigned to them through its
-  states.
+  record, but for a work order assigned to them: they move it through its
+  states, and record on it what was done, its tasks and labour.
+- Whoever uses an asset may ask for work on it; its owner answers.
+- What a class describes its assets by is everyone's: anyone may add to it,
+  no one takes from it. An asset's own values are its owner's.
 
 - A product's maintenance plan is changed only by who keeps its catalog;
   an asset's owner cannot change the schedules that follow it.

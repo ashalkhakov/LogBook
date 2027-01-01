@@ -7,6 +7,7 @@
 <outlet property="inspectorView" destination="screenInspector" id="screenInspectorOutlet"/>
 <outlet property="view" destination="content" id="viewOutlet"/>
 <outlet property="planPanel" destination="planPanel" id="planPanelOutlet"/>
+<outlet property="putOffPanel" destination="putOffPanel" id="putOffPanelOutlet"/>
 <outlet property="ordersList" destination="ordersList" id="ordersListOutlet"/>
 <outlet property="ordersTable" destination="ordersTable" id="ordersTableOutlet"/>
 </connections>
@@ -155,6 +156,76 @@ Gw
 </subviews>
 </view>
 </window>
+<window title="Put Off" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="putOffPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="145"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="putOffPanelContent">
+<rect key="frame" x="0" y="0" width="440" height="145"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="putOffWhat" id="putOffWhat">
+<rect key="frame" x="20" y="108" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="putOffWhatCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="putOffText" id="putOffWhatValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="putOffIntro">
+<rect key="frame" x="20" y="84" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="It leaves this job, and is raised again on its own for the day." id="putOffIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="putOffDateLabel">
+<rect key="frame" x="4" y="55" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="To:" id="putOffDateLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<datePicker verticalHuggingPriority="750" identifier="putOffDate" id="putOffDate">
+<rect key="frame" x="106" y="50" width="140" height="27"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<datePickerCell key="cell" borderStyle="bezel" alignment="left" id="putOffDateCell">
+<font key="font" metaFont="system"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+<datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+</datePickerCell>
+<connections>
+<binding destination="-2" name="value" keyPath="putOffDate" id="putOffDateValue"/>
+</connections>
+</datePicker>
+<button verticalHuggingPriority="750" identifier="cancelPutOff" id="cancelPutOff">
+<rect key="frame" x="220" y="10" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelPutOffCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissPutOff:" target="-2" id="cancelPutOffAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="submitPutOff" id="submitPutOff">
+<rect key="frame" x="324" y="10" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Put Off" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="submitPutOffCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="submitPutOff:" target="-2" id="submitPutOffAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
 <customView userLabel="Screen" id="content">
 <rect key="frame" x="0" y="0" width="540" height="480"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -269,7 +340,7 @@ Gw
 </textFieldCell>
 </textField>
 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="jobProgress" id="jobProgress">
-<rect key="frame" x="130" y="306" width="380" height="17"/>
+<rect key="frame" x="130" y="306" width="270" height="17"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
 <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="jobProgressCell">
 <font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -286,6 +357,17 @@ Gw
 </buttonCell>
 <connections>
 <action selector="planJob:" target="-2" id="planJobAction"/>
+</connections>
+</button>
+<button toolTip="The one chosen leaves the job, and is done on another day" verticalHuggingPriority="750" identifier="putOff" id="putOff">
+<rect key="frame" x="410" y="300" width="116" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Put Off…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="putOffCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="putOff:" target="-2" id="putOffAction"/>
+<binding destination="-2" name="enabled" keyPath="canPutOff" id="putOffEnabled"/>
 </connections>
 </button>
 <scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="ordersTableScroll">

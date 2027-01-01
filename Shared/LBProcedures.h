@@ -116,6 +116,7 @@ FOUNDATION_EXPORT NSString * const LBWorkDone;
 FOUNDATION_EXPORT NSString * const LBWorkClosed;
 FOUNDATION_EXPORT NSString * const LBWorkCancelled;
 FOUNDATION_EXPORT NSString * const LBPreventivePredetermined;
+FOUNDATION_EXPORT NSString * const LBPreventiveConditionBased;
 FOUNDATION_EXPORT NSString * const LBCorrectiveDeferred;
 FOUNDATION_EXPORT NSString * const LBCorrectiveImmediate;
 
