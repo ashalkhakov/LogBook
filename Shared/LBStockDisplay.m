@@ -19,7 +19,7 @@
 }
 
 - (NSArray<Location *> *)lb_locations {
-    return [Location lb_where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@", self] sortedBy:LBByTitle()
+    return [Location lb_where:[NSPredicate predicateWithFormat:@"warehouse.catalog == %@", self] sortedBy:[Location lb_inOrder]
                     inContext:self.managedObjectContext error:NULL] ?: @[];
 }
 
@@ -103,11 +103,26 @@ static NSString *LBToldTitle(NSManagedObject *object, NSString *title, Catalog *
 - (NSString *)lbToldTitle {
     return LBToldTitle(self, self.lbTitle ?: @"", self.warehouse.catalog, ^Catalog *(Location *other) { return other.warehouse.catalog; });
 }
-- (NSString *)lbTitle {
+- (NSString *)lbPath {
     NSMutableArray *names = [NSMutableArray array];
     for (Location *at = self; at; at = at.container) [names insertObject:at.locationName ?: @"" atIndex:0];
-    if (self.warehouse) [names insertObject:self.warehouse.lbTitle atIndex:0];
     return [names componentsJoinedByString:@" / "];
+}
+- (NSString *)lbTitle {
+    return self.warehouse ? [NSString stringWithFormat:@"%@ / %@", self.warehouse.lbTitle, self.lbPath] : self.lbPath;
+}
++ (NSArray<NSSortDescriptor *> *)lb_inOrder {
+    return @[ [NSSortDescriptor sortDescriptorWithKey:@"lbTitle" ascending:YES selector:@selector(localizedStandardCompare:)] ];
+}
+- (NSArray<Location *> *)lbContainerChoices {
+    NSMutableArray *choices = [NSMutableArray array];
+    for (Location *each in self.warehouse.locations) {
+        if (!each.isDeleted && ![each lb_isIn:self]) [choices addObject:each];
+    }
+    return [choices sortedArrayUsingDescriptors:[Location lb_inOrder]];
+}
++ (NSSet<NSString *> *)keyPathsForValuesAffectingLbContainerChoices {
+    return [NSSet setWithObjects:@"warehouse", @"warehouse.locations", nil];
 }
 @end
 

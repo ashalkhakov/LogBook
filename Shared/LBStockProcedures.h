@@ -243,6 +243,8 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 @end
 
 @interface Location (LBStock)
+// Whether it is the other, or within it.
+- (BOOL)lb_isIn:(Location *)other;
 // How many of the item its moves leave here: those in less those out, the
 // context's unsaved ones too (what the holding will say once saved).
 - (NSDecimalNumber *)lb_heldOf:(StockItem *)item;
@@ -426,6 +428,11 @@ FOUNDATION_EXPORT NSString * const LBOrderCancelled;
 @end
 
 @interface Warehouse (LBStock)
+// A new location of it, within the one given (nil: none). Nothing saved.
+- (Location *)lb_newLocationNamed:(nullable NSString *)name within:(nullable Location *)within;
+// Its location of the name straight within the one given (nil: within
+// none), whatever its case; nil: none.
+- (nullable Location *)lb_locationNamed:(NSString *)name within:(nullable Location *)within;
 // A count of the location (nil: the whole warehouse), its next, on the
 // day by the user: a draft, its lines and state the caller's. Nothing
 // saved.

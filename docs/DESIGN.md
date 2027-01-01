@@ -170,6 +170,20 @@ out again.
 ### Equipment classes (`EquipmentClass`)
 - **Finds:** the names of the kinds of vehicle, or of the other classes.
 
+### Shelves to add (`LBShelves`)
+- **Knows:** the warehouse and what they go within, the rack's name, its
+  sections and shelves from the first to the last.
+- **Decides:** the names they come to, which are there already, whether
+  they can be added and why not; says what adding them makes.
+- **Does:** makes the locations not there yet, the rack first.
+- **Collaborates with:** the warehouse, which finds a location by name and
+  makes one; the sheet Add Shelves…, which only shows and sets it.
+
+### Location
+- **Knows:** what it is within, its path; whether it is in another.
+- **Decides:** what it may be within (the model's acyclic rule refuses the
+  rest at a save).
+
 ### Catalog
 - **Knows:** its items, warehouses and locations, its currency, its next
   SKU and its documents' next numbers.

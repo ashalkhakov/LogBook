@@ -19,6 +19,7 @@
         <outlet property="categoriesTable" destination="categoriesTable" id="categoriesTableOutlet"/>
         <outlet property="contactsTable" destination="contactsTable" id="contactsTableOutlet"/>
         <outlet property="tabs" destination="tabs" id="tabsOutlet"/>
+        <outlet property="shelvesPanel" destination="shelvesPanel" id="shelvesPanelOutlet"/>
       </connections>
     </customObject>
     <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
@@ -28,7 +29,7 @@
         <binding destination="-2" name="contentArray" keyPath="warehouses" id="warehouseListContent"/>
       </connections>
     </arrayController>
-    <arrayController editable="YES" userLabel="Locations" id="locationList">
+    <arrayController editable="YES" avoidsEmptySelection="NO" userLabel="Locations" id="locationList">
       <connections>
         <binding destination="-2" name="contentArray" keyPath="warehouseLocations" id="locationListContent"/>
       </connections>
@@ -157,7 +158,7 @@
                             <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                             <color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
                             <tableColumns>
-                              <tableColumn identifier="locationName" width="160" minWidth="30" maxWidth="1000" id="locationsTableLocationNameColumn">
+                              <tableColumn identifier="locationName" width="130" minWidth="30" maxWidth="1000" id="locationsTableLocationNameColumn">
                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Location">
                                   <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                   <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
@@ -169,6 +170,20 @@
                                 </textFieldCell>
                                 <connections>
                                   <binding destination="locationList" name="value" keyPath="arrangedObjects.locationName" id="locationsTableLocationNameValue"/>
+                                </connections>
+                              </tableColumn>
+                              <tableColumn identifier="inside" width="120" minWidth="30" maxWidth="1000" id="locationsTableInsideColumn">
+                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Inside">
+                                  <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                  <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                </tableHeaderCell>
+                                <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="locationsTableInsideCell">
+                                  <font key="font" metaFont="system"/>
+                                  <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                  <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                                <connections>
+                                  <binding destination="locationList" name="value" keyPath="arrangedObjects.container.lbPath" id="locationsTableInsideValue"/>
                                 </connections>
                               </tableColumn>
                               <tableColumn identifier="setAside" width="70" minWidth="30" maxWidth="1000" id="locationsTableSetAsideColumn">
@@ -184,7 +199,7 @@
                                   <binding destination="locationList" name="value" keyPath="arrangedObjects.isSetAside" id="locationsTableSetAsideValue"/>
                                 </connections>
                               </tableColumn>
-                              <tableColumn identifier="assetTag" width="130" minWidth="30" maxWidth="1000" id="locationsTableAssetTagColumn">
+                              <tableColumn identifier="assetTag" width="120" minWidth="30" maxWidth="1000" id="locationsTableAssetTagColumn">
                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Code">
                                   <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                   <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
@@ -251,6 +266,18 @@
                       <connections>
                         <action selector="removeLocation:" target="-2" id="removeLocationAction"/>
                         <binding destination="locationList" name="enabled" keyPath="canRemove" id="removeLocationEnabled"/>
+                      </connections>
+                    </button>
+                    <button verticalHuggingPriority="750" identifier="addShelves" id="addShelves">
+                      <rect key="frame" x="389" y="12" width="131" height="32"/>
+                      <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                      <buttonCell key="cell" type="push" title="Add Shelves…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="addShelvesCell">
+                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                        <font key="font" metaFont="system"/>
+                      </buttonCell>
+                      <connections>
+                        <action selector="addShelves:" target="-2" id="addShelvesAction"/>
+                        <binding destination="warehouseList" name="enabled" keyPath="selectedObjects.@count" id="addShelvesEnabled"/>
                       </connections>
                     </button>
                     <button verticalHuggingPriority="750" identifier="printLocationLabels" id="printLocationLabels">
@@ -799,7 +826,7 @@
                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                             <subviews>
                                 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="row-locationsTable-0Label">
-                                    <rect key="frame" x="4" y="71" width="96" height="17"/>
+                                    <rect key="frame" x="4" y="73" width="96" height="17"/>
                                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                     <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Location:" id="row-locationsTable-0LabelCell">
                                         <font key="font" metaFont="system"/>
@@ -808,11 +835,11 @@
                                     </textFieldCell>
                                 </textField>
                                 <textField verticalHuggingPriority="750" identifier="row-locationsTable-0" id="row-locationsTable-0">
-                                    <rect key="frame" x="106" y="71" width="186" height="17"/>
+                                    <rect key="frame" x="106" y="70" width="186" height="22"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                    <textFieldCell key="cell" selectable="YES" lineBreakMode="truncatingTail" title="" id="row-locationsTable-0Cell">
+                                    <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="row-locationsTable-0Cell">
                                         <font key="font" metaFont="system"/>
-                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                         <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                     </textFieldCell>
                                     <connections>
@@ -828,20 +855,23 @@
                                         <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                     </textFieldCell>
                                 </textField>
-                                <textField verticalHuggingPriority="750" identifier="row-locationsTable-1" id="row-locationsTable-1">
-                                    <rect key="frame" x="106" y="46" width="186" height="17"/>
+                                <popUpButton verticalHuggingPriority="750" identifier="row-locationsTable-1" id="row-locationsTable-1">
+                                    <rect key="frame" x="103" y="40" width="192" height="26"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                    <textFieldCell key="cell" selectable="YES" lineBreakMode="truncatingTail" title="" id="row-locationsTable-1Cell">
+                                    <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="row-locationsTable-1Cell">
+                                        <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
                                         <font key="font" metaFont="system"/>
-                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                    </textFieldCell>
+                                        <menu key="menu" id="row-locationsTable-1Menu"/>
+                                    </popUpButtonCell>
                                     <connections>
-                                        <binding destination="locationList" name="value" keyPath="selection.container.lbTitle" id="row-locationsTable-1Value"/>
+                                        <binding destination="locationList" name="content" keyPath="selection.lbContainerChoices" id="row-locationsTable-1Content"><dictionary key="options"><string key="NSNullPlaceholder">The warehouse itself</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+                                        <binding destination="locationList" name="contentValues" keyPath="selection.lbContainerChoices.lbPath" previousBinding="row-locationsTable-1Content" id="row-locationsTable-1Values"/>
+                                        <binding destination="locationList" name="selectedObject" keyPath="selection.container" previousBinding="row-locationsTable-1Values" id="row-locationsTable-1Chosen"><dictionary key="options"><string key="NSNullPlaceholder">The warehouse itself</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+                                        <binding destination="locationList" name="enabled" keyPath="selectedObjects.@count" id="row-locationsTable-1Enabled"/>
                                     </connections>
-                                </textField>
+                                </popUpButton>
                                 <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="row-locationsTable-2Label">
-                                    <rect key="frame" x="4" y="21" width="96" height="17"/>
+                                    <rect key="frame" x="4" y="17" width="96" height="17"/>
                                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                     <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="Set aside:" id="row-locationsTable-2LabelCell">
                                         <font key="font" metaFont="system"/>
@@ -850,9 +880,9 @@
                                     </textFieldCell>
                                 </textField>
                                 <button identifier="row-locationsTable-2" id="row-locationsTable-2">
-                                    <rect key="frame" x="106" y="20" width="40" height="18"/>
+                                    <rect key="frame" x="106" y="16" width="40" height="18"/>
                                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                    <buttonCell key="cell" type="check" bezelStyle="regularSquare" imagePosition="left" enabled="NO" inset="2" id="row-locationsTable-2Cell">
+                                    <buttonCell key="cell" type="check" bezelStyle="regularSquare" imagePosition="left" inset="2" id="row-locationsTable-2Cell">
                                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                         <font key="font" metaFont="system"/>
                                     </buttonCell>
@@ -938,6 +968,207 @@
             </tabView>
         </subviews>
     </customView>
+    <window title="Add Shelves" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="YES" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="shelvesPanel" customClass="NSPanel">
+      <windowStyleMask key="styleMask" titled="YES"/>
+      <rect key="contentRect" x="200" y="200" width="440" height="244"/>
+      <rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+      <view key="contentView" id="shelvesPanelContent">
+        <rect key="frame" x="0" y="0" width="440" height="244"/>
+        <autoresizingMask key="autoresizingMask"/>
+        <subviews>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesInLabel" id="shelvesInLabel">
+                                    <rect key="frame" x="20" y="204" width="104" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="In:" id="shelvesInLabelCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
+                                <popUpButton verticalHuggingPriority="750" identifier="shelvesIn" id="shelvesIn">
+                                    <rect key="frame" x="127" y="198" width="296" height="26"/>
+                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                    <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="shelvesInCell">
+                                        <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                                        <font key="font" metaFont="system"/>
+                                        <menu key="menu" id="shelvesInMenu"/>
+                                    </popUpButtonCell>
+                                    <connections>
+                                        <binding destination="-2" name="content" keyPath="shelvesPlaces" id="shelvesInContent"><dictionary key="options"><string key="NSNullPlaceholder">The warehouse itself</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+                                        <binding destination="-2" name="contentValues" keyPath="shelvesPlaces.lbPath" previousBinding="shelvesInContent" id="shelvesInValues"/>
+                                        <binding destination="-2" name="selectedObject" keyPath="shelves.within" previousBinding="shelvesInValues" id="shelvesInChosen"><dictionary key="options"><string key="NSNullPlaceholder">The warehouse itself</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+                                    </connections>
+                                </popUpButton>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesRackLabel" id="shelvesRackLabel">
+                                    <rect key="frame" x="20" y="172" width="104" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Rack or wall:" id="shelvesRackLabelCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
+                                <textField verticalHuggingPriority="750" identifier="shelvesRack" id="shelvesRack">
+                                    <rect key="frame" x="130" y="169" width="290" height="22"/>
+                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="shelvesRackCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                    <connections>
+                                        <binding destination="-2" name="value" keyPath="shelves.rack" id="shelvesRackValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding>
+                                    </connections>
+                                </textField>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesSectionsLabel" id="shelvesSectionsLabel">
+                                    <rect key="frame" x="20" y="142" width="104" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Sections:" id="shelvesSectionsLabelCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
+                                <textField verticalHuggingPriority="750" identifier="shelvesFirstSection" id="shelvesFirstSection">
+                                    <rect key="frame" x="130" y="139" width="50" height="22"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="shelvesFirstSectionCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                    <connections>
+                                        <binding destination="-2" name="value" keyPath="shelves.firstSection" id="shelvesFirstSectionValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding>
+                                    </connections>
+                                </textField>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesSectionsTo" id="shelvesSectionsTo">
+                                    <rect key="frame" x="184" y="142" width="20" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="center" title="to" id="shelvesSectionsToCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
+                                <textField verticalHuggingPriority="750" identifier="shelvesLastSection" id="shelvesLastSection">
+                                    <rect key="frame" x="208" y="139" width="50" height="22"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="shelvesLastSectionCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                    <connections>
+                                        <binding destination="-2" name="value" keyPath="shelves.lastSection" id="shelvesLastSectionValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding>
+                                    </connections>
+                                </textField>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesSectionsHint" id="shelvesSectionsHint">
+                                    <rect key="frame" x="266" y="142" width="154" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="left to right" id="shelvesSectionsHintCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesShelvesLabel" id="shelvesShelvesLabel">
+                                    <rect key="frame" x="20" y="112" width="104" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Shelves:" id="shelvesShelvesLabelCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
+                                <textField verticalHuggingPriority="750" identifier="shelvesFirstShelf" id="shelvesFirstShelf">
+                                    <rect key="frame" x="130" y="109" width="50" height="22"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="shelvesFirstShelfCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                    <connections>
+                                        <binding destination="-2" name="value" keyPath="shelves.firstShelf" id="shelvesFirstShelfValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding>
+                                    </connections>
+                                </textField>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesShelvesTo" id="shelvesShelvesTo">
+                                    <rect key="frame" x="184" y="112" width="20" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="center" title="to" id="shelvesShelvesToCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
+                                <textField verticalHuggingPriority="750" identifier="shelvesLastShelf" id="shelvesLastShelf">
+                                    <rect key="frame" x="208" y="109" width="50" height="22"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="shelvesLastShelfCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                    <connections>
+                                        <binding destination="-2" name="value" keyPath="shelves.lastShelf" id="shelvesLastShelfValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding>
+                                    </connections>
+                                </textField>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesShelvesHint" id="shelvesShelvesHint">
+                                    <rect key="frame" x="266" y="112" width="154" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="from the bottom up" id="shelvesShelvesHintCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
+                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="shelvesSummary" id="shelvesSummary">
+                                    <rect key="frame" x="20" y="52" width="400" height="48"/>
+                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="shelvesSummaryCell">
+                                        <font key="font" metaFont="system"/>
+                                        <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                    <connections>
+                                        <binding destination="-2" name="value" keyPath="shelves.summary" id="shelvesSummaryValue"/>
+                                    </connections>
+                                </textField>
+                                <button verticalHuggingPriority="750" identifier="cancelShelves" id="cancelShelves">
+                                    <rect key="frame" x="220" y="12" width="100" height="32"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+                                    <buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelShelvesCell">
+                                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                        <font key="font" metaFont="system"/>
+                                        <string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+                                    </buttonCell>
+                                    <connections>
+                                        <action selector="dismissShelves:" target="-2" id="cancelShelvesAction"/>
+                                    </connections>
+                                </button>
+                                <button verticalHuggingPriority="750" identifier="makeShelves" id="makeShelves">
+                                    <rect key="frame" x="320" y="12" width="106" height="32"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+                                    <buttonCell key="cell" type="push" title="Add" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="makeShelvesCell">
+                                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                        <font key="font" metaFont="system"/>
+                                        <string key="keyEquivalent" base64-UTF8="YES">
+DQ
+</string>
+                                    </buttonCell>
+                                    <connections>
+                                        <action selector="makeShelves:" target="-2" id="makeShelvesAction"/>
+                                        <binding destination="-2" name="enabled" keyPath="shelves.canAdd" id="makeShelvesEnabled"/>
+                                    </connections>
+                                </button>
+        </subviews>
+      </view>
+      <connections>
+        <outlet property="initialFirstResponder" destination="shelvesRack" id="shelvesPanelFirst"/>
+      </connections>
+    </window>
   </objects>
     <resources>
         <image name="NSAddTemplate" width="14" height="13"/>

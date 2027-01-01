@@ -105,7 +105,7 @@ endif
 BUNDLE_NAME = LogbookTests
 LogbookTests_OBJC_FILES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBStockTests.m Tests/LBFormTests.m \
 	Tests/LBImportTests.m Tests/LBSyncTests.m \
-	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBLabels.m Shared/LBPlaces.m \
+	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBShelves.m Shared/LBTags.m Shared/LBLabels.m Shared/LBPlaces.m \
 	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 LogbookTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld

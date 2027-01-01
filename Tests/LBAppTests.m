@@ -108,6 +108,7 @@
 #import "LBTasks.h"
 #import "LBStockCountWindowController.h"
 #import "LBCatalogSettingsWindowController.h"
+#import "LBShelves.h"
 #import "LBLabelSettingsController.h"
 #import "LBTiming.h"
 #import "LBPartsPanelController.h"
@@ -4280,6 +4281,12 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBType(maintenance.placePanel, @"placeName", @"Generator room");
     LBClick(maintenance.placePanel, @"savePlace");
     FunctionalLocation *room = maintenance.placesList.selectedObjects.firstObject;
+    [maintenance.placesList setSelectedObjects:@[ yard ]];
+    LBClick(window, @"editPlace");
+    LBCheck(@"the yard's own form: not within itself, nor the room", maintenance.placeForm && ![maintenance.placeForm.choices[@"container"] count],
+            maintenance.placeForm.choices[@"container"]);
+    LBClick(maintenance.placePanel, @"cancelPlace");
+    [maintenance.placesList setSelectedObjects:@[ room ]];
     LBCheck(@"the room within the yard, listed after it, indented",
             room.container == yard && [maintenance.placeRows isEqualToArray:(@[ yard, room ])] && [room.lbTreeTitle hasPrefix:@" "]
                 && [room.lbPath isEqual:@"Leipzig yard / Generator room"],
@@ -5537,6 +5544,84 @@ static LBLabelSettingsController *LBLabelSettings(NSString *page, NSString *titl
     return settings;
 }
 
+/* Locations within others (docs/STOCK.md, Setup): a rack and its shelves
+   added at once from Add Shelves…'s sheet, cancelled first; then one of
+   them put inside another in the inspector, and taken out. */
+- (void)testShelves {
+    LBStockWindowController *stock = [self stockWithCatalog];
+    [stock showSettings:nil];
+    LBSpin();
+    LBCatalogSettingsWindowController *settings = LBOpened(stock, [LBCatalogSettingsWindowController class]);
+    settings.quiet = YES;
+    [settings showTab:@"warehouses"];
+    LBSpin();
+    [settings.warehouseList setSelectedObjects:@[ settings.warehouses.firstObject ]];
+    [settings.locationList setSelectedObjects:@[]];
+    LBSpin();
+    NSWindow *window = settings.window;
+    NSUInteger before = settings.warehouseLocations.count;
+    LBClick(window, @"addShelves");
+    NSWindow *sheet = settings.shelvesPanel;
+    LBCheck(@"Add Shelves…: its sheet, in the warehouse itself", sheet && window.attachedSheet == sheet && settings.shelves && !settings.shelves.within
+                && [[(NSPopUpButton *)LBControl(sheet.contentView, @"shelvesIn") titleOfSelectedItem] isEqual:@"The warehouse itself"],
+            [(NSPopUpButton *)LBControl(sheet.contentView, @"shelvesIn") itemTitles]);
+    LBClick(sheet, @"cancelShelves");
+    LBCheck(@"cancelled: none made", !window.attachedSheet && settings.warehouseLocations.count == before && !settings.context.lb_hasUnsavedChanges, settings.context.lb_unsavedChanges);
+
+    LBClick(window, @"addShelves");
+    LBType(sheet, @"shelvesRack", @"Main rack");
+    LBType(sheet, @"shelvesLastSection", @"B");
+    LBType(sheet, @"shelvesFirstShelf", @"3");
+    LBType(sheet, @"shelvesLastShelf", @"1");
+    LBSpin();
+    LBCheck(@"backwards: said, Add off", ![(NSButton *)LBControl(sheet.contentView, @"makeShelves") isEnabled]
+                && [[(NSTextField *)LBControl(sheet.contentView, @"shelvesSummary") stringValue] hasPrefix:@"Shelves go"], settings.shelves.summary);
+    LBType(sheet, @"shelvesFirstShelf", @"1");
+    LBType(sheet, @"shelvesLastShelf", @"2");
+    LBSpin();
+    LBCheck(@"what it makes, said in the sheet", [[(NSTextField *)LBControl(sheet.contentView, @"shelvesSummary") stringValue]
+                isEqual:@"Makes 5 locations: Main rack, and in it A1, A2, B1, B2."], [(NSTextField *)LBControl(sheet.contentView, @"shelvesSummary") stringValue]);
+    LBSnapshot(sheet, @"stock-add-shelves");
+    LBClick(sheet, @"makeShelves");
+    LBCheck(@"added: the sheet gone, five more listed", !window.attachedSheet && settings.warehouseLocations.count == before + 5
+                && settings.locationsTable.numberOfRows == (NSInteger)before + 5, [settings.warehouseLocations valueForKey:@"lbTitle"]);
+    LBSavedIn(settings, @"the shelves saved");
+    Location *rack = nil, *shelf = nil;
+    for (Location *each in settings.warehouseLocations) {
+        if ([each.locationName isEqual:@"Main rack"]) rack = each;
+        if ([each.locationName isEqual:@"B2"]) shelf = each;
+    }
+    LBCheck(@"B2 in the rack, the server's too", rack && shelf.container == rack && [((Location *)LBServerOf(shelf)).container.id isEqual:rack.id], shelf.lbTitle);
+
+    [settings.locationList setSelectedObjects:@[ shelf ]];
+    [settings.locationsTable sendAction:settings.locationsTable.action to:settings.locationsTable.target];
+    LBSpin();
+    NSInteger row = settings.locationsTable.selectedRow;
+    LBCheck(@"the list says what it is inside", [LBColumnText(settings.locationsTable, @"inside", row) isEqual:@"Main rack"], LBColumnText(settings.locationsTable, @"inside", row));
+    NSPopUpButton *inside = (NSPopUpButton *)LBControl(window.contentView, @"row-locationsTable-1");
+    LBCheck(@"the inspector's Inside: the rack, and not itself to choose", [inside.titleOfSelectedItem isEqual:@"Main rack"]
+                && [inside indexOfItemWithTitle:@"Main rack / A1"] >= 0 && [inside indexOfItemWithTitle:@"Main rack / B2"] < 0, inside.itemTitles);
+    LBChoose(window, @"row-locationsTable-1", @"Main rack / A1");
+    LBCheck(@"put inside A1", [shelf.container.locationName isEqual:@"A1"], shelf.lbTitle);
+    LBType(window, @"row-locationsTable-0", @"Blue bin");
+    LBSavedIn(settings, @"moved and renamed, saved");
+    LBCheck(@"the server's the same", [((Location *)LBServerOf(shelf)).container.locationName isEqual:@"A1"] && [[LBServerOf(shelf) locationName] isEqual:@"Blue bin"], [LBServerOf(shelf) lbTitle]);
+    [settings.locationList setSelectedObjects:@[ shelf ]];
+    LBSpin();
+    LBCheck(@"shown inside it after the save", [inside.titleOfSelectedItem isEqual:@"Main rack / A1"], inside.titleOfSelectedItem);
+    LBSnapshot(window, @"stock-shelves");
+    LBChoose(window, @"row-locationsTable-1", @"The warehouse itself");
+    LBSavedIn(settings, @"taken out, saved");
+    LBCheck(@"in the warehouse itself", !shelf.container && ![LBServerOf(shelf) container], shelf.lbTitle);
+
+    [settings.locationList setSelectedObjects:@[ rack ]];
+    LBClick(window, @"addShelves");
+    LBCheck(@"with the rack chosen: in it at first", settings.shelves.within == rack
+                && [[(NSPopUpButton *)LBControl(sheet.contentView, @"shelvesIn") titleOfSelectedItem] isEqual:@"Main rack"],
+            [(NSPopUpButton *)LBControl(sheet.contentView, @"shelvesIn") titleOfSelectedItem]);
+    LBClick(sheet, @"cancelShelves");
+}
+
 /* Labels (docs/STOCK.md, Labels): the codes' prefix and number set, in the
    inspector and in the list; a printer set up on the Settings' Printers
    page, its address one the server allows (Tests/app-check.sh's, which
@@ -5663,12 +5748,12 @@ static LBLabelSettingsController *LBLabelSettings(NSString *page, NSString *titl
     LBClick(settings.window, @"addLocation");
     LBTypeInRow(settings.window, @"a second location's name", @"Shelf B");
     Location *other = settings.locationList.selectedObjects.firstObject;
-    LBTypeInCell(settings.window, @"locationsTable", 2, code);
+    LBTypeInCell(settings.window, @"locationsTable", 3, code);
     LBSavedIn(settings, @"the new shelf saved");
     LBCheck(@"Shelf A's code typed on Shelf B: asked, not moved: B with none, A as it was", [main.lastAsked containsString:code] && other != shelf
                 && [other.locationName isEqual:@"Shelf B"] && !other.assetTag && [shelf.assetTag isEqual:code], main.lastAsked);
     main.movesLabels = YES;
-    LBTypeInCell(settings.window, @"locationsTable", 2, code);
+    LBTypeInCell(settings.window, @"locationsTable", 3, code);
     LBMenuCommand(settings.window, @selector(save:));
     LBSpin();
     LBCheck(@"nothing left to save", !settings.context.lb_hasUnsavedChanges && !settings.lastError, settings.lastError ?: settings.context.lb_unsavedChanges);

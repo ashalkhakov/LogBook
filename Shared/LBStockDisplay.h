@@ -62,6 +62,13 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) NSString *lbToldTitle;
 // The location a scan read the code of (LBTags.h), as an array: one or none.
 + (NSArray<Location *> *)lb_coded:(NSString *)code inContext:(NSManagedObjectContext *)context;
+// What it is within and it, without the warehouse: "Main rack / B3".
+@property (nonatomic, readonly, copy) NSString *lbPath;
+// By title, each after what it is within, its numbers by what they are: A2
+// before A10.
++ (NSArray<NSSortDescriptor *> *)lb_inOrder;
+// What it may be within: its warehouse's others, not those within it.
+@property (nonatomic, readonly, copy) NSArray<Location *> *lbContainerChoices;
 @end
 // Where a unit is, as its item's Units list shows it: its location's
 // title in stock; out of stock, the asset it is fitted to ("Fitted to

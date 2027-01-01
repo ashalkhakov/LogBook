@@ -40,6 +40,8 @@ FOUNDATION_EXPORT NSString *LBStandingOf(NSDate *from, NSDate *_Nullable until, 
 // Nothing saved.
 + (FunctionalLocation *)lb_newWithin:(nullable FunctionalLocation *)within keeper:(nullable User *)keeper
                            inContext:(NSManagedObjectContext *)context;
+// Whether it is the other, or within it.
+- (BOOL)lb_isIn:(FunctionalLocation *)other;
 @end
 
 @interface Crew (LBPlaces)

@@ -1,6 +1,8 @@
 #import "LBCatalogSettingsWindowController.h"
 #import "LBStore.h"
 #import "LBStockDisplay.h"
+#import "LBStockProcedures.h"
+#import "LBShelves.h"
 
 static void *LBWarehouseChosen = &LBWarehouseChosen;
 
@@ -11,6 +13,8 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
 @property (nonatomic, readwrite, copy) NSArray<Contact *> *contacts;
 @property (nonatomic, readwrite, copy) NSArray<WeightUnit *> *weightUnits;
 @property (nonatomic, readwrite, copy) NSArray<SizeUnit *> *sizeUnits;
+@property (nonatomic, readwrite, strong) LBShelves *shelves;
+@property (nonatomic, readwrite, copy) NSArray<Location *> *shelvesPlaces;
 @end
 
 @implementation LBCatalogSettingsWindowController {
@@ -27,6 +31,7 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
         _contacts = @[];
         _weightUnits = @[];
         _sizeUnits = @[];
+        _shelvesPlaces = @[];
         _locations = @[];
     }
     return self;
@@ -115,6 +120,31 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
                           table:_locationsTable];
     place.warehouse = chosen;
     _locations = [_locations arrayByAddingObject:place];
+}
+
+/* Add Shelves…: its sheet, within the chosen location at first. */
+- (IBAction)addShelves:(id)sender {
+    Warehouse *chosen = _warehouseList.selectedObjects.count == 1 ? _warehouseList.selectedObjects[0] : nil;
+    if (!chosen || ![self commitEdits]) return;
+    self.shelvesPlaces = [_warehouseLocations sortedArrayUsingDescriptors:[Location lb_inOrder]];
+    self.shelves = [[LBShelves alloc] initInWarehouse:chosen within:_locationList.selectedObjects.firstObject];
+    [self.window beginSheet:_shelvesPanel completionHandler:nil];
+}
+
+- (IBAction)makeShelves:(id)sender {
+    if (![_shelvesPanel makeFirstResponder:nil]) return;
+    NSArray<Location *> *made = [_shelves add];
+    if (!made.count) return NSBeep();
+    _locations = [[_locations arrayByAddingObjectsFromArray:made] sortedArrayUsingDescriptors:[Location lb_inOrder]];
+    [self dismissShelves:sender];
+    [self listLocations];
+    [_locationsTable scrollRowToVisible:(NSInteger)[_locationList.arrangedObjects indexOfObjectIdenticalTo:made.firstObject]];
+}
+
+- (IBAction)dismissShelves:(id)sender {
+    [self.window endSheet:_shelvesPanel];
+    [_shelvesPanel orderOut:nil];
+    self.shelves = nil;
 }
 
 - (IBAction)removeLocation:(id)sender {

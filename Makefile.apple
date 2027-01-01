@@ -203,7 +203,7 @@ $(TESTS): $(MODEL)/.made $(TEST_SOURCES) Tests/LBTestCase.h $(TEST_SHARED) $(wil
 	codesign --force --sign "$(CODE_SIGN_IDENTITY)" $@
 
 # The stock model's derivations and rules checked over a store of its own.
-STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBLabels.m Shared/LBDisplay.m Shared/LBProcedures.m \
+STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBShelves.m Shared/LBTags.m Shared/LBLabels.m Shared/LBDisplay.m Shared/LBProcedures.m \
 	$(MODEL)/Constraints/LogbookValidation.m
 
 

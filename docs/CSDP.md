@@ -2714,8 +2714,8 @@ few such fact types; these need one:
   unit doesn't go into itself.
 - **FunctionalLocation is within FunctionalLocation:** acyclic, so
   irreflexive too. No place is within itself, nor within what is within
-  it, three levels deep as ISO 14224 counts them (`NotWithinItself`,
-  `NotWithinWhatIsInIt`). A site is within no place; an area within a
+  it, however deep: the model's ring constraint, which ORMKit checks at
+  each save. **Location is within Location** has the same. A site is within no place; an area within a
   site or an area; a system within an area or a system.
 
 ### Value comparisons

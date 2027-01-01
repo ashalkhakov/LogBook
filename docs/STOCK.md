@@ -89,6 +89,20 @@ says when it was last counted and when it is next to be. A new catalog gets
 one warehouse with one location ("Main", "Default"), so a person with one
 shelf never sees either until they want a second.
 
+A location's **Inside**, in the inspector, is the one it is within: any
+other of its warehouse, or the warehouse itself; never itself, nor one
+within it. The list has it too, each location after what it is inside.
+
+**Add Shelves…** makes a rack's or a wall's locations at once: the rack by
+name (new, or one there already; none, for shelves straight in the room),
+its sections (A to D, left to right) and its shelves (1 to 5, from the
+bottom up), so "B3" is the third shelf up in the second section. Sections
+or shelves alone do too, and either may be letters or numbers (1 and 1 come
+to "1-1"). The sheet says what it will make. Those there already are left
+as they are, so a rack that grew is done by adding it again, larger. At
+most 200 at once; nothing is kept until Save. **Print Labels…** then has
+them all ticked.
+
 **Who works where.** A warehouse's staff: a user and their role, keeper or
 manager. The catalog's owner may do anything; a manager what keepers may,
 and orders, counts and the warehouse's locations; a keeper receives, ships,

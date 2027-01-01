@@ -777,12 +777,19 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 - (IBAction)newPlace:(id)sender {
     FunctionalLocation *within = [self chosenIn:_placesList];
     FunctionalLocation *place = [FunctionalLocation lb_newWithin:within keeper:_logbook.store.user inContext:_logbook.context];
-    self.placeForm = [self beginForm:@"SetUpPlace" object:place given:@{ @"keeper": [self userEmail] } panel:_placePanel];
-    if (_placeForm) [self.window beginSheet:_placePanel completionHandler:nil];
+    [self editPlace:place];
 }
 
+/* Within: not itself, nor what is within it. */
 - (void)editPlace:(FunctionalLocation *)place {
-    self.placeForm = [self beginForm:@"SetUpPlace" object:place given:@{ @"keeper": [self userEmail] } panel:_placePanel];
+    LBFormValues *form = [self beginForm:@"SetUpPlace" object:place given:@{ @"keeper": [self userEmail] } panel:_placePanel];
+    form.arrangesChoices = ^NSArray *(NSString *name, NSArray *choices) {
+        if (![name isEqualToString:@"container"]) return choices;
+        return [choices filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(FunctionalLocation *each, NSDictionary *bindings) {
+            return ![each lb_isIn:place];
+        }]];
+    };
+    self.placeForm = form;
     if (_placeForm) [self.window beginSheet:_placePanel completionHandler:nil];
 }
 

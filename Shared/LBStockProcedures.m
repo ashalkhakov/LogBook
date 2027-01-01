@@ -246,6 +246,13 @@ static NSString *LBNumber(Catalog *catalog, NSString *kind, int32_t number) {
 
 @implementation Location (LBStock)
 
+- (BOOL)lb_isIn:(Location *)other {
+    for (Location *at = self; at; at = at.container) {
+        if (at == other) return YES;
+    }
+    return NO;
+}
+
 - (NSDecimalNumber *)lb_heldOf:(StockItem *)item {
     NSDecimalNumber *held = [NSDecimalNumber zero];
     for (Move *move in item.moves) {
@@ -921,15 +928,22 @@ static NSInteger LBByItemAndLocation(id a, id b, void *context) {
     return byItem != NSOrderedSame ? byItem : [LBText(x.location.id) compare:LBText(y.location.id)];
 }
 
-/* Whether the location is the one counted, or within it. */
-static BOOL LBWithin(Location *location, Location *counted) {
-    for (Location *at = location; at; at = at.container) {
-        if (at == counted) return YES;
-    }
-    return NO;
+@implementation Warehouse (LBStock)
+
+- (Location *)lb_newLocationNamed:(NSString *)name within:(Location *)within {
+    Location *location = LBNew([Location class], self.managedObjectContext, nil);
+    location.locationName = name;
+    location.warehouse = self;
+    location.container = within;
+    return location;
 }
 
-@implementation Warehouse (LBStock)
+- (Location *)lb_locationNamed:(NSString *)name within:(Location *)within {
+    for (Location *each in self.locations) {
+        if (!each.isDeleted && each.container == within && [each.locationName caseInsensitiveCompare:name] == NSOrderedSame) return each;
+    }
+    return nil;
+}
 
 - (StockCount *)lb_newCountAt:(Location *)location on:(NSDate *)day by:(User *)user {
     StockCount *count = LBNew([StockCount class], self.managedObjectContext, nil);
@@ -1190,7 +1204,7 @@ static NSDecimalNumber *LBShippedOf(SaleLine *line) {
        found none. */
     NSMutableDictionary *counted = [NSMutableDictionary dictionary];
     for (LBCounted *each in found) {
-        BOOL covered = each.location.warehouse == warehouse && (!location || LBWithin(each.location, location));
+        BOOL covered = each.location.warehouse == warehouse && (!location || [each.location lb_isIn:location]);
         if (!covered) return LBFail(error, [NSString stringWithFormat:@"%@ is not where this count counts.", each.location.locationName]);
         if (!each.quantity || [each.quantity compare:[NSDecimalNumber zero]] == NSOrderedAscending) {
             return LBFail(error, @"Say how many were found: none, or more.");
@@ -1198,7 +1212,7 @@ static NSDecimalNumber *LBShippedOf(SaleLine *line) {
         counted[@[ each.item.objectID, each.location.objectID ]] = each;
     }
     for (Location *place in warehouse.locations) {
-        if (location && !LBWithin(place, location)) continue;
+        if (location && ![place lb_isIn:location]) continue;
         for (Holding *holding in place.holdings) {
             NSArray *key = @[ holding.stockItem.objectID, place.objectID ];
             if (!counted[key]) counted[key] = [LBCounted countedItem:holding.stockItem at:place quantity:[NSDecimalNumber zero]];

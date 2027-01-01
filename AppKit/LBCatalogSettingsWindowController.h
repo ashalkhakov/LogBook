@@ -5,7 +5,7 @@
 
 #import "LBStockEditor.h"
 
-@class Warehouse, Location, Category, Contact, WeightUnit, SizeUnit;
+@class LBShelves, Warehouse, Location, Category, Contact, WeightUnit, SizeUnit;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -48,6 +48,16 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)removeCategory:(nullable id)sender;
 - (IBAction)addContact:(nullable id)sender;
 - (IBAction)removeContact:(nullable id)sender;
+// Add Shelves… (LBShelves.h): a sheet for the chosen warehouse, a rack's
+// sections and shelves each made a location; Add lists them, to be saved
+// with the rest; Cancel (and Escape) makes none.
+- (IBAction)addShelves:(nullable id)sender;
+- (IBAction)makeShelves:(nullable id)sender;
+- (IBAction)dismissShelves:(nullable id)sender;
+@property (nonatomic, strong) IBOutlet NSWindow *shelvesPanel;
+@property (nonatomic, readonly, strong, nullable) LBShelves *shelves;
+// What they may be within: the warehouse's locations.
+@property (nonatomic, readonly, copy) NSArray<Location *> *shelvesPlaces;
 // The chosen warehouse's locations' labels, those to print chosen.
 - (IBAction)printLocationLabels:(nullable id)sender;
 // Shown at the location, its row chosen (its code scanned).

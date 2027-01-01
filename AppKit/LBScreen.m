@@ -100,6 +100,12 @@ void LBListsClickedTo(NSView *view, id target, SEL action) {
         list.action = action;
     }
     for (NSView *each in view.subviews) LBListsClickedTo(each, target, action);
+    /* A tab not shown has its view out of the tab view. */
+    if ([view isKindOfClass:[NSTabView class]]) {
+        for (NSTabViewItem *item in ((NSTabView *)view).tabViewItems) {
+            if (item.view.superview != view) LBListsClickedTo(item.view, target, action);
+        }
+    }
 }
 
 - (IBAction)lb_listClicked:(NSTableView *)list {

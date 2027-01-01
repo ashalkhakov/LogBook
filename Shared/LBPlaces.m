@@ -58,6 +58,13 @@ static BOOL LBRestand(CrewMembership *membership, NSDate *now) {
     return place;
 }
 
+- (BOOL)lb_isIn:(FunctionalLocation *)other {
+    for (FunctionalLocation *at = self; at; at = at.container) {
+        if (at == other) return YES;
+    }
+    return NO;
+}
+
 @end
 
 @implementation Crew (LBPlaces)

@@ -60,7 +60,8 @@ for path in sys.argv[1:]:
                 continue
             c = e.find("textFieldCell")
             t = (c.get("title") if c is not None else "") or ""
-            if not t or t[-1] in ":…?." or len(t) > 40:
+            # "A to D": a word that joins two fields introduces neither.
+            if not t or t == "to" or t[-1] in ":…?." or len(t) > 40:
                 continue
             fl = frame(e)
             if not fl:
