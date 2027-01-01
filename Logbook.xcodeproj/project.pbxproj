@@ -585,6 +585,10 @@
 			isa = PBXBuildFile;
 			fileRef = 694E25C06D350F4886223FAB /* Lists.xib */;
 		};
+		7D4ECD472FC6BF63CD35840B /* LabelSettings.xib */ = {
+			isa = PBXBuildFile;
+			fileRef = 120CC03FC62FE14E25E5DD8F /* LabelSettings.xib */;
+		};
 		6986B80AEB4431B480CEB16C /* Sparkle.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = DCD36BEFF925FD84E6C7A1B9 /* Sparkle.xcframework */;
@@ -836,6 +840,10 @@
 			isa = PBXBuildFile;
 			fileRef = 8A5F3F17FFB494ABBD32CCDE /* LBListsController.m */;
 		};
+		3A7ED9DCA555EE95FA960E7D /* LBLabelSettingsController.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 6B472BD891665D3C4B56704F /* LBLabelSettingsController.m */;
+		};
 		8E3F24C3CF688F42F12B96B7 /* ODataService.xcframework */ = {
 			isa = PBXBuildFile;
 			fileRef = CAD875D95E6BAE91C5CF6970 /* ODataService.xcframework */;
@@ -995,6 +1003,10 @@
 		ADB617B2023CF5FBA0F13A51 /* Lists.xib */ = {
 			isa = PBXBuildFile;
 			fileRef = 694E25C06D350F4886223FAB /* Lists.xib */;
+		};
+		3FFA1F43F98F628076E47718 /* LabelSettings.xib */ = {
+			isa = PBXBuildFile;
+			fileRef = 120CC03FC62FE14E25E5DD8F /* LabelSettings.xib */;
 		};
 		ADD9C6395A2FD12677F6C610 /* LBStockTests.m */ = {
 			isa = PBXBuildFile;
@@ -1218,6 +1230,10 @@
 		D66D87A70D3592981C2035CD /* LBListsController.m */ = {
 			isa = PBXBuildFile;
 			fileRef = 8A5F3F17FFB494ABBD32CCDE /* LBListsController.m */;
+		};
+		C6ECFF2BE85088A3D0EC6FDC /* LBLabelSettingsController.m */ = {
+			isa = PBXBuildFile;
+			fileRef = 6B472BD891665D3C4B56704F /* LBLabelSettingsController.m */;
 		};
 		D7480F41CBEDC9156C8F119C /* ODataKit.xcframework */ = {
 			isa = PBXBuildFile;
@@ -2190,6 +2206,12 @@
 			path = Lists.xib;
 			sourceTree = "<group>";
 		};
+		120CC03FC62FE14E25E5DD8F /* LabelSettings.xib */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = file.xib;
+			path = LabelSettings.xib;
+			sourceTree = "<group>";
+		};
 		6988C8B1E916ED3DA9590333 /* LBJobWindowController.h */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
@@ -2327,6 +2349,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.objc;
 			path = LBListsController.m;
+			sourceTree = "<group>";
+		};
+		6B472BD891665D3C4B56704F /* LBLabelSettingsController.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = LBLabelSettingsController.m;
 			sourceTree = "<group>";
 		};
 		8D341169CE8F76D36154B583 /* TasksWindow.xib */ = {
@@ -2597,6 +2625,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
 			path = LBListsController.h;
+			sourceTree = "<group>";
+		};
+		7DFC82CC3E29B4C640F55901 /* LBLabelSettingsController.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = LBLabelSettingsController.h;
 			sourceTree = "<group>";
 		};
 		B5CA9C0E6476A3F0C41C57A8 /* LBPlanned.m */ = {
@@ -3321,7 +3355,9 @@
 				F2C151A5710C5B8B133863EE /* LBLabelsView.h */,
 				37B95E82B2E8BC2EC3A24634 /* LBLabelsView.m */,
 				B4B350AF69C986E38E58A1AF /* LBListsController.h */,
+				7DFC82CC3E29B4C640F55901 /* LBLabelSettingsController.h */,
 				8A5F3F17FFB494ABBD32CCDE /* LBListsController.m */,
+				6B472BD891665D3C4B56704F /* LBLabelSettingsController.m */,
 				E162B1147B7C390BF620F05A /* LBMainWindowController.h */,
 				BD71F723187129CDB667A72D /* LBMainWindowController.m */,
 				BB9226C27F3FF38D08AD9ACB /* LBMaintenanceController.h */,
@@ -3365,6 +3401,7 @@
 				28B91CF6E1B70CF2E99FFAC6 /* LBWorkspace.h */,
 				52EAAB5943E40BE68F2AB101 /* LBWorkspace.m */,
 				694E25C06D350F4886223FAB /* Lists.xib */,
+				120CC03FC62FE14E25E5DD8F /* LabelSettings.xib */,
 				C7FB66AC7ED503D0CE991724 /* Logbook.png */,
 				4FE96229781E69B34DF214C9 /* MainMenu.xib */,
 				F8295B3B2D8B6C8074CED1C2 /* MainWindow.xib */,
@@ -3625,6 +3662,7 @@
 				24599DFB0DAA10B0D2F5901C /* ConnectPanel.xib */,
 				39ADDA470B47FB6EA5E605B8 /* Preferences.xib */,
 				ADB617B2023CF5FBA0F13A51 /* Lists.xib */,
+				3FFA1F43F98F628076E47718 /* LabelSettings.xib */,
 				A2C2FD0F5449F571C38AAE2E /* StockWindow.xib */,
 				804FB61419EACB5FF5501C09 /* StockItem.xib */,
 				749E3C35CB6A099B25CD5B2D /* StockSale.xib */,
@@ -3659,6 +3697,7 @@
 				E6A1498CBC948EA4D74D875C /* ConnectPanel.xib */,
 				0104234405B4305646B85B40 /* Preferences.xib */,
 				683ABFCAE020079565AED216 /* Lists.xib */,
+				7D4ECD472FC6BF63CD35840B /* LabelSettings.xib */,
 				F9CCF7411FAEB452FA65A48A /* StockWindow.xib */,
 				1B53E59520416796EE53AB53 /* StockItem.xib */,
 				9F8BE3DFB7CD7A8341EACB58 /* StockSale.xib */,
@@ -3846,6 +3885,7 @@
 				520EB4F2850D9FDAE28E2929 /* LBJobWindowController.m */,
 				9ACDC7F831D2ED1F6D904094 /* LBLabelsView.m */,
 				8DC315E5160B91F09ABBD948 /* LBListsController.m */,
+				3A7ED9DCA555EE95FA960E7D /* LBLabelSettingsController.m */,
 				7CE090BC7C82CB6F5D3DE6F5 /* LBMainWindowController.m */,
 				147D327996DE8B8AE530D862 /* LBMaintenanceController.m */,
 				5900F1475D08D09C42D871E1 /* LBNewAssetSheet.m */,
@@ -3987,6 +4027,7 @@
 				5E90330AF1F0B420F5593C0D /* LBJobWindowController.m */,
 				3AC598F82670912BA90D0D70 /* LBLabelsView.m */,
 				D66D87A70D3592981C2035CD /* LBListsController.m */,
+				C6ECFF2BE85088A3D0EC6FDC /* LBLabelSettingsController.m */,
 				54D6EE49D6E938F7DDAE8527 /* LBMainWindowController.m */,
 				39BDF65CE3D621166ADCA511 /* LBMaintenanceController.m */,
 				FC59964804BED4F90707DF7D /* LBNewAssetSheet.m */,

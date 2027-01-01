@@ -1,6 +1,7 @@
 #import "LBLabels.h"
 #import "LBProcedures.h"
 #import "StockItem+CoreDataClass.h"
+#import "User+CoreDataClass.h"
 
 static NSArray<NSSortDescriptor *> *LBSortedBy(NSString *key, BOOL ascending) {
     return @[ [NSSortDescriptor sortDescriptorWithKey:key ascending:ascending] ];
@@ -30,9 +31,6 @@ static NSString *LBLabelState(Label *label) {
 @implementation Location (LBLabels)
 + (NSSet<NSString *> *)keyPathsForValuesAffectingLbLabelState { return [NSSet setWithObjects:@"label", @"label.stuckOnAt", nil]; }
 - (NSString *)lbLabelState { return LBLabelState(self.label); }
-- (Catalog *)lb_labelCatalog { return self.warehouse.catalog; }
-- (NSArray<Printer *> *)lb_labelPrinters { return self.lb_labelCatalog.lb_printers ?: @[]; }
-- (void)lb_isPrintedOn:(Printer *)printer {}
 - (NSString *)lb_labelTitle { return self.locationName ?: @""; }
 - (NSString *)lb_labelDetail {
     NSMutableArray *names = [NSMutableArray array];
@@ -46,9 +44,6 @@ static NSString *LBLabelState(Label *label) {
 @implementation StockUnit (LBLabels)
 + (NSSet<NSString *> *)keyPathsForValuesAffectingLbLabelState { return [NSSet setWithObjects:@"label", @"label.stuckOnAt", nil]; }
 - (NSString *)lbLabelState { return LBLabelState(self.label); }
-- (Catalog *)lb_labelCatalog { return self.stockItem.catalog; }
-- (NSArray<Printer *> *)lb_labelPrinters { return self.lb_labelCatalog.lb_printers ?: @[]; }
-- (void)lb_isPrintedOn:(Printer *)printer {}
 - (NSString *)lb_labelTitle { return self.stockItem.itemName ?: @""; }
 - (NSString *)lb_labelDetail { return self.serialNumber.length ? [@"S/N " stringByAppendingString:self.serialNumber] : @""; }
 - (Label *)lb_labelPrintedOn:(Printer *)printer at:(NSDate *)moment { return LBLabelPrinted(self, printer, moment); }
@@ -57,14 +52,6 @@ static NSString *LBLabelState(Label *label) {
 @implementation FunctionalLocation (LBLabels)
 + (NSSet<NSString *> *)keyPathsForValuesAffectingLbLabelState { return [NSSet setWithObjects:@"label", @"label.stuckOnAt", nil]; }
 - (NSString *)lbLabelState { return LBLabelState(self.label); }
-- (Catalog *)lb_labelCatalog { return self.labelCatalog; }
-- (NSArray<Printer *> *)lb_labelPrinters {
-    return self.labelCatalog ? self.labelCatalog.lb_printers
-        : [Printer lb_where:nil sortedBy:LBSortedBy(@"printerName", YES) inContext:self.managedObjectContext error:NULL] ?: @[];
-}
-- (void)lb_isPrintedOn:(Printer *)printer {
-    if (!self.labelCatalog) self.labelCatalog = printer.catalog;
-}
 - (NSString *)lb_labelTitle { return self.placeName ?: @""; }
 - (NSString *)lb_labelDetail {
     NSMutableArray *names = [NSMutableArray array];
@@ -141,38 +128,49 @@ BOOL LBGiveCode(NSManagedObject<LBLabelled> *thing, NSString *code, NSError **er
 - (NSString *)lbCode { return self.lb_thing.assetTag ?: @""; }
 @end
 
-@implementation Printer (LBLabels)
-+ (NSSet<NSString *> *)keyPathsForValuesAffectingLbTitle {
-    return [NSSet setWithObjects:@"printerName", @"labelWidth", @"labelHeight", nil];
-}
+@implementation TagAssignment (LBLabels)
 - (NSString *)lbTitle {
-    return [NSString stringWithFormat:@"%@ (%@ × %@ mm)", self.printerName ?: @"", self.labelWidth ?: @"?", self.labelHeight ?: @"?"];
+    NSManagedObject<LBLabelled> *thing = self.location ?: self.stockUnit ?: (NSManagedObject<LBLabelled> *)self.functionalLocation;
+    return thing.lb_labelTitle ?: @"";
+}
+- (NSString *)lbGivenBy { return self.assignedBy.personName.length ? self.assignedBy.personName : self.assignedBy.email ?: @""; }
++ (NSArray<TagAssignment *> *)lb_allInContext:(NSManagedObjectContext *)context {
+    return [self lb_where:nil sortedBy:LBSortedBy(@"assignedAt", NO) inContext:context error:NULL] ?: @[];
 }
 @end
 
-@implementation Catalog (LBLabels)
+@implementation Printer (LBLabels)
 
-- (NSArray<Printer *> *)lb_printers {
-    return [Printer lb_where:[NSPredicate predicateWithFormat:@"catalog == %@", self] sortedBy:LBSortedBy(@"printerName", YES)
-                   inContext:self.managedObjectContext error:NULL] ?: @[];
++ (NSSet<NSString *> *)keyPathsForValuesAffectingLbTitle {
+    return [NSSet setWithObjects:@"printerName", @"labelWidth", @"labelHeight", nil];
 }
 
-- (Printer *)lb_newPrinterNamed:(NSString *)name {
-    Printer *printer = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Printer class])
-                                                     inManagedObjectContext:self.managedObjectContext];
+- (NSString *)lbTitle {
+    return [NSString stringWithFormat:@"%@ (%@ × %@ mm)", self.printerName ?: @"", self.labelWidth ?: @"?", self.labelHeight ?: @"?"];
+}
+
++ (NSArray<Printer *> *)lb_allInContext:(NSManagedObjectContext *)context {
+    return [self lb_where:nil sortedBy:LBSortedBy(@"printerName", YES) inContext:context error:NULL] ?: @[];
+}
+
++ (Printer *)lb_newNamed:(NSString *)name inContext:(NSManagedObjectContext *)context {
+    Printer *printer = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Printer class]) inManagedObjectContext:context];
     printer.id = [NSUUID UUID];
-    printer.catalog = self;
     printer.printerName = name;
     printer.printerAddress = @"";
-    printer.labelWidth = [NSDecimalNumber decimalNumberWithString:@"76.2"];
-    printer.labelHeight = [NSDecimalNumber decimalNumberWithString:@"88.9"];
+    printer.labelWidth = [NSDecimalNumber decimalNumberWithString:@"58"];
+    printer.labelHeight = [NSDecimalNumber decimalNumberWithString:@"40"];
     printer.dotsPerInch = 203;
     return printer;
 }
 
+@end
+
+@implementation Catalog (LBLabels)
+
 - (NSArray<Label *> *)lb_labelsToStickOn {
-    NSPredicate *waiting = [NSPredicate predicateWithFormat:@"stuckOnAt == nil AND (location.warehouse.catalog == %@ OR stockUnit.stockItem.catalog == %@ "
-                                                            @"OR functionalLocation.labelCatalog == %@)", self, self, self];
+    NSPredicate *waiting = [NSPredicate predicateWithFormat:@"stuckOnAt == nil AND (location.warehouse.catalog == %@ "
+                                                            @"OR stockUnit.stockItem.catalog == %@)", self, self];
     return [Label lb_where:waiting sortedBy:LBSortedBy(@"printedAt", NO) inContext:self.managedObjectContext error:NULL] ?: @[];
 }
 

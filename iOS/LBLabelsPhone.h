@@ -40,7 +40,7 @@ FOUNDATION_EXPORT NSString * const LBLabelNote;
 - (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
-// "Label of: Family Golf", "Code: LB-1A2B3C4D", "Label: To stick on"
+// "Label of: Family Golf", "Code: LB-00031", "Label: To stick on"
 - (NSArray<NSString *> *)shownRows;
 @end
 
@@ -59,7 +59,7 @@ FOUNDATION_EXPORT NSString * const LBLabelNote;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
 @property (nonatomic, readonly) Location *location;
-// "Where: Main / Shelf A", "Code: LC-1A2B3C4D", "Label: To stick on"; what
+// "Where: Main / Shelf A", "Code: LC-00001", "Label: To stick on"; what
 // it holds: "Bolt: 5".
 - (NSArray<NSString *> *)shownRows;
 - (NSArray<NSString *> *)heldRows;
@@ -73,7 +73,7 @@ FOUNDATION_EXPORT NSString * const LBLabelNote;
 - (instancetype)initWithStyle:(UITableViewStyle)style NS_UNAVAILABLE;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 - (instancetype)initWithNibName:(nullable NSString *)nibName bundle:(nullable NSBundle *)bundle NS_UNAVAILABLE;
-// "Shelf A: LC-1A2B3C4D"
+// "Shelf A: LC-00001"
 - (NSArray<NSString *> *)shownRows;
 // The camera, again after each label read while any are left.
 - (IBAction)scan:(nullable id)sender;

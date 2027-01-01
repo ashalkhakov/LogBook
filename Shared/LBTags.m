@@ -9,32 +9,103 @@ static id LBTaggedOf(Class cls, NSString *tag, NSManagedObjectContext *context) 
     return [cls lb_where:[NSPredicate predicateWithFormat:@"assetTag == %@", read] sortedBy:nil inContext:context error:NULL].firstObject;
 }
 
-/* The object's tag, made of its identifier after the prefix where it has
-   none: eight hex digits, more where another thing has those. */
-static NSString *LBMadeTag(NSManagedObject<LBTagged> *thing, NSString *prefix) {
+static NSString *const LBKindUnit = @"Unit", *const LBKindLocation = @"Location", *const LBKindPlace = @"Place";
+
+/* The object's tag: the next of its kind's pool where it has none. */
+static NSString *LBMadeTag(NSManagedObject<LBTagged> *thing, NSString *kind) {
     if (thing.assetTag.length) return thing.assetTag;
-    NSUUID *identifier = [thing valueForKey:@"id"];
-    NSString *hex = [[identifier.UUIDString ?: [NSUUID UUID].UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""] uppercaseString];
-    for (NSUInteger length = 8; length <= hex.length; length += 4) {
-        NSString *tag = [prefix stringByAppendingString:[hex substringToIndex:length]];
-        id other = [LBTags thingTagged:tag inContext:thing.managedObjectContext];
-        if (other && other != thing) continue;
-        thing.assetTag = tag;
-        return tag;
+    CodePool *pool = [CodePool lb_poolOf:kind inContext:thing.managedObjectContext];
+    if (!pool) {
+        [CodePool lb_makeMissingInContext:thing.managedObjectContext];
+        pool = [CodePool lb_poolOf:kind inContext:thing.managedObjectContext];
     }
-    return nil;
+    thing.assetTag = [pool lb_takeCode];
+    return thing.assetTag;
 }
 
+/* The kinds, each with the prefix it starts with and what it is called. */
+static NSArray<NSArray<NSString *> *> *LBKinds(void) {
+    return @[ @[ LBKindUnit, @"LB-", @"Assets and stock units" ], @[ LBKindLocation, @"LC-", @"Warehouse locations" ],
+              @[ LBKindPlace, @"PL-", @"Places" ] ];
+}
+
+@implementation CodePool (LBTags)
+
++ (CodePool *)lb_poolOf:(NSString *)kind inContext:(NSManagedObjectContext *)context {
+    return [self lb_where:[NSPredicate predicateWithFormat:@"codedKind == %@", kind] sortedBy:nil inContext:context error:NULL].firstObject;
+}
+
++ (void)lb_makeMissingInContext:(NSManagedObjectContext *)context {
+    for (NSArray<NSString *> *kind in LBKinds()) {
+        if ([self lb_poolOf:kind[0] inContext:context]) continue;
+        CodePool *pool = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([CodePool class]) inManagedObjectContext:context];
+        pool.id = LBNamedUUID([@"codes of " stringByAppendingString:kind[0]]);
+        pool.codedKind = kind[0];
+        pool.codePrefix = kind[1];
+        pool.codeDigits = 5;
+        pool.nextNumber = 1;
+    }
+}
+
++ (NSArray<CodePool *> *)lb_allInContext:(NSManagedObjectContext *)context {
+    NSMutableArray *pools = [NSMutableArray array];
+    for (NSArray<NSString *> *kind in LBKinds()) {
+        CodePool *pool = [self lb_poolOf:kind[0] inContext:context];
+        if (pool) [pools addObject:pool];
+    }
+    return pools;
+}
+
+- (NSString *)lbTitle {
+    for (NSArray<NSString *> *kind in LBKinds()) if ([kind[0] isEqualToString:self.codedKind ?: @""]) return kind[2];
+    return self.codedKind ?: @"";
+}
+
+- (NSString *)codeOfNumber:(int64_t)number {
+    NSString *digits = [NSString stringWithFormat:@"%lld", (long long)number];
+    while ((NSInteger)digits.length < self.codeDigits) digits = [@"0" stringByAppendingString:digits];
+    return [self.codePrefix ?: @"" stringByAppendingString:digits];
+}
+
+/* On something now, or given once: a label of it may still be somewhere. */
+- (BOOL)wasGiven:(NSString *)code {
+    if ([LBTags thingTagged:code besides:nil inContext:self.managedObjectContext]) return YES;
+    return [TagAssignment lb_where:[NSPredicate predicateWithFormat:@"assetTag == %@", code] sortedBy:nil
+                         inContext:self.managedObjectContext error:NULL].count > 0;
+}
+
+- (int64_t)nextFreeNumber {
+    int64_t number = MAX(self.nextNumber, 1);
+    while ([self wasGiven:[self codeOfNumber:number]]) number++;
+    return number;
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingLbNextCode {
+    return [NSSet setWithObjects:@"codePrefix", @"codeDigits", @"nextNumber", nil];
+}
+
+- (NSString *)lbNextCode {
+    return self.managedObjectContext ? [self codeOfNumber:[self nextFreeNumber]] : @"";
+}
+
+- (NSString *)lb_takeCode {
+    int64_t number = [self nextFreeNumber];
+    self.nextNumber = number + 1;
+    return [self codeOfNumber:number];
+}
+
+@end
+
 @implementation StockUnit (LBTags)
-- (NSString *)lb_tagMadeIfNone { return LBMadeTag(self, @"LB-"); }
+- (NSString *)lb_tagMadeIfNone { return LBMadeTag(self, LBKindUnit); }
 @end
 
 @implementation Location (LBTags)
-- (NSString *)lb_tagMadeIfNone { return LBMadeTag(self, @"LC-"); }
+- (NSString *)lb_tagMadeIfNone { return LBMadeTag(self, LBKindLocation); }
 @end
 
 @implementation FunctionalLocation (LBTags)
-- (NSString *)lb_tagMadeIfNone { return LBMadeTag(self, @"PL-"); }
+- (NSString *)lb_tagMadeIfNone { return LBMadeTag(self, LBKindPlace); }
 @end
 
 @implementation Asset (LBTags)
@@ -50,10 +121,6 @@ static NSString *LBMadeTag(NSManagedObject<LBTagged> *thing, NSString *prefix) {
 - (void)setLb_tag:(NSString *)tag {
     NSString *trimmed = [tag stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     self.stockUnit.assetTag = trimmed.length ? trimmed : nil;
-}
-
-- (NSString *)lb_tagMadeIfNone {
-    return [self.stockUnit lb_tagMadeIfNone];
 }
 
 @end

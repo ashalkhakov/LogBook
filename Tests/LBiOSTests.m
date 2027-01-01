@@ -571,17 +571,15 @@ static BOOL LBSame(id number, NSString *value) {
     [items.navigationController popToRootViewControllerAnimated:NO];
 }
 
-/* A place's and an asset's labels, as a shelf's are: the yard's printed by
-   the catalog it names, given its code; its page by it, what is there; its
+/* A place's and an asset's labels, as a shelf's are: the yard's printed,
+   given its code; its page by it, what is there; its
    label and the Golf's ticked off; then the yard's label moved to the
    Golf, by the server, which keeps who gave each. */
 - (void)placeLabelSteps:(LBAreasViewController *)areas yard:(FunctionalLocation *)yard golf:(Vehicle *)golf store:(LBLocalStore *)store {
     LBPrinting *printing = [[LBPrinting alloc] initWithStore:store];
     NSError *error = nil;
-    Catalog *catalog = golf.stockUnit.stockItem.catalog;
-    Printer *printer = [catalog lb_newPrinterNamed:@"Zebra"];
+    Printer *printer = [Printer lb_newNamed:@"Zebra" inContext:store.context];
     printer.printerAddress = LBPrinterAddress ?: @"";
-    yard.labelCatalog = catalog;
     LBSay([store save:&error], [NSString stringWithFormat:@"a printer for the yard's labels (%@)", error.localizedDescription]);
     LBSay([printing printLabelsOf:@[ yard, golf.stockUnit ] on:printer error:&error] && [yard.assetTag hasPrefix:@"PL-"] && [golf.stockUnit.assetTag isEqual:@"GOLF-01"],
           [NSString stringWithFormat:@"the yard's label printed and the Golf's, its code kept (%@ %@)", yard.assetTag, error.localizedDescription]);
@@ -613,7 +611,7 @@ static BOOL LBSame(id number, NSString *value) {
     LBLocalStore *store = phone.store;
     Location *place = unit.location;
     NSArray *problems = nil;
-    Printer *printer = [phone.catalog lb_newPrinterNamed:@"Zebra"];
+    Printer *printer = [Printer lb_newNamed:@"Shop Zebra" inContext:store.context];
     printer.printerAddress = LBPrinterAddress ?: @"";
     LBSay([phone saveProblems:&problems], [NSString stringWithFormat:@"a printer set up (%@)", problems]);
     NSString *given = [unit.assetTag copy];

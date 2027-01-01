@@ -51,9 +51,9 @@ void LBOfferPlaces(UIViewController *over, UITableViewCell *cell, NSString *titl
 }
 
 void LBPrintLabel(UIViewController *over, UITableViewCell *cell, LBLocalStore *store, NSManagedObject<LBLabelled> *thing, void (^done)(void)) {
-    NSArray<Printer *> *printers = thing.lb_labelPrinters;
+    NSArray<Printer *> *printers = [Printer lb_allInContext:store.context];
     if (!printers.count)
-        return LBTell(over, @"No Printer", @[ @"A printer is set up on the desktop, on the catalog's Printers page: it comes here as the phone syncs." ]);
+        return LBTell(over, @"No Printer", @[ @"A printer is set up on the desktop: Printers, under Settings in the sidebar. It comes here as the phone syncs." ]);
     void (^on)(Printer *) = ^(Printer *printer) {
         NSError *error = nil;
         BOOL printed = (!store.context.hasChanges || [store save:&error])

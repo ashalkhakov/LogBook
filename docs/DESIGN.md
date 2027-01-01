@@ -114,11 +114,28 @@ out again.
 
 ### Codes (`LBTagged`: `Location`, `StockUnit`, `FunctionalLocation`; `LBTags`)
 - **Knows:** the code it carries, whatever it is on (a label, an RFID tag).
-- **Does:** makes its own where it has none (`lb_tagMadeIfNone`).
+- **Does:** takes the next of its kind's where it has none
+  (`lb_tagMadeIfNone`), at the server.
 - **Finds:** the unit, the location or the place a code is of.
 - **Decides:** (the context, before a save) that no code is on two.
 - **Does:** (the context, at the server) keeps each code given, by whom and
   when (`TagAssignment`, `lb_keepChangedTagsBy:at:`).
+
+### Code pool (`CodePool`)
+- **Knows:** the kind of thing its codes are for, what they start with, how
+  many digits, the next number, who keeps it; the code it gives next.
+- **Decides:** which numbers are passed over (any code ever given).
+- **Does:** gives the next code (`lb_takeCode`); its class makes one for each
+  kind, as the server starts.
+- **Collaborates with:** `LBTagged` (asks for a code), `LBPrintActions` (at
+  the server, one request at a time), `LBPrinting` (asks from an app:
+  `MakeCode`).
+
+### Settings of labels (`LBLabelSettingsController`)
+- **Does:** presents the printers, the labels to stick on, the code pools and
+  the codes given, in the sidebar's Settings, for stock and maintenance alike.
+- **Collaborates with:** `Printer`, `CodePool`, `Label`, `TagAssignment`,
+  `LBPrinting` (a test label).
 
 ### A code moved (`LBCodeMove`, `LBGiveCode`)
 - **Knows:** the code, the thing it is given to and the one it is on; the
@@ -130,15 +147,15 @@ out again.
   `LBScanCodeOnto`.
 
 ### Labels (`LBLabelled`: `Location`, `StockUnit`, `FunctionalLocation`; `Label`)
-- **Knows:** a thing, what its label says, its catalog and the printers it
-  may be printed on (an asset's are its unit's); a label, what it
-  is of, when it was printed, whether it is to be stuck on.
+- **Knows:** a thing, what its label says; a label, what it is of, when it was printed, whether it is to be stuck on.
 - **Does:** a thing is labelled (`lb_labelPrintedOn:at:`), its code made and
   its one label printed anew; a label is stuck on (`lb_stuckOnAt:`), and
   goes with its thing, or once its thing has another code.
 
 ### Label printer (`Printer`)
-- **Knows:** its queue's address, its labels' size, its resolution.
+- **Knows:** its queue's address, its labels' size, its resolution, who keeps
+  it. It is no catalog's.
+- **Finds:** (its class) them all; makes one, for labels of 58 by 40 mm.
 - **Does:** (at the server) prints labels and a test
   (`Server/LBPrintActions.h`): the labels are kept only once the print
   server took them.
@@ -157,9 +174,8 @@ out again.
 - **Knows:** its items, warehouses and locations, its currency, its next
   SKU and its documents' next numbers.
 - **Finds:** its items matching a search (name, SKU, description), its
-  warehouses and locations, its reorder rules due, its printers, its labels
-  to stick on.
-- **Does:** makes a new item, a contact and a printer; a warehouse makes a count, a
+  warehouses and locations, its reorder rules due, its labels to stick on.
+- **Does:** makes a new item, and a contact; a warehouse makes a count, a
   count its lines (one for each item held where it counts), an item a
   transfer asked for.
 

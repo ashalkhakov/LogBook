@@ -15,6 +15,48 @@ void LBSetUpPrinting(LBLabelReport *report, LBPrintAllowance *allowance) {
     LBAllowance = allowance;
 }
 
+/* Done in a context of its own, over the request's store, one at a time:
+   what comes out of a printer is not taken back, so two asked for at once
+   must neither get one code nor spoil each other's save. NO, the reply
+   failed. */
+static BOOL LBOneAtATime(ODataReply *reply, NSManagedObjectContext *asked, BOOL (^work)(NSManagedObjectContext *context, NSError **error)) {
+    NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+    context.persistentStoreCoordinator = asked.persistentStoreCoordinator;
+    __block BOOL done = NO;
+    __block NSError *failure = nil;
+    @synchronized ([CodePool class]) {
+        [context performBlockAndWait:^{
+            NSError *why = nil;
+            LBActsIn(context, reply.request);
+            done = work(context, &why);
+            failure = why;
+        }];
+    }
+    if (!done) LBRefuseReply(reply, failure);
+    return done;
+}
+
+/* The things, in the context. */
+static NSArray<NSManagedObject<LBLabelled> *> *LBThere(NSArray<NSManagedObjectID *> *ids, NSManagedObjectContext *context, NSError **error) {
+    NSMutableArray *things = [NSMutableArray array];
+    for (NSManagedObjectID *each in ids) {
+        id thing = [context existingObjectWithID:each error:error];
+        if (!thing) return nil;
+        [things addObject:thing];
+    }
+    return things;
+}
+
+/* Each given the next code of its kind where it has none, and that saved. */
+static BOOL LBMakeCodes(NSArray<NSManagedObject<LBLabelled> *> *things, NSManagedObjectContext *context, NSError **error) {
+    for (NSManagedObject<LBTagged> *thing in (NSArray *)things) {
+        if (![thing lb_tagMadeIfNone].length) return LBFail(error, @"There is no code to give it.");
+    }
+    if (!context.hasChanges) return YES;
+    [context lb_keepChangedTagsBy:LBWriterIn(context) at:[NSDate date]];
+    return [context lb_prepareForSave:error] && [context save:error];
+}
+
 @implementation Printer (LBPrintActions)
 
 + (NSDictionary<NSString *, NSString *> *)ODataOperationTypes {
@@ -33,13 +75,13 @@ void LBSetUpPrinting(LBLabelReport *report, LBPrintAllowance *allowance) {
 }
 
 /* The things of the class the ids name, added; NO, the reply failed, for
-   one that is none of this catalog's. */
+   one there is not, or that is not theirs to label. */
 - (BOOL)lb_add:(NSArray *)ids of:(Class)cls to:(NSMutableArray *)things reply:(ODataReply *)reply {
     if (!ids || (id)ids == [NSNull null]) return YES;
     for (id each in [ids isKindOfClass:[NSArray class]] ? ids : @[ [NSNull null] ]) {
         NSManagedObject<LBLabelled> *thing = [each isKindOfClass:[NSString class]] ? [cls lb_withID:each inContext:self.managedObjectContext] : nil;
-        if (!thing || thing.lb_labelCatalog != self.catalog) {
-            [reply failWithError:ODataServiceError(400, @"Locations, Units and Places are the ids of those of the printer's catalog: [\"<id>\", ...]")];
+        if (!thing) {
+            [reply failWithError:ODataServiceError(400, @"Locations, Units and Places are the ids of those to print: [\"<id>\", ...]")];
             return NO;
         }
         if (!LBHolds(reply.request, @"labeller", thing)) {
@@ -62,18 +104,36 @@ void LBSetUpPrinting(LBLabelReport *report, LBPrintAllowance *allowance) {
                                     : @"Say what to print the labels of.");
         return LBRefuseReply(reply, error), nil;
     }
-    LBActsIn(self.managedObjectContext, reply.request);
-    NSDate *now = [NSDate date];
+    NSArray<NSManagedObjectID *> *ids = [things valueForKey:@"objectID"];
+    NSManagedObjectID *its = self.objectID;
+    __block NSArray<NSManagedObjectID *> *printed = nil;
+    BOOL done = LBOneAtATime(reply, self.managedObjectContext, ^BOOL(NSManagedObjectContext *context, NSError **why) {
+        Printer *printer = (Printer *)[context existingObjectWithID:its error:why];
+        NSArray<NSManagedObject<LBLabelled> *> *there = printer ? LBThere(ids, context, why) : nil;
+        if (!there || !LBMakeCodes(there, context, why)) return NO;
+        NSDate *now = [NSDate date];
+        NSMutableArray<Label *> *labels = [NSMutableArray array];
+        NSMutableArray<LBLabelText *> *texts = [NSMutableArray array];
+        for (NSManagedObject<LBLabelled> *thing in there) {
+            [labels addObject:[thing lb_labelPrintedOn:printer at:now]];
+            [texts addObject:[LBLabelText textWithCode:thing.assetTag ?: @"" title:thing.lb_labelTitle detail:thing.lb_labelDetail]];
+        }
+        /* What would not be saved is not printed either; printed, it is
+           saved over what else was changed of the same rows meanwhile. */
+        if (![context lb_prepareForSave:why]
+            || ![printer lb_print:texts named:[NSString stringWithFormat:@"LogBook: %lu labels", (unsigned long)texts.count] error:why]) return NO;
+        context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy;
+        if (![context save:why]) return NO;
+        printed = [labels valueForKey:@"objectID"];
+        return YES;
+    });
+    if (!done) return nil;
     NSMutableArray<Label *> *labels = [NSMutableArray array];
-    NSMutableArray<LBLabelText *> *texts = [NSMutableArray array];
-    for (NSManagedObject<LBLabelled> *thing in things) {
-        [labels addObject:[thing lb_labelPrintedOn:self at:now]];
-        [texts addObject:[LBLabelText textWithCode:thing.assetTag ?: @"" title:thing.lb_labelTitle detail:thing.lb_labelDetail]];
-    }
-    /* What would not be saved is not printed either. */
-    if (![self.managedObjectContext lb_prepareForSave:&error]
-        || ![self lb_print:texts named:[NSString stringWithFormat:@"LogBook: %lu labels", (unsigned long)texts.count] error:&error]) {
-        return LBRefuseReply(reply, error), nil;
+    for (NSManagedObjectID *each in printed) {
+        Label *label = (Label *)[self.managedObjectContext existingObjectWithID:each error:NULL];
+        if (!label) continue;
+        [self.managedObjectContext refreshObject:label mergeChanges:NO];
+        [labels addObject:label];
     }
     return labels;
 }
@@ -103,14 +163,25 @@ static void LBTakeCode(NSManagedObject<LBLabelled> *thing, NSString *code, NSStr
     if (!LBGiveCode(thing, code, &error)) LBRefuseReply(reply, error);
 }
 
+static void LBMakeCodeOf(NSManagedObject<LBLabelled> *thing, ODataReply *reply) {
+    NSArray *ids = @[ thing.objectID ];
+    LBOneAtATime(reply, thing.managedObjectContext, ^BOOL(NSManagedObjectContext *context, NSError **error) {
+        NSArray *there = LBThere(ids, context, error);
+        return there && LBMakeCodes(there, context, error);
+    });
+}
+
 @implementation Location (LBCodeActions)
 - (void)takeCodeWithCode:(NSString *)code from:(NSString *)from reply:(ODataReply *)reply { LBTakeCode(self, code, from, reply); }
+- (void)makeCode:(ODataReply *)reply { LBMakeCodeOf(self, reply); }
 @end
 
 @implementation StockUnit (LBCodeActions)
 - (void)takeCodeWithCode:(NSString *)code from:(NSString *)from reply:(ODataReply *)reply { LBTakeCode(self, code, from, reply); }
+- (void)makeCode:(ODataReply *)reply { LBMakeCodeOf(self, reply); }
 @end
 
 @implementation FunctionalLocation (LBCodeActions)
 - (void)takeCodeWithCode:(NSString *)code from:(NSString *)from reply:(ODataReply *)reply { LBTakeCode(self, code, from, reply); }
+- (void)makeCode:(ODataReply *)reply { LBMakeCodeOf(self, reply); }
 @end

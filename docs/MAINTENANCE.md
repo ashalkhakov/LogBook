@@ -135,13 +135,12 @@ is its own and stays there.
 
 **Print Labels…** asks which: under Assets, those the Assets field has
 chosen ticked; under Locations, the places with no label yet. Then it asks
-which label printer, the server printing on it
-([STOCK.md](STOCK.md#labels)), or for assets a sheet: A4, 3 by 8 labels of
+which label printer (Settings > Printers, the same ones as stock's), the
+server printing on it ([STOCK.md](STOCK.md#labels)), or for assets a sheet: A4, 3 by 8 labels of
 70 by 37 mm (as Avery 3474's), printed by the desktop. What has no code is
-given one first ("LB-1A2B3C4D" an asset's, "PL-1A2B3C4D" a place's). On the
-phone, an asset's page and a place's page print theirs. A place's labels are
-of one catalog, whose printers print them: that of the printer it was first
-printed on, or of the place it is in.
+given the next one first, by the server: `LB-00001` an asset's, `PL-00001`
+a place's, or as Settings > Label Codes says ([STOCK.md](STOCK.md#codes)).
+On the phone, an asset's page and a place's page print theirs.
 
 A label already there is used as it is: its code typed on the asset's page
 (Tag) or the place's (Code) on the desktop, or scanned on the phone (Scan

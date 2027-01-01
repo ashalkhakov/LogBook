@@ -196,11 +196,11 @@
     FunctionalLocation = {
       keeper   = ( { where = "keeper.email IN $user"; } );
       // Its labels are printed by who works there, its code given or taken
-      // by who keeps it; printed only where its keeper may print.
+      // by who keeps it.
       labeller = ( { relation = worker; } );
       tagger   = ( { relation = keepers; } );
-      printed  = ( { where = "labelCatalog == nil"; }, { relation = keeper; from = labelCatalog; } );
       "call.TakeCode" = ( { relation = tagger; } );
+      "call.MakeCode" = ( { relation = labeller; } );
       Overseer = ( { direct = YES; } );
       crew     = ( { relation = member; from = crewCoverages; } );
       crewUp   = ( { relation = crew; }, { relation = crew; from = container; } );
@@ -213,10 +213,9 @@
       read     = ( { relation = viewer; } );
       // Anyone signed in makes one at the top, theirs (the handler names
       // them keeper); within a place, only its keeper.
-      insert   = ( { all = ( { where = "container == nil AND $user.@count > 0"; }, { relation = printed; } ); },
-                   { all = ( { relation = keeper; from = container; }, { relation = printed; } ); } );
-      update   = ( { all = ( { relation = keeper; }, { where = "container == nil"; }, { relation = printed; } ); },
-                   { all = ( { relation = keeper; }, { relation = keeper; from = container; }, { relation = printed; } ); } );
+      insert   = ( { where = "container == nil AND $user.@count > 0"; }, { relation = keeper; from = container; } );
+      update   = ( { all = ( { relation = keeper; }, { where = "container == nil"; } ); },
+                   { all = ( { relation = keeper; }, { relation = keeper; from = container; } ); } );
       delete   = ( { relation = keeper; } );
     };
     // A crew is its keeper's; its members are those whose membership is in
@@ -268,8 +267,6 @@
       owner   = ( { where = "catalogOwner.email IN $user"; } );
       manager = ( { relation = owner; }, { relation = manager; from = warehouses; } );
       keeper  = ( { relation = manager; }, { relation = keeper; from = warehouses; } );
-      // Who works at a place whose labels its printers print.
-      placeWorker = ( { relation = worker; from = functionalLocationsAsLabelCatalog; } );
       read    = ( { relation = keeper; } );
       // Anyone signed in makes one, theirs (the handler names them owner).
       insert  = ( { where = "$user.@count > 0"; } );
@@ -393,21 +390,33 @@
       labeller = ( { relation = keeper; } );
       tagger   = ( { relation = manager; } );
       "call.TakeCode" = ( { relation = tagger; } );
+      "call.MakeCode" = ( { relation = labeller; } );
       read    = ( { relation = read; from = warehouse; } );
       insert  = ( { relation = manager; } );
       update  = ( { relation = manager; } );
       delete  = ( { relation = manager; } );
     };
-    // The label printers: the catalog's owner's; its warehouses' staff
-    // print on them (LBPrintActions.h).
+    // The label printers, everyone's: seen and printed on by anyone signed
+    // in (of what they may label: each thing's labeller, asked by the
+    // action, LBPrintActions.h), set up by anyone, changed by who did.
     Printer = {
-      read   = ( { relation = read; from = catalog; }, { relation = placeWorker; from = catalog; } );
-      insert = ( { relation = owner; from = catalog; } );
-      update = ( { relation = owner; from = catalog; } );
-      delete = ( { relation = owner; from = catalog; } );
-      // Of what they may label (each thing's labeller, asked by the action).
-      "call.PrintLabels" = ( { relation = keeper; from = catalog; }, { relation = placeWorker; from = catalog; } );
-      "call.TestPrint"   = ( { relation = owner; from = catalog; } );
+      keeper = ( { where = "keeper.email IN $user"; }, { where = "keeper == nil AND $user.@count > 0"; } );
+      read   = ( { where = "$user.@count > 0"; } );
+      insert = ( { where = "$user.@count > 0"; } );
+      update = ( { relation = keeper; } );
+      delete = ( { relation = keeper; } );
+      "call.PrintLabels" = ( { where = "$user.@count > 0"; } );
+      "call.TestPrint"   = ( { relation = keeper; } );
+    };
+    // Where codes come from, one a kind, everyone's: seen by anyone signed
+    // in; set by whoever does first, then by them alone. The server makes
+    // them, and takes the codes.
+    CodePool = {
+      keeper = ( { where = "keeper.email IN $user"; }, { where = "keeper == nil AND $user.@count > 0"; } );
+      read   = ( { where = "$user.@count > 0"; } );
+      insert = ( { where = "FALSEPREDICATE"; } );
+      update = ( { relation = keeper; } );
+      delete = ( { where = "FALSEPREDICATE"; } );
     };
     // A label is made as it is printed (the server's action); stuck on by
     // the staff who scan it. Removed with what it is of.
@@ -497,6 +506,7 @@
       labeller = ( { relation = keeper; }, { relation = user; } );
       tagger   = ( { relation = owner; }, { relation = owner; from = asset; } );
       "call.TakeCode" = ( { relation = tagger; } );
+      "call.MakeCode" = ( { relation = labeller; } );
       read   = ( { relation = read; from = stockItem; }, { relation = user; } );
       insert = ( { relation = owner; from = stockItem; } );
       update = ( { relation = owner; from = stockItem; } );

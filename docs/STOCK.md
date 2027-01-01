@@ -364,29 +364,54 @@ scan then says which one it is. An asset's label is its unit's, the same
 one; a place of the maintenance side has a label too, printed, stuck on
 and moved in the same way ([MAINTENANCE.md](MAINTENANCE.md#labels)).
 
-1. **A printer is set up** once, by the catalog's owner, on the desktop:
-   the catalog's **Printers** page, **+**, its name, its address (the
-   queue at the print server, `ipp://server/printers/name`), its labels'
-   width and height in millimetres and its dots per inch. **Print Test
-   Label** tries it. The server prints, never the desktop or the phone, and
-   only on the queues its settings allow ([SERVER.md](SERVER.md#label-printers)).
+1. **A printer is set up** once, on the desktop: **Settings > Printers**,
+   **+**, its name, its address (the queue at the print server,
+   `ipp://server/printers/name`), its labels' width and height in
+   millimetres (58 by 40, unless changed) and its dots per inch. **Print
+   Test Label** tries it. It is everyone's, for stock and maintenance alike;
+   whoever added it changes it. The server prints, never the desktop or the
+   phone, and only on the queues its settings allow
+   ([SERVER.md](SERVER.md#label-printers)).
 2. **Labels are printed.** On the desktop, **Print Labels…** under a
    warehouse's locations, or under an item's units: those with no label yet
    are ticked, to be changed. On the phone, **Print Label** on a location's
    page or a unit's. With several printers, one is chosen. Each thing that
-   has no code is given one as it is printed (`LC-1A2B3C4D` a location's,
-   `LB-1A2B3C4D` a unit's); one that has a code keeps it. A code already on
+   has no code is given the next one as it is printed ([Codes](#codes));
+   one that has a code keeps it. A code already on
    a shelf can be typed on the desktop (its Code), or scanned on the
    phone (Scan the Code on It…).
 3. **They are stuck on.** A label printed is *To stick on* until it is said
    to be stuck on: on the phone, Overview, **Labels to Stick On**, scan
-   each one where it now is; on the desktop, the Printers page's list,
+   each one where it now is; on the desktop, the list under Settings > Printers,
    **Mark as Stuck On**. **Print Again…** there prints one that was spoilt.
 
 **Scanned** on the phone (Items, Scan), a location's label opens its page,
 what it holds; a unit's, the unit. Where a move, a receipt, a shipment or a
 count asks for a location, **Scan Its Label…** chooses it. On the desktop,
 a scanner's reading in Stock's search opens either.
+
+### Codes
+
+A thing with no code gets the next of its kind's when its label is
+printed. **Settings > Label Codes** has the three kinds (assets and stock
+units, warehouse locations, places), each with what its codes start with,
+how many digits they have at least, and the next number; what the next code
+will be is shown. Choose one, change it in the inspector (or in the list, by
+a double click), and Save. Unless changed, they are `LB-00001`, `LC-00001` and
+`PL-00001`, and count up by one. Nothing at all before the number is fine
+too. Who first changes a kind's keeps it, and only they change it after.
+
+Only the server gives numbers out, so two devices never get the same one.
+No number is given twice: one already on something, or ever given before
+(even to what was since deleted), is passed over. Changing how the next
+codes are made changes none already given. Below is every code given: to
+what, by whom, when.
+
+**Codes you already have stay.** A code is plain text that is looked up,
+never read for a meaning, so the labels of another system do as they are,
+whatever is in them (InvenTree's `{"stocklocation": 1234}`, a maker's
+barcode), up to 40 characters: scan each onto its thing on the phone (Scan
+the Code on It…), and nothing needs a new label.
 
 A code belongs to the thing, not to its label (`Shared/LBTags.h`), so an
 RFID tag could carry the same code later. A code is on one thing only, of
@@ -596,7 +621,6 @@ set.
 |---|---|---|---|
 | catalog, items, kits, categories, suppliers, customers | yes | | |
 | warehouses, locations, staff | yes | locations of theirs | |
-| label printers: set up, try | yes | | |
 | print labels, say they are stuck on | yes | at theirs | at theirs |
 | give a location a code, or move it | yes | at theirs | |
 | give a unit a code, or move it | yes, and its asset's owner | | |
@@ -604,6 +628,10 @@ set.
 | receive, ship, return, transfer, adjust, count, assemble | yes | at theirs | at theirs |
 | a record's parts: its sale, from where it ships | yes | at theirs | at theirs |
 | see the catalog | yes | yes | yes |
+
+Label printers and how codes are made are no catalog's: everyone signed in
+sees them and may add a printer; one is changed, tried and removed by who
+added it, and a kind's codes by who first set them.
 
 It is `Server/Logbook.permissions.plist`, as relations (ODataKit's
 permissions file): the service checks every read, write and action

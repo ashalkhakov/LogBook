@@ -9,6 +9,8 @@
 #import "FunctionalLocation+CoreDataClass.h"
 #import "Crew+CoreDataClass.h"
 #import "Job+CoreDataClass.h"
+#import "Printer+CoreDataClass.h"
+#import "CodePool+CoreDataClass.h"
 #import "LBStockProcedures.h"
 
 /* The name of a property as a write's values and a predicate have it: the
@@ -184,8 +186,9 @@ User *LBWriterIn(NSManagedObjectContext *context) {
 
 @implementation LBUserHandler
 
-/* The users one sees: themselves, whoever they share a vehicle with, and
-   whoever gave a code to what they are responsible for. */
+/* The users one sees: themselves, whoever they share a vehicle with,
+   whoever gave a code to what they are responsible for, and whoever keeps
+   what everyone shares (a printer, where codes come from). */
 static NSPredicate *LBUsersSeenBy(NSString *email) {
     return [NSPredicate predicateWithFormat:@"email == %@"
                                              " OR SUBQUERY(vehicleDrivers, $d, $d.vehicle.owner.email == %@"
@@ -194,7 +197,8 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
                                              " OR SUBQUERY(tagAssignmentsAsAssignedBy, $g, $g.location.warehouse.catalog.catalogOwner.email == %@"
                                              " OR ANY $g.location.warehouse.warehouseStaffs.user.email == %@"
                                              " OR $g.stockUnit.stockItem.catalog.catalogOwner.email == %@ OR $g.stockUnit.asset.owner.email == %@"
-                                             " OR $g.functionalLocation.keeper.email == %@).@count > 0",
+                                             " OR $g.functionalLocation.keeper.email == %@).@count > 0"
+                                             " OR printersAsKeeper.@count > 0 OR codePoolsAsKeeper.@count > 0",
                                              email, email, email, email, email, email, email, email, email];
 }
 
@@ -273,6 +277,31 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 
 @end
 
+/* What everyone shares, and one keeps: a printer, its maker; where a kind's
+   codes come from, whoever first sets it. */
+@interface LBSharedHandler : LBPermissionHandler
+@end
+
+@implementation LBSharedHandler
+
+- (void)keep:(NSManagedObject *)object by:(NSString *)email {
+    if (email && ![object valueForKey:@"keeper"]) [object setValue:[User lb_withEmail:email inContext:object.managedObjectContext] forKey:@"keeper"];
+}
+
+- (void)made:(NSManagedObject *)made by:(NSString *)email {
+    [made setValue:nil forKey:@"keeper"];
+    [self keep:made by:email];
+}
+
+- (NSManagedObject *)updateObject:(NSManagedObject *)object values:(NSDictionary<NSString *, id> *)values request:(ODataRequest *)request
+                            reply:(ODataReply *)reply {
+    NSManagedObject *updated = [super updateObject:object values:values request:request reply:reply];
+    if (updated) [self keep:updated by:LBEmailOf(request)];
+    return updated;
+}
+
+@end
+
 /* A set the permissions do not name: read only. */
 @interface LBReadOnlyHandler : LBPermissionHandler
 @end
@@ -343,6 +372,8 @@ void LBServePermissions(ODataService *service) {
         LBEntity(FunctionalLocation): [LBPlacesHandler class],
         LBEntity(Crew): [LBPlacesHandler class],
         LBEntity(Job): [LBPlacesHandler class],
+        LBEntity(Printer): [LBSharedHandler class],
+        LBEntity(CodePool): [LBSharedHandler class],
         LBEntity(Catalog): [LBStockHandler class],
         LBEntity(StockItem): [LBStockHandler class],
         LBEntity(SaleOrder): [LBStockHandler class],

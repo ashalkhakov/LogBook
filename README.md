@@ -116,7 +116,8 @@ Details: [docs/BUILDING.md](docs/BUILDING.md).
 - **Labels** for locations, units, assets and places: a QR code each,
   printed on a label printer through the server, ticked off as they are
   stuck on, and scanned on the phone to open the thing or to choose where
-  stock goes. A label already there can be taken over, or moved.
+  stock goes. Codes are numbered in order, as set up under Settings; codes
+  already in use, another system's too, are taken over as they are.
 - **Holdings** per location: on hand, committed, available and coming.
 - **Purchase and sale orders**: confirmed, then received and shipped in
   parts, kits expanded into their parts. Returns go both ways.

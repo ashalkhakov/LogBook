@@ -492,8 +492,8 @@ NSString *const LBStockCatalogKey = @"LBStockCatalog";
 }
 
 - (void)printLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things {
-    NSArray<Printer *> *printers = self.catalog.lb_printers;
-    if (!printers.count) return [self refuse:@"Set up a printer first, on the catalog's Printers page."];
+    NSArray<Printer *> *printers = [Printer lb_allInContext:self.context];
+    if (!printers.count) return [self refuse:@"Set up a printer first: Printers, under Settings in the sidebar."];
     void (^on)(Printer *) = ^(Printer *printer) {
         [self print:^BOOL(LBPrinting *printing, NSError **error) { return [printing printLabelsOf:things on:printer error:error]; }];
     };

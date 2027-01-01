@@ -1,7 +1,7 @@
 // Labels and their printers (docs/STOCK.md, Labels). The label of a
-// location, a unit (so of an asset) or a place carries its code (LBTags.h) and what it is; it is printed by
-// the server on one of the catalog's printers (Server/LBPrintActions.h),
-// then stuck on, which a scan of it where it is says. A thing has one
+// location, a unit (so of an asset) or a place carries its code (LBTags.h)
+// and what it is; it is printed by the server on one of the printers, which
+// stock and maintenance share (Server/LBPrintActions.h), then stuck on, which a scan of it where it is says. A thing has one
 // label, as last printed: printed again, it is to be stuck on again.
 // Core Data only: the server, the desktop and the phone share it.
 
@@ -10,6 +10,7 @@
 #import "LBTags.h"
 #import "Label+CoreDataClass.h"
 #import "Printer+CoreDataClass.h"
+#import "TagAssignment+CoreDataClass.h"
 #import "Catalog+CoreDataClass.h"
 #import "Warehouse+CoreDataClass.h"
 
@@ -20,12 +21,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nullable, nonatomic, copy) NSString *assetTag;
 @property (nullable, nonatomic, copy) NSUUID *id;
 @property (nullable, nonatomic, strong) Label *label;
-@property (nullable, nonatomic, readonly) Catalog *lb_labelCatalog;
-// The printers its label may be printed on, by name: its catalog's; a
-// place's that names none yet, every one here, and it names the one's
-// chosen (-lb_isPrintedOn:, before it is printed).
-@property (nonatomic, readonly) NSArray<Printer *> *lb_labelPrinters;
-- (void)lb_isPrintedOn:(Printer *)printer;
 // What its label says beside the code: its name, and the rest under it (a
 // location's warehouse and what it is within; a unit's serial number; what
 // a place is within).
@@ -47,7 +42,6 @@ FOUNDATION_EXPORT BOOL LBGiveCode(NSManagedObject<LBLabelled> *thing, NSString *
 @end
 @interface StockUnit (LBLabels) <LBLabelled>
 @end
-// A place's labels are printed by the catalog it names (labelCatalog).
 @interface FunctionalLocation (LBLabels) <LBLabelled>
 @end
 
@@ -82,17 +76,28 @@ FOUNDATION_EXPORT BOOL LBGiveCode(NSManagedObject<LBLabelled> *thing, NSString *
 + (NSArray<Label *> *)lb_toStickOnInContext:(NSManagedObjectContext *)context;
 @end
 
-@interface Printer (LBLabels)
-// "ZP888 (76.2 × 89.96 mm)", as a list to choose from says it.
+@interface TagAssignment (LBLabels)
+// What the code was given to, and by whom, as a list says it ("": removed
+// since, not known).
 @property (nonatomic, readonly, copy) NSString *lbTitle;
+@property (nonatomic, readonly, copy) NSString *lbGivenBy;
+// Every one here, the last given first.
++ (NSArray<TagAssignment *> *)lb_allInContext:(NSManagedObjectContext *)context;
+@end
+
+@interface Printer (LBLabels)
+// "ZP888 (58 × 40 mm)", as a list to choose from says it.
+@property (nonatomic, readonly, copy) NSString *lbTitle;
+// Every printer, by name.
++ (NSArray<Printer *> *)lb_allInContext:(NSManagedObjectContext *)context;
+// A new one, of the labels and resolution most have here (58 × 40 mm, 203
+// dots an inch), its address to be given.
++ (Printer *)lb_newNamed:(NSString *)name inContext:(NSManagedObjectContext *)context;
 @end
 
 @interface Catalog (LBLabels)
-// Its printers, by name; a new one, of the size and resolution most label
-// printers have (a 3 × 3.5 inch label, 203 dots an inch), to be named.
-@property (nonatomic, readonly) NSArray<Printer *> *lb_printers;
-- (Printer *)lb_newPrinterNamed:(NSString *)name;
-// The labels printed and not stuck on yet, the last printed first.
+// The labels of its locations and units printed and not stuck on yet, the
+// last printed first.
 @property (nonatomic, readonly) NSArray<Label *> *lb_labelsToStickOn;
 @end
 

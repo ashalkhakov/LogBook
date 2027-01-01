@@ -1483,9 +1483,9 @@ static void LBLabelSteps(void) {
     StockItem *item = LBItem(&stock, @"Router");
     StockUnit *unit = [item lb_newUnitWithSerial:@"R-1"];
     LBCheck(@"a catalog, its location, a unit", LBPreparedSave(context, &why) && shelf, why);
-    [catalog lb_newPrinterNamed:@"Nowhere"].printerAddress = nil;
+    [Printer lb_newNamed:@"Nowhere" inContext:context].printerAddress = nil;
     LBCheck(@"a printer of no address: refused", !LBPreparedSave(context, &why), nil);
-    Printer *printer = [catalog lb_newPrinterNamed:@"Zebra"];
+    Printer *printer = [Printer lb_newNamed:@"Zebra" inContext:context];
     printer.printerAddress = @"ipp://127.0.0.1/printers/Zebra";
     LBCheck(@"a printer", LBPreparedSave(context, &why), why);
     LBCheck(@"no label yet", !shelf.label && !shelf.lbLabelState.length && !shelf.assetTag, shelf.assetTag);
@@ -1495,7 +1495,7 @@ static void LBLabelSteps(void) {
     Label *its = [unit lb_labelPrintedOn:printer at:[then dateByAddingTimeInterval:60]];
     LBCheck(@"the shelf's label and the unit's, saved", LBPreparedSave(context, &why), why);
     NSString *code = shelf.assetTag;
-    LBCheck(@"each a code of its kind", [code hasPrefix:@"LC-"] && [unit.assetTag hasPrefix:@"LB-"], unit.assetTag);
+    LBCheck(@"each the first code of its kind", [code isEqualToString:@"LC-00001"] && [unit.assetTag isEqualToString:@"LB-00001"], unit.assetTag);
     LBCheck(@"found by it, spaces around it or not", [LBTags locationTagged:[NSString stringWithFormat:@" %@\n", code] inContext:context] == shelf
                 && ![LBTags unitTagged:code inContext:context] && [LBTags unitTagged:unit.assetTag inContext:context] == unit, code);
     LBCheck(@"what they say", [label.lbTitle isEqualToString:shelf.locationName] && [its.lbTitle isEqualToString:@"Router"] && [its.lbDetail isEqualToString:@"S/N R-1"],
@@ -1515,10 +1515,63 @@ static void LBLabelSteps(void) {
                 && [context countForFetchRequest:[NSFetchRequest fetchRequestWithEntityName:@"Label"] error:NULL] == 1, why);
 }
 
+/* Where codes come from (CodePool): a prefix and a running number, the
+   users' to set; no code given twice, whatever they set. */
+static void LBCodeSteps(void) {
+    NSManagedObjectContext *context = LBNewStore();
+    LBStock stock = { context, nil, nil, nil, nil };
+    NSString *why = nil;
+    User *anna = LBInsert([User class], context);
+    anna.email = @"anna@example.org";
+    stock.anna = anna;
+    Catalog *catalog = [Catalog lb_newCatalogNamed:@"Home" owner:anna inContext:context];
+    stock.catalog = catalog;
+    StockItem *item = LBItem(&stock, @"Router");
+    NSArray<StockUnit *> *units = @[ [item lb_newUnitWithSerial:@"1"], [item lb_newUnitWithSerial:@"2"], [item lb_newUnitWithSerial:@"3"],
+                                     [item lb_newUnitWithSerial:@"4"], [item lb_newUnitWithSerial:@"5"] ];
+    [CodePool lb_makeMissingInContext:context];
+    [CodePool lb_makeMissingInContext:context];
+    NSArray<CodePool *> *pools = [CodePool lb_allInContext:context];
+    LBCheck(@"one for each kind, made once", LBPreparedSave(context, &why) && pools.count == 3
+                && [[pools valueForKey:@"lbNextCode"] isEqualToArray:(@[ @"LB-00001", @"LC-00001", @"PL-00001" ])], why ?: [pools valueForKey:@"lbNextCode"]);
+    CodePool *pool = pools[0];
+    pool.codePrefix = @"A";
+    pool.codeDigits = 3;
+    pool.nextNumber = 41;
+    LBCheck(@"set by the user: what comes next is said", [pool.lbNextCode isEqualToString:@"A041"], pool.lbNextCode);
+    LBCheck(@"and taken in turn", [[units[0] lb_tagMadeIfNone] isEqualToString:@"A041"] && [[units[1] lb_tagMadeIfNone] isEqualToString:@"A042"]
+                && [[units[0] lb_tagMadeIfNone] isEqualToString:@"A041"] && pool.nextNumber == 43, units[1].assetTag);
+    NSString *theirs = @"{\"stockitem\": 1234}";
+    units[2].assetTag = theirs;
+    LBCheck(@"another system's code is as good: kept as it is, and found", [[units[2] lb_tagMadeIfNone] isEqualToString:theirs]
+                && [LBTags unitTagged:theirs inContext:context] == units[2] && pool.nextNumber == 43, units[2].assetTag);
+    [context lb_keepChangedTagsBy:anna at:[NSDate date]];
+    LBCheck(@"saved, each kept as given", LBPreparedSave(context, &why) && [TagAssignment lb_allInContext:context].count == 3
+                && [[TagAssignment lb_allInContext:context].firstObject.lbTitle isEqualToString:@"Router"], why);
+    [context deleteObject:units[1]];
+    LBCheck(@"one of them removed", LBPreparedSave(context, &why), why);
+    pool.nextNumber = 41;
+    LBCheck(@"counted from the start again: none given before is given again, the removed unit's neither", [pool.lbNextCode isEqualToString:@"A043"]
+                && [[units[3] lb_tagMadeIfNone] isEqualToString:@"A043"] && pool.nextNumber == 44, units[3].assetTag);
+    pool.codePrefix = nil;
+    pool.codeDigits = 1;
+    pool.nextNumber = 1000;
+    LBCheck(@"a bare number, as long as it is", [[units[4] lb_tagMadeIfNone] isEqualToString:@"1000"] && LBPreparedSave(context, &why), why);
+    pool.nextNumber = 0;
+    LBCheck(@"no number below 1", !LBPreparedSave(context, &why), why);
+    [context rollback];
+    pool.codeDigits = 13;
+    LBCheck(@"nor more than 12 digits", !LBPreparedSave(context, &why), why);
+}
+
 @implementation LBStockTests
 
 - (void)testLabels {
     LBLabelSteps();
+}
+
+- (void)testCodes {
+    LBCodeSteps();
 }
 
 - (void)testKits {

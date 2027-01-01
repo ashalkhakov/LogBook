@@ -997,7 +997,7 @@ own. A job is done when each of its orders is done or cancelled.
 > Each yard generator has a QR label stuck on it; Cid scans the one in
 > front of him to open its line in the job.
 
-- StockUnit u31 is tagged AssetTag 'LB-0000031'.
+- StockUnit u31 is tagged AssetTag 'LB-00031'.
 
 A tag tells apart units that look alike, where a serial number is under
 a cover or worn off. It is the unit's, as its serial is: unique, printed
@@ -1010,10 +1010,10 @@ on a label once, and read by the phone's camera.
 > printer is the server's to print on; he prints twenty, sticks them on,
 > and scans each where it now is, so nobody wonders which are done.
 
-- Location 'Garage / Shelf A' is tagged AssetTag 'LC-1A2B3C4D'.
-- Printer p1 is of Catalog 'Garage'; has PrinterName 'Zebra'; is at
-  PrinterAddress 'ipp://cups.example.org/printers/Labels'; prints labels
-  wide 76.2 mm, high 88.9 mm, at 203 dots an inch.
+- Location 'Garage / Shelf A' is tagged AssetTag 'LC-00001'.
+- Printer p1 has PrinterName 'Zebra'; is at PrinterAddress
+  'ipp://cups.example.org/printers/Labels'; prints labels wide 58 mm, high
+  40 mm, at 203 dots an inch; is kept by User 'cid@example.org'.
 - Label b1 is of Location 'Garage / Shelf A'; was printed at Moment
   2026-12-30 10:02 on Printer p1; was stuck on at Moment 2026-12-30 10:15.
 - Label b2 is of StockUnit u31; was printed at Moment 2026-12-30 10:02 on
@@ -1028,13 +1028,25 @@ one thing, a location, a unit or a place: a scan says which.
 > stuck on the workshop instead: Anna scans it there, is told it is the
 > shed's, and moves it.
 
-- FunctionalLocation 'House / Garage' is tagged AssetTag 'PL-1A2B3C4D';
-  has labels printed by Catalog 'Garage'.
+- FunctionalLocation 'House / Garage' is tagged AssetTag 'PL-00001'.
 - Label b3 is of FunctionalLocation 'House / Garage'; was printed at Moment
   2026-12-31 09:00 on Printer p1.
-- TagAssignment g1 gives AssetTag 'PL-1A2B3C4D'; was made at Moment
+- TagAssignment g1 gives AssetTag 'PL-00001'; was made at Moment
   2026-12-31 09:00 by User 'anna@example.org'; is to FunctionalLocation
   'House / Garage'.
+
+### The next code
+
+> Cid numbers the shelves from 1: the first is LC-00001. The stickers of
+> his old system stay where they are, their codes taken over as they read.
+
+- CodePool n1 is of CodedKind 'Location'; starts codes with CodePrefix
+  'LC-'; writes 5 CodeDigits; gives next CodeNumber 2; is kept by User
+  'cid@example.org'.
+
+A pool says how the next code is made, not what a code means: a code is
+looked up, never taken apart. There is one pool for each kind of thing. No
+code is given twice, though its thing is gone (TagAssignment remembers).
 
 A code may move from one thing to another; what was recorded of either stays
 its own. So who gave which code to what, and when, is a fact of its own, kept
@@ -1153,6 +1165,9 @@ what, for the service and the apps to enforce:
   who works there too: a warehouse's keepers, an asset's users, a crew at
   its places. No one makes a label but by printing it, and no one writes
   what is kept of the codes given: the server does.
+- A printer, and how a kind's codes are made, are everyone's to see and use,
+  and changed by who keeps them: who added the printer, who first set the
+  codes.
 - Who may add a record is checked as it is added. A record stays as it
   was when its entrant, or the driver of its event, no longer uses the
   asset: a vehicle no longer shared with them, a membership ended, the
@@ -1180,7 +1195,7 @@ written `v1`, `t3` here):
   TyreChange, Document, Expense, Income, Schedule, Reminder, PlanTask,
   Attachment, Checklist, Question, Option, Inspection, Answer,
   FunctionalLocation, Installation, Crew, CrewMembership, Job,
-  Printer, Label, TagAssignment.
+  Printer, CodePool, Label, TagAssignment.
 
 The rest are identified by what they are:
 
@@ -1202,6 +1217,9 @@ The rest are identified by what they are:
 | PlaceName, CrewName | text |
 | AssetTag | text, printed as a QR code |
 | PrinterName, PrinterAddress | text; an address is a queue's at its print server |
+| CodedKind | name, from a fixed list: 'Unit', 'Location', 'Place' |
+| CodePrefix | text, what a code starts with, if anything |
+| CodeDigits, CodeNumber | a count, 1 or more |
 | Millimetres | a length, a label's |
 | DotsPerInch | a count, a printer's |
 | Position | a count, 1 or more |
@@ -1769,15 +1787,19 @@ Job is assigned to User                         j100 | 'cid@example.org'
 Service is part of Job                          s101 | j100
                                                 s107 | j100
 Service was raised from Service                 s121 | s107
-StockUnit is tagged AssetTag                    u31 | 'LB-0000031'
-Location is tagged AssetTag                     'Garage / Shelf A' | 'LC-1A2B3C4D'
-FunctionalLocation is tagged AssetTag           'House / Garage' | 'PL-1A2B3C4D'
-FunctionalLocation has labels printed by Catalog 'House / Garage' | 'Garage'
-Printer is of Catalog                           p1 | 'Garage'
+StockUnit is tagged AssetTag                    u31 | 'LB-00031'
+Location is tagged AssetTag                     'Garage / Shelf A' | 'LC-00001'
+FunctionalLocation is tagged AssetTag           'House / Garage' | 'PL-00001'
+CodePool is of CodedKind                        n1 | 'Location'
+CodePool starts codes with CodePrefix           n1 | 'LC-'
+CodePool writes CodeDigits                      n1 | 5
+CodePool gives next CodeNumber                  n1 | 2
+CodePool is kept by User                        n1 | 'cid@example.org'
+Printer is kept by User                         p1 | 'cid@example.org'
 Printer has PrinterName                         p1 | 'Zebra'
 Printer is at PrinterAddress                    p1 | 'ipp://cups.example.org/printers/Labels'
-Printer prints labels wide Millimetres          p1 | 76.2
-Printer prints labels high Millimetres          p1 | 88.9
+Printer prints labels wide Millimetres          p1 | 58
+Printer prints labels high Millimetres          p1 | 40
 Printer prints at DotsPerInch                   p1 | 203
 Label is of Location                            b1 | 'Garage / Shelf A'
 Label is of StockUnit                           b2 | u31
@@ -1785,7 +1807,7 @@ Label is of FunctionalLocation                  b3 | 'House / Garage'
 Label was printed at Moment                     b1 | 2026-12-30 10:02
 Label was printed on Printer                    b1 | p1
 Label was stuck on at Moment                    b1 | 2026-12-30 10:15
-TagAssignment gives AssetTag                    g1 | 'PL-1A2B3C4D'
+TagAssignment gives AssetTag                    g1 | 'PL-00001'
 TagAssignment was made at Moment                g1 | 2026-12-31 09:00
 TagAssignment was made by User                  g1 | 'anna@example.org'
 TagAssignment is to FunctionalLocation          g1 | 'House / Garage'
@@ -2151,10 +2173,11 @@ one order but a reminder's order is one of many over the years.
   unique within the place it is in, for its keeper (two sites may each
   have a 'Workshop'); a crew's name for its keeper. A tag is one unit's,
   and a unit has at most one tag.
-- **Printers and labels:** a printer has one catalog, name, address, label
-  size and resolution, its name unique in its catalog; a location and a
-  place at most one tag and one label, a unit at most one label; a place at
-  most one catalog its labels are printed by; a label one moment printed, at
+- **Printers and labels:** a printer has one name, address, label size and
+  resolution, its name unique, and at most one keeper; a code pool one kind,
+  each kind one pool, one number of digits and next number, at most one
+  prefix and keeper; a location and a place at most one tag and one label, a
+  unit at most one label; a label one moment printed, at
   most one printer and one moment stuck on; an assignment one tag, one
   moment, at most one user. That no tag is of two kinds of thing at once (a
   unit's, a location's, a place's) is checked by the procedures
@@ -2434,6 +2457,8 @@ starting ones are data.
 | Instalments, Position | ≥ 1 | |
 | Millimetres, of a label | 10 to 300 | what label printers take |
 | DotsPerInch | 100 to 1200 | |
+| CodeDigits | 1 to 12 | |
+| CodeNumber | ≥ 1 | |
 | Currency | three capital letters, ISO 4217 | |
 
 A usage is one type (step 3), so its ranges are on the roles, not the

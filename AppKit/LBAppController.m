@@ -106,6 +106,15 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
     [self showLists:@"exchangeRates"];
 }
 
+/* What stock and maintenance share (the sidebar's Settings). */
+- (IBAction)showPrinters:(id)sender {
+    [_window.workspace showSettingsTab:@"printers"];
+}
+
+- (IBAction)showLabelCodes:(id)sender {
+    [_window.workspace showSettingsTab:@"codes"];
+}
+
 /* The processes' open tasks (LBTasksWindowController.h). */
 - (IBAction)showTasks:(id)sender {
     if (!_window) return;
@@ -167,7 +176,8 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
                         || LBSameSelector(action, @selector(showAssets:)) || LBSameSelector(action, @selector(showWorkOrders:))
                         || LBSameSelector(action, @selector(showPreventiveMaintenance:))
                         || LBSameSelector(action, @selector(showMaintenanceCalendar:)) || LBSameSelector(action, @selector(showIndicators:))
-                        || LBSameSelector(action, @selector(showLocations:)) || LBSameSelector(action, @selector(showCrews:));
+                        || LBSameSelector(action, @selector(showLocations:)) || LBSameSelector(action, @selector(showCrews:))
+                        || LBSameSelector(action, @selector(showPrinters:)) || LBSameSelector(action, @selector(showLabelCodes:));
     return !needsLogbook || _window != nil;
 }
 

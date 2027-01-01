@@ -453,12 +453,10 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     }];
 }
 
-/* On a label printer, by the server, where their catalog has one, chosen
-   here with the sheet of labels this computer prints; else that sheet. */
+/* On a label printer, by the server, where there is one, chosen here with the sheet of labels this computer prints; else that sheet. */
 - (void)printLabelsOf:(NSArray<Asset *> *)assets {
     NSArray<StockUnit *> *units = [assets valueForKeyPath:@"@unionOfObjects.stockUnit"];
-    NSSet *catalogs = [NSSet setWithArray:[units valueForKeyPath:@"@distinctUnionOfObjects.lb_labelCatalog"]];
-    NSArray<Printer *> *printers = catalogs.count == 1 && units.count == assets.count ? units[0].lb_labelPrinters : @[];
+    NSArray<Printer *> *printers = units.count == assets.count ? [Printer lb_allInContext:_logbook.context] : @[];
     if (!printers.count) return [self printSheetOf:assets];
     __weak LBMaintenanceController *weakSelf = self;
     [self choosePrinter:printers sheet:YES then:^(Printer *printer) {
@@ -518,14 +516,9 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     }];
 }
 
-/* The printers every one of them may be printed on. */
 - (void)printLabelsOfPlaces:(NSArray<FunctionalLocation *> *)places {
-    NSMutableArray<Printer *> *printers = [places[0].lb_labelPrinters mutableCopy];
-    for (FunctionalLocation *place in places) {
-        NSArray *its = place.lb_labelPrinters;
-        [printers filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id printer, NSDictionary *bindings) { return [its containsObject:printer]; }]];
-    }
-    if (!printers.count) return [self refuse:@"No printer prints the labels of all of these: set one up on a catalog's Printers page, or choose fewer places."];
+    NSArray<Printer *> *printers = [Printer lb_allInContext:_logbook.context];
+    if (!printers.count) return [self refuse:@"Set up a printer first: Printers, under Settings in the sidebar."];
     __weak LBMaintenanceController *weakSelf = self;
     [self choosePrinter:printers sheet:NO then:^(Printer *printer) { [weakSelf printLabelsOfThings:places on:printer]; }];
 }
@@ -558,12 +551,19 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 }
 
 - (void)printSheetOf:(NSArray<Asset *> *)assets {
+    NSArray<StockUnit *> *units = [assets valueForKeyPath:@"@unionOfObjects.stockUnit"];
+    if (_asksTheServer || (_logbook.context.hasChanges && ![self saveChanges])) return;
+    /* A code is the server's to make: no two are ever the same. */
+    _asksTheServer = YES;
+    NSError *error = nil;
+    BOOL made = [[[LBPrinting alloc] initWithStore:_logbook.store.local] makeCodesOf:units error:&error];
+    _asksTheServer = NO;
+    if (!made) return [self refuse:error.localizedDescription ?: @"Not printed."];
     NSMutableArray<LBLabel *> *labels = [NSMutableArray array];
     for (Asset *asset in assets) {
-        NSString *tag = [asset lb_tagMadeIfNone];
-        if (tag) [labels addObject:[LBLabel labelTitled:asset.lbTitle ?: @"" tag:tag]];
+        NSString *tag = asset.lb_tag;
+        if (tag.length) [labels addObject:[LBLabel labelTitled:asset.lbTitle ?: @"" tag:tag]];
     }
-    if (_logbook.context.hasChanges && ![self saveChanges]) return;
     if (!labels.count) return [self refuse:@"None of them is a unit in stock, which a tag is on."];
     LBLabelsView *view = [[LBLabelsView alloc] initWithLabels:labels];
     self.lastLabels = view;
