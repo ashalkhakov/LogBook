@@ -1,3 +1,6 @@
+#import "LBRequestsPhone.h"
+#import "LBAssetDetails.h"
+#import "LBFormRows.h"
 #import "LBiOSControllers.h"
 #import "LBLabelsPhone.h"
 #import "LBPlaceLists.h"
@@ -856,6 +859,8 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
                    (another asset has none: -lb_manufactureYear). */
                 [rows addObject:@[ @"Make and model", [NSString stringWithFormat:@"%@ %@", vehicle.lb_make ?: @"", vehicle.lb_model ?: @""] ]];
                 if (vehicle.lb_kind.length) [rows addObject:@[ @"Kind", vehicle.lb_kind ]];
+                /* What its class describes it by; its owner's to change. */
+                for (LBAssetDetail *detail in vehicle.lb_details) [rows addObject:@[ detail.name, detail.lbText.length ? detail.lbText : @"—", @"detail" ]];
                 if (vehicle.lb_serial.length)
                     [rows addObject:@[ [vehicle.lb_serialTitle stringByTrimmingCharactersInSet:[NSCharacterSet punctuationCharacterSet]], vehicle.lb_serial ]];
                 if (vehicle.lb_manufactureYear) [rows addObject:@[ @"Year", vehicle.lb_manufactureYear.stringValue ]];
@@ -870,6 +875,7 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
                 [rows addObject:@[ @"State", vehicle.lb_state ]];
                 if (vehicle.criticality) [rows addObject:@[ @"Criticality", vehicle.criticality ]];
                 if (vehicle.stockUnit) [rows addObject:@[ @"Label", vehicle.stockUnit.label ? vehicle.stockUnit.lbLabelState : vehicle.stockUnit.assetTag ?: @"None" ]];
+                [rows addObject:@[ @"Request Work…", @"", @"request" ]];
             }
             [rows addObject:@[ @"Add an Asset…", @"" ]];
             return rows;
@@ -937,6 +943,12 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
         if (last && section != LBVehicleSectionSync) cell.textLabel.textColor = section == LBVehicleSectionAccount ? [UIColor systemRedColor] : self.view.tintColor;
         else cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
+    if (section == LBVehicleSectionVehicle && row.count > 2) {
+        BOOL asks = [row[2] isEqualToString:@"request"];
+        if (asks) cell.textLabel.textColor = self.view.tintColor;
+        if (asks || [_phone ownsVehicle]) cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+        if (!asks && [_phone ownsVehicle]) cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    }
     if (section == LBVehicleSectionVehicle && indexPath.row == 0) cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     if (section == LBVehicleSectionSync && indexPath.row == 0) {
         UISwitch *toggle = [[UISwitch alloc] init];
@@ -953,6 +965,12 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
     LBVehicleSection section = _sections[(NSUInteger)indexPath.section].integerValue;
     NSUInteger count = [self rowsOf:section].count;
     BOOL last = (NSUInteger)indexPath.row == count - 1;
+    NSArray<NSString *> *row = [self rowsOf:section][(NSUInteger)indexPath.row];
+    if (section == LBVehicleSectionVehicle && row.count > 2) {
+        if ([row[2] isEqualToString:@"request"]) LBPresentNewRequest(self, _phone, _phone.vehicle, nil);
+        else if ([_phone ownsVehicle]) [self askDetail:row[0]];
+        return;
+    }
     if (section == LBVehicleSectionVehicle && indexPath.row == 0) [self chooseVehicle:[tableView cellForRowAtIndexPath:indexPath]];
     else if (section == LBVehicleSectionVehicle && last) [self addAsset:[tableView cellForRowAtIndexPath:indexPath]];
     else if (section == LBVehicleSectionVehicle && [[self rowsOf:section][(NSUInteger)indexPath.row][0] isEqualToString:@"Label"])
@@ -995,6 +1013,50 @@ typedef NS_ENUM(NSInteger, LBVehicleSection) {
     sheet.popoverPresentationController.sourceView = cell;
     sheet.popoverPresentationController.sourceRect = cell.bounds;
     [self presentViewController:sheet animated:YES completion:nil];
+}
+
+/* A detail's value typed in an alert. */
+- (void)askDetail:(NSString *)name {
+    LBAssetDetail *detail = [self detailNamed:name];
+    if (!detail) return;
+    UIAlertController *ask = [UIAlertController alertControllerWithTitle:name message:detail.unit.length ? [@"In " stringByAppendingString:detail.unit] : nil
+                                                          preferredStyle:UIAlertControllerStyleAlert];
+    [ask addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.keyboardType = UIKeyboardTypeDecimalPad;
+        field.text = detail.value ? [NSNumberFormatter localizedStringFromNumber:detail.value numberStyle:NSNumberFormatterDecimalStyle] : @"";
+    }];
+    __weak LBVehicleViewController *weakSelf = self;
+    __weak UIAlertController *weakAsk = ask;
+    [ask addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [ask addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSArray *problems = nil;
+        if (![weakSelf setDetail:name to:weakAsk.textFields.firstObject.text problems:&problems] && weakSelf) LBTell(weakSelf, @"Not Saved", problems);
+    }]];
+    [self presentViewController:ask animated:YES completion:nil];
+}
+
+- (LBAssetDetail *)detailNamed:(NSString *)name {
+    for (LBAssetDetail *detail in _phone.vehicle.lb_details) if ([detail.name isEqualToString:name]) return detail;
+    return nil;
+}
+
+- (BOOL)setDetail:(NSString *)name to:(NSString *)typed problems:(NSArray<NSString *> **)problems {
+    NSString *text = [typed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSDecimalNumber *value = LBNumberOf(text);
+    LBAssetDetail *detail = [self detailNamed:name];
+    if (!detail || (text.length && !value)) {
+        if (problems) *problems = @[ @"A number, as 2.2." ];
+        return NO;
+    }
+    detail.value = value;
+    NSError *error = nil;
+    BOOL saved = [_phone.store save:&error];
+    if (!saved) {
+        [_phone.store.context rollback];
+        if (problems) *problems = [LBLocalStore sentencesOfError:error];
+    }
+    [self reload];
+    return saved;
 }
 
 - (void)recordFormDidSave:(LBRecordFormViewController *)form {

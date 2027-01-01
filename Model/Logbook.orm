@@ -24908,6 +24908,11 @@ may take two visits. Of its asset, or of an asset fitted in it.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_F90982D7-3EA2-4816-851A-E51BEAB7DD77" _Name="WorkRequestHasTitle">
+				<orm:Notes>
+					<orm:Note id="_0699C4E2-D4BB-5E8F-B8B8-F4E8E20DF78D">
+						<orm:Text>What is wrong, or what is wanted.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_C58A4D21-66DC-46AF-BBB5-566BCBA5E8DC" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_3CC64D42-E2F4-44E1-A739-CA1CD9479CFF" />
@@ -24938,6 +24943,11 @@ may take two visits. Of its asset, or of an asset fitted in it.</orm:Text>
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_EBC283A9-797B-4D15-A17D-D0F298F54782" _Name="WorkRequestHasPriority">
+				<orm:Notes>
+					<orm:Note id="_50FD13C3-F39C-542C-B44E-9AF21236C3A7">
+						<orm:Text>How soon it is needed: urgent, high, normal or low.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
 				<orm:FactRoles>
 					<orm:Role id="_B7CC8113-2E9F-407F-93F3-A61C3993D7BA" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
 						<orm:RolePlayer ref="_3CC64D42-E2F4-44E1-A739-CA1CD9479CFF" />
@@ -50581,6 +50591,34 @@ maker's.</ormq:Note>
 				</ormq:Step>
 				<ormq:Step id="_4651680A-2FF9-4BF2-B96C-354873545673" ref="_485657A1-EF4F-462F-A4CE-4A7C90028505" Role="_C293EC98-1388-4ECF-95C9-124413BDE2BC" Operator="Not">
 					<ormq:Node id="_75DE00F6-C6D6-4AE0-82EE-7AC4D658FF4B" Role="_7F621774-598A-4B72-8F1D-6840B854824A" Label="2" />
+				</ormq:Step>
+			</ormq:Node>
+		</ormq:Query>
+		<ormq:Query id="_F5BB1243-FCD7-52FD-A803-6637424BF4D6" Name="RequestWork" Kind="Form">
+			<ormq:Note>Work asked for (New Request…): on which asset, what is wrong or wanted
+and how soon; by whom and when, given. Its asset's owner makes a work order
+of it, or turns it down.</ormq:Note>
+			<ormq:Node id="_E22E85E7-DCAD-53DB-B43F-7B3AC44AD02D" ref="_3CC64D42-E2F4-44E1-A739-CA1CD9479CFF">
+				<ormq:Step id="_3BABB23D-BA9C-5D59-8EA5-75D64E19E7D9" ref="_B216F871-5305-45E0-86C0-0136D901CDC6" Role="_9E39171D-A1A8-4494-9AEF-2FBC80042310">
+					<ormq:Node id="_3A27AC4F-6B02-57E9-82F9-F694A77B89E6" Role="_1E8B7CC6-AAE1-4775-A92B-5A310F8A5AA2" Part="Entered" Label="1" />
+				</ormq:Step>
+				<ormq:Step id="_526BCE4B-060C-52B0-8866-DA869B4C0B1B" ref="_F90982D7-3EA2-4816-851A-E51BEAB7DD77" Role="_C58A4D21-66DC-46AF-BBB5-566BCBA5E8DC">
+					<ormq:Node id="_BFAB888A-46FB-5012-A2CB-F54053E9E33E" Role="_4CF1976E-3DFB-43B1-8AE8-9F1F826283F9" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_77738F35-1A44-58CF-93DB-135A367AE92E" ref="_EBC283A9-797B-4D15-A17D-D0F298F54782" Role="_B7CC8113-2E9F-407F-93F3-A61C3993D7BA">
+					<ormq:Node id="_21756111-40F5-5B5D-A2B1-3CBCD4145BA0" Role="_A0AF169E-6985-4DBA-BA83-142489C39338" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_5B9AE5E7-8965-587F-837A-4A72C23E9795" ref="_52B1E768-3A10-49BB-982C-F83540BA8665" Role="_8EAE9422-F79C-4FE2-8AC8-8B0356A6DC2E">
+					<ormq:Node id="_DB2E7F25-4C82-5818-8FE9-9060B2E82FAA" Role="_037C8C25-2E1E-4B21-8A92-56862D767CB7" Part="Entered" />
+				</ormq:Step>
+				<ormq:Step id="_8A332A0E-64E5-5DCC-A282-934F2ACC4B39" ref="_A79546DB-541A-4C49-A4CA-164C3E7F5CDE" Role="_A017BBBE-71EE-4D4A-BD64-31D1619968CF">
+					<ormq:Node id="_C800A0B8-D2B5-5B30-964E-154173F946E3" Role="_E7E119BF-4572-43E0-BC3A-CF470B74999A" Given="true" />
+				</ormq:Step>
+				<ormq:Step id="_4AFB71D1-F0D1-5C35-929F-63F808C015F3" ref="_58DE4B19-5E5B-4CCD-BFD4-DFD924A717B8" Role="_93AFD0F6-7C5C-4A4B-BAD1-A82F7149DD2C">
+					<ormq:Node id="_7F463E93-A6C0-51D2-ACD1-DCFDB1893A08" Role="_206FF3B9-3601-4020-8E18-E9B63D672EA8" Given="true" />
+				</ormq:Step>
+				<ormq:Step id="_0EFD5B42-680C-5D2E-9F7F-3867BF73B005" ref="_17114CA3-612A-4E2E-8053-2D70B74683F9" Role="_8A26223D-9205-48BA-9147-F1B05502C38B">
+					<ormq:Node id="_C5B12795-D6CD-5662-A688-BC71D742E23C" Role="_0D3D4E8C-4D7A-4268-8BAC-02E6E1E111A4" Given="true" />
 				</ormq:Step>
 			</ormq:Node>
 		</ormq:Query>

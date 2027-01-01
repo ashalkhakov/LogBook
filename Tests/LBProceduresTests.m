@@ -47,6 +47,14 @@
 #import "LBAssets.h"
 #import "LBVehicleSummary.h"
 #import "Asset+CoreDataClass.h"
+#import "VehicleDriver+CoreDataClass.h"
+#import "Job+CoreDataClass.h"
+#import "LBJobLists.h"
+#import "LBMaintenance.h"
+#import "LBAssetDetails.h"
+#import "LBDueTogether.h"
+#import "LBOrdersChange.h"
+#import "LBWorkRequests.h"
 #import "PlanTask+CoreDataClass.h"
 #import "Failure+CoreDataClass.h"
 #import "WorkRequest+CoreDataClass.h"
@@ -1621,6 +1629,139 @@ static void LBWorkOrders(void) {
     LBCheck(@"a draft order repairing a failure: refused, only work done repairs", [why containsString:@"Only work done repairs a failure"], why);
 }
 
+/* Work asked for, decided (LBWorkRequests.h); an order put off; several
+   orders changed at once (LBOrdersChange.h); what is due together
+   (LBDueTogether.h); an asset's details (LBAssetDetails.h). */
+static void LBWorkDecided(void) {
+    LBWorld *world = LBNewWorld();
+    NSManagedObjectContext *context = world.context;
+    User *ben = LBInsert([User class], context);
+    ben.email = @"ben@example.org";
+    VehicleDriver *drives = [world.golf lb_shareWithEmail:ben.email error:NULL];
+    drives.id = LBID(110);
+    LBCheck(@"the Golf shared with Ben", drives && LBSave(context, @"shared"), nil);
+    WorkRequest *asked = [WorkRequest lb_newOfAsset:world.golf by:ben inContext:context];
+    asked.title = @"Mirror cracked";
+    asked.priority = @"Urgent";
+    asked.note = @"The left one.";
+    WorkRequest *wish = [WorkRequest lb_newOfAsset:world.golf by:ben inContext:context];
+    wish.title = @"New mats";
+    LBCheck(@"two requests of Ben's saved, open; the urgent one first; the owner's to decide, not Ben's", LBSave(context, @"asked")
+                && [[WorkRequest lb_ofAssets:@[ world.golf ] filter:LBRequestsOpen] isEqualToArray:(@[ asked, wish ])]
+                && [wish.priority isEqual:@"Normal"] && [asked lb_isDecidedBy:world.anna] && ![asked lb_isDecidedBy:ben],
+            [[WorkRequest lb_ofAssets:@[ world.golf ] filter:LBRequestsOpen] valueForKey:@"lbTitle"]);
+    NSError *error = nil;
+    LBCheck(@"one turned down: answered, no longer open", [wish lb_turnDown:&error] && LBSave(context, @"turned down") && !wish.lb_isOpen
+                && [wish.lbStateText hasPrefix:@"Turned down"]
+                && [[WorkRequest lb_ofAssets:@[ world.golf ] filter:LBRequestsAnswered] isEqualToArray:@[ wish ]],
+            error ?: (id)wish.lbStateText);
+    LBCheck(@"turned down, no order of it", ![wish lb_newOrderBy:world.anna error:&error] && error.localizedDescription.length, error);
+    LBCheck(@"asked again: open", [wish lb_askAgain:&error] && LBSave(context, @"asked again") && wish.lb_isOpen, error);
+    Service *order = [asked lb_newOrderBy:world.anna error:&error];
+    LBCheck(@"a work order of the urgent one: a draft, its title and note, corrective immediate", order && LBSave(context, @"ordered")
+                && [order.title isEqual:@"Mirror cracked"] && [order.note isEqual:@"The left one."] && [order.workState isEqual:LBWorkDraft]
+                && [order.maintenanceType.name isEqual:LBCorrectiveImmediate] && asked.service == order && !asked.lb_isOpen,
+            error ?: (id)asked.lbStateText);
+    LBCheck(@"ordered, not ordered twice", ![asked lb_newOrderBy:world.anna error:&error], error);
+    /* Planned for today, asked for today: its day is a UTC day, before the
+       moment it was asked for. */
+    order.workState = LBWorkPlanned;
+    order.plannedDate = LBLocalDay([NSDate date]);
+    LBCheck(@"planned for the very day it was asked for: saved", LBSave(context, @"planned for today"), LBRefusedSave(context));
+
+    /* Several at once. */
+    Service *other = [Service lb_newDraftOfAsset:world.golf by:world.anna];
+    other.title = @"Wash";
+    LBSave(context, @"a second order");
+    LBOrdersChange *change = [[LBOrdersChange alloc] initWithOrders:@[ order, other ] by:world.anna];
+    LBCheck(@"two orders to change: nothing ticked, nothing to do; either of Anna and Ben", !change.canApply && !change.date
+                && [[NSSet setWithArray:change.assignees] isEqualToSet:[NSSet setWithObjects:world.anna, ben, nil]],
+            change.summary);
+    change.changesDate = YES;
+    change.date = LBMoment(@"2030-05-02");
+    change.changesAssignee = YES;
+    change.assignee = ben;
+    LBCheck(@"a day and Ben: said so", change.canApply && [change.summary hasPrefix:@"2 work orders: planned for "] && [change.summary hasSuffix:@"assigned to ben@example.org."],
+            change.summary);
+    NSArray *planned = [change apply];
+    LBCheck(@"applied: both on the day, Ben's, planned; the draft the one it planned", [planned isEqualToArray:@[ other ]] && LBSave(context, @"changed")
+                && [order.plannedDate isEqual:change.date] && order.assignee == ben && [other.workState isEqual:LBWorkPlanned],
+            [planned valueForKey:@"title"]);
+    LBCheck(@"not Ben's to change", [LBOrdersChange problemWithOrders:@[ order ] by:ben].length, nil);
+
+    /* Put off: out of a job. */
+    LBCheck(@"in no job: not put off", ![order lb_putOffTo:LBMoment(@"2030-06-01") by:world.anna error:&error], error);
+    Job *job = [Job lb_newEnteredBy:world.anna inContext:context];
+    job.title = @"Mirrors";
+    order.job = job;
+    [order lb_addTask:@"Replace the mirror" cost:nil];
+    LBSave(context, @"in a job");
+    Service *again = [order lb_putOffTo:LBMoment(@"2030-06-01") by:ben error:&error];
+    LBCheck(@"put off by Ben, whose it is: cancelled in the job; again on its own, a draft for the day, Ben's, its task and request with it",
+            again && LBSave(context, @"put off") && [order.workState isEqual:LBWorkCancelled] && order.job == job && !again.job
+                && again.raisedAgainFrom == order && [again.workState isEqual:LBWorkDraft] && [again.plannedDate isEqual:LBMoment(@"2030-06-01")]
+                && again.assignee == ben && asked.service == again && !order.workRequest
+                && [[again.serviceItems.allObjects valueForKey:@"task"] isEqualToArray:@[ @"Replace the mirror" ]],
+            error ?: (id)again.workState);
+    LBCheck(@"cancelled, not put off again", ![order lb_putOffTo:LBMoment(@"2030-07-01") by:world.anna error:&error], error);
+
+    /* Due together: the update of two power stations, due on one day; the
+       one with an order of it already left out. One in use before the plan was
+       starts it now: due in a year. */
+    NSDate *day = [NSDate dateWithTimeIntervalSinceNow:-360 * 86400.0];
+    NSMutableArray<Asset *> *stations = [NSMutableArray array];
+    PlanTask *firmware = nil, *later = nil;
+    for (unsigned n = 0; n < 4; n++) {
+        Asset *station = LBMakeAsset([Asset class], world.anna, @"EcoFlow", @"River 2 Pro", [NSString stringWithFormat:@"R2P-%u", n], LBLocalDay(day), nil, nil, nil,
+                                     NULL);
+        station.id = LBID(120 + n);
+        station.vehicleName = [NSString stringWithFormat:@"River %u", n];
+        station.meterUnit = LBUnit(@"cycles", context);
+        LBSave(context, @"a station");
+        if (n > 0) {
+            [stations addObject:station];
+            continue;
+        }
+        firmware = LBPlanTask(world, station.stockUnit.stockItem, 130, @"Firmware update", nil, nil, 12);
+        later = LBPlanTask(world, station.stockUnit.stockItem, 131, @"Fan clean", nil, nil, 36);
+        LBSave(context, @"their plan");
+    }
+    NSArray<LBDueTogether *> *due = [LBDueTogether ofAssets:stations asOf:[NSDate date]];
+    LBCheck(@"the update due together on the three, the fan's (in years) not", due.count == 1 && due.firstObject.planTask == firmware
+                && [[NSSet setWithArray:due.firstObject.assets] isEqualToSet:[NSSet setWithArray:stations]] && later.schedules.count == 4
+                && [due.firstObject.lbWork isEqual:@"Firmware update"] && [due.firstObject.lbCountText isEqual:@"3 assets"],
+            [due valueForKey:@"lbWork"]);
+    Service *update = [Service lb_newDraftOfAsset:stations[0] by:world.anna];
+    update.title = @"Firmware update";
+    [update lb_raiseFrom:[due.firstObject reminderOfAsset:stations[0]]];
+    LBCheck(@"an order raised from one's reminder: its task, and it is due together no longer", LBSave(context, @"raised")
+                && [[update.serviceItems.anyObject task] isEqual:@"Firmware update"]
+                && [LBDueTogether ofAssets:stations asOf:[NSDate date]].firstObject.assets.count == 2,
+            nil);
+
+    /* Details. */
+    EquipmentClass *kind = stations[1].lb_class;
+    if (!kind) {
+        [stations[1] setValue:(kind = LBInsert([EquipmentClass class], context)) forKey:@"equipmentClass"];
+        kind.name = @"Power station";
+        stations[2].equipmentClass = kind;
+    }
+    LBCheck(@"a detail with no unit: refused, said", ![kind lb_addAttribute:@"Rated power" unit:@" " error:&error] && error.localizedDescription.length, error);
+    LBCheck(@"Rated power, in kW: every one of the class has it, with no value", [kind lb_addAttribute:@" Rated power" unit:@"kW" error:&error]
+                && stations[1].lb_details.count == 1 && !stations[2].lb_details.firstObject.value
+                && [stations[2].lb_details.firstObject.name isEqual:@"Rated power"],
+            error);
+    LBCheck(@"not twice", ![kind lb_addAttribute:@"rated power" unit:@"W" error:&error], error);
+    stations[1].lb_details.firstObject.value = LBNumber(@"0.8");
+    LBCheck(@"its value: the one's alone", LBSave(context, @"rated") && [stations[1].lb_details.firstObject.value isEqual:LBNumber(@"0.8")]
+                && [stations[1].lb_details.firstObject.lbText hasSuffix:@"kW"] && !stations[2].lb_details.firstObject.value,
+            stations[1].lb_details.firstObject.lbText);
+    stations[1].lb_details.firstObject.value = nil;
+    LBCheck(@"emptied: no value, the detail still the class's", LBSave(context, @"emptied") && stations[1].assetRatings.count == 0
+                && stations[1].lb_details.count == 1,
+            nil);
+}
+
 /* Condition-based work and warranties (docs/CSDP.md, Checklists and
    inspections; A document). */
 static void LBConditionBased(void) {
@@ -2204,6 +2345,10 @@ static void LBListsKept(void) {
 
 - (void)testWorkOrders {
     LBWorkOrders();
+}
+
+- (void)testWorkDecided {
+    LBWorkDecided();
 }
 
 - (void)testConditionBased {

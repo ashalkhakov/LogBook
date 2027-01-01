@@ -7,6 +7,8 @@
 #   Tests/ios-check.sh <logbook-server> <Logbook.app for the simulator> <LogbookiOSTests.xctest> [device name] [suite]
 #
 # The suite: LBiOSAppTests unless named (LBiOSPictureTests: Tests/ios-pictures.sh).
+# LB_ITERATIONS, where set: each test run so many times, to find one that
+# fails now and then.
 # LB_SERVICE_ROOT, where set, is handed to the tests (the pictures' server).
 set -u
 server=$1; app=$2; tests=$3; device=${4:-}; suite=${5:-LBiOSAppTests}
@@ -63,5 +65,5 @@ with open(path, "wb") as f:
     plistlib.dump(run, f)
 EOF
 xcodebuild test-without-building -xctestrun "$work/run.xctestrun" -destination "id=$udid" -only-testing:"$name/$suite" \
-  -resultBundlePath "$work/result.xcresult" 2>&1 | grep -E "Test Case|error:|failed|passed|\*\* TEST" ; status=${PIPESTATUS[0]}
+  ${LB_ITERATIONS:+-test-iterations "$LB_ITERATIONS"} -resultBundlePath "$work/result.xcresult" 2>&1 | grep -E "Test Case|error:|failed|passed|\*\* TEST" ; status=${PIPESTATUS[0]}
 exit $status

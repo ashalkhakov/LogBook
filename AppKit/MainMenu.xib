@@ -240,6 +240,11 @@
                                     <action selector="showLocations:" target="appController" id="locationsItemAction"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Requests" id="requestsItem">
+                                <connections>
+                                    <action selector="showRequests:" target="appController" id="requestsItemAction"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="Work Orders" keyEquivalent="4" id="workOrdersItem">
                                 <connections>
                                     <action selector="showWorkOrders:" target="appController" id="workOrdersItemAction"/>

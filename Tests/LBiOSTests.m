@@ -15,6 +15,12 @@
 #import "User+CoreDataClass.h"
 #import "LBMaintenance.h"
 #import "LBTestCase.h"
+#import "WorkRequest+CoreDataClass.h"
+#import "LBJobLists.h"
+#import "LBAssetDetails.h"
+#import "LBWorkRequests.h"
+#import "VehicleKind+CoreDataClass.h"
+#import "LBRequestsPhone.h"
 #import "LBDisplay.h"
 #import "LBProcedures.h"
 #import "LogbookValidation.h"
@@ -1250,6 +1256,90 @@ static BOOL const LBSyncSendsCycles = NO;
    opens on Areas: the place, its asset and open order, the job; the job's
    checklist; its label scanned there and from Areas, the order shown; a
    tag of no asset said; the place chosen, its assets' work orders. */
+/* Work asked for: New Request's form (nothing said: said under What), the
+   request listed, turned down, asked again, made a work order; then a unit
+   of a job put off; an asset's details, by its class. */
+- (void)testRequestsAndDetails {
+    LBiOSAppDelegate *app = self.app;
+    LBMainViewController *main = [self signedIn];
+    LBLocalStore *store = app.store;
+    Vehicle *golf = [self addGolf];
+    LBWorkOrdersViewController *orders = (LBWorkOrdersViewController *)((UINavigationController *)main.viewControllers[3]).topViewController;
+    main.selectedIndex = 3;
+    LBSpin(0.5);
+    LBRequestsViewController *list = (LBRequestsViewController *)[orders showRequests:nil];
+    LBSpin(0.5);
+    LBNewRequestViewController *form = [[LBNewRequestViewController alloc] initWithPhone:app.phone asset:golf];
+    [form loadViewIfNeeded];
+    NSUInteger what = [form.formRows.elements indexOfObject:@"title"];
+    form.what = @"  ";
+    LBSay(![form ask:nil] && [form.formRows issuesOf:what].count == 1 && !store.context.hasChanges,
+          [NSString stringWithFormat:@"asked for nothing: said under What (%@)", [form.formRows noteOf:what]]);
+    form.what = @"Mirror cracked";
+    form.note = @"The left one";
+    /* What the form itself refuses: its reason, not only "Not saved.". */
+    form.priority = @"Soon";
+    NSArray *refused = nil;
+    LBSay(![form askWithProblems:&refused] && refused.count && ![refused.firstObject isEqual:@"Not saved."] && !store.context.hasChanges
+              && [form.formRows issuesOf:[form.formRows.elements indexOfObject:@"priority"]].count,
+          [NSString stringWithFormat:@"no such priority: why, under Priority (%@)", [refused componentsJoinedByString:@"; "]]);
+    form.priority = @"Urgent";
+    refused = nil;
+    WorkRequest *request = [form askWithProblems:&refused];
+    LBSync(store, @"synced");
+    LBSay(request && [[list shownRows] isEqualToArray:@[ @"Mirror cracked — Golf · Urgent · Open" ]],
+          [NSString stringWithFormat:@"asked: listed open (%@; of %@; refused: %@)", [list shownRows], [[app.phone shownAssets] valueForKey:@"lbTitle"],
+                                     [refused componentsJoinedByString:@"; "]]);
+    if (!request) return;
+    NSDictionary *there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(request.id)]);
+    LBSay([there[@"Title"] isEqual:@"Mirror cracked"] && [there[@"Priority"] isEqual:@"Urgent"], [NSString stringWithFormat:@"the server has it (%@)", there[@"Title"]]);
+    LBRequestViewController *page = (LBRequestViewController *)[list showRequest:request];
+    LBSpin(0.5);
+    LBSay([[page shownRows] containsObject:@"Make Work Order…"] && [[page shownRows] containsObject:@"Turn Down"] && [[page shownRows] containsObject:@"Note: The left one"],
+          [NSString stringWithFormat:@"its page: the owner's to decide (%@)", [page shownRows]]);
+    [page turnDown:nil];
+    LBSay(request.turnedDownOn && [[page shownRows] containsObject:@"Ask Again"] && ![[page shownRows] containsObject:@"Turn Down"], @"turned down: to ask again only");
+    [page askAgain:nil];
+    LBWorkOrderViewController *made = (LBWorkOrderViewController *)[page makeWorkOrder:nil];
+    LBSpin(0.8);
+    LBSay(made && made.order == request.service && [made.order.title isEqual:@"Mirror cracked"] && [made.order.workState isEqual:LBWorkDraft]
+              && [made.navigationController.topViewController isKindOfClass:[LBPlanWorkOrderViewController class]],
+          [NSString stringWithFormat:@"made a work order, a draft, Plan over its page (%@, %@, %@; %@)", made.order.title, made.order.workState,
+                                     made.order == request.service ? @"the request's" : @"not the request's", made.navigationController.viewControllers]);
+    if (!made) return;
+    LBSay(![[made shownRows] containsObject:@"Put Off…"], @"in no job: not put off");
+
+    /* In a job, put off to ten days on. */
+    Job *job = [Job lb_newEnteredBy:store.user inContext:store.context];
+    job.title = @"Mirrors";
+    made.order.job = job;
+    NSError *error = nil;
+    LBSay([store save:&error], [NSString stringWithFormat:@"in a job (%@)", error.localizedDescription]);
+    LBSay([[made shownRows] containsObject:@"Put Off…"], [NSString stringWithFormat:@"in a job: Put Off… offered (%@)", [made shownRows]]);
+    LBPutOffViewController *off = (LBPutOffViewController *)[made putOff:nil];
+    off.day = LBDayIn([NSDate dateWithTimeIntervalSinceNow:10 * 86400], [NSTimeZone localTimeZone].name);
+    NSArray *problems = nil;
+    Service *again = [off putOffWithProblems:&problems];
+    LBSync(store, @"synced");
+    there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(made.order.id)]);
+    NSDictionary *next = again ? LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(again.id)]) : nil;
+    LBSay([there[@"WorkState"] isEqual:@"Cancelled"] && [next[@"WorkState"] isEqual:@"Planned"] && !again.job && request.service == again,
+          [NSString stringWithFormat:@"put off: cancelled in the job, planned again on its own, the request's (%@, %@; %@)", there[@"WorkState"], next[@"WorkState"],
+                                     [problems componentsJoinedByString:@"; "]]);
+
+    /* Its class's details: a kind it is of. */
+    if (!golf.lb_class) golf.lb_kind = @"Car";
+    LBSay([golf.lb_class lb_addAttribute:@"Towing weight" unit:@"kg" error:&error] && [store save:&error],
+          [NSString stringWithFormat:@"a detail of its class (%@)", error.localizedDescription]);
+    LBVehicleViewController *asset = (LBVehicleViewController *)((UINavigationController *)main.viewControllers[2]).viewControllers.firstObject;
+    [asset loadViewIfNeeded];
+    LBSay([[asset shownAssetRows] containsObject:@"Towing weight: —"] && [[asset shownAssetRows] containsObject:@"Request Work…"],
+          [NSString stringWithFormat:@"the Asset tab: it, with no value; work asked for there (%@)", [asset shownAssetRows]]);
+    LBSay(![asset setDetail:@"Towing weight" to:@"lots" problems:&problems] && problems.count, @"not a number: refused");
+    LBSay([asset setDetail:@"Towing weight" to:@"1500" problems:&problems] && golf.lb_details.firstObject.value.integerValue == 1500,
+          [NSString stringWithFormat:@"1500 kg: saved (%@)", [asset shownAssetRows]]);
+}
+
 - (void)testAreasAndJobs {
     LBiOSAppDelegate *app = self.app;
     LBMainViewController *main = [self signedIn];

@@ -46,18 +46,45 @@ out again.
 - **Knows:** its state, whether it is open or finished, its title, its asset
   or place, its parts (`Event (LBParts)`).
 - **Decides:** its flow (asset or place work), its Plan and Do forms, who may
-  be assigned it, whether the user may plan it or do it.
+  be assigned it, whether the user may plan it, do it or put it off.
 - **Does:** makes a draft of itself on an asset or at a place, refusing
-  without one or without a title.
+  without one or without a title; is put off to another day (cancelled in its
+  job, raised again on its own); says the reminder it is raised from.
 - **Collaborates with:** `User` (who enters it), `Asset`, `FunctionalLocation`,
   `MaintenanceType` (the default type).
 
 ### Work order steps (`LBWorkOrderSteps`)
 - **Does:** raises a work order (its draft, through the form RaiseWorkOrder,
   on the flow Maintenance) and submits its Plan and Do steps to their tasks,
-  or keeps them to send when the server is reachable.
+  or keeps them to send when the server is reachable. Several orders'
+  (changed, cancelled, put off) go with one save and one sync.
 - **Collaborates with:** `Service`, `ORMFlowSession`, `ORMFormSession`,
   `LBTasks`, `LBLocalStore`.
+
+### Several orders changed (`LBOrdersChange`)
+- **Knows:** the orders, the day and the person each is to have.
+- **Decides:** whether the user may change or cancel them, and why not; who
+  could do any of them; says what it comes to.
+- **Does:** sets them, a draft given a day planned by it.
+- **Collaborates with:** `Service` (what it is, whose it is), `LBWorkOrderSteps`
+  (saves, and submits the planning); the sheet Change Work Orders, which only
+  shows and sets it.
+
+### Work request (`WorkRequest`)
+- **Knows:** its asset, what is asked, how urgently, by whom and when; what
+  it came from.
+- **Decides:** whether it is open, and who answers it: its asset's owner.
+- **Does:** is turned down, or asked again; makes the draft order it asks
+  for, of the type its origin and priority ask for.
+- **Finds:** (its class) those of some assets, the open and urgent first;
+  makes a new one.
+
+### Work due together (`LBDueTogether`)
+- **Knows:** a plan's task, and the reminders of it due within 30 days, one of
+  each asset.
+- **Finds:** (its class) those of two assets or more, without an open order.
+- **Collaborates with:** `Service` (`lb_raiseFrom:`, an order from its
+  reminder); New Job, which it fills in.
 
 ### Tasks (`LBTasks`)
 - **Does:** asks the server for a user's open tasks and submits a step's
@@ -169,6 +196,13 @@ out again.
 
 ### Equipment classes (`EquipmentClass`)
 - **Finds:** the names of the kinds of vehicle, or of the other classes.
+- **Does:** takes on another attribute its assets are described by.
+
+### An asset's detail (`LBAssetDetail`)
+- **Knows:** the asset, one attribute of its class with its unit, and the
+  asset's value of it.
+- **Does:** sets the value, or takes it off. An asset lists its own
+  (`lb_details`).
 
 ### Shelves to add (`LBShelves`)
 - **Knows:** the warehouse and what they go within, the rack's name, its

@@ -168,7 +168,10 @@ XCTEST_LIBS = -F$(XCTEST_DEV)/Library/Frameworks -framework XCTest -framework Co
 CODE_SIGN_IDENTITY ?= -
 TESTS = $(BUILD)/LogbookTests.xctest
 TEST_SOURCES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBStockTests.m Tests/LBFormTests.m Tests/LBImportTests.m Tests/LBSyncTests.m
-TEST_SHARED = $(sort $(PROCEDURES) $(STOCK) Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m)
+# What the work order, request and job pages and lists show and do.
+MAINTENANCE = Shared/LBMaintenance.m Shared/LBWorkOrderSteps.m Shared/LBTasks.m Shared/LBServerCalls.m Shared/LBJobLists.m Shared/LBPlaceLists.m \
+	Shared/LBWorkRequests.m Shared/LBOrdersChange.m Shared/LBDueTogether.m Shared/LBAssetDetails.m
+TEST_SHARED = $(sort $(PROCEDURES) $(STOCK) $(MAINTENANCE) Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m)
 # Another app's exports, the import suite's; a receipt's photo, the sync suite's.
 FIXTURES = Tests/drivvo-export.csv Tests/maintrack-store.sql Tests/inventree Tests/receipt-photo.jpg
 # The suites that need no server; the others are run by the scripts that

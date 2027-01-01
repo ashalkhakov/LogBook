@@ -108,6 +108,15 @@
       "call.Complete"   = ( { relation = driver; } );
       "call.Reschedule" = ( { relation = driver; } );
     };
+    // A work order, done by whoever it is assigned to as by its owner: what
+    // was done, its items and labour. Planning it is its process's task, its
+    // owner's (LBWorkflow); only the owner removes it.
+    Service = {
+      assignee = ( { where = "assignee.email IN $user"; } );
+      adder    = ( { relation = owner; }, { relation = enterer; }, { relation = assignee; } );
+      doer     = ( { relation = owner; }, { relation = assignee; } );
+      update   = ( { relation = doer; } );
+    };
     // An asset put at a place, or taken away: its owner's to record.
     Installation = {
       insert = ( { relation = owner; from = vehicle; } );
@@ -117,15 +126,15 @@
     ServiceItem = {
       read   = ( { relation = read; from = service; } );
       insert = ( { relation = adder; from = service; } );
-      update = ( { relation = owner; from = service; } );
-      delete = ( { relation = owner; from = service; } );
+      update = ( { relation = doer; from = service; } );
+      delete = ( { relation = doer; from = service; } );
     };
     // A service's labour goes with it, as its items do.
     Labour = {
       read   = ( { relation = read; from = service; } );
       insert = ( { relation = adder; from = service; } );
-      update = ( { relation = owner; from = service; } );
-      delete = ( { relation = owner; from = service; } );
+      update = ( { relation = doer; from = service; } );
+      delete = ( { relation = doer; from = service; } );
     };
     Answer = {
       read   = ( { relation = read; from = inspection; } );

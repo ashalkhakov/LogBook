@@ -107,6 +107,7 @@ NSString * const LBWorkDone = @"Done";
 NSString * const LBWorkClosed = @"Closed";
 NSString * const LBWorkCancelled = @"Cancelled";
 NSString * const LBPreventivePredetermined = @"Preventive, predetermined";
+NSString * const LBPreventiveConditionBased = @"Preventive, condition-based";
 NSString * const LBCorrectiveDeferred = @"Corrective, deferred";
 NSString * const LBCorrectiveImmediate = @"Corrective, immediate";
 

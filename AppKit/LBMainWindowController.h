@@ -10,6 +10,7 @@
 #import <AppKit/AppKit.h>
 #import <CoreData/CoreData.h>
 
+@class LBAssetDetail;
 @class LBStore, User, TyreSet, Trip, Vehicle, DistanceUnit, CostKind, Attachment, LBReportsController, LBRemindersController, LBAnswersController, LBCalendarController, Record;
 
 @class LBPartsPanelController;
@@ -68,6 +69,18 @@ NS_ASSUME_NONNULL_BEGIN
 // beside the records: opened by Open, or a double click.
 @property (nonatomic, strong) IBOutlet NSArrayController *attachments;
 @property (nonatomic, strong) IBOutlet NSTableView *attachmentsTable;
+// What the chosen asset's class describes it by (LBAssetDetails.h): a row
+// for each, its value the asset's own. Add Detail…: another, for every asset
+// of the class, in a sheet; saved with the asset.
+@property (nonatomic, readonly, copy) NSArray<LBAssetDetail *> *assetDetails;
+@property (nonatomic, strong) IBOutlet NSArrayController *assetDetailsList;
+@property (nonatomic, strong) IBOutlet NSWindow *detailPanel;
+@property (nonatomic, readonly, copy) NSString *detailIntro;
+@property (nonatomic, copy, nullable) NSString *detailName;
+@property (nonatomic, copy, nullable) NSString *detailUnit;
+- (IBAction)addDetail:(nullable id)sender;
+- (IBAction)createDetail:(nullable id)sender;
+- (IBAction)dismissDetail:(nullable id)sender;
 // The email the vehicle is to be shared with next.
 @property (nonatomic, copy, nullable) NSString *shareEmail;
 

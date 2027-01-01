@@ -23,6 +23,7 @@ FOUNDATION_EXPORT NSString * const LBPlanPlaceWorkOrderForm;   // @"PlanPlaceWor
 FOUNDATION_EXPORT NSString * const LBDoPlaceWorkOrderForm;     // @"DoPlaceWorkOrder"
 FOUNDATION_EXPORT NSString * const LBRaisePlaceWorkOrderForm;  // @"RaisePlaceWorkOrder"
 
+@class WorkRequest, LBOrdersChange;
 @class Asset, MaintenanceType, FunctionalLocation, ORMFlowSession, ORMFlowStep;
 
 @interface LBWorkOrderSteps : NSObject
@@ -47,6 +48,24 @@ FOUNDATION_EXPORT NSString * const LBRaisePlaceWorkOrderForm;  // @"RaisePlaceWo
 // it open (planned already, done, or another's).
 + (BOOL)submitStep:(NSString *)formName ofOrder:(Service *)order store:(LBLocalStore *)store waiting:(nullable BOOL *)waiting
              error:(NSError **)error;
+// A new request (WorkRequest +lb_newOfAsset:by:inContext:), saved through
+// its form RequestWork, its rules checked; NO, and why (nothing kept).
++ (BOOL)saveRequest:(WorkRequest *)request store:(LBLocalStore *)store error:(NSError **)error;
+// The work order a request asks for, raised as above, and the request's
+// answer with it: of its asset, its title and note.
++ (nullable Service *)raiseWorkOrderOfRequest:(WorkRequest *)request store:(LBLocalStore *)store error:(NSError **)error;
+// Several orders changed, saved and synced once; those it plans planned at
+// the server (or waiting to be, offline: waiting YES).
++ (BOOL)applyChange:(LBOrdersChange *)change store:(LBLocalStore *)store waiting:(nullable BOOL *)waiting error:(NSError **)error;
+// The orders cancelled, each one's open step (its planning, or its work)
+// submitted so, saved and synced once.
++ (BOOL)cancelOrders:(NSArray<Service *> *)orders store:(LBLocalStore *)store waiting:(nullable BOOL *)waiting error:(NSError **)error;
+// The order of a job put off to the day (Service -lb_putOffTo:by:error:):
+// this one cancelled at the server, the new one planned there where it is
+// the user's to plan, else left a draft with its day. The new one, or nil
+// and why.
++ (nullable Service *)putOffOrder:(Service *)order to:(nullable NSDate *)day store:(LBLocalStore *)store waiting:(nullable BOOL *)waiting
+                            error:(NSError **)error;
 @end
 
 NS_ASSUME_NONNULL_END

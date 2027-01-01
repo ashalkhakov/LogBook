@@ -61,7 +61,7 @@ Logbook_GUI_LIBS += -lORMRuntime $(ODATASYNC_LIBS) -lRDLKitUI -lRDLKit -lGSUpdat
 # The model's forms' contracts (ormtool xforms): each record's, and the
 # stock's processes' steps.
 LB_FORMS = $(foreach f,RecordFillUp RecordService RecordExpense RecordTrip RecordIncome RecordDocument RecordInspection \
-	RecordMeterReading RecordTyreChange RecordTyreSet RecordComponentChange RecordFailure RecordDowntime PlanWorkOrder DoWorkOrder RaiseWorkOrder SetUpPlace SetUpCrew AddCrewMember InstallAsset RecordInstallation RaiseJob RaiseJobOrder PlanJob RaisePlaceWorkOrder PlanPlaceWorkOrder DoPlaceWorkOrder EditPurchaseOrder ConfirmPurchaseOrder ReceiveGoods EditSaleOrder ConfirmSaleOrder ShipGoods CountStock ReviewStockCount RequestTransfer MoveStock RequestCustomerReturn ReceiveCustomerReturn RequestSupplierReturn SendSupplierReturn SetUpSchedule ChangeSchedule SetReminder RescheduleReminder CancelReminder MarkReminderDone,$(LB_MODEL)/Forms/$(f).ormform) \
+	RecordMeterReading RecordTyreChange RecordTyreSet RecordComponentChange RecordFailure RecordDowntime PlanWorkOrder DoWorkOrder RaiseWorkOrder RequestWork SetUpPlace SetUpCrew AddCrewMember InstallAsset RecordInstallation RaiseJob RaiseJobOrder PlanJob RaisePlaceWorkOrder PlanPlaceWorkOrder DoPlaceWorkOrder EditPurchaseOrder ConfirmPurchaseOrder ReceiveGoods EditSaleOrder ConfirmSaleOrder ShipGoods CountStock ReviewStockCount RequestTransfer MoveStock RequestCustomerReturn ReceiveCustomerReturn RequestSupplierReturn SendSupplierReturn SetUpSchedule ChangeSchedule SetReminder RescheduleReminder CancelReminder MarkReminderDone,$(LB_MODEL)/Forms/$(f).ormform) \
 	$(patsubst Model/%.flow,$(LB_MODEL)/Forms/%.ormflow,$(wildcard Model/*.flow))
 Logbook_RESOURCE_FILES = AppKit/MainMenu.xib AppKit/MainWindow.xib AppKit/ConnectPanel.xib AppKit/Preferences.xib AppKit/Lists.xib AppKit/StockWindow.xib \
 	AppKit/StockItem.xib AppKit/StockSale.xib AppKit/StockPurchase.xib AppKit/StockCount.xib AppKit/WorkOrder.xib AppKit/CatalogSettings.xib AppKit/LabelSettings.xib AppKit/Parts.xib AppKit/TasksWindow.xib AppKit/ImportSummary.xib AppKit/InvenTreeConnect.xib AppKit/NewAsset.xib AppKit/Review.xib AppKit/Maintenance.xib AppKit/Picker.xib AppKit/Job.xib AppKit/Logbook.png $(wildcard Images/GNUstep/*.png) \
@@ -107,6 +107,8 @@ LogbookTests_OBJC_FILES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBS
 	Tests/LBImportTests.m Tests/LBSyncTests.m \
 	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBShelves.m Shared/LBTags.m Shared/LBLabels.m Shared/LBPlaces.m \
 	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m \
+	Shared/LBMaintenance.m Shared/LBWorkOrderSteps.m Shared/LBTasks.m Shared/LBServerCalls.m Shared/LBJobLists.m Shared/LBPlaceLists.m \
+	Shared/LBWorkRequests.m Shared/LBOrdersChange.m Shared/LBDueTogether.m Shared/LBAssetDetails.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 LogbookTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
 LogbookTests_COREDATA_CODEGEN = yes

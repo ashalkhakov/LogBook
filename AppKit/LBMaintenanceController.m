@@ -39,18 +39,27 @@
 #import "LBLabelsView.h"
 #import "LBLabels.h"
 #import "LBPrinting.h"
+#import "LBWorkRequests.h"
+#import "LBOrdersChange.h"
+#import "LBDueTogether.h"
+#import "LBAlerts.h"
 
 /* What each list's search looks in. */
 static NSString *const LBAssetsSearched = @"vehicleName CONTAINS[cd] $s OR lbKindText CONTAINS[cd] $s OR lbStateText CONTAINS[cd] $s "
                                           @"OR lbCriticalityText CONTAINS[cd] $s OR lbNextDueText CONTAINS[cd] $s";
 static NSString *const LBWorkOrdersSearched = @"lbOrderTitle CONTAINS[cd] $s OR lbAssetText CONTAINS[cd] $s OR lbTypeText CONTAINS[cd] $s "
                                               @"OR lbStateText CONTAINS[cd] $s OR lbAssigneeText CONTAINS[cd] $s";
+static NSString *const LBRequestsSearched = @"lbTitle CONTAINS[cd] $s OR lbAssetText CONTAINS[cd] $s OR lbPriorityText CONTAINS[cd] $s "
+                                            @"OR lbAskedByText CONTAINS[cd] $s OR lbStateText CONTAINS[cd] $s OR lbNoteText CONTAINS[cd] $s";
 static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lbWork CONTAINS[cd] $s OR lbPlanText CONTAINS[cd] $s "
                                              @"OR lbEvery CONTAINS[cd] $s";
 
 @interface LBMaintenanceController ()
 @property (nonatomic, readwrite, copy) NSArray<Asset *> *assetRows;
 @property (nonatomic, readwrite, copy) NSArray<Service *> *workOrders;
+@property (nonatomic, readwrite, copy) NSArray<WorkRequest *> *requests;
+@property (nonatomic, readwrite, strong) LBFormValues *requestForm;
+@property (nonatomic, readwrite, strong) LBOrdersChange *ordersChange;
 @property (nonatomic, readwrite, copy) NSArray<Schedule *> *schedules;
 @property (nonatomic, readwrite, strong) LBFormValues *raiseForm;
 @property (nonatomic, readwrite, strong) RDLReportViewController *indicators;
@@ -72,6 +81,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     BOOL _asksTheServer;
     LBMainWindowController *_logbook;
     ORMFlowSession *_flow;
+    /* What is due together, the new job made of it. */
+    LBDueTogether *_jobDue;
     /* The indicators are behind: worked out again as their page is shown
        (laying the report out takes a while). */
     BOOL _indicatorsStale;
@@ -83,6 +94,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
         _assetRows = @[];
         _workOrders = @[];
         _schedules = @[];
+        _requests = @[];
         _placeRows = @[];
         _crewRows = @[];
         _indicatorsStale = YES;
@@ -98,9 +110,10 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [super viewDidLoad];
     self.title = @"Maintenance";
     LBDayPickersInUTC(_memberPanel.contentView);
+    LBDayPickersInUTC(_ordersChangePanel.contentView);
     _fieldIssues = [[LBFieldIssues alloc] initWithView:self.view];
     _calendar.windowController = _logbook;
-    for (NSTableView *table in @[ _assetsTable, _workOrdersTable, _schedulesTable, _calendarEntriesTable, _placesTable, _crewsTable ]) {
+    for (NSTableView *table in @[ _assetsTable, _requestsTable, _workOrdersTable, _schedulesTable, _calendarEntriesTable, _placesTable, _crewsTable ]) {
         table.target = self;
         table.doubleAction = @selector(openChosen:);
     }
@@ -162,6 +175,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     NSArray<Asset *> *shown = [self shownAssets];
     self.assetRows = [self assetsToChoose];
     self.workOrders = [self workOrdersShown:(LBWorkOrderFilter)_workOrderState];
+    [self reloadRequestsOf:shown];
     self.schedules = [LBMaintenance schedulesOfAssets:shown];
     [self reloadPlaces];
     NSArray<Service *> *placeWork = _chosenAssets.count ? @[] : [LBMaintenance workOrdersAtPlaces:nil inContext:_logbook.context
@@ -182,6 +196,26 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     self.workOrders = [self workOrdersShown:(LBWorkOrderFilter)workOrderState];
 }
 
+- (IBAction)requestFilterChosen:(id)sender {
+    self.requestFilter = _requestFilterControl.selectedSegment;
+}
+
+- (void)setRequestFilter:(NSInteger)requestFilter {
+    _requestFilter = requestFilter;
+    if (_requestFilterControl.selectedSegment != requestFilter) _requestFilterControl.selectedSegment = requestFilter;
+    [self reloadRequestsOf:[self shownAssets]];
+}
+
+/* The one chosen may be the same and decided since: its buttons said
+   again. */
+- (void)reloadRequestsOf:(NSArray<Asset *> *)assets {
+    self.requests = [WorkRequest lb_ofAssets:assets filter:(LBRequestFilter)_requestFilter];
+    for (NSString *key in @[ @"canDecideRequest", @"canAskAgain" ]) {
+        [self willChangeValueForKey:key];
+        [self didChangeValueForKey:key];
+    }
+}
+
 - (IBAction)search:(id)sender {
     NSSearchField *field = sender;
     NSString *text = [field.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
@@ -193,6 +227,9 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     } else if ([field.identifier isEqualToString:@"workOrderSearch"]) {
         list = _workOrdersList;
         searched = LBWorkOrdersSearched;
+    } else if ([field.identifier isEqualToString:@"requestSearch"]) {
+        list = _requestsList;
+        searched = LBRequestsSearched;
     } else if ([field.identifier isEqualToString:@"scheduleSearch"]) {
         list = _schedulesList;
         searched = LBSchedulesSearched;
@@ -287,6 +324,9 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     } else if ([tab isEqualToString:@"workOrders"]) {
         Service *order = [self chosenIn:_workOrdersList];
         if (order) [self openWorkOrder:order planning:NO];
+    } else if ([tab isEqualToString:@"requests"]) {
+        Service *order = [[self chosenIn:_requestsList] service];
+        if (order) [self openWorkOrder:order planning:NO];
     } else if ([tab isEqualToString:@"preventive"]) {
         Schedule *schedule = [self chosenIn:_schedulesList];
         if (schedule) [self openSchedule:schedule reminder:nil];
@@ -354,17 +394,28 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 }
 
 - (IBAction)newWorkOrder:(id)sender {
-    if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return;
     NSArray<Asset *> *assets = [self allAssets];
     if (!assets.count) return [self refuse:@"Add an asset first: a work order is work on one."];
+    Asset *chosen = _chosenAssets.count == 1 ? _chosenAssets.firstObject : nil;
+    if (!chosen) chosen = [[self chosenIn:_workOrdersList] vehicle] ?: [[self chosenIn:_schedulesList] vehicle] ?: [self chosenIn:_assetsList];
+    if (![assets containsObject:chosen]) chosen = assets.firstObject;
+    __weak LBMaintenanceController *weakSelf = self;
+    [self raiseOrder:^Service *(NSError **error) { return [Service lb_newDraftOfAsset:chosen by:weakSelf.userOfLogbook]; }];
+}
+
+- (User *)userOfLogbook {
+    return _logbook.store.user;
+}
+
+/* The flow's Raise, in its sheet, on the draft made. */
+- (void)raiseOrder:(Service *(^)(NSError **error))make {
+    if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return;
     NSError *error = nil;
     if (!_flow) _flow = [ORMFlowSession flowNamed:@"Maintenance" error:&error];
     ORMFlowStep *step = _flow ? [LBWorkOrderSteps newWorkOrderStepOf:_flow error:&error] : nil;
     if (!step) return [_logbook reportError:error];
-    Asset *chosen = _chosenAssets.count == 1 ? _chosenAssets.firstObject : nil;
-    if (!chosen) chosen = [[self chosenIn:_workOrdersList] vehicle] ?: [[self chosenIn:_schedulesList] vehicle] ?: [self chosenIn:_assetsList];
-    if (![assets containsObject:chosen]) chosen = assets.firstObject;
-    Service *order = [Service lb_newDraftOfAsset:chosen by:_logbook.store.user];
+    Service *order = make(&error);
+    if (!order) return [_logbook reportError:error];
     NSMutableDictionary *given = [order.lb_draftGiven mutableCopy];
     [given addEntriesFromDictionary:step.given];
     LBFormValues *values = [self valuesOfForm:step.formName given:given object:order error:&error];
@@ -417,6 +468,148 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     [self reload];
     [_workOrdersList setSelectedObjects:@[ order ]];
     [self openWorkOrder:order planning:[next.formName isEqualToString:@"PlanWorkOrder"]];
+}
+
+#pragma mark Requests
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingCanDecideRequest {
+    return [NSSet setWithObject:@"requestsList.selectedObjects"];
+}
+
++ (NSSet<NSString *> *)keyPathsForValuesAffectingCanAskAgain {
+    return [self keyPathsForValuesAffectingCanDecideRequest];
+}
+
+- (BOOL)canDecideRequest {
+    WorkRequest *request = [self chosenIn:_requestsList];
+    return request.lb_isOpen && [request lb_isDecidedBy:_logbook.store.user];
+}
+
+- (BOOL)canAskAgain {
+    WorkRequest *request = [self chosenIn:_requestsList];
+    return request.turnedDownOn && [request lb_isDecidedBy:_logbook.store.user];
+}
+
+- (IBAction)newRequest:(id)sender {
+    NSArray<Asset *> *assets = [self allAssets];
+    if (!assets.count) return [self refuse:@"Add an asset first: a request is for work on one."];
+    Asset *chosen = _chosenAssets.count == 1 ? _chosenAssets.firstObject : [[self chosenIn:_requestsList] vehicle] ?: [self chosenIn:_assetsList];
+    if (![assets containsObject:chosen]) chosen = assets.firstObject;
+    WorkRequest *request = [WorkRequest lb_newOfAsset:chosen by:_logbook.store.user inContext:_logbook.context];
+    self.requestForm = [self beginForm:@"RequestWork" object:request given:request.lb_given panel:_requestPanel];
+    if (_requestForm) [self.window beginSheet:_requestPanel completionHandler:nil];
+}
+
+- (IBAction)chooseRequestAsset:(id)sender {
+    if (!_requestForm || _assetPicker) return;
+    Asset *now = [_requestForm valueForKeyPath:@"vehicle"];
+    _assetPicker = [self assetPickerTitled:@"Choose the Asset" of:_requestAssetChoices.arrangedObjects chosen:now ? @[ now ] : @[] several:NO];
+    __weak LBMaintenanceController *weakSelf = self;
+    [_assetPicker beginSheetForWindow:_requestPanel completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_assetPicker = nil;
+        if (chosen.count) [controller.requestForm setValue:chosen.firstObject forKeyPath:@"vehicle"];
+    }];
+}
+
+- (IBAction)createRequest:(id)sender {
+    WorkRequest *request = (WorkRequest *)_requestForm.object;
+    if (![self saveForm:_requestForm panel:_requestPanel what:@"request"] || !request) return;
+    if (_requestFilter == LBRequestsAnswered) self.requestFilter = LBRequestsOpen;
+    [_requestsList setSelectedObjects:@[ request ]];
+}
+
+- (IBAction)dismissRequestPanel:(id)sender {
+    [self dismissSheet:_requestPanel];
+}
+
+- (IBAction)orderRequest:(id)sender {
+    WorkRequest *request = [self chosenIn:_requestsList];
+    if (!request || !self.canDecideRequest) return;
+    __weak LBMaintenanceController *weakSelf = self;
+    [self raiseOrder:^Service *(NSError **error) { return [request lb_newOrderBy:weakSelf.userOfLogbook error:error]; }];
+}
+
+- (IBAction)turnDownRequest:(id)sender {
+    WorkRequest *request = [self chosenIn:_requestsList];
+    NSError *error = nil;
+    if (!request || !self.canDecideRequest) return;
+    if (![request lb_turnDown:&error]) return [_logbook reportError:error];
+    [self saveChanges];
+}
+
+- (IBAction)askAgain:(id)sender {
+    WorkRequest *request = [self chosenIn:_requestsList];
+    NSError *error = nil;
+    if (!request || !self.canAskAgain) return;
+    if (![request lb_askAgain:&error]) return [_logbook reportError:error];
+    [self saveChanges];
+}
+
+#pragma mark Several work orders at once
+
+/* Those chosen, where the user may change them all; nil, said, where not. */
+- (NSArray<Service *> *)ordersToChange {
+    if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return nil;
+    NSArray<Service *> *orders = _workOrdersList.selectedObjects;
+    NSString *why = [LBOrdersChange problemWithOrders:orders by:_logbook.store.user];
+    if (!why) return orders;
+    [self refuse:why];
+    return nil;
+}
+
+- (IBAction)changeOrders:(id)sender {
+    NSArray<Service *> *orders = [self ordersToChange];
+    if (!orders) return;
+    LBOrdersChange *change = [[LBOrdersChange alloc] initWithOrders:orders by:_logbook.store.user];
+    /* A picker shows a day always. */
+    if (!change.date) change.date = LBLocalDay([NSDate date]);
+    self.ordersChange = change;
+    [self.window beginSheet:_ordersChangePanel completionHandler:nil];
+}
+
+- (IBAction)applyOrdersChange:(id)sender {
+    if (![_ordersChangePanel makeFirstResponder:nil] || !_ordersChange.canApply || _asksTheServer) return;
+    LBOrdersChange *change = _ordersChange;
+    [self endSheet:_ordersChangePanel];
+    [self submit:^BOOL(LBLocalStore *store, NSError **error) {
+        return [LBWorkOrderSteps applyChange:change store:store waiting:NULL error:error];
+    }];
+    [_workOrdersList setSelectedObjects:change.orders];
+}
+
+- (IBAction)dismissOrdersChange:(id)sender {
+    [self endSheet:_ordersChangePanel];
+}
+
+- (IBAction)cancelOrders:(id)sender {
+    NSArray<Service *> *orders = [self ordersToChange];
+    if (!orders || _asksTheServer) return;
+    if (!_logbook.quiet) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = orders.count == 1 ? [NSString stringWithFormat:@"Cancel the work order “%@”?", orders[0].lbOrderTitle]
+                                              : [NSString stringWithFormat:@"Cancel %lu work orders?", (unsigned long)orders.count];
+        alert.informativeText = @"They stay in the list as cancelled. Parts reserved for them are free again.";
+        [alert addButtonWithTitle:orders.count == 1 ? @"Cancel Order" : @"Cancel Orders"];
+        [alert addButtonWithTitle:@"Keep"].keyEquivalent = @"\033";
+        if (LBAskInSheet(alert, self.window) != NSAlertFirstButtonReturn) return;
+    }
+    [self submit:^BOOL(LBLocalStore *store, NSError **error) { return [LBWorkOrderSteps cancelOrders:orders store:store waiting:NULL error:error]; }];
+}
+
+/* Steps submitted to the server (the run loop turns while it is asked: not
+   twice at once); refused, said. */
+- (void)submit:(BOOL (^)(LBLocalStore *store, NSError **error))steps {
+    LBLocalStore *local = _logbook.store.local;
+    if (_asksTheServer || !local || (_logbook.context.hasChanges && ![self saveChanges])) return;
+    _asksTheServer = YES;
+    NSError *error = nil;
+    BOOL done = steps(local, &error);
+    _asksTheServer = NO;
+    _lastRefusal = done ? nil : error.localizedDescription;
+    [self reload];
+    if (!done) [_logbook reportError:error];
 }
 
 #pragma mark New Work Order… at a place
@@ -593,6 +786,37 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     return [NSString stringWithFormat:@"%@, %@ and %lu more", assets[0].lbTitle, assets[1].lbTitle, (unsigned long)(assets.count - 2)];
 }
 
+- (IBAction)newJobFromDue:(id)sender {
+    if (_duePicker || self.window.attachedSheet) return;
+    NSArray<LBDueTogether *> *due = [LBDueTogether ofAssets:[self shownAssets] asOf:[NSDate date]];
+    if (!due.count) return [self refuse:[NSString stringWithFormat:@"No work of a maker's plan is due on two assets or more in the next %ld days.",
+                                                                   (long)LBDueWithinDays]];
+    NSMutableArray<LBPickerRow *> *rows = [NSMutableArray array];
+    for (LBDueTogether *each in due) [rows addObject:[LBPickerRow rowOf:each columns:@[ each.lbWork, each.lbProductText, each.lbCountText, each.lbDueText ]]];
+    _duePicker = [[LBPicker alloc] initWithTitle:@"New Job from Due Work" columns:@[ @"Work", @"Product", @"On", @"Due" ] rows:rows chosen:@[ due[0] ]
+                                         several:NO];
+    _duePicker.needsOne = YES;
+    __weak LBMaintenanceController *weakSelf = self;
+    [_duePicker beginSheetForWindow:self.window completion:^(NSArray *chosen) {
+        LBMaintenanceController *controller = weakSelf;
+        if (!controller) return;
+        controller->_duePicker = nil;
+        if (chosen.count) [controller newJobOf:chosen.firstObject];
+    }];
+}
+
+/* New Job's sheet, filled in with what is due together. */
+- (void)newJobOf:(LBDueTogether *)due {
+    [self newJob:nil];
+    if (!_jobForm) return;
+    _jobDue = due;
+    self.jobAssets = due.assets;
+    [_jobForm setValue:due.lbWork forKeyPath:@"title"];
+    for (MaintenanceType *type in _jobForm.choices[@"maintenanceType"]) {
+        if ([type.name isEqualToString:LBPreventivePredetermined]) [_jobForm setValue:type forKeyPath:@"maintenanceType"];
+    }
+}
+
 - (IBAction)newJob:(id)sender {
     if (self.window.attachedSheet || ![self.window makeFirstResponder:nil]) return;
     if (![self allAssets].count) return [self refuse:@"Add an asset first: a job is work on several."];
@@ -658,6 +882,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
         order.job = job;
         order.title = job.title;
         order.maintenanceType = job.maintenanceType;
+        Reminder *reminder = [_jobDue reminderOfAsset:asset];
+        if (reminder) [order lb_raiseFrom:reminder];
         NSMutableDictionary *given = [order.lb_draftGiven mutableCopy];
         [given addEntriesFromDictionary:@{ @"vehicle": asset.id.UUIDString ?: @"", @"job": job.id.UUIDString ?: @"", @"title": job.title ?: @"",
                                            @"maintenanceType": job.maintenanceType.name ?: @"" }];
@@ -689,6 +915,8 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
 - (void)cancelOperation:(id)sender {
     NSWindow *sheet = self.window.attachedSheet;
     if (sheet == _workOrderPanel) [self dismissWorkOrderPanel:sender];
+    else if (sheet == _requestPanel) [self dismissRequestPanel:sender];
+    else if (sheet == _ordersChangePanel) [self dismissOrdersChange:sender];
     else if (sheet == _placePanel) [self dismissPlacePanel:sender];
     else if (sheet == _crewPanel) [self dismissCrewPanel:sender];
     else if (sheet == _memberPanel) [self dismissMemberPanel:sender];
@@ -747,7 +975,12 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     if (panel == _crewPanel) self.crewForm = nil;
     if (panel == _memberPanel) self.memberForm = nil;
     if (panel == _installPanel) self.installForm = nil;
-    if (panel == _jobPanel) self.jobForm = nil;
+    if (panel == _jobPanel) {
+        self.jobForm = nil;
+        _jobDue = nil;
+    }
+    if (panel == _requestPanel) self.requestForm = nil;
+    if (panel == _ordersChangePanel) self.ordersChange = nil;
     if (panel == _placeWorkPanel) self.placeWorkForm = nil;
 }
 
@@ -964,6 +1197,7 @@ static NSString *const LBSchedulesSearched = @"lbAssetText CONTAINS[cd] $s OR lb
     NSString *tab = _tabs.selectedTabViewItem.identifier;
     if ([tab isEqualToString:@"assets"]) return _assetsList.selectedObjects.count == 1;
     if ([tab isEqualToString:@"workOrders"]) return _workOrdersList.selectedObjects.count == 1;
+    if ([tab isEqualToString:@"requests"]) return _requestsList.selectedObjects.count == 1;
     if ([tab isEqualToString:@"preventive"]) return _schedulesList.selectedObjects.count == 1;
     if ([tab isEqualToString:@"locations"]) return _placesList.selectedObjects.count == 1;
     if ([tab isEqualToString:@"crews"]) return _crewsList.selectedObjects.count == 1;

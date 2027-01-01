@@ -18,7 +18,8 @@ and every minute; with sync off (a switch), what is saved waits.
   it. Moving or cancelling one of the maker's plan is warned of first
   (Before You Save: Go Back, or Save Anyway).
 - **Asset:** choose one; its details (a vehicle's year and registration,
-  any asset's kind or class, serial and meter); consumption at full tanks,
+  any asset's kind or class, serial and meter, and what its class is
+  described by, such as a rated power); Request Work…; consumption at full tanks,
   what this month cost, what is due next; Add an Asset… adds a vehicle, or
   another asset (its class, serial and meter: a generator in hours); the
   owner shares it by email (a driver is offered no sharing); sync, what waits and what the
@@ -31,6 +32,9 @@ and every minute; with sync off (a switch), what is saved waits.
   for, its type) and plans it; a work order's page offers Plan… and Do
   the Work… as its state allows, each submitted to its task, or waiting
   for a sync while offline ([MAINTENANCE.md](MAINTENANCE.md#on-the-phone)).
+  An order of a job has Put Off…, for another day. **Requests** lists the
+  work asked for: + asks for some, and a request's page makes a work order
+  of it or turns it down.
 - **Areas** (Work Orders' map button): your areas, the places your crews
   cover while your membership is in force and those you oversee or keep,
   each with its assets and open work orders; choosing one shows its

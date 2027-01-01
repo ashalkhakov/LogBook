@@ -125,6 +125,10 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
     [_window.workspace showMaintenanceTab:@"assets"];
 }
 
+- (IBAction)showRequests:(id)sender {
+    [_window.workspace showMaintenanceTab:@"requests"];
+}
+
 - (IBAction)showWorkOrders:(id)sender {
     [_window.workspace showMaintenanceTab:@"workOrders"];
 }
@@ -173,7 +177,7 @@ static const NSInteger LBCheckForUpdatesTag = 1001;
     BOOL needsLogbook = LBSameSelector(action, @selector(showPreferences:)) || LBSameSelector(action, @selector(showExpenseKinds:)) || LBSameSelector(action, @selector(showChecklists:))
                         || LBSameSelector(action, @selector(showExchangeRates:)) || LBSameSelector(action, @selector(showStock:))
                         || LBSameSelector(action, @selector(showTasks:)) || LBSameSelector(action, @selector(showLogbook:))
-                        || LBSameSelector(action, @selector(showAssets:)) || LBSameSelector(action, @selector(showWorkOrders:))
+                        || LBSameSelector(action, @selector(showAssets:)) || LBSameSelector(action, @selector(showWorkOrders:)) || LBSameSelector(action, @selector(showRequests:))
                         || LBSameSelector(action, @selector(showPreventiveMaintenance:))
                         || LBSameSelector(action, @selector(showMaintenanceCalendar:)) || LBSameSelector(action, @selector(showIndicators:))
                         || LBSameSelector(action, @selector(showLocations:)) || LBSameSelector(action, @selector(showCrews:))

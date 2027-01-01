@@ -46,6 +46,26 @@ static NSString * const LBModelFlowPrefix = @"ormkit:flow:";
 
 @end
 
+@interface LBTaskStep ()
+@property (nonatomic, readwrite, copy) NSString *formName;
+@property (nonatomic, readwrite, copy) NSString *key;
+@property (nonatomic, readwrite, copy) NSString *businessKey;
+@property (nonatomic, readwrite, copy) NSDictionary *given;
+/* Its form's task and no other step's. */
+@property (nonatomic) BOOL formAlone;
+@end
+
+@implementation LBTaskStep
++ (instancetype)stepOfForm:(NSString *)formName on:(NSString *)key about:(NSString *)businessKey given:(NSDictionary *)given {
+    LBTaskStep *step = [[self alloc] init];
+    step.formName = formName;
+    step.key = key;
+    step.businessKey = businessKey;
+    step.given = given;
+    return step;
+}
+@end
+
 @implementation LBTasks {
     LBServerCalls *_server;
 }
@@ -189,60 +209,108 @@ static NSMutableSet<NSManagedObjectID *> *LBHeld;
     [[NSNotificationCenter defaultCenter] postNotificationName:LBTasksDidChangeNotification object:self];
 }
 
-+ (BOOL)submitForm:(NSString *)formName on:(NSString *)key about:(NSString *)businessKey given:(NSDictionary *)given asking:(NSUInteger)times
-             store:(LBLocalStore *)store waiting:(BOOL *)waiting submitted:(BOOL *)submitted error:(NSError **)error {
-    if (waiting) *waiting = NO;
-    if (submitted) *submitted = NO;
-    if (store.context.hasChanges && ![store save:error]) return NO;
-    /* No server: nothing to go on with. */
-    if (!store.serviceRoot) {
-        if (submitted) *submitted = YES;
-        return YES;
-    }
+/* The step's form opened on its object as it now is, as the instance its
+   task takes. */
++ (NSString *)instanceOfStep:(LBTaskStep *)step form:(NSString *)formName store:(LBLocalStore *)store error:(NSError **)error {
     ORMForm *form = [ORMForm formNamed:formName error:error];
-    if (!form) return NO;
-    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form given:given];
+    if (!form) return nil;
+    ORMFormSession *session = [[ORMFormSession alloc] initWithForm:form given:step.given];
     [session useContext:store.context saving:^BOOL(NSManagedObjectContext *context, NSError **failure) {
         return [store save:failure];
     }];
-    session.key = key;
-    if (![session open:error]) return NO;
-    NSString *instance = [LBTasks instanceOf:session];
-    BOOL (^keep)(void) = ^BOOL {
-        [store.appState keepSubmissionOfForm:formName about:businessKey taskName:nil instance:instance];
+    session.key = step.key;
+    return [session open:error] ? [LBTasks instanceOf:session] : nil;
+}
+
+/* Of the open tasks, the step's: its form's, else whichever is about it. */
+static LBTask *LBTaskOfStep(LBTaskStep *step, NSArray<LBTask *> *open) {
+    LBTask *other = nil;
+    for (LBTask *task in open) {
+        if (![task.businessKey isEqualToString:step.businessKey]) continue;
+        if ([task.formName isEqualToString:step.formName]) return task;
+        if (!other && task.formName && !step.formAlone) other = task;
+    }
+    return other;
+}
+
++ (BOOL)submitSteps:(NSArray<LBTaskStep *> *)steps asking:(NSUInteger)times store:(LBLocalStore *)store waiting:(BOOL *)waiting
+           unopened:(NSArray<NSString *> **)unopened error:(NSError **)error {
+    if (waiting) *waiting = NO;
+    if (unopened) *unopened = @[];
+    if (store.context.hasChanges && ![store save:error]) return NO;
+    /* No server: nothing to go on with. */
+    if (!store.serviceRoot || !steps.count) return YES;
+    /* Opened before the sync, as they were set here. */
+    NSMutableArray<NSString *> *instances = [NSMutableArray array];
+    for (LBTaskStep *step in steps) {
+        NSString *instance = [self instanceOfStep:step form:step.formName store:store error:error];
+        if (!instance) return NO;
+        [instances addObject:instance];
+    }
+    BOOL (^keepFrom)(NSUInteger) = ^BOOL(NSUInteger first) {
+        for (NSUInteger i = first; i < steps.count; i++) {
+            [store.appState keepSubmissionOfForm:steps[i].formName about:steps[i].businessKey taskName:nil instance:instances[i]];
+        }
         [store statusChanged];
         if (waiting) *waiting = YES;
-        if (submitted) *submitted = YES;
         return YES;
     };
-    /* The facts at the server before its task is told: offline, the step
-       waits. */
+    /* The facts at the server before its tasks are told: offline, the
+       steps wait. */
     NSError *failure = nil;
-    if (![store syncAndWait:&failure]) return keep();
+    if (![store syncAndWait:&failure]) return keepFrom(0);
     LBTasks *tasks = [[LBTasks alloc] initWithServiceRoot:store.serviceRoot signIn:store.signIn];
-    LBTask *task = nil;
-    for (NSUInteger asked = 0; asked < times; asked++) {
+    NSArray<LBTask *> *open = nil;
+    for (NSUInteger asked = 0; asked < MAX(times, 1); asked++) {
         failure = nil;
-        task = [tasks openTaskOfForm:formName about:businessKey error:&failure];
-        if (task || failure) break;
+        open = [tasks openTasks:&failure];
+        NSUInteger found = 0;
+        for (LBTaskStep *step in steps) if (LBTaskOfStep(step, open)) found++;
+        if (!open || found == steps.count) break;
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
     }
-    if (!task && [LBTasks isUnreachable:failure]) return keep();
-    if (!task) {
-        if (failure && error) *error = failure;
-        return failure == nil;
-    }
-    if (![tasks submitInstance:instance toTask:task error:&failure]) {
-        if ([LBTasks isUnreachable:failure]) return keep();
+    if (!open && [LBTasks isUnreachable:failure]) return keepFrom(0);
+    if (!open) {
         if (error) *error = failure;
         return NO;
     }
-    for (LBPendingSubmission *kept in [store.appState pendingSubmissions]) {
-        if ([kept.formName isEqualToString:formName] && [kept.businessKey isEqualToString:businessKey]) [store.appState removeSubmission:kept];
+    NSMutableArray<NSString *> *none = [NSMutableArray array];
+    NSError *refused = nil;
+    for (NSUInteger i = 0; i < steps.count; i++) {
+        LBTaskStep *step = steps[i];
+        LBTask *task = LBTaskOfStep(step, open);
+        if (!task) {
+            [none addObject:step.businessKey];
+            continue;
+        }
+        NSString *instance = [task.formName isEqualToString:step.formName] ? instances[i]
+                                                                          : [self instanceOfStep:step form:task.formName store:store error:&failure];
+        if (!instance || ![tasks submitInstance:instance toTask:task error:&failure]) {
+            if (instance && [LBTasks isUnreachable:failure]) {
+                if (unopened) *unopened = none;
+                return keepFrom(i);
+            }
+            if (!refused) refused = failure;
+            continue;
+        }
+        for (LBPendingSubmission *kept in [store.appState pendingSubmissions]) {
+            if ([kept.formName isEqualToString:step.formName] && [kept.businessKey isEqualToString:step.businessKey]) [store.appState removeSubmission:kept];
+        }
     }
     [store statusChanged];
-    if (submitted) *submitted = YES;
-    return YES;
+    if (unopened) *unopened = none;
+    if (refused && error) *error = refused;
+    return refused == nil;
+}
+
++ (BOOL)submitForm:(NSString *)formName on:(NSString *)key about:(NSString *)businessKey given:(NSDictionary *)given asking:(NSUInteger)times
+             store:(LBLocalStore *)store waiting:(BOOL *)waiting submitted:(BOOL *)submitted error:(NSError **)error {
+    NSArray<NSString *> *unopened = nil;
+    LBTaskStep *step = [LBTaskStep stepOfForm:formName on:key about:businessKey given:given];
+    step.formAlone = YES;
+    BOOL done = [self submitSteps:@[ step ] asking:times store:store waiting:waiting unopened:&unopened error:error];
+    if (submitted) *submitted = done && !unopened.count;
+    return done;
 }
 
 @end

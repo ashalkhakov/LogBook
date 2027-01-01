@@ -36,6 +36,12 @@
 <outlet property="installAssetChoices" destination="installAssetChoices" id="installAssetChoicesOutlet"/>
 <outlet property="jobPanel" destination="jobPanel" id="jobPanelOutlet"/>
 <outlet property="placeWorkPanel" destination="placeWorkPanel" id="placeWorkPanelOutlet"/>
+<outlet property="requestsList" destination="requestsList" id="requestsListOutlet"/>
+<outlet property="requestsTable" destination="requestsTable" id="requestsTableOutlet"/>
+<outlet property="requestPanel" destination="requestPanel" id="requestPanelOutlet"/>
+<outlet property="requestAssetChoices" destination="requestAssetChoices" id="requestAssetChoicesOutlet"/>
+<outlet property="ordersChangePanel" destination="ordersChangePanel" id="ordersChangePanelOutlet"/>
+<outlet property="requestFilterControl" destination="requestFilter" id="requestFilterControlOutlet"/>
 </connections>
 </customObject>
 <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
@@ -45,6 +51,9 @@
 </arrayController>
 <arrayController objectClassName="Service" editable="NO" userLabel="workOrdersList" id="workOrdersList">
 <connections><binding destination="-2" name="contentArray" keyPath="workOrders" id="workOrdersListContent"/></connections>
+</arrayController>
+<arrayController objectClassName="WorkRequest" editable="NO" userLabel="requestsList" id="requestsList">
+<connections><binding destination="-2" name="contentArray" keyPath="requests" id="requestsListContent"/></connections>
 </arrayController>
 <arrayController objectClassName="Schedule" editable="NO" userLabel="schedulesList" id="schedulesList">
 <connections><binding destination="-2" name="contentArray" keyPath="schedules" id="schedulesListContent"/></connections>
@@ -90,6 +99,12 @@
 </objectController>
 <arrayController objectClassName="Asset" editable="NO" userLabel="Raise Asset Choices" id="raiseAssetChoices">
 <connections><binding destination="RaiseWorkOrderForm" name="contentArray" keyPath="selection.choices.vehicle" id="raiseAssetChoicesContent"/></connections>
+</arrayController>
+<objectController objectClassName="WorkRequest" userLabel="RequestWork Form" id="RequestWorkForm">
+<connections><binding destination="-2" name="contentObject" keyPath="requestForm" id="RequestWorkFormContent"/></connections>
+</objectController>
+<arrayController objectClassName="Asset" editable="NO" userLabel="requestAssetChoices" id="requestAssetChoices">
+<connections><binding destination="RequestWorkForm" name="contentArray" keyPath="selection.choices.vehicle" id="requestAssetChoicesContent"/></connections>
 </arrayController>
 <customObject customClass="LBCalendarController" userLabel="Calendar Controller" id="maintenanceCalendar">
 <connections>
@@ -256,6 +271,183 @@
 </subviews>
 </view>
 </tabViewItem>
+<tabViewItem label="Requests" identifier="requests" id="requestsItem">
+<view key="view" id="requestsItemView">
+<rect key="frame" x="0" y="0" width="900" height="600"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestAssetFilterLabel">
+<rect key="frame" x="8" y="569" width="52" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Assets:" id="requestAssetFilterLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="requestAssetFilter" id="requestAssetFilter">
+<rect key="frame" x="64" y="566" width="170" height="22"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="truncatingTail" selectable="YES" borderStyle="bezel" drawsBackground="YES" id="requestAssetFilterCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="chosenAssetsText" id="requestAssetFilterValue"/></connections>
+</textField>
+<button toolTip="Choose the assets shown: one, several or all" verticalHuggingPriority="750" identifier="requestAssetFilterChoose" id="requestAssetFilterChoose">
+<rect key="frame" x="238" y="561" width="96" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="requestAssetFilterChooseCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="chooseAssets:" target="-2" id="requestAssetFilterChooseAction"/>
+</connections>
+</button>
+<segmentedControl verticalHuggingPriority="750" identifier="requestFilter" id="requestFilter">
+<rect key="frame" x="350" y="566" width="202" height="24"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<segmentedCell key="cell" borderStyle="border" alignment="left" style="rounded" trackingMode="selectOne" id="requestFilterCell">
+<font key="font" metaFont="system"/>
+<segments><segment label="Open" width="56" selected="YES"/><segment label="Answered" width="76" tag="1"/><segment label="All" width="56" tag="2"/></segments>
+</segmentedCell>
+<connections><action selector="requestFilterChosen:" target="-2" id="requestFilterAction"/></connections>
+</segmentedControl>
+<searchField wantsLayer="YES" verticalHuggingPriority="750" identifier="requestSearch" id="requestSearch">
+<rect key="frame" x="630" y="566" width="260" height="22"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<searchFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" borderStyle="bezel" usesSingleLineMode="YES" bezelStyle="round" sendsSearchStringImmediately="YES" id="requestSearchCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</searchFieldCell>
+<connections><action selector="search:" target="-2" id="requestSearchAction"/></connections>
+</searchField>
+<scrollView autohidesScrollers="YES" hasHorizontalScroller="NO" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="requestsTableScroll">
+<rect key="frame" x="10" y="48" width="880" height="504"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<clipView key="contentView" id="requestsTableClip">
+<rect key="frame" x="1" y="1" width="878" height="502"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="requestsTableHeader" identifier="requestsTable" id="requestsTable">
+<rect key="frame" x="0" y="0" width="878" height="479"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<size key="intercellSpacing" width="3" height="2"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+<tableColumns>
+<tableColumn identifier="lbTitle" width="230" minWidth="40" maxWidth="4000" editable="NO" id="requestsTableLbTitleColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Request">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="requestsTableLbTitleCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="arrangedObjects.lbTitle" id="requestsTableLbTitleValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbAssetText" width="140" minWidth="40" maxWidth="4000" editable="NO" id="requestsTableLbAssetTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Asset">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="requestsTableLbAssetTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="arrangedObjects.lbAssetText" id="requestsTableLbAssetTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbPriorityText" width="70" minWidth="40" maxWidth="4000" editable="NO" id="requestsTableLbPriorityTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Priority">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="requestsTableLbPriorityTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="arrangedObjects.lbPriorityText" id="requestsTableLbPriorityTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbAskedText" width="90" minWidth="40" maxWidth="4000" editable="NO" id="requestsTableLbAskedTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Asked">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="requestsTableLbAskedTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="arrangedObjects.lbAskedText" id="requestsTableLbAskedTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbAskedByText" width="130" minWidth="40" maxWidth="4000" editable="NO" id="requestsTableLbAskedByTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="By">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="requestsTableLbAskedByTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="arrangedObjects.lbAskedByText" id="requestsTableLbAskedByTextValue"/></connections>
+</tableColumn>
+<tableColumn identifier="lbStateText" width="150" minWidth="40" maxWidth="4000" editable="NO" id="requestsTableLbStateTextColumn">
+<tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="State">
+<color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+</tableHeaderCell>
+<textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="requestsTableLbStateTextCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="arrangedObjects.lbStateText" id="requestsTableLbStateTextValue"/></connections>
+</tableColumn>
+</tableColumns>
+</tableView>
+</subviews>
+</clipView>
+<scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="requestsTableHScroller">
+<rect key="frame" x="1" y="488" width="878" height="15"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+</scroller>
+<scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="requestsTableVScroller">
+<rect key="frame" x="864" y="1" width="15" height="502"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" heightSizable="YES"/>
+</scroller>
+<tableHeaderView key="headerView" wantsLayer="YES" id="requestsTableHeader">
+<rect key="frame" x="0" y="0" width="878" height="23"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+</tableHeaderView>
+</scrollView>
+<button toolTip="New Request…" verticalHuggingPriority="750" identifier="newRequest" id="newRequest">
+<rect key="frame" x="10" y="21" width="24" height="23"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="smallSquare" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="newRequestCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="newRequest:" target="-2" id="newRequestAction"/>
+</connections>
+</button>
+<button toolTip="It was turned down: to be decided again" verticalHuggingPriority="750" identifier="askAgain" id="askAgain">
+<rect key="frame" x="496" y="6" width="106" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Ask Again" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="askAgainCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="askAgain:" target="-2" id="askAgainAction"/>
+<binding destination="-2" name="enabled" keyPath="canAskAgain" id="askAgainEnabled"/>
+</connections>
+</button>
+<button toolTip="No work order is made of it" verticalHuggingPriority="750" identifier="turnDownRequest" id="turnDownRequest">
+<rect key="frame" x="606" y="6" width="112" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Turn Down" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="turnDownRequestCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="turnDownRequest:" target="-2" id="turnDownRequestAction"/>
+<binding destination="-2" name="enabled" keyPath="canDecideRequest" id="turnDownRequestEnabled"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="orderRequest" id="orderRequest">
+<rect key="frame" x="722" y="6" width="168" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Make Work Order…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="orderRequestCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="orderRequest:" target="-2" id="orderRequestAction"/>
+<binding destination="-2" name="enabled" keyPath="canDecideRequest" id="orderRequestEnabled"/>
+</connections>
+</button>
+</subviews>
+</view>
+</tabViewItem>
 <tabViewItem label="Work Orders" identifier="workOrders" id="workOrdersItem">
 <view key="view" id="workOrdersItemView">
 <rect key="frame" x="0" y="0" width="900" height="600"/>
@@ -310,7 +502,7 @@
 <rect key="frame" x="1" y="1" width="878" height="502"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
 <subviews>
-<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" headerView="workOrdersTableHeader" identifier="workOrdersTable" id="workOrdersTable">
+<tableView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="YES" autosaveColumns="NO" headerView="workOrdersTableHeader" identifier="workOrdersTable" id="workOrdersTable">
 <rect key="frame" x="0" y="0" width="878" height="479"/>
 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
 <size key="intercellSpacing" width="3" height="2"/>
@@ -395,6 +587,28 @@
 </buttonCell>
 <connections>
 <action selector="newWorkOrder:" target="-2" id="newWorkOrderAction"/>
+</connections>
+</button>
+<button toolTip="Cancel the work orders chosen" verticalHuggingPriority="750" identifier="cancelOrders" id="cancelOrders">
+<rect key="frame" x="422" y="6" width="140" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel Orders…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelOrdersCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="cancelOrders:" target="-2" id="cancelOrdersAction"/>
+<binding destination="workOrdersList" name="enabled" keyPath="selectedObjects.@count" id="cancelOrdersEnabled"/>
+</connections>
+</button>
+<button toolTip="Give the work orders chosen a day, a person, or both" verticalHuggingPriority="750" identifier="changeOrders" id="changeOrders">
+<rect key="frame" x="566" y="6" width="110" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Change…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="changeOrdersCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="changeOrders:" target="-2" id="changeOrdersAction"/>
+<binding destination="workOrdersList" name="enabled" keyPath="selectedObjects.@count" id="changeOrdersEnabled"/>
 </connections>
 </button>
 <button verticalHuggingPriority="750" identifier="newJob" id="newJob">
@@ -534,6 +748,16 @@
 <autoresizingMask key="autoresizingMask" widthSizable="YES"/>
 </tableHeaderView>
 </scrollView>
+<button toolTip="The same work due on several assets at about the same time, as one job" verticalHuggingPriority="750" identifier="dueTogether" id="dueTogether">
+<rect key="frame" x="620" y="6" width="166" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="New Job from Due…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="dueTogetherCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="newJobFromDue:" target="-2" id="dueTogetherAction"/>
+</connections>
+</button>
 <button verticalHuggingPriority="750" identifier="openSchedule" id="openSchedule">
 <rect key="frame" x="790" y="6" width="100" height="32"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
@@ -1457,6 +1681,150 @@
 </subviews>
 </view>
 </tabViewItem>
+<tabViewItem label="row-requestsTable" identifier="row-requestsTable" id="screenInspector-row-requestsTable">
+<view key="view" id="screenInspector-row-requestsTableView">
+<rect key="frame" x="0" y="0" width="300" height="340"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowrequestsTable0Label">
+<rect key="frame" x="4" y="310" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Request:" id="rowrequestsTable0LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowrequestsTable0" id="rowrequestsTable0">
+<rect key="frame" x="106" y="292" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowrequestsTable0Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="selection.lbTitle" id="rowrequestsTable0Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowrequestsTable1Label">
+<rect key="frame" x="4" y="267" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Asset:" id="rowrequestsTable1LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowrequestsTable1" id="rowrequestsTable1">
+<rect key="frame" x="106" y="249" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowrequestsTable1Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="selection.lbAssetText" id="rowrequestsTable1Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowrequestsTable2Label">
+<rect key="frame" x="4" y="224" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Priority:" id="rowrequestsTable2LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowrequestsTable2" id="rowrequestsTable2">
+<rect key="frame" x="106" y="224" width="186" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowrequestsTable2Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="selection.lbPriorityText" id="rowrequestsTable2Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowrequestsTable3Label">
+<rect key="frame" x="4" y="199" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Asked:" id="rowrequestsTable3LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowrequestsTable3" id="rowrequestsTable3">
+<rect key="frame" x="106" y="199" width="186" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowrequestsTable3Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="selection.lbAskedText" id="rowrequestsTable3Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowrequestsTable4Label">
+<rect key="frame" x="4" y="174" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="By:" id="rowrequestsTable4LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowrequestsTable4" id="rowrequestsTable4">
+<rect key="frame" x="106" y="174" width="186" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowrequestsTable4Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="selection.lbAskedByText" id="rowrequestsTable4Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowrequestsTable5Label">
+<rect key="frame" x="4" y="149" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="From:" id="rowrequestsTable5LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowrequestsTable5" id="rowrequestsTable5">
+<rect key="frame" x="106" y="131" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowrequestsTable5Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="selection.lbOriginText" id="rowrequestsTable5Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowrequestsTable6Label">
+<rect key="frame" x="4" y="106" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="State:" id="rowrequestsTable6LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowrequestsTable6" id="rowrequestsTable6">
+<rect key="frame" x="106" y="88" width="186" height="35"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowrequestsTable6Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="selection.lbStateText" id="rowrequestsTable6Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowrequestsTable7Label">
+<rect key="frame" x="4" y="63" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Note:" id="rowrequestsTable7LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowrequestsTable7" id="rowrequestsTable7">
+<rect key="frame" x="106" y="11" width="186" height="69"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="wordWrapping" selectable="YES" alignment="left" title="" id="rowrequestsTable7Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="requestsList" name="value" keyPath="selection.lbNoteText" id="rowrequestsTable7Value">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+</subviews>
+</view>
+</tabViewItem>
 <tabViewItem label="row-schedulesTable" identifier="row-schedulesTable" id="screenInspector-row-schedulesTable">
 <view key="view" id="screenInspector-row-schedulesTableView">
 <rect key="frame" x="0" y="0" width="300" height="340"/>
@@ -1722,6 +2090,224 @@
 </tabView>
 </subviews>
 </customView>
+<window title="New Request" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="requestPanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="220"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="requestPanelContent">
+<rect key="frame" x="0" y="0" width="440" height="220"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestIntro">
+<rect key="frame" x="20" y="178" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="Its owner makes a work order of it, or turns it down." id="requestIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestAssetLabel">
+<rect key="frame" x="4" y="146" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Asset:" id="requestAssetLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="requestAsset" id="requestAsset">
+<rect key="frame" x="106" y="144" width="200" height="20"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="" id="requestAssetCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="RequestWorkForm" name="value" keyPath="selection.vehicle.lbTitle" id="requestAssetValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<button toolTip="Choose the asset the work is on" verticalHuggingPriority="750" identifier="chooseRequestAsset" id="chooseRequestAsset">
+<rect key="frame" x="314" y="138" width="110" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="chooseRequestAssetCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="chooseRequestAsset:" target="-2" id="chooseRequestAssetAction"/>
+</connections>
+</button>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestTitleLabel">
+<rect key="frame" x="4" y="116" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="What:" id="requestTitleLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="requestTitle" id="requestTitle">
+<rect key="frame" x="106" y="114" width="314" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="requestTitleCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="RequestWorkForm" name="value" keyPath="selection.title" id="requestTitleValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestPriorityLabel">
+<rect key="frame" x="4" y="86" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Priority:" id="requestPriorityLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<popUpButton verticalHuggingPriority="750" identifier="requestPriority" id="requestPriority">
+<rect key="frame" x="104" y="81" width="160" height="26"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="requestPriorityCell">
+<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<menu key="menu" id="requestPriorityMenu">
+<items>
+<menuItem title="Urgent" id="requestPriorityUrgent"/>
+<menuItem title="High" id="requestPriorityHigh"/>
+<menuItem title="Normal" id="requestPriorityNormal"/>
+<menuItem title="Low" id="requestPriorityLow"/>
+</items>
+</menu>
+</popUpButtonCell>
+<connections>
+<binding destination="RequestWorkForm" name="selectedValue" keyPath="selection.priority" id="requestPriorityChosen"/>
+</connections>
+</popUpButton>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="requestNoteLabel">
+<rect key="frame" x="4" y="56" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Note:" id="requestNoteLabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField verticalHuggingPriority="750" identifier="requestNote" id="requestNote">
+<rect key="frame" x="106" y="54" width="314" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" id="requestNoteCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="RequestWorkForm" name="value" keyPath="selection.note" id="requestNoteValue"><dictionary key="options"><bool key="NSContinuouslyUpdatesValue" value="YES"/></dictionary></binding></connections>
+</textField>
+<button verticalHuggingPriority="750" identifier="cancelRequest" id="cancelRequest">
+<rect key="frame" x="220" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelRequestCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissRequestPanel:" target="-2" id="cancelRequestAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="createRequest" id="createRequest">
+<rect key="frame" x="324" y="12" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Ask" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="createRequestCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="createRequest:" target="-2" id="createRequestAction"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
+<window title="Change Work Orders" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="ordersChangePanel" customClass="NSPanel">
+<windowStyleMask key="styleMask" titled="YES"/>
+<rect key="contentRect" x="200" y="200" width="440" height="175"/>
+<rect key="screenRect" x="0" y="0" width="1920" height="1080"/>
+<view key="contentView" id="ordersChangePanelContent">
+<rect key="frame" x="0" y="0" width="440" height="175"/>
+<autoresizingMask key="autoresizingMask"/>
+<subviews>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="changeIntro">
+<rect key="frame" x="20" y="138" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="left" title="What is ticked is set on each work order chosen." id="changeIntroCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<button verticalHuggingPriority="750" identifier="changesDate" id="changesDate">
+<rect key="frame" x="20" y="105" width="110" height="18"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="check" title="Planned for:" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="changesDateCell">
+<behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections><binding destination="-2" name="value" keyPath="ordersChange.changesDate" id="changesDateValue"/></connections>
+</button>
+<datePicker verticalHuggingPriority="750" identifier="changeDate" id="changeDate">
+<rect key="frame" x="136" y="101" width="140" height="27"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<datePickerCell key="cell" borderStyle="bezel" alignment="left" id="changeDateCell">
+<font key="font" metaFont="system"/>
+<color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+<datePickerElements key="datePickerElements" year="YES" month="YES" day="YES"/>
+</datePickerCell>
+<connections>
+<binding destination="-2" name="value" keyPath="ordersChange.date" id="changeDateValue"/>
+<binding destination="-2" name="enabled" keyPath="ordersChange.changesDate" id="changeDateEnabled"/>
+</connections>
+</datePicker>
+<button verticalHuggingPriority="750" identifier="changesAssignee" id="changesAssignee">
+<rect key="frame" x="20" y="75" width="110" height="18"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<buttonCell key="cell" type="check" title="Assigned to:" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="changesAssigneeCell">
+<behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections><binding destination="-2" name="value" keyPath="ordersChange.changesAssignee" id="changesAssigneeValue"/></connections>
+</button>
+<popUpButton verticalHuggingPriority="750" identifier="changeAssignee" id="changeAssignee">
+<rect key="frame" x="134" y="70" width="286" height="26"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="border" imageScaling="proportionallyDown" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="changeAssigneeCell">
+<behavior key="behavior" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<menu key="menu" id="changeAssigneeMenu"/>
+</popUpButtonCell>
+<connections>
+<binding destination="-2" name="content" keyPath="ordersChange.assignees" id="changeAssigneeContent"><dictionary key="options"><string key="NSNullPlaceholder">Nobody</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+<binding destination="-2" name="contentValues" keyPath="ordersChange.assignees.lbTitle" previousBinding="changeAssigneeContent" id="changeAssigneeValues"/>
+<binding destination="-2" name="selectedObject" keyPath="ordersChange.assignee" previousBinding="changeAssigneeValues" id="changeAssigneeChosen"><dictionary key="options"><string key="NSNullPlaceholder">Nobody</string><bool key="NSInsertsNullPlaceholder" value="YES"/></dictionary></binding>
+<binding destination="-2" name="enabled" keyPath="ordersChange.changesAssignee" id="changeAssigneeEnabled"/>
+</connections>
+</popUpButton>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="changeSummary" id="changeSummary">
+<rect key="frame" x="20" y="46" width="400" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="changeSummaryCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="-2" name="value" keyPath="ordersChange.summary" id="changeSummaryValue">
+<dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
+</binding></connections>
+</textField>
+<button verticalHuggingPriority="750" identifier="cancelChange" id="cancelChange">
+<rect key="frame" x="220" y="10" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Cancel" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cancelChangeCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+<string key="keyEquivalent" base64-UTF8="YES">
+Gw
+</string>
+</buttonCell>
+<connections>
+<action selector="dismissOrdersChange:" target="-2" id="cancelChangeAction"/>
+</connections>
+</button>
+<button verticalHuggingPriority="750" identifier="applyChange" id="applyChange">
+<rect key="frame" x="324" y="10" width="100" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Change" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" keyEquivalent="&#13;" id="applyChangeCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="applyOrdersChange:" target="-2" id="applyChangeAction"/>
+<binding destination="-2" name="enabled" keyPath="ordersChange.canApply" id="applyChangeEnabled"/>
+</connections>
+</button>
+</subviews>
+</view>
+</window>
 <window title="New Job" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" animationBehavior="default" id="jobPanel" customClass="NSPanel">
 <windowStyleMask key="styleMask" titled="YES"/>
 <rect key="contentRect" x="200" y="200" width="440" height="200"/>

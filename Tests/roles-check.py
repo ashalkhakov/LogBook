@@ -19,7 +19,11 @@ Carl is no one of it.
   logbook's;
 - a transfer asked for out of the garage to a second warehouse, which
   Erin keeps: Move the stock is offered to the garage's keepers (Bob, and
-  Dave and Anna, who keep what they manage), not Erin, nor Carl.
+  Dave and Anna, who keep what they manage), not Erin, nor Carl;
+- a work order on Anna's generator, which Bob and Carl may use, assigned to
+  Bob: he records what he did, its tasks too, and raises it again; he does
+  not remove it. Carl, whose it is not, records none of it; a request of
+  Bob's is not his to turn down.
 """
 import json
 import socket
@@ -82,6 +86,7 @@ def main():
                     sys.exit("the server stopped: " + log.read())
                 time.sleep(0.1)
         walk(odata, workflow)
+        assigned(odata)
     finally:
         server.terminate()
         server.wait()
@@ -90,6 +95,44 @@ def main():
             print("the server's log:\n" + log.read())
     print("roles: %d failed" % len(failures))
     sys.exit(1 if failures else 0)
+
+
+def assigned(odata):
+    def put(kind, user, **values):
+        values = {"Id": str(uuid.uuid4()), **values}
+        if kind in ("Service", "WorkRequest"):
+            return values["Id"], *request("POST", odata + "Records", {"@odata.type": "#Default." + kind, **values}, user=user)
+        return values["Id"], *request("POST", odata + kind, values, user=user)
+
+    for user in (BOB, CARL):
+        request("GET", odata + "Users", user=user)
+        request("POST", odata + "Users", {"Email": user}, user=ANNA)
+    status, made = request("POST", odata + "Users('%s')/Default.MakeAsset" % ANNA,
+                           {"Name": "Yard 1", "Make": "Honda", "Model": "EU22", "Kind": "Generator", "Meter": "h", "Reading": 10}, user=ANNA)
+    check("Anna's generator made", status == 200, made)
+    asset = {"Vehicle@odata.bind": "Assets(%s)" % made["Id"]}
+    for user in (BOB, CARL):
+        put("VehicleDrivers", ANNA, **asset, **{"User@odata.bind": "Users('%s')" % user})
+    work = {"Title": "Oil", "Currency": "EUR", "MaintenanceType@odata.bind": "MaintenanceTypes('Corrective, deferred')", **asset}
+    order, status, body = put("Service", ANNA, WorkState="Planned", PlannedDate="2030-01-05", **work, **{"Assignee@odata.bind": "Users('%s')" % BOB})
+    check("a work order on it, assigned to Bob", status == 201, body)
+    said = {"@odata.type": "#Default.Service", "Note": "Done by noon"}
+    status, body = request("PATCH", odata + "Records(%s)" % order, said, user=CARL)
+    check("Carl, whose it is not, records nothing of it", status == 403, (status, body))
+    status, body = request("PATCH", odata + "Records(%s)" % order, said, user=BOB)
+    check("Bob, whose it is, does", status in (200, 204), (status, body))
+    _, status, body = put("ServiceItems", BOB, Task="Oil change", **{"Service@odata.bind": "Records(%s)/Default.Service" % order})
+    check("and its tasks", status == 201, (status, body))
+    _, status, body = put("Service", BOB, WorkState="Draft", PlannedDate="2030-02-05", **work,
+                          **{"RaisedAgainFrom@odata.bind": "Records(%s)/Default.Service" % order})
+    check("and raises it again for another day", status == 201, (status, body))
+    status, body = request("DELETE", odata + "Records(%s)" % order, user=BOB)
+    check("he does not remove it", status == 403, (status, body))
+    asked, status, body = put("WorkRequest", BOB, Title="Leaks", Priority="High", RequestedAt="2027-01-01T10:00:00Z", **asset,
+                              **{"RequestedBy@odata.bind": "Users('%s')" % BOB})
+    check("Bob asks for work", status == 201, (status, body))
+    status, body = request("PATCH", odata + "Records(%s)" % asked, {"@odata.type": "#Default.WorkRequest", "TurnedDownOn": "2027-01-02"}, user=BOB)
+    check("its answer is Anna's, not his", status == 403, (status, body))
 
 
 def walk(odata, workflow):
