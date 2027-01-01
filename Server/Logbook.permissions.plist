@@ -195,6 +195,12 @@
     // the place, its container and theirs are named, not recursed.
     FunctionalLocation = {
       keeper   = ( { where = "keeper.email IN $user"; } );
+      // Its labels are printed by who works there, its code given or taken
+      // by who keeps it.
+      labeller = ( { relation = worker; } );
+      tagger   = ( { relation = keepers; } );
+      "call.TakeCode" = ( { relation = tagger; } );
+      "call.MakeCode" = ( { relation = labeller; } );
       Overseer = ( { direct = YES; } );
       crew     = ( { relation = member; from = crewCoverages; } );
       crewUp   = ( { relation = crew; }, { relation = crew; from = container; } );
@@ -381,27 +387,53 @@
     Location = {
       manager = ( { relation = manager; from = warehouse; } );
       keeper  = ( { relation = keeper; from = warehouse; } );
+      labeller = ( { relation = keeper; } );
+      tagger   = ( { relation = manager; } );
+      "call.TakeCode" = ( { relation = tagger; } );
+      "call.MakeCode" = ( { relation = labeller; } );
       read    = ( { relation = read; from = warehouse; } );
       insert  = ( { relation = manager; } );
       update  = ( { relation = manager; } );
       delete  = ( { relation = manager; } );
     };
-    // The label printers: the catalog's owner's; its warehouses' staff
-    // print on them (LBPrintActions.h).
+    // The label printers, everyone's: seen and printed on by anyone signed
+    // in (of what they may label: each thing's labeller, asked by the
+    // action, LBPrintActions.h), set up by anyone, changed by who did.
     Printer = {
-      read   = ( { relation = read; from = catalog; } );
-      insert = ( { relation = owner; from = catalog; } );
-      update = ( { relation = owner; from = catalog; } );
-      delete = ( { relation = owner; from = catalog; } );
-      "call.PrintLabels" = ( { relation = keeper; from = catalog; } );
-      "call.TestPrint"   = ( { relation = owner; from = catalog; } );
+      keeper = ( { where = "keeper.email IN $user"; }, { where = "keeper == nil AND $user.@count > 0"; } );
+      read   = ( { where = "$user.@count > 0"; } );
+      insert = ( { where = "$user.@count > 0"; } );
+      update = ( { relation = keeper; } );
+      delete = ( { relation = keeper; } );
+      "call.PrintLabels" = ( { where = "$user.@count > 0"; } );
+      "call.TestPrint"   = ( { relation = keeper; } );
+    };
+    // Where codes come from, one a kind, everyone's: seen by anyone signed
+    // in; set by whoever does first, then by them alone. The server makes
+    // them, and takes the codes.
+    CodePool = {
+      keeper = ( { where = "keeper.email IN $user"; }, { where = "keeper == nil AND $user.@count > 0"; } );
+      read   = ( { where = "$user.@count > 0"; } );
+      insert = ( { where = "FALSEPREDICATE"; } );
+      update = ( { relation = keeper; } );
+      delete = ( { where = "FALSEPREDICATE"; } );
     };
     // A label is made as it is printed (the server's action); stuck on by
     // the staff who scan it. Removed with what it is of.
     Label = {
-      read   = ( { relation = read; from = location; }, { relation = read; from = stockUnit; } );
-      update = ( { relation = keeper; from = location; }, { relation = keeper; from = stockUnit; } );
-      delete = ( { relation = manager; from = location; }, { relation = owner; from = stockUnit; } );
+      read   = ( { relation = read; from = location; }, { relation = read; from = stockUnit; }, { relation = read; from = functionalLocation; } );
+      // By no request: a right not named is anyone's.
+      insert = ( { where = "FALSEPREDICATE"; } );
+      update = ( { relation = labeller; from = location; }, { relation = labeller; from = stockUnit; }, { relation = labeller; from = functionalLocation; } );
+      delete = ( { relation = tagger; from = location; }, { relation = tagger; from = stockUnit; }, { relation = tagger; from = functionalLocation; } );
+    };
+    // Each code given, by whom and when: the server's to write, seen by
+    // whoever sees what it was given to.
+    TagAssignment = {
+      read   = ( { relation = read; from = location; }, { relation = read; from = stockUnit; }, { relation = read; from = functionalLocation; } );
+      insert = ( { where = "FALSEPREDICATE"; } );
+      update = ( { where = "FALSEPREDICATE"; } );
+      delete = ( { where = "FALSEPREDICATE"; } );
     };
     ReorderRule = {
       read   = ( { relation = read; from = warehouse; } );
@@ -469,6 +501,12 @@
       user   = ( { relation = driver; from = asset; } );
       owner  = ( { relation = owner; from = stockItem; } );
       keeper = ( { relation = keeper; from = stockItem; } );
+      // An asset's label is its unit's: printed by who works with either,
+      // its code given or taken by the owner of either.
+      labeller = ( { relation = keeper; }, { relation = user; } );
+      tagger   = ( { relation = owner; }, { relation = owner; from = asset; } );
+      "call.TakeCode" = ( { relation = tagger; } );
+      "call.MakeCode" = ( { relation = labeller; } );
       read   = ( { relation = read; from = stockItem; }, { relation = user; } );
       insert = ( { relation = owner; from = stockItem; } );
       update = ( { relation = owner; from = stockItem; } );

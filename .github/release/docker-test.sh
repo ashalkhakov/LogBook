@@ -120,7 +120,7 @@ post 18093 Users '{"Email":"anna@example.org"}' logbook-labels
 post 18093 Catalogs "{\"Id\":\"$catalog\",\"CatalogName\":\"Garage\",\"Currency\":\"EUR\",\"CatalogOwner@odata.bind\":\"Users('anna@example.org')\"}" logbook-labels
 post 18093 Warehouses "{\"Id\":\"$warehouse\",\"WarehouseName\":\"Main\",\"Catalog@odata.bind\":\"Catalogs($catalog)\"}" logbook-labels
 post 18093 Locations "{\"Id\":\"$shelf\",\"LocationName\":\"Полка A\",\"Warehouse@odata.bind\":\"Warehouses($warehouse)\"}" logbook-labels
-post 18093 Printers "{\"Id\":\"$printer\",\"PrinterName\":\"Zebra\",\"PrinterAddress\":\"ipp://logbook-printer:6631/printers/Labels\",\"LabelWidth\":76.2,\"LabelHeight\":88.9,\"DotsPerInch\":203,\"Catalog@odata.bind\":\"Catalogs($catalog)\"}" logbook-labels
+post 18093 Printers "{\"Id\":\"$printer\",\"PrinterName\":\"Zebra\",\"PrinterAddress\":\"ipp://logbook-printer:6631/printers/Labels\",\"LabelWidth\":58,\"LabelHeight\":40,\"DotsPerInch\":203}" logbook-labels
 status=$(curl -s -o "$answer" -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
   "http://127.0.0.1:18093/odata/Printers($printer)/Default.PrintLabels" -d "{\"Locations\":[\"$shelf\"]}")
 [ "$status" = 200 ] || { echo "the label not printed: $status $(cat "$answer")"; docker logs logbook-labels; exit 1; }

@@ -17,7 +17,7 @@
 #import <CoreData/CoreData.h>
 #import <ODataSync/ODataSignIn.h>
 
-@class User, LBLocalStore;
+@class User, LBLocalStore, LBCodeMove;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -63,6 +63,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)identifyInserted;
 // The same of a context -newContext made.
 - (BOOL)saveContext:(NSManagedObjectContext *)context error:(NSError **)error;
+// Offline first: whether a code given to a thing, being saved, that is on
+// another is to be moved to it: the user asked. YES, the rest is saved and
+// the server moves it (LBPrinting.h; NO of the save, and why, where it does
+// not); NO, the thing keeps the code it had. nil: refused, as a rule is.
+@property (nonatomic, copy, nullable) BOOL (^movesCode)(LBCodeMove *move);
 
 // Offline first: synced now, waited for; NO, and why, where the server
 // does not answer (online: YES, there is nothing to sync).

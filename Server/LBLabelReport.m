@@ -14,12 +14,30 @@
 @end
 
 @implementation LBLabelReport {
-    NSURL *_url;
+    NSArray<NSURL *> *_urls;
 }
 
-- (instancetype)initWithURL:(NSURL *)url {
-    if ((self = [super init])) _url = url;
+- (instancetype)initWithURLs:(NSArray<NSURL *> *)urls {
+    if ((self = [super init])) _urls = [urls copy];
     return self;
+}
+
+/* The report whose shape fills a page so wide and high the most. */
+- (RDLReport *)reportForWidth:(double)width height:(double)height error:(NSError **)error {
+    RDLReport *best = nil;
+    double filled = 0;
+    for (NSURL *url in _urls) {
+        NSString *xml = [NSString stringWithContentsOfURL:url encoding:NSUTF8StringEncoding error:error];
+        RDLReport *report = xml ? [RDLParser reportFromXMLString:xml error:error] : nil;
+        if (!report) return nil;
+        double w = report.page.pageWidth, h = report.page.pageHeight;
+        if (!(w > 0 && h > 0)) return LBFail(error, @"The label's report has no page size."), nil;
+        double by = MIN(width / w, height / h), fills = by * by * w * h;
+        if (best && fills <= filled) continue;
+        best = report;
+        filled = fills;
+    }
+    return best;
 }
 
 /* The report's own text sizes, in a style: a text's, or a run's. */
@@ -52,6 +70,74 @@ static void LBFit(RDLReport *report, double width, double height, NSInteger dots
     report.page.pageHeight = height;
 }
 
+/* How wide a character is at most on the average, of its font's size: the
+   labels' font is DejaVu Sans, wide, bold wider still. Counted, not
+   measured: the same on every system. */
+static const double LBRegularWidth = 0.62, LBBoldWidth = 0.74, LBLineHeight = 1.2;
+/* As small as a text is made to fit, of its own size. */
+static const double LBSmallest = 0.45;
+
+/* The lines the text takes, so many characters in each; a word longer than
+   a line is broken: NSNotFound, where words are to be left whole. */
+static NSUInteger LBLines(NSString *text, NSUInteger perLine, BOOL breaking) {
+    NSUInteger lines = 1, at = 0;
+    for (NSString *word in [text componentsSeparatedByString:@" "]) {
+        NSUInteger length = word.length;
+        if (length > perLine && !breaking) return NSNotFound;
+        if (at && at + 1 + length > perLine) {
+            lines++;
+            at = 0;
+        }
+        at += (at ? 1 : 0) + length;
+        while (at > perLine) {
+            lines++;
+            at -= perLine;
+        }
+    }
+    return lines;
+}
+
+/* The font size at which the text fits the box (points), its own or
+   smaller; what still does not fit at the smallest is left off, said so by
+   an ellipsis (the text given back). */
+static double LBFitText(NSString **text, double size, double width, double height, double em) {
+    for (double by = 1; by >= LBSmallest; by -= 0.05) {
+        NSUInteger perLine = (NSUInteger)(width / (size * by * em));
+        NSUInteger room = MAX((NSUInteger)(height / (size * by * LBLineHeight)), 1);
+        NSUInteger lines = perLine ? LBLines(*text, perLine, by < LBSmallest + 0.1) : NSNotFound;
+        if (lines <= room) return size * by;
+    }
+    double smallest = size * LBSmallest;
+    NSUInteger perLine = MAX((NSUInteger)(width / (smallest * em)), 1), room = MAX((NSUInteger)(height / (smallest * LBLineHeight)), 1);
+    NSString *said = *text;
+    while (said.length > 1 && LBLines(said, perLine, YES) > room) {
+        NSRange last = [said rangeOfComposedCharacterSequenceAtIndex:said.length - ([said hasSuffix:@"…"] ? 2 : 1)];
+        said = [[said substringToIndex:last.location] stringByAppendingString:@"…"];
+    }
+    *text = said;
+    return smallest;
+}
+
+/* The report's texts sized for the label's: what its parameters are then. */
+static NSDictionary *LBFitTexts(RDLReport *report, LBLabelText *label) {
+    NSMutableDictionary *parameters = [@{ @"Code" : label.code, @"Title" : label.title, @"Detail" : label.detail } mutableCopy];
+    for (RDLItem *item in report.body.items) {
+        if (![item isKindOfClass:[RDLTextbox class]]) continue;
+        RDLTextRun *run = ((RDLTextbox *)item).paragraphs.firstObject.runs.firstObject;
+        NSString *value = run.value.source;
+        for (NSString *name in parameters.allKeys) {
+            if (![value isEqualToString:[NSString stringWithFormat:@"=Parameters!%@.Value", name]] || !run.style.fontSize) continue;
+            NSString *text = parameters[name];
+            BOOL bold = run.style.fontWeight == RDLFontWeightBold;
+            double size = LBFitText(&text, run.style.fontSize.points, item.width * 72, item.height * 72, bold ? LBBoldWidth : LBRegularWidth);
+            run.style.fontSize = [RDLLength points:size];
+            /* The code's text is the code: never shortened. */
+            if (![name isEqualToString:@"Code"]) parameters[name] = text;
+        }
+    }
+    return parameters;
+}
+
 - (NSData *)PDFOfLabels:(NSArray<LBLabelText *> *)labels width:(double)millimetresWide height:(double)millimetresHigh
             dotsPerInch:(NSInteger)dotsPerInch error:(NSError **)error {
     @synchronized([LBLabelReport class]) {
@@ -60,15 +146,14 @@ static void LBFit(RDLReport *report, double width, double height, NSInteger dots
            (gnustep-patches' libgnustep-headless), unless another is asked for. */
         [[NSUserDefaults standardUserDefaults] registerDefaults:@{ @"GSBackend" : @"libgnustep-headless" }];
 #endif
-        NSString *xml = [NSString stringWithContentsOfURL:_url encoding:NSUTF8StringEncoding error:error];
-        RDLReport *report = xml ? [RDLParser reportFromXMLString:xml error:error] : nil;
-        if (!report) return nil;
-        if (!(report.page.pageWidth > 0 && report.page.pageHeight > 0)) return LBFail(error, @"The label's report has no page size."), nil;
-        LBFit(report, millimetresWide / 25.4, millimetresHigh / 25.4, dotsPerInch);
         NSMutableArray<RDLLaidOutPage *> *pages = [NSMutableArray array];
         for (LBLabelText *label in labels) {
-            NSArray *its = [RDLGenerator pagesForReport:report
-                                             parameters:@{ @"Code" : label.code, @"Title" : label.title, @"Detail" : label.detail }];
+            /* A report each: a page is drawn by its report's styles, which
+               are fitted to the label's texts. */
+            RDLReport *report = [self reportForWidth:millimetresWide height:millimetresHigh error:error];
+            if (!report) return nil;
+            LBFit(report, millimetresWide / 25.4, millimetresHigh / 25.4, dotsPerInch);
+            NSArray *its = [RDLGenerator pagesForReport:report parameters:LBFitTexts(report, label)];
             if (its.count != 1) {
                 return LBFail(error, [NSString stringWithFormat:@"The label of %@ takes %lu pages.", label.code, (unsigned long)its.count]), nil;
             }

@@ -137,13 +137,13 @@ SERVER = Server/LBServer.m Server/LBPermissions.m Server/LBActions.m Server/LBSt
 WORKFLOWKIT_DIRS ?= $(foreach f,WorkflowKit WorkflowKitOData,$(abspath .deps/$(f).xcframework/macos-arm64_x86_64))
 WFBUILD ?= $(abspath .deps/bin/wf-build)
 
-$(BUILD)/logbook-server: $(MODEL)/.made $(SERVER) Server/LBPermissions.h Server/LBActions.h Server/LBStockActions.h Server/LBWorkflow.h Shared/LBProcedures.h Shared/LBStockProcedures.h $(wildcard Server/LBPrint*.h Server/LBLabel*.h) Shared/LBTags.h Shared/LBLabels.h $(GENERATED)/.made $(ORMKIT_PRODUCTS)/ORMRuntime.framework $(BUILD)/Logbook.wfdeployment $(BUILD)/Label.rdl
+$(BUILD)/logbook-server: $(MODEL)/.made $(SERVER) Server/LBPermissions.h Server/LBActions.h Server/LBStockActions.h Server/LBWorkflow.h Shared/LBProcedures.h Shared/LBStockProcedures.h $(wildcard Server/LBPrint*.h Server/LBLabel*.h) Shared/LBTags.h Shared/LBLabels.h $(GENERATED)/.made $(ORMKIT_PRODUCTS)/ORMRuntime.framework $(BUILD)/Logbook.wfdeployment $(BUILD)/Label.rdl $(BUILD)/LabelTall.rdl
 	$(CC) $(FLAGS) $(INC) $(addprefix -F,$(WORKFLOWKIT_DIRS) $(RDLKIT_DIRS)) $(SERVER) $(GENERATED)/*.m $(LIBS) \
 	  $(addprefix -F,$(WORKFLOWKIT_DIRS) $(RDLKIT_DIRS)) $(addprefix -Wl$(comma)-rpath$(comma),$(WORKFLOWKIT_DIRS) $(RDLKIT_DIRS)) -framework WorkflowKitOData -framework WorkflowKit \
 	  -framework RDLKit -framework AppKit -o $@
 
 # What a label looks like, beside the server (Server/LBLabelReport.h).
-$(BUILD)/Label.rdl: Server/Label.rdl
+$(BUILD)/%.rdl: Server/%.rdl
 	mkdir -p $(BUILD) && cp $< $@
 
 # The model's processes (Model/*.bpmn), with the model and the flow they
@@ -203,7 +203,7 @@ $(TESTS): $(MODEL)/.made $(TEST_SOURCES) Tests/LBTestCase.h $(TEST_SHARED) $(wil
 	codesign --force --sign "$(CODE_SIGN_IDENTITY)" $@
 
 # The stock model's derivations and rules checked over a store of its own.
-STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBLabels.m Shared/LBDisplay.m Shared/LBProcedures.m \
+STOCK = Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBShelves.m Shared/LBTags.m Shared/LBLabels.m Shared/LBDisplay.m Shared/LBProcedures.m \
 	$(MODEL)/Constraints/LogbookValidation.m
 
 

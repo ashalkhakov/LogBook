@@ -5,6 +5,8 @@
 #import "LBWorkOrdersPhone.h"
 #import "LBFormRows.h"
 #import "LBAreasPhone.h"
+#import "LBPrinting.h"
+#import "StockItem+CoreDataClass.h"
 #import "LBWorkOrderSteps.h"
 #import "FunctionalLocation+CoreDataClass.h"
 #import "Installation+CoreDataClass.h"
@@ -569,6 +571,37 @@ static BOOL LBSame(id number, NSString *value) {
     [items.navigationController popToRootViewControllerAnimated:NO];
 }
 
+/* A place's and an asset's labels, as a shelf's are: the yard's printed,
+   given its code; its page by it, what is there; its
+   label and the Golf's ticked off; then the yard's label moved to the
+   Golf, by the server, which keeps who gave each. */
+- (void)placeLabelSteps:(LBAreasViewController *)areas yard:(FunctionalLocation *)yard golf:(Vehicle *)golf store:(LBLocalStore *)store {
+    LBPrinting *printing = [[LBPrinting alloc] initWithStore:store];
+    NSError *error = nil;
+    Printer *printer = [Printer lb_newNamed:@"Zebra" inContext:store.context];
+    printer.printerAddress = LBPrinterAddress ?: @"";
+    LBSay([store save:&error], [NSString stringWithFormat:@"a printer for the yard's labels (%@)", error.localizedDescription]);
+    LBSay([printing printLabelsOf:@[ yard, golf.stockUnit ] on:printer error:&error] && [yard.assetTag hasPrefix:@"PL-"] && [golf.stockUnit.assetTag isEqual:@"GOLF-01"],
+          [NSString stringWithFormat:@"the yard's label printed and the Golf's, its code kept (%@ %@)", yard.assetTag, error.localizedDescription]);
+    NSString *code = [yard.assetTag copy];
+    LBPlaceViewController *page = (LBPlaceViewController *)[areas scanned:code];
+    LBSpin(0.5);
+    NSArray *rows = [page isKindOfClass:[LBPlaceViewController class]] ? [page shownRows] : @[];
+    LBSay([rows containsObject:@"Where: Leipzig yard"] && [rows containsObject:@"Label: To stick on"] && [rows containsObject:@"Golf"] && [rows containsObject:@"Oil service"],
+          [NSString stringWithFormat:@"its label scanned: its page, the Golf there and its open work (%@)", [rows componentsJoinedByString:@"; "]]);
+    LBStockLabelsViewController *labels = [[LBStockLabelsViewController alloc] initWithStore:store labels:^{ return [Label lb_toStickOnInContext:store.context]; }];
+    LBSay([labels scanned:code] && [labels scanned:@"GOLF-01"] && ![labels shownRows].count, labels.lastSaid ?: @"both scanned: ticked off");
+    NSManagedObject<LBLabelled> *had = nil;
+    LBSay(![printing giveCode:code to:golf.stockUnit moving:NO usedBy:&had error:&error] && had == yard, @"the yard's code for the Golf: asked first");
+    BOOL moved = [printing giveCode:code to:golf.stockUnit moving:YES usedBy:NULL error:&error];
+    LBSay(moved && [golf.stockUnit.assetTag isEqual:code] && !yard.assetTag && !yard.label && !golf.stockUnit.label,
+          [NSString stringWithFormat:@"moved: the Golf's, the yard with none (%@ %@ %@)", golf.stockUnit.assetTag, yard.assetTag, error.localizedDescription]);
+    LBLabelViewController *its = [[LBLabelViewController alloc] initWithThing:golf.stockUnit store:store];
+    LBSay([[its shownRows] containsObject:[@"Code: " stringByAppendingString:code]], [[its shownRows] componentsJoinedByString:@"; "]);
+    NSArray *kept = [golf.stockUnit.tagAssignments.allObjects valueForKey:@"assetTag"];
+    LBSay([kept containsObject:code] && [kept containsObject:@"GOLF-01"], [NSString stringWithFormat:@"each code it was given is kept (%@)", kept]);
+}
+
 /* Labels (docs/STOCK.md, Labels): a printer set up here as the desktop
    would; a location's and the unit's labels printed by the server, each
    given its code; the location found by it, and chosen by it where one is
@@ -578,7 +611,7 @@ static BOOL LBSame(id number, NSString *value) {
     LBLocalStore *store = phone.store;
     Location *place = unit.location;
     NSArray *problems = nil;
-    Printer *printer = [phone.catalog lb_newPrinterNamed:@"Zebra"];
+    Printer *printer = [Printer lb_newNamed:@"Shop Zebra" inContext:store.context];
     printer.printerAddress = LBPrinterAddress ?: @"";
     LBSay([phone saveProblems:&problems], [NSString stringWithFormat:@"a printer set up (%@)", problems]);
     NSString *given = [unit.assetTag copy];
@@ -590,8 +623,11 @@ static BOOL LBSame(id number, NSString *value) {
     LBSay([page isKindOfClass:[LBStockLocationViewController class]] && page.location == place
               && [[page shownRows] containsObject:@"Label: To stick on"] && [[[page heldRows] componentsJoinedByString:@"\n"] containsString:@"Router: "],
           [NSString stringWithFormat:@"its code scanned: its page, what it holds (%@ %@)", [page shownRows], [page heldRows]]);
-    LBSay(![page takeCode:unit.assetTag problems:&problems] && [place.assetTag hasPrefix:@"LC-"],
-          [NSString stringWithFormat:@"the unit's code is not taken for it (%@)", [problems componentsJoinedByString:@"; "]]);
+    LBPrinting *printing = [[LBPrinting alloc] initWithStore:store];
+    NSManagedObject<LBLabelled> *had = nil;
+    NSError *refused = nil;
+    LBSay(![printing giveCode:unit.assetTag to:place moving:NO usedBy:&had error:&refused] && had == unit && [place.assetTag hasPrefix:@"LC-"],
+          [NSString stringWithFormat:@"the unit's code is not taken for it unasked (%@)", refused.localizedDescription]);
     LBCountPlace *count = [phone placeAmong:[phone countPlaces] coded:place.assetTag];
     LBSay([phone placeAmong:[phone locations] coded:place.assetTag] == place && count.location == place && ![phone placeAmong:[phone locations] coded:given],
           @"scanned where a location is asked for, or what to count: it is the one");
@@ -1286,6 +1322,9 @@ static BOOL const LBSyncSendsCycles = NO;
     LBSay([shown isKindOfClass:[LBWorkOrderViewController class]] && ordersTab.topViewController == shown
               && [ordersTab.viewControllers[ordersTab.viewControllers.count - 2] isKindOfClass:[LBJobViewController class]],
           @"scanned from Areas: the order of its open job shown, over the job's page");
+    [ordersTab popToViewController:areas animated:NO];
+    LBSpin(0.3);
+    [self placeLabelSteps:areas yard:yard golf:golf store:store];
     [ordersTab popToViewController:areas animated:NO];
     LBSpin(0.3);
     [areas choosePlace:yard];

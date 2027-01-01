@@ -160,17 +160,6 @@ NSString * const LBCatalogDefaultsKey = @"LBCatalog";
     return NO;
 }
 
-- (BOOL)stuckOnCoded:(NSString *)code problems:(NSArray<NSString *> **)problems {
-    NSString *read = [code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    for (Label *label in [self labelsToStickOn]) {
-        if (![label.lbCode isEqualToString:read]) continue;
-        [label lb_stuckOnAt:LBNow()];
-        return [self saveProblems:problems];
-    }
-    if (problems) *problems = @[ [NSString stringWithFormat:@"No label to stick on has the code %@.", read] ];
-    return NO;
-}
-
 - (BOOL)adjust:(StockItem *)item by:(NSDecimalNumber *)quantity at:(Location *)location reason:(NSString *)reason
       problems:(NSArray<NSString *> **)problems {
     NSError *error = nil;

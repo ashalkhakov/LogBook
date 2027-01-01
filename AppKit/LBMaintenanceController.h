@@ -131,7 +131,18 @@ NS_ASSUME_NONNULL_BEGIN
 // has chosen ticked), then a QR label of each one's tag (LBLabelsView.h),
 // a tag made and saved first for each that has none (LBTags.h), printed.
 // The labels last made, as printed; quiet (a test's), not printed.
+// Where their catalog has label printers, one of those is chosen, or the
+// sheet: the server prints on it (LBPrinting.h).
 - (IBAction)printLabels:(nullable id)sender;
+- (void)printLabelsOf:(NSArray<Asset *> *)assets;
+@property (nonatomic, readonly, strong, nullable) LBPicker *labelPrinterPicker;
+// Print Labels… (Locations): the places' labels, those with none ticked,
+// printed by the server. A place that names no catalog yet takes the
+// printer's.
+- (IBAction)printPlaceLabels:(nullable id)sender;
+@property (nonatomic, readonly, strong, nullable) LBPicker *placePicker;
+// The code typed or scanned into the chosen place's Code, saved at once.
+@property (nonatomic, copy, nullable) NSString *placeCode;
 @property (nonatomic, readonly, strong, nullable) NSView *lastLabels;
 // New Job… (Work Orders): the same work on several assets (docs/CSDP.md, A
 // job), the model's form RaiseJob on a new job in a sheet, its assets those

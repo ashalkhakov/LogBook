@@ -112,21 +112,50 @@ out again.
 - **Does:** an item makes a unit of itself, and places those entered
   (`lb_placeUnitsBy:at:`).
 
-### Codes (`LBTagged`: `Location`, `StockUnit`; `LBTags`)
+### Codes (`LBTagged`: `Location`, `StockUnit`, `FunctionalLocation`; `LBTags`)
 - **Knows:** the code it carries, whatever it is on (a label, an RFID tag).
-- **Does:** makes its own where it has none (`lb_tagMadeIfNone`).
-- **Finds:** the unit, or the location, a code is of.
-- **Decides:** (the context, before a save) that no code is on both.
+- **Does:** takes the next of its kind's where it has none
+  (`lb_tagMadeIfNone`), at the server.
+- **Finds:** the unit, the location or the place a code is of.
+- **Decides:** (the context, before a save) that no code is on two.
+- **Does:** (the context, at the server) keeps each code given, by whom and
+  when (`TagAssignment`, `lb_keepChangedTagsBy:at:`).
 
-### Labels (`LBLabelled`: `Location`, `StockUnit`; `Label`)
-- **Knows:** a thing, what its label says and its catalog; a label, what it
-  is of, when it was printed, whether it is to be stuck on.
+### Code pool (`CodePool`)
+- **Knows:** the kind of thing its codes are for, what they start with, how
+  many digits, the next number, who keeps it; the code it gives next.
+- **Decides:** which numbers are passed over (any code ever given).
+- **Does:** gives the next code (`lb_takeCode`); its class makes one for each
+  kind, as the server starts.
+- **Collaborates with:** `LBTagged` (asks for a code), `LBPrintActions` (at
+  the server, one request at a time), `LBPrinting` (asks from an app:
+  `MakeCode`).
+
+### Settings of labels (`LBLabelSettingsController`)
+- **Does:** presents the printers, the labels to stick on, the code pools and
+  the codes given, in the sidebar's Settings, for stock and maintenance alike.
+- **Collaborates with:** `Printer`, `CodePool`, `Label`, `TagAssignment`,
+  `LBPrinting` (a test label).
+
+### A code moved (`LBCodeMove`, `LBGiveCode`)
+- **Knows:** the code, the thing it is given to and the one it is on; the
+  question to ask.
+- **Does:** `LBGiveCode` gives it: the other left with no code or label.
+- **Collaborates with:** `LBStore` (as it saves, asks by its `movesCode`,
+  saves the rest, then has the server move it: every desktop screen's codes
+  by the one way), `LBPrinting` (asks the server: `TakeCode`), the phone's
+  `LBScanCodeOnto`.
+
+### Labels (`LBLabelled`: `Location`, `StockUnit`, `FunctionalLocation`; `Label`)
+- **Knows:** a thing, what its label says; a label, what it is of, when it was printed, whether it is to be stuck on.
 - **Does:** a thing is labelled (`lb_labelPrintedOn:at:`), its code made and
   its one label printed anew; a label is stuck on (`lb_stuckOnAt:`), and
-  goes with its thing.
+  goes with its thing, or once its thing has another code.
 
 ### Label printer (`Printer`)
-- **Knows:** its queue's address, its labels' size, its resolution.
+- **Knows:** its queue's address, its labels' size, its resolution, who keeps
+  it. It is no catalog's.
+- **Finds:** (its class) them all; makes one, for labels of 58 by 40 mm.
 - **Does:** (at the server) prints labels and a test
   (`Server/LBPrintActions.h`): the labels are kept only once the print
   server took them.
@@ -134,20 +163,33 @@ out again.
   `LBPrintQueue` (sends it by IPP, only where `LBPrintAllowance` lets).
 
 ### Printing (`LBPrinting`)
-- **Does:** asks the server to print, from an app: what is here goes up
-  first, what was printed comes down after.
+- **Does:** asks the server to print, or to move a code, from an app: what
+  is here goes up first, what was done comes down after.
 - **Collaborates with:** `LBLocalStore`, `LBServerCalls`.
 
 ### Equipment classes (`EquipmentClass`)
 - **Finds:** the names of the kinds of vehicle, or of the other classes.
 
+### Shelves to add (`LBShelves`)
+- **Knows:** the warehouse and what they go within, the rack's name, its
+  sections and shelves from the first to the last.
+- **Decides:** the names they come to, which are there already, whether
+  they can be added and why not; says what adding them makes.
+- **Does:** makes the locations not there yet, the rack first.
+- **Collaborates with:** the warehouse, which finds a location by name and
+  makes one; the sheet Add Shelves…, which only shows and sets it.
+
+### Location
+- **Knows:** what it is within, its path; whether it is in another.
+- **Decides:** what it may be within (the model's acyclic rule refuses the
+  rest at a save).
+
 ### Catalog
 - **Knows:** its items, warehouses and locations, its currency, its next
   SKU and its documents' next numbers.
 - **Finds:** its items matching a search (name, SKU, description), its
-  warehouses and locations, its reorder rules due, its printers, its labels
-  to stick on.
-- **Does:** makes a new item, a contact and a printer; a warehouse makes a count, a
+  warehouses and locations, its reorder rules due, its labels to stick on.
+- **Does:** makes a new item, and a contact; a warehouse makes a count, a
   count its lines (one for each item held where it counts), an item a
   transfer asked for.
 

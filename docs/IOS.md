@@ -39,7 +39,10 @@ and every minute; with sync off (a switch), what is saved waits.
   jobs: a job's page is its
   checklist of units, each ticked once done, a unit's row opening its
   work order. **Scan** reads an asset's label: in a job, its order there;
-  from Areas, its order in an open job, else its work orders. The app
+  from Areas, its order in an open job, else its work orders. A place's
+  label opens the place. A place's page, as an asset's, prints its label or
+  takes the code on one already there
+  ([MAINTENANCE.md](MAINTENANCE.md#labels)). The app
   opens on Areas where you have some. The assets in your areas are among
   the phone's assets, beside those you own or drive.
 - **Stock** ([STOCK.md](STOCK.md)): an item's page lists its **Units**, each

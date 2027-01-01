@@ -640,6 +640,16 @@
 <binding destination="placesList" name="enabled" keyPath="selectedObjects.@count" id="removePlaceEnabled"/>
 </connections>
 </button>
+<button toolTip="Print the places' labels, QR codes, on a label printer" verticalHuggingPriority="750" identifier="printPlaceLabels" id="printPlaceLabels">
+<rect key="frame" x="664" y="230" width="122" height="32"/>
+<autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+<buttonCell key="cell" type="push" title="Print Labels…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="printPlaceLabelsCell">
+<behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/><font key="font" metaFont="system"/>
+</buttonCell>
+<connections>
+<action selector="printPlaceLabels:" target="-2" id="printPlaceLabelsAction"/>
+</connections>
+</button>
 <button verticalHuggingPriority="750" identifier="editPlace" id="editPlace">
 <rect key="frame" x="790" y="230" width="100" height="32"/>
 <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
@@ -1612,6 +1622,39 @@
 <connections><binding destination="placesList" name="value" keyPath="selection.lbCrewsText" id="rowplacesTable3Value">
 <dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary>
 </binding></connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowplacesTable4Label">
+<rect key="frame" x="4" y="138" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Code:" id="rowplacesTable4LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField toolTip="The code on its label: type it, or scan a label already there" verticalHuggingPriority="750" identifier="placeCode" id="placeCode">
+<rect key="frame" x="108" y="135" width="184" height="22"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="placeCodeCell">
+<font key="font" metaFont="system"/><color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections>
+<binding destination="-2" name="value" keyPath="placeCode" id="placeCodeValue"><dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string><bool key="NSRaisesForNotApplicableKeys" value="NO"/></dictionary></binding>
+<binding destination="placesList" name="enabled" keyPath="selectedObjects.@count" id="placeCodeEnabled"/>
+</connections>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" id="rowplacesTable5Label">
+<rect key="frame" x="4" y="111" width="96" height="17"/>
+<autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="clipping" selectable="YES" alignment="right" title="Label:" id="rowplacesTable5LabelCell">
+<font key="font" metaFont="system"/><color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+</textField>
+<textField horizontalHuggingPriority="251" verticalHuggingPriority="750" identifier="rowplacesTable5" id="rowplacesTable5">
+<rect key="frame" x="106" y="111" width="186" height="17"/>
+<autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+<textFieldCell key="cell" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="" id="rowplacesTable5Cell">
+<font key="font" metaFont="system"/><color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/><color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+</textFieldCell>
+<connections><binding destination="placesList" name="value" keyPath="selection.lbLabelState" id="rowplacesTable5Value"><dictionary key="options"><string key="NSNullPlaceholder"></string><string key="NSNoSelectionPlaceholder"></string></dictionary></binding></connections>
 </textField>
 </subviews>
 </view>

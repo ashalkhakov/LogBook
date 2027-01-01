@@ -1,5 +1,6 @@
 #import "LBStockWindowController.h"
 #import "LBWorkspace.h"
+#import "LBTags.h"
 #import "LBSelectors.h"
 #import "StockUnit+CoreDataClass.h"
 #import "LBStore.h"
@@ -321,7 +322,8 @@
 
 /* Return in the search, as a scanner ends what it reads: the unit of that
    tag or serial shown, in its item's window; else the location of that
-   code, in the settings; else the item of it, or the one item found. */
+   code, in the settings; else the place of it, in Maintenance; else the
+   item of it, or the one item found. */
 - (BOOL)control:(NSControl *)control textView:(NSTextView *)editor doCommandBySelector:(SEL)command {
     if (control != _itemSearch || !LBSameSelector(command, @selector(insertNewline:))) return NO;
     return [self openCoded:editor.string];
@@ -334,6 +336,12 @@
         [self search:nil];
         [[self settings] showLocation:place];
         return YES;
+    }
+    /* A place's label (maintenance's): its page there. */
+    FunctionalLocation *site = units.count || place ? nil : [LBTags placeTagged:code inContext:self.context];
+    if (site) {
+        [self search:nil];
+        return [[LBWorkspace current] showPlace:site];
     }
     NSArray<StockItem *> *items = units.count ? @[] : [StockItem lb_coded:code inContext:self.context];
     [self search:nil];

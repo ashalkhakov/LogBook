@@ -255,7 +255,12 @@ static BOOL LBRefusedSignIn(NSError *error, NSUInteger depth) {
     _waitedFor = YES;
     _lastOK = error == nil;
     _lastFailure = error;
-    for (NSManagedObject *object in _context.registeredObjects.allObjects) [_context refreshObject:object mergeChanges:YES];
+    /* Not what the server removed and a screen has read since: Core Data has
+       it deleted already, and read again it has no values left, which
+       crashes as its undo is registered. */
+    for (NSManagedObject *object in _context.registeredObjects.allObjects) {
+        if (!object.isDeleted) [_context refreshObject:object mergeChanges:YES];
+    }
     if (_user.isDeleted || _user.managedObjectContext == nil) _user = nil;
     if (error) {
         [self say:[self restingStatus]];

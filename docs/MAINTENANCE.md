@@ -126,18 +126,37 @@ are its own. A job is done once each of its orders is done or cancelled.
 
 ![A job's page on macOS: the spring check of two cars, its orders](images/macos-job.png)
 
-## Tags
+## Labels
 
-An asset's **tag** is on a label stuck to it, its QR code read by a
-phone's camera. It is the asset's unit's, and no other unit has it. The
-asset's page has it under **Tag**: one already on a label is typed there
-as it reads.
+An asset and a place can each carry a **label**, its QR code read by a
+phone's camera. An asset's code (its **Tag**) is its unit's in stock, so
+one label does for both, and it goes where the asset goes. A place's code
+is its own and stays there.
 
-**Print Labels…** (Assets) asks which assets, those the Assets field has
-chosen ticked, and prints a label of each: its tag's QR code, its name
-and its tag, on A4 sheets of 3 by 8 labels of 70 by 37 mm (as Avery
-3474's). An asset with no tag is given one first, made from its unit
-("LB-1A2B3C4D"), and saved.
+**Print Labels…** asks which: under Assets, those the Assets field has
+chosen ticked; under Locations, the places with no label yet. Then it asks
+which label printer (Settings > Printers, the same ones as stock's), the
+server printing on it ([STOCK.md](STOCK.md#labels)), or for assets a sheet: A4, 3 by 8 labels of
+70 by 37 mm (as Avery 3474's), printed by the desktop. What has no code is
+given the next one first, by the server: `LB-00001` an asset's, `PL-00001`
+a place's, or as Settings > Label Codes says ([STOCK.md](STOCK.md#codes)).
+On the phone, an asset's page and a place's page print theirs.
+
+A label already there is used as it is: its code typed on the asset's page
+(Tag) or the place's (Code) on the desktop, or scanned on the phone (Scan
+the Code on It…). One that is on something else is moved, asked first
+([STOCK.md](STOCK.md#labels)).
+
+**Scanned** on the phone, a place's label opens the place, its assets and
+its open work; an asset's, the asset. On the desktop, a scanner's reading
+in Stock's search opens the place under Locations.
+
+Who may:
+
+| | An asset's | A place's |
+|---|---|---|
+| print a label, say it is stuck on | who uses it, or keeps its warehouse | its keeper, its crews |
+| give a code, or move it (both things') | its owner, its catalog's | its keeper |
 
 ## Meters
 

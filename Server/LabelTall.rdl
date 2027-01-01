@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A label (Server/LBLabelReport.h) for paper taller than wide: its code,
+     what it is, and where or which. Laid out for 3 by 3.5 inches; the
+     server fits it to the printer's label. Label.rdl is the wide one. -->
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2010/01/reportdefinition">
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <Height>3.5in</Height>
+        <ReportItems>
+          <CustomReportItem Name="Code">
+            <Type>QrCode</Type>
+            <Top>0.1in</Top>
+            <Left>0.5in</Left>
+            <Width>2in</Width>
+            <Height>2in</Height>
+            <CustomProperties>
+              <CustomProperty>
+                <Name>Code</Name>
+                <Value>=Parameters!Code.Value</Value>
+              </CustomProperty>
+              <CustomProperty>
+                <Name>Resolution</Name>
+                <Value>203</Value>
+              </CustomProperty>
+            </CustomProperties>
+          </CustomReportItem>
+          <Textbox Name="Title">
+            <Top>2.1in</Top>
+            <Left>0.1in</Left>
+            <Width>2.8in</Width>
+            <Height>0.65in</Height>
+            <CanGrow>false</CanGrow>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=Parameters!Title.Value</Value>
+                    <Style>
+                      <FontFamily>DejaVu Sans</FontFamily>
+                      <FontSize>18pt</FontSize>
+                      <FontWeight>Bold</FontWeight>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style>
+                  <TextAlign>Center</TextAlign>
+                </Style>
+              </Paragraph>
+            </Paragraphs>
+            <Style>
+              <VerticalAlign>Middle</VerticalAlign>
+            </Style>
+          </Textbox>
+          <Textbox Name="Detail">
+            <Top>2.75in</Top>
+            <Left>0.1in</Left>
+            <Width>2.8in</Width>
+            <Height>0.42in</Height>
+            <CanGrow>false</CanGrow>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=Parameters!Detail.Value</Value>
+                    <Style>
+                      <FontFamily>DejaVu Sans</FontFamily>
+                      <FontSize>10.5pt</FontSize>
+                      <FontWeight>Normal</FontWeight>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style>
+                  <TextAlign>Center</TextAlign>
+                </Style>
+              </Paragraph>
+            </Paragraphs>
+            <Style>
+              <VerticalAlign>Middle</VerticalAlign>
+            </Style>
+          </Textbox>
+          <Textbox Name="CodeText">
+            <Top>3.18in</Top>
+            <Left>0.1in</Left>
+            <Width>2.8in</Width>
+            <Height>0.22in</Height>
+            <CanGrow>false</CanGrow>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=Parameters!Code.Value</Value>
+                    <Style>
+                      <FontFamily>DejaVu Sans Mono</FontFamily>
+                      <FontSize>9pt</FontSize>
+                      <FontWeight>Normal</FontWeight>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style>
+                  <TextAlign>Center</TextAlign>
+                </Style>
+              </Paragraph>
+            </Paragraphs>
+            <Style>
+              <VerticalAlign>Middle</VerticalAlign>
+            </Style>
+          </Textbox>
+        </ReportItems>
+      </Body>
+      <Width>3in</Width>
+      <Page>
+        <PageHeight>3.5in</PageHeight>
+        <PageWidth>3in</PageWidth>
+        <LeftMargin>0in</LeftMargin>
+        <RightMargin>0in</RightMargin>
+        <TopMargin>0in</TopMargin>
+        <BottomMargin>0in</BottomMargin>
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <ReportParameters>
+    <ReportParameter Name="Code">
+      <DataType>String</DataType>
+      <AllowBlank>true</AllowBlank>
+      <Prompt>Code</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Title">
+      <DataType>String</DataType>
+      <AllowBlank>true</AllowBlank>
+      <Prompt>Title</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Detail">
+      <DataType>String</DataType>
+      <AllowBlank>true</AllowBlank>
+      <Prompt>Detail</Prompt>
+    </ReportParameter>
+  </ReportParameters>
+</Report>

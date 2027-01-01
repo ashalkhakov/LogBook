@@ -9,6 +9,8 @@
 #import "FunctionalLocation+CoreDataClass.h"
 #import "Crew+CoreDataClass.h"
 #import "Job+CoreDataClass.h"
+#import "Printer+CoreDataClass.h"
+#import "CodePool+CoreDataClass.h"
 #import "LBStockProcedures.h"
 
 /* The name of a property as a write's values and a predicate have it: the
@@ -31,6 +33,31 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
     ODataService *service = request.service;
     if (!service.permissions) return YES;
     return object && [service request:request holds:relation onObject:object];
+}
+
+/* Who each context works for, while it lives: requests run side by side.
+   (GNUstep's context has no userInfo.) */
+static NSMapTable<NSManagedObjectContext *, NSString *> *LBWriters(void) {
+    static NSMapTable *writers;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ writers = [NSMapTable weakToStrongObjectsMapTable]; });
+    return writers;
+}
+
+void LBActsIn(NSManagedObjectContext *context, ODataRequest *request) {
+    NSString *email = LBEmailOf(request);
+    NSMapTable *writers = LBWriters();
+    @synchronized (writers) {
+        if (email) [writers setObject:email forKey:context];
+        else [writers removeObjectForKey:context];
+    }
+}
+
+User *LBWriterIn(NSManagedObjectContext *context) {
+    NSMapTable *writers = LBWriters();
+    NSString *email;
+    @synchronized (writers) { email = [writers objectForKey:context]; }
+    return email ? [User lb_withEmail:email inContext:context] : nil;
 }
 
 #pragma mark The handlers
@@ -72,6 +99,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
         [reply failWithError:ODataServiceError(403, why)];
         return nil;
     }
+    LBActsIn(request.context, request);
     NSManagedObject *made = [super insertObjectWithValues:values request:request reply:reply];
     if (made) [self made:made by:email];
     return made;
@@ -86,6 +114,7 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
         [reply failWithError:ODataServiceError(403, why)];
         return nil;
     }
+    LBActsIn(request.context, request);
     return [super updateObject:object values:[self changeable:values] request:request reply:reply];
 }
 
@@ -157,13 +186,20 @@ BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *object)
 
 @implementation LBUserHandler
 
-/* The users one sees: themselves, and whoever they share a vehicle with. */
+/* The users one sees: themselves, whoever they share a vehicle with,
+   whoever gave a code to what they are responsible for, and whoever keeps
+   what everyone shares (a printer, where codes come from). */
 static NSPredicate *LBUsersSeenBy(NSString *email) {
     return [NSPredicate predicateWithFormat:@"email == %@"
                                              " OR SUBQUERY(vehicleDrivers, $d, $d.vehicle.owner.email == %@"
                                              " OR ANY $d.vehicle.vehicleDrivers.user.email == %@).@count > 0"
-                                             " OR SUBQUERY(ownedVehicles, $v, ANY $v.vehicleDrivers.user.email == %@).@count > 0",
-                                             email, email, email, email];
+                                             " OR SUBQUERY(ownedVehicles, $v, ANY $v.vehicleDrivers.user.email == %@).@count > 0"
+                                             " OR SUBQUERY(tagAssignmentsAsAssignedBy, $g, $g.location.warehouse.catalog.catalogOwner.email == %@"
+                                             " OR ANY $g.location.warehouse.warehouseStaffs.user.email == %@"
+                                             " OR $g.stockUnit.stockItem.catalog.catalogOwner.email == %@ OR $g.stockUnit.asset.owner.email == %@"
+                                             " OR $g.functionalLocation.keeper.email == %@).@count > 0"
+                                             " OR printersAsKeeper.@count > 0 OR codePoolsAsKeeper.@count > 0",
+                                             email, email, email, email, email, email, email, email, email];
 }
 
 - (NSPredicate *)visibleTo:(NSString *)email request:(ODataRequest *)request {
@@ -241,6 +277,31 @@ static NSPredicate *LBUsersSeenBy(NSString *email) {
 
 @end
 
+/* What everyone shares, and one keeps: a printer, its maker; where a kind's
+   codes come from, whoever first sets it. */
+@interface LBSharedHandler : LBPermissionHandler
+@end
+
+@implementation LBSharedHandler
+
+- (void)keep:(NSManagedObject *)object by:(NSString *)email {
+    if (email && ![object valueForKey:@"keeper"]) [object setValue:[User lb_withEmail:email inContext:object.managedObjectContext] forKey:@"keeper"];
+}
+
+- (void)made:(NSManagedObject *)made by:(NSString *)email {
+    [made setValue:nil forKey:@"keeper"];
+    [self keep:made by:email];
+}
+
+- (NSManagedObject *)updateObject:(NSManagedObject *)object values:(NSDictionary<NSString *, id> *)values request:(ODataRequest *)request
+                            reply:(ODataReply *)reply {
+    NSManagedObject *updated = [super updateObject:object values:values request:request reply:reply];
+    if (updated) [self keep:updated by:LBEmailOf(request)];
+    return updated;
+}
+
+@end
+
 /* A set the permissions do not name: read only. */
 @interface LBReadOnlyHandler : LBPermissionHandler
 @end
@@ -311,6 +372,8 @@ void LBServePermissions(ODataService *service) {
         LBEntity(FunctionalLocation): [LBPlacesHandler class],
         LBEntity(Crew): [LBPlacesHandler class],
         LBEntity(Job): [LBPlacesHandler class],
+        LBEntity(Printer): [LBSharedHandler class],
+        LBEntity(CodePool): [LBSharedHandler class],
         LBEntity(Catalog): [LBStockHandler class],
         LBEntity(StockItem): [LBStockHandler class],
         LBEntity(SaleOrder): [LBStockHandler class],

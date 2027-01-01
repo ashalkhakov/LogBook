@@ -1,7 +1,9 @@
-// The labels as the server prints them: the report Label.rdl (beside the
-// server; RDLDesigner edits it) rendered by RDLKit, a page a label, at the
-// size and resolution of the printer's labels. The report is laid out for
-// one size and fitted to another, its shape kept, in the middle.
+// The labels as the server prints them: a report (beside the server;
+// RDLDesigner edits it) rendered by RDLKit, a page a label, at the size and
+// resolution of the printer's labels. Label.rdl is for a label wider than
+// tall, LabelTall.rdl for one taller than wide: of those given, the one
+// that fills the label most is taken. It is laid out for one size and
+// fitted to another, its shape kept, in the middle.
 
 #pragma once
 #import <Foundation/Foundation.h>
@@ -17,7 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface LBLabelReport : NSObject
-- (instancetype)initWithURL:(NSURL *)url NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithURLs:(NSArray<NSURL *> *)urls NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 // The PDF of the labels, in order; nil, and why: no report, or one that
 // cannot be rendered. One at a time: AppKit draws it.

@@ -126,8 +126,8 @@ extern NSString *const LBStockCatalogKey;
 - (LBPicker *)itemPickerTitled:(NSString *)title of:(NSArray<StockItem *> *)items chosen:(NSArray<StockItem *> *)chosen several:(BOOL)several;
 
 // Labels (docs/STOCK.md, Labels): of the things, those to print chosen in a
-// picker (those with no label yet ticked), then the printer where the
-// catalog has several, and printed by the server, what is here saved
+// picker (those with no label yet ticked), then the printer where
+// there are several, and printed by the server, what is here saved
 // first. Its picker while it is shown.
 - (void)chooseLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things titled:(NSString *)title;
 - (void)printLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things;

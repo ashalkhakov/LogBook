@@ -1,4 +1,5 @@
 #import "LBWorkspace.h"
+#import "FunctionalLocation+CoreDataClass.h"
 #import "LBMainWindowController.h"
 #import "LBScreen.h"
 #import "LBStore.h"
@@ -10,6 +11,7 @@
 #import "LBCatalogSettingsWindowController.h"
 #import "LBTasksWindowController.h"
 #import "LBListsController.h"
+#import "LBLabelSettingsController.h"
 #import "LBTiming.h"
 #import "UDPaneSplitController.h"
 #import "LBSelectors.h"
@@ -56,7 +58,7 @@ static __weak LBWorkspace *LBCurrentWorkspace;
                                @[ @"preventive", @"Preventive Maintenance" ], @[ @"calendar", @"Calendar" ], @[ @"crews", @"Crews" ], \
                                @[ @"indicators", @"Indicators" ] ])
 /* A catalog's tabs that are its settings' pages (LBCatalogSettingsWindowController). */
-#define LBSettingsPages (@[ @"warehouses", @"contacts", @"categories", @"printers", @"settings" ])
+#define LBSettingsPages (@[ @"warehouses", @"contacts", @"categories", @"settings" ])
 static void *LBVehiclesChanged = &LBVehiclesChanged;
 static void *LBScreenTitled = &LBScreenTitled;
 
@@ -65,6 +67,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     LBTasksWindowController *_tasks;
     LBReviewController *_review;
     LBListsController *_lists;
+    LBLabelSettingsController *_settings;
     LBMaintenanceController *_maintenance;
     NSMutableArray<LBScreen *> *_kept;
     /* Back and Forward: each screen shown (NSNull: the logbook's page)
@@ -227,8 +230,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     NSArray<NSArray<NSString *> *> *tabs = @[ @[ @"overview", @"Overview" ], @[ @"items", @"Items" ], @[ @"purchaseOrders", @"Purchases" ],
                                               @[ @"saleOrders", @"Sales" ], @[ @"counts", @"Counts" ], @[ @"changes", @"Changelog" ],
                                               @[ @"warehouses", @"Warehouses" ], @[ @"contacts", @"Contacts" ],
-                                              @[ @"categories", @"Categories" ], @[ @"printers", @"Printers" ],
-                                              @[ @"settings", @"Settings" ] ];
+                                              @[ @"categories", @"Categories" ], @[ @"settings", @"Settings" ] ];
     for (Catalog *catalog in [self catalogs]) {
         NSString *key = [@"catalog " stringByAppendingString:[self keyOfObject:catalog]];
         NSMutableArray<LBSidebarItem *> *pages = [NSMutableArray array];
@@ -255,8 +257,16 @@ static void *LBScreenTitled = &LBScreenTitled;
         item.tab = list[0];
         [lists addObject:item];
     }
+    /* What stock and maintenance share. */
+    NSMutableArray<LBSidebarItem *> *settings = [NSMutableArray array];
+    for (NSArray<NSString *> *page in @[ @[ @"printers", @"Printers" ], @[ @"codes", @"Label Codes" ] ]) {
+        LBSidebarItem *item = [self item:[@"setting " stringByAppendingString:page[0]] title:page[1]];
+        item.tab = page[0];
+        [settings addObject:item];
+    }
     _groups = @[ [self group:@"maintenance" title:@"Maintenance" children:maintenance], [self group:@"stock" title:@"Stock" children:catalogs],
-                 [self group:@"work" title:@"Work" children:work], [self group:@"lists" title:@"Lists" children:lists] ];
+                 [self group:@"work" title:@"Work" children:work], [self group:@"lists" title:@"Lists" children:lists],
+                 [self group:@"settings" title:@"Settings" children:settings] ];
     _choosing = YES;
     [_sidebar reloadData];
     for (LBSidebarItem *group in _groups) [_sidebar expandItem:group];
@@ -276,7 +286,10 @@ static void *LBScreenTitled = &LBScreenTitled;
         if ([catalog.children containsObject:item]) [_sidebar expandItem:catalog];
     }
     NSInteger row = item ? [_sidebar rowForItem:item] : -1;
-    if (row >= 0) [_sidebar selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+    if (row >= 0) {
+        [_sidebar selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+        [_sidebar scrollRowToVisible:row];
+    }
     else [_sidebar deselectAll:nil];
     _choosing = was;
 }
@@ -403,6 +416,13 @@ static void *LBScreenTitled = &LBScreenTitled;
         [lists.tabs selectTabViewItemWithIdentifier:item.tab];
         return [self present:lists place:key recording:recording asking:NO];
     }
+    if ([key hasPrefix:@"setting "]) {
+        LBLabelSettingsController *settings = self.settings;
+        if (![self mayLeaveFor:settings]) return NO;
+        [settings view];
+        [settings.tabs selectTabViewItemWithIdentifier:item.tab];
+        return [self present:settings place:key recording:recording asking:NO];
+    }
     return NO;
 }
 
@@ -436,6 +456,17 @@ static void *LBScreenTitled = &LBScreenTitled;
     return [self present:maintenance place:[@"maintenance " stringByAppendingString:tab] recording:YES asking:NO];
 }
 
+- (BOOL)showPlace:(FunctionalLocation *)place {
+    if (![self showMaintenanceTab:@"locations"]) return NO;
+    LBMaintenanceController *maintenance = self.maintenance;
+    for (FunctionalLocation *each in maintenance.placesList.arrangedObjects) {
+        if (![each.id isEqual:place.id]) continue;
+        [maintenance.placesList setSelectedObjects:@[ each ]];
+        return YES;
+    }
+    return NO;
+}
+
 - (LBReviewController *)review {
     if (!_review) _review = [[LBReviewController alloc] initWithLogbook:_windowController];
     return _review;
@@ -444,6 +475,14 @@ static void *LBScreenTitled = &LBScreenTitled;
 - (LBListsController *)lists {
     if (!_lists) _lists = [[LBListsController alloc] initWithLogbook:_windowController];
     return _lists;
+}
+
+- (LBLabelSettingsController *)settings {
+    if (!_settings) {
+        _settings = [[LBLabelSettingsController alloc] initWithStore:_windowController.store];
+        _settings.quiet = _windowController.quiet;
+    }
+    return _settings;
 }
 
 - (LBCatalogSettingsWindowController *)settingsOfCatalog:(Catalog *)catalog {
@@ -487,6 +526,14 @@ static void *LBScreenTitled = &LBScreenTitled;
     return [self present:lists place:[@"list " stringByAppendingString:tab] recording:YES asking:NO];
 }
 
+- (BOOL)showSettingsTab:(NSString *)tab {
+    LBLabelSettingsController *settings = self.settings;
+    if (![self mayLeaveFor:settings]) return NO;
+    [settings view];
+    [settings.tabs selectTabViewItemWithIdentifier:tab];
+    return [self present:settings place:[@"setting " stringByAppendingString:tab] recording:YES asking:NO];
+}
+
 - (BOOL)showScreen:(LBScreen *)screen {
     return [self present:screen place:[self placeOfScreen:screen] recording:YES asking:YES];
 }
@@ -499,6 +546,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     if (screen == _review) return @"review";
     if (screen == _maintenance) return [@"maintenance " stringByAppendingString:_maintenance.tabs.selectedTabViewItem.identifier ?: @"assets"];
     if (screen == _lists) return [@"list " stringByAppendingString:_lists.tabs.selectedTabViewItem.identifier ?: @""];
+    if (screen == _settings) return [@"setting " stringByAppendingString:_settings.tabs.selectedTabViewItem.identifier ?: @""];
     if ([screen isKindOfClass:[LBCatalogSettingsWindowController class]]) {
         LBCatalogSettingsWindowController *settings = (LBCatalogSettingsWindowController *)screen;
         Catalog *catalog = settings.catalog;
@@ -623,6 +671,7 @@ static void *LBScreenTitled = &LBScreenTitled;
     if (screen == _tasks) _tasks = nil;
     if (screen == _review) _review = nil;
     if (screen == _lists) _lists = nil;
+    if (screen == _settings) _settings = nil;
     if (screen == _maintenance) _maintenance = nil;
     if (shown) {
         NSArray *entry = _history[(NSUInteger)_at];
@@ -667,6 +716,8 @@ static void *LBScreenTitled = &LBScreenTitled;
         _navigating = NO;
     } else if (item && screen == _lists && item.tab) {
         [_lists.tabs selectTabViewItemWithIdentifier:item.tab];
+    } else if (item && screen == _settings && item.tab) {
+        [_settings.tabs selectTabViewItemWithIdentifier:item.tab];
     } else if (item && screen == _maintenance && item.tab) {
         _navigating = YES;
         [_maintenance.tabs selectTabViewItemWithIdentifier:item.tab];

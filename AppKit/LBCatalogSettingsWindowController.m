@@ -1,6 +1,8 @@
 #import "LBCatalogSettingsWindowController.h"
 #import "LBStore.h"
 #import "LBStockDisplay.h"
+#import "LBStockProcedures.h"
+#import "LBShelves.h"
 
 static void *LBWarehouseChosen = &LBWarehouseChosen;
 
@@ -9,10 +11,10 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
 @property (nonatomic, readwrite, copy) NSArray<Location *> *warehouseLocations;
 @property (nonatomic, readwrite, copy) NSArray<Category *> *categories;
 @property (nonatomic, readwrite, copy) NSArray<Contact *> *contacts;
-@property (nonatomic, readwrite, copy) NSArray<Printer *> *printers;
-@property (nonatomic, readwrite, copy) NSArray<Label *> *labelsToStickOn;
 @property (nonatomic, readwrite, copy) NSArray<WeightUnit *> *weightUnits;
 @property (nonatomic, readwrite, copy) NSArray<SizeUnit *> *sizeUnits;
+@property (nonatomic, readwrite, strong) LBShelves *shelves;
+@property (nonatomic, readwrite, copy) NSArray<Location *> *shelvesPlaces;
 @end
 
 @implementation LBCatalogSettingsWindowController {
@@ -27,10 +29,9 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
         _warehouseLocations = @[];
         _categories = @[];
         _contacts = @[];
-        _printers = @[];
-        _labelsToStickOn = @[];
         _weightUnits = @[];
         _sizeUnits = @[];
+        _shelvesPlaces = @[];
         _locations = @[];
     }
     return self;
@@ -60,7 +61,7 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
 }
 
 - (NSArray<NSArrayController *> *)editedControllers {
-    return @[ _warehouseList, _locationList, _categoryList, _contactList, _printerList ];
+    return @[ _warehouseList, _locationList, _categoryList, _contactList ];
 }
 
 #pragma mark Reading
@@ -74,8 +75,6 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
     [self listLocations];
     self.categories = [self fetch:[Category class] where:ofCatalog sortedBy:self.byTitle];
     self.contacts = [self fetch:[Contact class] where:ofCatalog sortedBy:self.byTitle];
-    self.printers = [self fetch:[Printer class] where:ofCatalog sortedBy:self.byTitle];
-    self.labelsToStickOn = catalog.lb_labelsToStickOn;
     NSArray *largest = @[ [NSSortDescriptor sortDescriptorWithKey:@"factor" ascending:NO] ];
     if (!_weightUnits.count) self.weightUnits = [self fetch:[WeightUnit class] where:nil sortedBy:largest];
     if (!_sizeUnits.count) self.sizeUnits = [self fetch:[SizeUnit class] where:nil sortedBy:largest];
@@ -123,6 +122,31 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
     _locations = [_locations arrayByAddingObject:place];
 }
 
+/* Add Shelves…: its sheet, within the chosen location at first. */
+- (IBAction)addShelves:(id)sender {
+    Warehouse *chosen = _warehouseList.selectedObjects.count == 1 ? _warehouseList.selectedObjects[0] : nil;
+    if (!chosen || ![self commitEdits]) return;
+    self.shelvesPlaces = [_warehouseLocations sortedArrayUsingDescriptors:[Location lb_inOrder]];
+    self.shelves = [[LBShelves alloc] initInWarehouse:chosen within:_locationList.selectedObjects.firstObject];
+    [self.window beginSheet:_shelvesPanel completionHandler:nil];
+}
+
+- (IBAction)makeShelves:(id)sender {
+    if (![_shelvesPanel makeFirstResponder:nil]) return;
+    NSArray<Location *> *made = [_shelves add];
+    if (!made.count) return NSBeep();
+    _locations = [[_locations arrayByAddingObjectsFromArray:made] sortedArrayUsingDescriptors:[Location lb_inOrder]];
+    [self dismissShelves:sender];
+    [self listLocations];
+    [_locationsTable scrollRowToVisible:(NSInteger)[_locationList.arrangedObjects indexOfObjectIdenticalTo:made.firstObject]];
+}
+
+- (IBAction)dismissShelves:(id)sender {
+    [self.window endSheet:_shelvesPanel];
+    [_shelvesPanel orderOut:nil];
+    self.shelves = nil;
+}
+
 - (IBAction)removeLocation:(id)sender {
     [self remove:_locationList list:@"warehouseLocations"];
 }
@@ -151,36 +175,8 @@ static void *LBWarehouseChosen = &LBWarehouseChosen;
     [self remove:_contactList list:@"contacts"];
 }
 
-#pragma mark Printers and labels
-
-- (IBAction)addPrinter:(id)sender {
-    if (![self commitEdits]) return;
-    [self add:[self.catalog lb_newPrinterNamed:@"New Printer"] list:@"printers" to:_printerList editing:0 of:_printersTable];
-}
-
-- (IBAction)removePrinter:(id)sender {
-    [self remove:_printerList list:@"printers"];
-}
-
-- (IBAction)printTestLabel:(id)sender {
-    if (![self commitEdits]) return;
-    Printer *printer = _printerList.selectedObjects.firstObject;
-    if (printer) [self print:^BOOL(LBPrinting *printing, NSError **error) { return [printing testPrinter:printer error:error]; }];
-}
-
 - (IBAction)printLocationLabels:(id)sender {
     [self chooseLabelsOf:_locationList.arrangedObjects titled:@"Print Labels"];
-}
-
-- (IBAction)printLabelsAgain:(id)sender {
-    NSMutableArray *things = [NSMutableArray array];
-    for (Label *label in _labelList.selectedObjects) if (label.lb_thing) [things addObject:label.lb_thing];
-    if (things.count) [self printLabelsOf:things];
-}
-
-- (IBAction)markStuckOn:(id)sender {
-    for (Label *label in _labelList.selectedObjects) [label lb_stuckOnAt:[NSDate date]];
-    [self saveChanges];
 }
 
 - (void)showLocation:(Location *)location {

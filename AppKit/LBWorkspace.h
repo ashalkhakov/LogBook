@@ -26,8 +26,10 @@
 
 #import <AppKit/AppKit.h>
 
-@class Asset, LBNewAssetSheet, LBReviewController, LBMaintenanceController, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController,
+@class Asset, LBNewAssetSheet, LBReviewController, LBMaintenanceController, LBMainWindowController, LBScreen, LBStockWindowController, LBTasksWindowController, LBListsController, LBLabelSettingsController,
     UDPaneSplitController, Catalog;
+
+@class FunctionalLocation;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -92,6 +94,8 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 // indicators).
 @property (nonatomic, readonly, strong) LBMaintenanceController *maintenance;
 - (BOOL)showMaintenanceTab:(NSString *)tab;
+// Locations, the place chosen (its label scanned).
+- (BOOL)showPlace:(FunctionalLocation *)place;
 // The tasks' screen, shown.
 @property (nonatomic, readonly, strong) LBTasksWindowController *tasks;
 - (BOOL)showTasks;
@@ -104,6 +108,10 @@ typedef NS_ENUM(NSInteger, LBWorkspacePane) {
 // New Asset…'s sheet, while it is shown.
 @property (nonatomic, readonly, strong, nullable) LBNewAssetSheet *assetSheet;
 - (BOOL)showListsTab:(NSString *)tab;
+// What stock and maintenance share (the sidebar's Settings), shown at its
+// tab of that identifier (printers, codes).
+@property (nonatomic, readonly, strong) LBLabelSettingsController *settings;
+- (BOOL)showSettingsTab:(NSString *)tab;
 
 // The screen's place changed within it (the stock's tab or catalog, chosen
 // there): the sidebar shows it, and Back comes back to it.

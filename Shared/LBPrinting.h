@@ -17,6 +17,15 @@ NS_ASSUME_NONNULL_BEGIN
 // The things' labels, printed on the printer. NO, and why: nothing was
 // printed. Each waits for the server, the run loop turning meanwhile.
 - (BOOL)printLabelsOf:(NSArray<NSManagedObject<LBLabelled> *> *)things on:(Printer *)printer error:(NSError **)error;
+// Each of them that has no code given the next of its kind's, by the
+// server: for labels this computer prints itself. NO, and why.
+- (BOOL)makeCodesOf:(NSArray<NSManagedObject<LBLabelled> *> *)things error:(NSError **)error;
+// The code, read off a label already there, given to the thing and saved.
+// On something else already, it is moved only where the caller says so,
+// having asked: else NO, and what it is on (had). It is moved by the
+// server, both at once. NO, and why: nothing changed.
+- (BOOL)giveCode:(NSString *)code to:(NSManagedObject<LBLabelled> *)thing moving:(BOOL)moving
+          usedBy:(NSManagedObject<LBLabelled> *_Nullable *_Nullable)had error:(NSError **)error;
 // A label that says it is a test.
 - (BOOL)testPrinter:(Printer *)printer error:(NSError **)error;
 

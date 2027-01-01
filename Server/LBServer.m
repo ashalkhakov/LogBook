@@ -42,7 +42,7 @@
 //                a print server's queues (ipp://192.168.1.5/printers/ZP888),
 //                or its host for all of them, by commas; none, nothing is
 //   LabelReport  what a label looks like (default Label.rdl beside the
-//                server)
+//                server, LabelTall.rdl there for labels taller than wide)
 //   Permissions  who may see and change the stock, as relations (default
 //                Logbook.permissions.plist here; ODataKit's
 //                docs/permissions.md): read once a sign-in is set, and one
@@ -236,13 +236,16 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
                                                                                          type, url ?: @"(none)", failure.localizedDescription]);
         return NO;
     }
-    /* The units every store starts with, the app's own. */
+    /* The units every store starts with, the app's own, and where codes
+       come from (LBTags.h). */
     NSManagedObjectContext *seeding = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
     seeding.persistentStoreCoordinator = coordinator;
     __block BOOL seeded = NO;
     [seeding performBlockAndWait:^{
         NSError *e = nil;
-        seeded = [LogbookReferenceData seedContext:seeding error:&e] && (!seeding.hasChanges || [seeding save:&e]);
+        seeded = [LogbookReferenceData seedContext:seeding error:&e];
+        if (seeded) [CodePool lb_makeMissingInContext:seeding];
+        seeded = seeded && (!seeding.hasChanges || [seeding save:&e]);
         if (!seeded) failure = e;
     }];
     if (!seeded) {
@@ -281,6 +284,8 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
             }
             return NO;
         }
+        /* Each code given, by whom (LBTags.h). */
+        [context lb_keepChangedTagsBy:LBWriterIn(context) at:[NSDate date]];
         if ([context lb_prepareForSave:&why]) return YES;
         if ([why.domain isEqualToString:LBProceduresErrorDomain]) why = ODataServiceError(400, why.localizedDescription ?: @"Refused");
         /* Each violation said, for whoever runs it: a batch's answer has
@@ -308,7 +313,9 @@ static NSURL *LBBeside(HSConfiguration *c, NSString *setting, NSString *name) {
         LBServePermissions(_service);
     }
     /* What labels are printed with, and where (LBPrintActions.h). */
-    LBSetUpPrinting([[LBLabelReport alloc] initWithURL:LBBeside(c, @"LabelReport", @"Label.rdl")],
+    NSMutableArray<NSURL *> *reports = [NSMutableArray arrayWithObject:LBBeside(c, @"LabelReport", @"Label.rdl")];
+    if (![c setting:@"LabelReport"]) [reports addObject:[[reports[0] URLByDeletingLastPathComponent] URLByAppendingPathComponent:@"LabelTall.rdl"]];
+    LBSetUpPrinting([[LBLabelReport alloc] initWithURLs:reports],
                     [[LBPrintAllowance alloc] initWithSetting:[c setting:@"Printers"]]);
     _histories = [[ODataSyncService alloc] initWithService:_service];
     /* The procedures, as actions (LBActions.h): each declared, or the

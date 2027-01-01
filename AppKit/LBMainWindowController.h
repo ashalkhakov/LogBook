@@ -195,6 +195,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, strong, nullable) NSError *lastError;
 // Said in no alert, kept in lastError: a test has no one to answer one.
 @property (nonatomic) BOOL quiet;
+// A code given to a thing in any screen while it is on another: asked, as
+// it is saved, whether to move it (LBStore's movesCode). The last question;
+// quiet, moved where movesLabels says.
+@property (nonatomic, readonly, copy, nullable) NSString *lastAsked;
+@property (nonatomic) BOOL movesLabels;
 // The chosen service's or tyre change's parts, in a panel of their own
 // (LBPartsPanelController); its window while it is open.
 - (IBAction)showParts:(nullable id)sender;

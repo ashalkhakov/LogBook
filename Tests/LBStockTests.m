@@ -63,6 +63,7 @@
 #import "DistanceUnit+CoreDataClass.h"
 #import "CostKind+CoreDataClass.h"
 #import "WarehouseStaff+CoreDataClass.h"
+#import "LBShelves.h"
 #import "LBLabels.h"
 
 
@@ -1483,9 +1484,9 @@ static void LBLabelSteps(void) {
     StockItem *item = LBItem(&stock, @"Router");
     StockUnit *unit = [item lb_newUnitWithSerial:@"R-1"];
     LBCheck(@"a catalog, its location, a unit", LBPreparedSave(context, &why) && shelf, why);
-    [catalog lb_newPrinterNamed:@"Nowhere"].printerAddress = nil;
+    [Printer lb_newNamed:@"Nowhere" inContext:context].printerAddress = nil;
     LBCheck(@"a printer of no address: refused", !LBPreparedSave(context, &why), nil);
-    Printer *printer = [catalog lb_newPrinterNamed:@"Zebra"];
+    Printer *printer = [Printer lb_newNamed:@"Zebra" inContext:context];
     printer.printerAddress = @"ipp://127.0.0.1/printers/Zebra";
     LBCheck(@"a printer", LBPreparedSave(context, &why), why);
     LBCheck(@"no label yet", !shelf.label && !shelf.lbLabelState.length && !shelf.assetTag, shelf.assetTag);
@@ -1495,7 +1496,7 @@ static void LBLabelSteps(void) {
     Label *its = [unit lb_labelPrintedOn:printer at:[then dateByAddingTimeInterval:60]];
     LBCheck(@"the shelf's label and the unit's, saved", LBPreparedSave(context, &why), why);
     NSString *code = shelf.assetTag;
-    LBCheck(@"each a code of its kind", [code hasPrefix:@"LC-"] && [unit.assetTag hasPrefix:@"LB-"], unit.assetTag);
+    LBCheck(@"each the first code of its kind", [code isEqualToString:@"LC-00001"] && [unit.assetTag isEqualToString:@"LB-00001"], unit.assetTag);
     LBCheck(@"found by it, spaces around it or not", [LBTags locationTagged:[NSString stringWithFormat:@" %@\n", code] inContext:context] == shelf
                 && ![LBTags unitTagged:code inContext:context] && [LBTags unitTagged:unit.assetTag inContext:context] == unit, code);
     LBCheck(@"what they say", [label.lbTitle isEqualToString:shelf.locationName] && [its.lbTitle isEqualToString:@"Router"] && [its.lbDetail isEqualToString:@"S/N R-1"],
@@ -1515,10 +1516,119 @@ static void LBLabelSteps(void) {
                 && [context countForFetchRequest:[NSFetchRequest fetchRequestWithEntityName:@"Label"] error:NULL] == 1, why);
 }
 
+/* Where codes come from (CodePool): a prefix and a running number, the
+   users' to set; no code given twice, whatever they set. */
+static void LBCodeSteps(void) {
+    NSManagedObjectContext *context = LBNewStore();
+    LBStock stock = { context, nil, nil, nil, nil };
+    NSString *why = nil;
+    User *anna = LBInsert([User class], context);
+    anna.email = @"anna@example.org";
+    stock.anna = anna;
+    Catalog *catalog = [Catalog lb_newCatalogNamed:@"Home" owner:anna inContext:context];
+    stock.catalog = catalog;
+    StockItem *item = LBItem(&stock, @"Router");
+    NSArray<StockUnit *> *units = @[ [item lb_newUnitWithSerial:@"1"], [item lb_newUnitWithSerial:@"2"], [item lb_newUnitWithSerial:@"3"],
+                                     [item lb_newUnitWithSerial:@"4"], [item lb_newUnitWithSerial:@"5"] ];
+    [CodePool lb_makeMissingInContext:context];
+    [CodePool lb_makeMissingInContext:context];
+    NSArray<CodePool *> *pools = [CodePool lb_allInContext:context];
+    LBCheck(@"one for each kind, made once", LBPreparedSave(context, &why) && pools.count == 3
+                && [[pools valueForKey:@"lbNextCode"] isEqualToArray:(@[ @"LB-00001", @"LC-00001", @"PL-00001" ])], why ?: [pools valueForKey:@"lbNextCode"]);
+    CodePool *pool = pools[0];
+    pool.codePrefix = @"A";
+    pool.codeDigits = 3;
+    pool.nextNumber = 41;
+    LBCheck(@"set by the user: what comes next is said", [pool.lbNextCode isEqualToString:@"A041"], pool.lbNextCode);
+    LBCheck(@"and taken in turn", [[units[0] lb_tagMadeIfNone] isEqualToString:@"A041"] && [[units[1] lb_tagMadeIfNone] isEqualToString:@"A042"]
+                && [[units[0] lb_tagMadeIfNone] isEqualToString:@"A041"] && pool.nextNumber == 43, units[1].assetTag);
+    NSString *theirs = @"{\"stockitem\": 1234}";
+    units[2].assetTag = theirs;
+    LBCheck(@"another system's code is as good: kept as it is, and found", [[units[2] lb_tagMadeIfNone] isEqualToString:theirs]
+                && [LBTags unitTagged:theirs inContext:context] == units[2] && pool.nextNumber == 43, units[2].assetTag);
+    [context lb_keepChangedTagsBy:anna at:[NSDate date]];
+    LBCheck(@"saved, each kept as given", LBPreparedSave(context, &why) && [TagAssignment lb_allInContext:context].count == 3
+                && [[TagAssignment lb_allInContext:context].firstObject.lbTitle isEqualToString:@"Router"], why);
+    [context deleteObject:units[1]];
+    LBCheck(@"one of them removed", LBPreparedSave(context, &why), why);
+    pool.nextNumber = 41;
+    LBCheck(@"counted from the start again: none given before is given again, the removed unit's neither", [pool.lbNextCode isEqualToString:@"A043"]
+                && [[units[3] lb_tagMadeIfNone] isEqualToString:@"A043"] && pool.nextNumber == 44, units[3].assetTag);
+    pool.codePrefix = nil;
+    pool.codeDigits = 1;
+    pool.nextNumber = 1000;
+    LBCheck(@"a bare number, as long as it is", [[units[4] lb_tagMadeIfNone] isEqualToString:@"1000"] && LBPreparedSave(context, &why), why);
+    pool.nextNumber = 0;
+    LBCheck(@"no number below 1", !LBPreparedSave(context, &why), why);
+    [context rollback];
+    pool.codeDigits = 13;
+    LBCheck(@"nor more than 12 digits", !LBPreparedSave(context, &why), why);
+}
+
+/* Shelves added at once (LBShelves.h): what the names come to, what is
+   wrong with them, those there already left; what a location may be
+   within, and not within what is within it. */
+static void LBShelfSteps(void) {
+    NSManagedObjectContext *context = LBNewStore();
+    NSString *why = nil;
+    User *anna = LBInsert([User class], context);
+    anna.email = @"anna@example.org";
+    Catalog *catalog = [Catalog lb_newCatalogNamed:@"Home" owner:anna inContext:context];
+    Warehouse *workshop = catalog.warehouses.anyObject;
+    Location *room = workshop.locations.anyObject;
+    LBShelves *shelves = [[LBShelves alloc] initInWarehouse:workshop within:room];
+    LBCheck(@"at first: A to D, 1 to 5", shelves.names.count == 20 && [shelves.names[0] isEqual:@"A1"] && [shelves.names.lastObject isEqual:@"D5"] && shelves.canAdd, shelves.names);
+    shelves.rack = @" Main rack ";
+    LBCheck(@"what it makes, said", [shelves.summary isEqual:@"Makes 21 locations: Main rack, and in it A1, A2, A3 … D5."], shelves.summary);
+    NSArray<Location *> *made = [shelves add];
+    Location *rack = made.firstObject;
+    LBCheck(@"made: the rack in the room, its shelves in it", made.count == 21 && [rack.locationName isEqual:@"Main rack"] && rack.container == room
+                && made[1].container == rack && made[1].warehouse == workshop && [made[1].lbTitle isEqual:@"Main / Default / Main rack / A1"], made.lastObject.lbTitle);
+    LBCheck(@"saved", LBPreparedSave(context, &why), why);
+    LBCheck(@"again: all there already", !shelves.canAdd && ![shelves add].count && [shelves.summary isEqual:@"They are all there already."], shelves.summary);
+    shelves.rack = @"main RACK";
+    shelves.lastShelf = @"10";
+    shelves.lastSection = @"";
+    LBCheck(@"a taller section A: the new ones only", [shelves.summary isEqual:@"Makes 5 locations: A6, A7, A8 … A10. 5 there already stay as they are."], shelves.summary);
+    LBCheck(@"made in the rack there", [shelves add].count == 5 && [workshop lb_locationNamed:@"a10" within:rack] && LBPreparedSave(context, &why), why);
+    NSArray *titles = [catalog.lb_locations valueForKey:@"locationName"];
+    LBCheck(@"listed after the rack, A2 before A10", [titles indexOfObject:@"Main rack"] < [titles indexOfObject:@"A1"]
+                && [titles indexOfObject:@"A2"] < [titles indexOfObject:@"A10"] && [titles indexOfObject:@"A10"] < [titles indexOfObject:@"B1"], titles);
+
+    shelves.rack = nil;
+    shelves.within = nil;
+    shelves.firstSection = @"1", shelves.lastSection = @"2", shelves.firstShelf = @"01", shelves.lastShelf = @"12";
+    LBCheck(@"numbers and numbers: apart, zeros kept", shelves.names.count == 24 && [shelves.names[0] isEqual:@"1-01"] && [shelves.names.lastObject isEqual:@"2-12"], shelves.names);
+    shelves.firstSection = nil, shelves.lastSection = nil;
+    LBCheck(@"no sections: the shelves alone", shelves.names.count == 12 && [shelves.names[0] isEqual:@"01"], shelves.names);
+    shelves.firstShelf = nil, shelves.lastShelf = nil;
+    LBCheck(@"neither: nothing to add", !shelves.canAdd && ![shelves add].count, shelves.summary);
+    shelves.firstSection = @"D", shelves.lastSection = @"A";
+    LBCheck(@"backwards: said", !shelves.canAdd && [shelves.summary hasPrefix:@"Sections go"], shelves.summary);
+    shelves.firstSection = @"a", shelves.lastSection = @"b", shelves.firstShelf = @"1", shelves.lastShelf = @"999999";
+    LBCheck(@"small letters made large; too many: said", !shelves.canAdd && [shelves.names[0] isEqual:@"A1"] && [shelves.summary containsString:@"200"], shelves.summary);
+
+    Location *first = made[1];
+    LBCheck(@"a shelf may be within any other", first.lbContainerChoices.count == workshop.locations.count - 1 && ![first.lbContainerChoices containsObject:first], first.lbContainerChoices);
+    LBCheck(@"the room within none of what is in it", !room.lbContainerChoices.count, room.lbContainerChoices);
+    first.container = nil;
+    LBCheck(@"taken out of the rack", LBPreparedSave(context, &why) && [first.lbTitle isEqual:@"Main / A1"], why);
+    room.container = made[2];
+    LBCheck(@"the room within its own shelf: refused", !LBPreparedSave(context, &why), nil);
+}
+
 @implementation LBStockTests
+
+- (void)testShelves {
+    LBShelfSteps();
+}
 
 - (void)testLabels {
     LBLabelSteps();
+}
+
+- (void)testCodes {
+    LBCodeSteps();
 }
 
 - (void)testKits {

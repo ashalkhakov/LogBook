@@ -64,7 +64,7 @@ LB_FORMS = $(foreach f,RecordFillUp RecordService RecordExpense RecordTrip Recor
 	RecordMeterReading RecordTyreChange RecordTyreSet RecordComponentChange RecordFailure RecordDowntime PlanWorkOrder DoWorkOrder RaiseWorkOrder SetUpPlace SetUpCrew AddCrewMember InstallAsset RecordInstallation RaiseJob RaiseJobOrder PlanJob RaisePlaceWorkOrder PlanPlaceWorkOrder DoPlaceWorkOrder EditPurchaseOrder ConfirmPurchaseOrder ReceiveGoods EditSaleOrder ConfirmSaleOrder ShipGoods CountStock ReviewStockCount RequestTransfer MoveStock RequestCustomerReturn ReceiveCustomerReturn RequestSupplierReturn SendSupplierReturn SetUpSchedule ChangeSchedule SetReminder RescheduleReminder CancelReminder MarkReminderDone,$(LB_MODEL)/Forms/$(f).ormform) \
 	$(patsubst Model/%.flow,$(LB_MODEL)/Forms/%.ormflow,$(wildcard Model/*.flow))
 Logbook_RESOURCE_FILES = AppKit/MainMenu.xib AppKit/MainWindow.xib AppKit/ConnectPanel.xib AppKit/Preferences.xib AppKit/Lists.xib AppKit/StockWindow.xib \
-	AppKit/StockItem.xib AppKit/StockSale.xib AppKit/StockPurchase.xib AppKit/StockCount.xib AppKit/WorkOrder.xib AppKit/CatalogSettings.xib AppKit/Parts.xib AppKit/TasksWindow.xib AppKit/ImportSummary.xib AppKit/InvenTreeConnect.xib AppKit/NewAsset.xib AppKit/Review.xib AppKit/Maintenance.xib AppKit/Picker.xib AppKit/Job.xib AppKit/Logbook.png $(wildcard Images/GNUstep/*.png) \
+	AppKit/StockItem.xib AppKit/StockSale.xib AppKit/StockPurchase.xib AppKit/StockCount.xib AppKit/WorkOrder.xib AppKit/CatalogSettings.xib AppKit/LabelSettings.xib AppKit/Parts.xib AppKit/TasksWindow.xib AppKit/ImportSummary.xib AppKit/InvenTreeConnect.xib AppKit/NewAsset.xib AppKit/Review.xib AppKit/Maintenance.xib AppKit/Picker.xib AppKit/Job.xib AppKit/Logbook.png $(wildcard Images/GNUstep/*.png) \
 	$(LB_MODEL)/Constraints/Logbook.ormplans $(wildcard Reports/*.rdl) $(LB_FORMS)
 Logbook_MAIN_MODEL_FILE = MainMenu.xib
 
@@ -105,7 +105,7 @@ endif
 BUNDLE_NAME = LogbookTests
 LogbookTests_OBJC_FILES = Tests/LBTestCase.m Tests/LBProceduresTests.m Tests/LBStockTests.m Tests/LBFormTests.m \
 	Tests/LBImportTests.m Tests/LBSyncTests.m \
-	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBTags.m Shared/LBLabels.m Shared/LBPlaces.m \
+	Shared/LBIndicators.m Shared/LBProcedures.m Shared/LBPlanned.m Shared/LBStockProcedures.m Shared/LBStockDisplay.m Shared/LBShelves.m Shared/LBTags.m Shared/LBLabels.m Shared/LBPlaces.m \
 	Shared/LBVehicleSummary.m Shared/LBDisplay.m Shared/LBImport.m Shared/LBLocalStore.m Shared/LBConflicts.m \
 	$(LB_MODEL)/Constraints/LogbookValidation.m
 LogbookTests_XCDATAMODELD_FILES = $(LB_MODEL)/Logbook.xcdatamodeld
@@ -187,7 +187,7 @@ after-all::
 	rm -rf obj/Logbook.momd && momc $(LB_MODEL)/Logbook.xcdatamodeld obj/Logbook.momd
 	cp $(LB_MODEL)/Constraints/Logbook.ormplans obj/
 	$(ODATAKIT_PERMISSIONS) check obj/Logbook.momd Server/Logbook.permissions.plist
-	cp Server/Logbook.permissions.plist Server/Label.rdl obj/
+	cp Server/Logbook.permissions.plist Server/Label.rdl Server/LabelTall.rdl obj/
 	rm -rf obj/Forms && mkdir -p obj/Forms && cp $(LB_MODEL)/Forms/*.ormform obj/Forms/
 	mkdir -p LogbookTests.bundle/Resources/Forms LogbookTests.bundle/Resources/fixtures
 	cp $(LB_MODEL)/Forms/*.ormform LogbookTests.bundle/Resources/Forms/
@@ -200,7 +200,7 @@ endif
 
 # Installed, the server finds them beside itself too (logbook-server.exe
 # on Windows).
-LB_SERVER_FILES = Logbook.momd Logbook.ormplans Logbook.permissions.plist Logbook.wfdeployment Label.rdl Forms
+LB_SERVER_FILES = Logbook.momd Logbook.ormplans Logbook.permissions.plist Logbook.wfdeployment Label.rdl LabelTall.rdl Forms
 after-install::
 	@server=$$(find "$(GNUSTEP_TOOLS)" -type f \( -name logbook-server -o -name logbook-server.exe \) -perm -u+x | head -n 1); \
 	  [ -n "$$server" ] || { echo "install: no logbook-server under $(GNUSTEP_TOOLS)"; exit 1; }; \

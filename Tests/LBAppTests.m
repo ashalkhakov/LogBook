@@ -108,6 +108,8 @@
 #import "LBTasks.h"
 #import "LBStockCountWindowController.h"
 #import "LBCatalogSettingsWindowController.h"
+#import "LBShelves.h"
+#import "LBLabelSettingsController.h"
 #import "LBTiming.h"
 #import "LBPartsPanelController.h"
 #import "LBStockDisplay.h"
@@ -4180,6 +4182,60 @@ static void LBInvenTreeSteps(LBMainWindowController *controller) {
     [card close];
 }
 
+/* Places' labels and an asset's, as the stock's are: the yard's and the
+   room's printed by the server, each given a code; the Golf's, that printer chosen over the sheet; the room's code
+   typed for the yard: asked first, not moved, then moved; the room's label
+   by the server's record; a scan in Stock's search opens the place. */
+static void LBPlaceLabelSteps(LBMainWindowController *controller, LBMaintenanceController *maintenance, FunctionalLocation *yard, FunctionalLocation *room,
+                              Vehicle *golf) {
+    NSWindow *window = controller.window;
+    Printer *printer = [Printer lb_newNamed:@"Zebra" inContext:controller.context];
+    printer.printerAddress = [NSProcessInfo processInfo].environment[@"LB_PRINTERS"] ?: @"";
+    NSError *error = nil;
+    LBCheck(@"a printer", [controller.store saveContext:controller.context error:&error], error);
+    LBClick(window, @"printPlaceLabels");
+    LBPicker *picker = maintenance.placePicker;
+    LBCheck(@"Print Labels… under Locations: the places, those with no label ticked", picker && picker.chosenObjects.count == maintenance.placeRows.count, picker.countText);
+    if (!picker) return;
+    LBClick(picker.panel, @"pickerChoose");
+    LBSpin();
+    LBCheck(@"printed: each a code, to stick on", [yard.assetTag hasPrefix:@"PL-"] && [room.assetTag hasPrefix:@"PL-"]
+                && [room.lbLabelState isEqual:@"To stick on"] && ![room.assetTag isEqual:yard.assetTag] && [[LBServerOf(room) assetTag] isEqual:room.assetTag],
+            controller.lastError ?: room.assetTag);
+    [maintenance printLabelsOf:@[ golf ]];
+    LBPicker *printers = maintenance.labelPrinterPicker;
+    LBCheck(@"an asset's: the printer, or the sheet", printers.rows.count == 2 && [printers.chosenObjects isEqualToArray:@[ printer ]], printers.countText);
+    if (printers) LBClick(printers.panel, @"pickerChoose");
+    LBSpin();
+    LBCheck(@"printed by the server", [golf.stockUnit.lbLabelState isEqual:@"To stick on"] && golf.lb_tag.length, controller.lastError ?: golf.lb_tag);
+
+    [maintenance.placesList setSelectedObjects:@[ yard ]];
+    LBSpin();
+    LBCheck(@"the yard's label, printed", yard.label && [LBServerOf(yard) label], yard.label);
+    LBType(window, @"placeCode", @"YARD-1");
+    [controller.store syncAndWait:NULL];
+    LBSpin();
+    LBCheck(@"a code of its own typed: the label printed with the other one is no longer its, at the server neither", [yard.assetTag isEqual:@"YARD-1"]
+                && !yard.label && [[LBServerOf(yard) assetTag] isEqual:@"YARD-1"] && ![LBServerOf(yard) label],
+            controller.lastError ?: [NSString stringWithFormat:@"%@: here %@, there %@", yard.assetTag, yard.label.id, [(Label *)[LBServerOf(yard) label] id]]);
+    NSString *code = [room.assetTag copy], *its = [yard.assetTag copy];
+    LBType(window, @"placeCode", code);
+    LBSpin();
+    LBCheck(@"the room's code typed for the yard: asked first; not moved, both as they were", [controller.lastAsked containsString:code]
+                && [yard.assetTag isEqual:its] && [room.assetTag isEqual:code], controller.lastAsked);
+    LBCheck(@"and its field says its own again", [[(NSTextField *)LBControl(window.contentView, @"placeCode") stringValue] isEqual:its], its);
+    controller.movesLabels = YES;
+    LBType(window, @"placeCode", code);
+    LBSpin();
+    LBCheck(@"moved: the yard's, the room with none; the server's the same", [yard.assetTag isEqual:code] && !room.assetTag && !room.label
+                && [[LBServerOf(yard) assetTag] isEqual:code] && ![LBServerOf(room) assetTag], controller.lastError ?: yard.assetTag);
+    LBCheck(@"who gave it is kept", [[yard.tagAssignments.allObjects valueForKey:@"assetTag"] containsObject:code], yard.tagAssignments);
+    LBCheck(@"its label scanned: Locations, the yard chosen", [controller.workspace showPlace:[LBTags placeTagged:code inContext:controller.context]]
+                && maintenance.placesList.selectedObjects.firstObject == yard, maintenance.placesList.selectedObjects);
+    [controller.context deleteObject:printer];
+    LBCheck(@"the printer removed", [controller.store saveContext:controller.context error:&error], error);
+}
+
 /* Maintenance's Locations and Crews, as a user: a site, then an area
    within it, each in the model's form SetUpPlace; the Golf installed in
    the area (InstallAsset), in it and in the site, and among its records
@@ -4225,6 +4281,12 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
     LBType(maintenance.placePanel, @"placeName", @"Generator room");
     LBClick(maintenance.placePanel, @"savePlace");
     FunctionalLocation *room = maintenance.placesList.selectedObjects.firstObject;
+    [maintenance.placesList setSelectedObjects:@[ yard ]];
+    LBClick(window, @"editPlace");
+    LBCheck(@"the yard's own form: not within itself, nor the room", maintenance.placeForm && ![maintenance.placeForm.choices[@"container"] count],
+            maintenance.placeForm.choices[@"container"]);
+    LBClick(maintenance.placePanel, @"cancelPlace");
+    [maintenance.placesList setSelectedObjects:@[ room ]];
     LBCheck(@"the room within the yard, listed after it, indented",
             room.container == yard && [maintenance.placeRows isEqualToArray:(@[ yard, room ])] && [room.lbTreeTitle hasPrefix:@" "]
                 && [room.lbPath isEqual:@"Leipzig yard / Generator room"],
@@ -4249,6 +4311,7 @@ static void LBPlacesSteps(LBMainWindowController *controller, Vehicle *kept) {
                 && [record.session.form.name isEqual:@"RecordInstallation"] && [record valueForKey:@"installedAt"] == room,
             [NSString stringWithFormat:@"%@, tab %@, at %@", record.session.form.name, controller.recordForms.selectedTabViewItem.identifier,
                                        [[record valueForKey:@"installedAt"] valueForKey:@"lbPath"]]);
+    LBPlaceLabelSteps(controller, maintenance, yard, room, golf);
     [maintenance.placesList setSelectedObjects:@[ yard ]];
     LBSpin();
     LBCheck(@"the yard chosen: the Golf under it, installed at the room",
@@ -4468,7 +4531,7 @@ static NSArray<NSString *> *LBReadLabels(LBLabelsView *view) {
 
 /* Tags, as a user labels the assets: the Golf's typed on its page (a label
    already on it), saved; Print Labels… under Assets, the Golf and the Polo
-   ticked: a label each, the Polo's tag made from its unit and saved, each
+   ticked: a label each, the Polo's tag the server's next, and saved, each
    label's QR code its tag. Each at the server. */
 static void LBTagSteps(LBMainWindowController *controller, Vehicle *kept, Vehicle *keptToo) {
     NSWindow *window = controller.window;
@@ -4501,9 +4564,9 @@ static void LBTagSteps(LBMainWindowController *controller, Vehicle *kept, Vehicl
     LBLabelsView *labels = (LBLabelsView *)maintenance.lastLabels;
     NSString *poloTag = polo.lb_tag;
     NSArray *tags = [labels.labels valueForKey:@"tag"];
-    LBCheck(@"a label each: the Golf's tag as typed, the Polo's made from its unit (LB-…), saved; one page, codes of 21 modules",
+    LBCheck(@"a label each: the Golf's tag as typed, the Polo's the next number (LB-…), saved; one page, codes of 21 modules",
             [labels isKindOfClass:[LBLabelsView class]] && labels.labels.count == 2 && [tags containsObject:@"GOLF-01"]
-                && [poloTag hasPrefix:@"LB-"] && poloTag.length == 11 && [tags containsObject:poloTag]
+                && [poloTag hasPrefix:@"LB-"] && poloTag.length == 8 && [tags containsObject:poloTag]
                 && [[LBServerOf(polo.stockUnit) assetTag] isEqual:poloTag] && labels.pageCount == 1
                 && [[labels.labels valueForKeyPath:@"code.size"] isEqualToArray:(@[ @21, @21 ])],
             [NSString stringWithFormat:@"%@ %@", tags, controller.lastError]);
@@ -4512,6 +4575,21 @@ static void LBTagSteps(LBMainWindowController *controller, Vehicle *kept, Vehicl
     NSArray *read = LBReadLabels(labels);
     LBCheck(@"each label's QR code read back: its tag", [read isEqualToArray:tags], read);
 #endif
+
+    /* The Polo's label on the Golf: asked, then moved. */
+    [controller.workspace showAsset:golf];
+    LBSpin();
+    LBType(window, @"assetTag", poloTag);
+    LBMenuCommand(window, @selector(save:));
+    LBCheck(@"the Polo's tag typed on the Golf's page: asked, not moved", [controller.lastAsked containsString:poloTag]
+                && [golf.lb_tag isEqual:@"GOLF-01"] && [polo.lb_tag isEqual:poloTag] && !controller.lastError, controller.lastAsked);
+    controller.movesLabels = YES;
+    LBType(window, @"assetTag", poloTag);
+    LBMenuCommand(window, @selector(save:));
+    LBSpin();
+    LBCheck(@"moved: the Golf's, the Polo with none, the server's the same", [golf.lb_tag isEqual:poloTag] && !polo.lb_tag
+                && [[LBServerOf(golf.stockUnit) assetTag] isEqual:poloTag] && ![LBServerOf(polo.stockUnit) assetTag], controller.lastError ?: golf.lb_tag);
+    controller.movesLabels = NO;
 }
 
 /* A job, as a user plans one (docs/CSDP.md, A job): New Job… under Work
@@ -5443,9 +5521,111 @@ static void LBPrintPicked(LBStockEditor *editor, NSUInteger ticked) {
     LBCheck(@"printed", !editor.lastError && !editor.labelPicker, editor.lastError);
 }
 
-/* Labels (docs/STOCK.md, Labels): a printer set up on the catalog's
-   Printers page, its address one the server allows (Tests/app-check.sh's,
-   which prints nothing), tried; a warehouse's locations' labels printed,
+/* The label settings' page chosen in the sidebar, under Settings. */
+static LBLabelSettingsController *LBLabelSettings(NSString *page, NSString *title) {
+    LBWorkspace *workspace = [LBWorkspace current];
+    NSOutlineView *sidebar = workspace.sidebar;
+    NSInteger row = -1;
+    BOOL under = NO;
+    for (NSInteger r = 0; r < sidebar.numberOfRows; r++) {
+        id item = [sidebar itemAtRow:r];
+        if ([[item valueForKey:@"group"] boolValue]) under = [[item valueForKey:@"title"] isEqual:@"Settings"];
+        else if (under && [[item valueForKey:@"title"] isEqual:title]) row = r;
+    }
+    LBCheck([NSString stringWithFormat:@"the sidebar has %@ under Settings", title], row >= 0, nil);
+    LBLabelSettingsController *settings = workspace.settings;
+    settings.quiet = YES;
+    if (row >= 0) [sidebar selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+    LBSpin();
+    LBCheck([NSString stringWithFormat:@"%@ chosen there: its page, its lists and tables connected", title], workspace.shownScreen == settings
+                && [settings.tabs.selectedTabViewItem.identifier isEqual:page] && settings.printerList && settings.labelList && settings.poolList
+                && settings.givenList && settings.printersTable && settings.labelsTable && settings.poolsTable && settings.givenTable,
+            settings.tabs.selectedTabViewItem.identifier);
+    return settings;
+}
+
+/* Locations within others (docs/STOCK.md, Setup): a rack and its shelves
+   added at once from Add Shelves…'s sheet, cancelled first; then one of
+   them put inside another in the inspector, and taken out. */
+- (void)testShelves {
+    LBStockWindowController *stock = [self stockWithCatalog];
+    [stock showSettings:nil];
+    LBSpin();
+    LBCatalogSettingsWindowController *settings = LBOpened(stock, [LBCatalogSettingsWindowController class]);
+    settings.quiet = YES;
+    [settings showTab:@"warehouses"];
+    LBSpin();
+    [settings.warehouseList setSelectedObjects:@[ settings.warehouses.firstObject ]];
+    [settings.locationList setSelectedObjects:@[]];
+    LBSpin();
+    NSWindow *window = settings.window;
+    NSUInteger before = settings.warehouseLocations.count;
+    LBClick(window, @"addShelves");
+    NSWindow *sheet = settings.shelvesPanel;
+    LBCheck(@"Add Shelves…: its sheet, in the warehouse itself", sheet && window.attachedSheet == sheet && settings.shelves && !settings.shelves.within
+                && [[(NSPopUpButton *)LBControl(sheet.contentView, @"shelvesIn") titleOfSelectedItem] isEqual:@"The warehouse itself"],
+            [(NSPopUpButton *)LBControl(sheet.contentView, @"shelvesIn") itemTitles]);
+    LBClick(sheet, @"cancelShelves");
+    LBCheck(@"cancelled: none made", !window.attachedSheet && settings.warehouseLocations.count == before && !settings.context.lb_hasUnsavedChanges, settings.context.lb_unsavedChanges);
+
+    LBClick(window, @"addShelves");
+    LBType(sheet, @"shelvesRack", @"Main rack");
+    LBType(sheet, @"shelvesLastSection", @"B");
+    LBType(sheet, @"shelvesFirstShelf", @"3");
+    LBType(sheet, @"shelvesLastShelf", @"1");
+    LBSpin();
+    LBCheck(@"backwards: said, Add off", ![(NSButton *)LBControl(sheet.contentView, @"makeShelves") isEnabled]
+                && [[(NSTextField *)LBControl(sheet.contentView, @"shelvesSummary") stringValue] hasPrefix:@"Shelves go"], settings.shelves.summary);
+    LBType(sheet, @"shelvesFirstShelf", @"1");
+    LBType(sheet, @"shelvesLastShelf", @"2");
+    LBSpin();
+    LBCheck(@"what it makes, said in the sheet", [[(NSTextField *)LBControl(sheet.contentView, @"shelvesSummary") stringValue]
+                isEqual:@"Makes 5 locations: Main rack, and in it A1, A2, B1, B2."], [(NSTextField *)LBControl(sheet.contentView, @"shelvesSummary") stringValue]);
+    LBSnapshot(sheet, @"stock-add-shelves");
+    LBClick(sheet, @"makeShelves");
+    LBCheck(@"added: the sheet gone, five more listed", !window.attachedSheet && settings.warehouseLocations.count == before + 5
+                && settings.locationsTable.numberOfRows == (NSInteger)before + 5, [settings.warehouseLocations valueForKey:@"lbTitle"]);
+    LBSavedIn(settings, @"the shelves saved");
+    Location *rack = nil, *shelf = nil;
+    for (Location *each in settings.warehouseLocations) {
+        if ([each.locationName isEqual:@"Main rack"]) rack = each;
+        if ([each.locationName isEqual:@"B2"]) shelf = each;
+    }
+    LBCheck(@"B2 in the rack, the server's too", rack && shelf.container == rack && [((Location *)LBServerOf(shelf)).container.id isEqual:rack.id], shelf.lbTitle);
+
+    [settings.locationList setSelectedObjects:@[ shelf ]];
+    [settings.locationsTable sendAction:settings.locationsTable.action to:settings.locationsTable.target];
+    LBSpin();
+    NSInteger row = settings.locationsTable.selectedRow;
+    LBCheck(@"the list says what it is inside", [LBColumnText(settings.locationsTable, @"inside", row) isEqual:@"Main rack"], LBColumnText(settings.locationsTable, @"inside", row));
+    NSPopUpButton *inside = (NSPopUpButton *)LBControl(window.contentView, @"row-locationsTable-1");
+    LBCheck(@"the inspector's Inside: the rack, and not itself to choose", [inside.titleOfSelectedItem isEqual:@"Main rack"]
+                && [inside indexOfItemWithTitle:@"Main rack / A1"] >= 0 && [inside indexOfItemWithTitle:@"Main rack / B2"] < 0, inside.itemTitles);
+    LBChoose(window, @"row-locationsTable-1", @"Main rack / A1");
+    LBCheck(@"put inside A1", [shelf.container.locationName isEqual:@"A1"], shelf.lbTitle);
+    LBType(window, @"row-locationsTable-0", @"Blue bin");
+    LBSavedIn(settings, @"moved and renamed, saved");
+    LBCheck(@"the server's the same", [((Location *)LBServerOf(shelf)).container.locationName isEqual:@"A1"] && [[LBServerOf(shelf) locationName] isEqual:@"Blue bin"], [LBServerOf(shelf) lbTitle]);
+    [settings.locationList setSelectedObjects:@[ shelf ]];
+    LBSpin();
+    LBCheck(@"shown inside it after the save", [inside.titleOfSelectedItem isEqual:@"Main rack / A1"], inside.titleOfSelectedItem);
+    LBSnapshot(window, @"stock-shelves");
+    LBChoose(window, @"row-locationsTable-1", @"The warehouse itself");
+    LBSavedIn(settings, @"taken out, saved");
+    LBCheck(@"in the warehouse itself", !shelf.container && ![LBServerOf(shelf) container], shelf.lbTitle);
+
+    [settings.locationList setSelectedObjects:@[ rack ]];
+    LBClick(window, @"addShelves");
+    LBCheck(@"with the rack chosen: in it at first", settings.shelves.within == rack
+                && [[(NSPopUpButton *)LBControl(sheet.contentView, @"shelvesIn") titleOfSelectedItem] isEqual:@"Main rack"],
+            [(NSPopUpButton *)LBControl(sheet.contentView, @"shelvesIn") titleOfSelectedItem]);
+    LBClick(sheet, @"cancelShelves");
+}
+
+/* Labels (docs/STOCK.md, Labels): the codes' prefix and number set, in the
+   inspector and in the list; a printer set up on the Settings' Printers
+   page, its address one the server allows (Tests/app-check.sh's, which
+   prints nothing), tried; a warehouse's locations' labels printed,
    then a unit's, each given a code; those to stick on listed, one said to
    be stuck on; the location then found by its code scanned. */
 - (void)testLabels {
@@ -5463,21 +5643,47 @@ static void LBPrintPicked(LBStockEditor *editor, NSUInteger ticked) {
     LBClick(settings.window, @"printLocationLabels");
     LBPicker *early = settings.labelPicker;
     if (early) LBClick(early.panel, @"pickerChoose");
-    LBCheck(@"no printer yet: said, with where to set one up", [settings.lastError.localizedDescription containsString:@"Printers page"], settings.lastError);
+    LBCheck(@"no printer yet: said, with where to set one up", [settings.lastError.localizedDescription containsString:@"under Settings"], settings.lastError);
 
-    LBSettingsPage(settings, @"printers", @"Printers");
-    LBClick(settings.window, @"addPrinter");
-    LBTypeInRow(settings.window, @"the printer's name", @"Zebra");
-    LBTypeInCell(settings.window, @"printersTable", 1, @"ipp://127.0.0.1:1/printers/Other");
-    LBSavedIn(settings, @"the printer saved");
-    LBClick(settings.window, @"printTestLabel");
+    LBMenuCommand(settings.window, @selector(showLabelCodes:));
     LBSpin();
-    LBCheck(@"an address the server does not allow: refused, in its words", [settings.lastError.localizedDescription containsString:@"LB_PRINTERS"],
-            settings.lastError);
-    LBTypeInCell(settings.window, @"printersTable", 1, address);
-    LBClick(settings.window, @"printTestLabel");
+    LBCheck(@"Go > Label Codes", [LBWorkspace current].shownScreen == [LBWorkspace current].settings, [LBWorkspace current].shownScreen);
+    LBLabelSettingsController *labels = LBLabelSettings(@"codes", @"Label Codes");
+    LBCheck(@"where each kind's codes come from, and the next of each", labels.poolsTable.numberOfRows == 3
+                && [LBColumnText(labels.poolsTable, @"what", 1) isEqual:@"Warehouse locations"] && [LBColumnText(labels.poolsTable, @"nextCode", 1) isEqual:@"LC-00001"],
+            [labels.pools valueForKey:@"lbNextCode"]);
+    [labels.poolList setSelectedObjects:@[ labels.pools[1] ]];
     LBSpin();
-    LBCheck(@"its address put right: the test label printed", !settings.lastError, settings.lastError);
+    NSView *inspector = [LBWorkspace current].inspectorPane;
+    LBCheck(@"the chosen kind's form in the inspector", [labels.inspectorPages.selectedTabViewItem.identifier isEqual:@"row-poolsTable"]
+                && [[(NSTextField *)LBControl(inspector, @"row-poolsTable-1") stringValue] isEqual:@"LC-"], labels.inspectorPages.selectedTabViewItem.identifier);
+    LBType(labels.window, @"row-poolsTable-1", @"SHELF-");
+    LBType(labels.window, @"row-poolsTable-2", @"");
+    LBType(labels.window, @"row-poolsTable-2", @"3");
+    LBTypeInCell(labels.window, @"poolsTable", 3, @"7");
+    LBSpin();
+    LBCheck(@"the form says the next code too", [[(NSTextField *)LBControl(inspector, @"row-poolsTable-4") stringValue] isEqual:@"SHELF-007"],
+            [(NSTextField *)LBControl(inspector, @"row-poolsTable-4") stringValue]);
+    LBSnapshot(labels.window, @"settings-new-codes");
+    LBCheck(@"its prefix, digits and number typed: the next code says so", [LBColumnText(labels.poolsTable, @"nextCode", 1) isEqual:@"SHELF-007"],
+            LBColumnText(labels.poolsTable, @"nextCode", 1));
+    LBSavedIn(labels, @"the codes' settings saved");
+
+    LBLabelSettings(@"printers", @"Printers");
+    LBClick(labels.window, @"addPrinter");
+    LBTypeInRow(labels.window, @"the printer's name", @"Zebra");
+    LBTypeInCell(labels.window, @"printersTable", 1, @"ipp://127.0.0.1:1/printers/Other");
+    LBSavedIn(labels, @"the printer saved");
+    LBCheck(@"a new printer's labels: 58 by 40 mm", LBIs(labels.printers.firstObject.labelWidth, @"58") && LBIs(labels.printers.firstObject.labelHeight, @"40"),
+            labels.printers.firstObject.lbTitle);
+    LBClick(labels.window, @"printTestLabel");
+    LBSpin();
+    LBCheck(@"an address the server does not allow: refused, in its words", [labels.lastError.localizedDescription containsString:@"LB_PRINTERS"],
+            labels.lastError);
+    LBType(labels.window, @"row-printersTable-1", address);
+    LBClick(labels.window, @"printTestLabel");
+    LBSpin();
+    LBCheck(@"its address put right: the test label printed", !labels.lastError, labels.lastError);
 
     [settings showTab:@"warehouses"];
     LBSpin();
@@ -5487,7 +5693,7 @@ static void LBPrintPicked(LBStockEditor *editor, NSUInteger ticked) {
     LBPrintPicked(settings, settings.warehouseLocations.count);
     Location *shelf = nil;
     for (Location *each in settings.locationList.arrangedObjects) if ([each.locationName isEqualToString:@"Shelf A"]) shelf = each;
-    LBCheck(@"the shelf has a code, shown, its label to stick on", [shelf.assetTag hasPrefix:@"LC-"] && [shelf.lbLabelState isEqualToString:@"To stick on"],
+    LBCheck(@"the shelf has a code, shown, its label to stick on", [shelf.assetTag hasPrefix:@"SHELF-0"] && [shelf.lbLabelState isEqualToString:@"To stick on"],
             [NSString stringWithFormat:@"%@ %@", shelf.assetTag, shelf.lbLabelState]);
     LBSnapshot(settings.window, @"stock-locations");
     Location *kept = LBServerOf(shelf);
@@ -5506,18 +5712,23 @@ static void LBPrintPicked(LBStockEditor *editor, NSUInteger ticked) {
     LBSnapshot(card.window, @"stock-units");
     [card close];
 
-    [settings showTab:@"printers"];
+    LBLabelSettings(@"codes", @"Label Codes");
+    LBCheck(@"the codes given, the unit's the last", labels.givenTable.numberOfRows == (NSInteger)settings.warehouseLocations.count + 1
+                && [LBColumnText(labels.givenTable, @"code", 0) isEqual:unit.assetTag] && [LBColumnText(labels.givenTable, @"thing", 0) isEqual:@"Router"],
+            [labels.codesGiven valueForKey:@"assetTag"]);
+    LBSnapshot(labels.window, @"settings-codes");
+    LBLabelSettings(@"printers", @"Printers");
+    NSUInteger all = labels.labelsToStickOn.count;
+    LBCheck(@"the labels to stick on: the locations' and the unit's", all == settings.warehouseLocations.count + 1 && labels.labelsTable.numberOfRows == (NSInteger)all,
+            [labels.labelsToStickOn valueForKey:@"lbTitle"]);
+    for (Label *each in labels.labelList.arrangedObjects) if ([each.location.id isEqual:shelf.id]) [labels.labelList setSelectedObjects:@[ each ]];
+    LBSnapshot(labels.window, @"settings-printers");
+    LBClick(labels.window, @"markStuckOn");
     LBSpin();
-    NSUInteger all = settings.labelsToStickOn.count;
-    LBCheck(@"the labels to stick on: the locations' and the unit's", all == settings.warehouseLocations.count + 1 && settings.labelsTable.numberOfRows == (NSInteger)all,
-            [settings.labelsToStickOn valueForKey:@"lbTitle"]);
-    for (Label *each in settings.labelList.arrangedObjects) if ([each.location.id isEqual:shelf.id]) [settings.labelList setSelectedObjects:@[ each ]];
-    LBSnapshot(settings.window, @"stock-printers");
-    LBClick(settings.window, @"markStuckOn");
+    [settings showTab:@"warehouses"];
     LBSpin();
-    LBCheck(@"the shelf's stuck on: no longer listed", !settings.lastError && settings.labelsToStickOn.count == all - 1
-                && [shelf.lbLabelState isEqualToString:@"Stuck on"], settings.lastError ?: shelf.lbLabelState);
-    LBSpin();
+    LBCheck(@"the shelf's stuck on: no longer listed", !labels.lastError && labels.labelsToStickOn.count == all - 1
+                && [shelf.lbLabelState isEqualToString:@"Stuck on"], labels.lastError ?: shelf.lbLabelState);
     [settings.warehouseList setSelectedObjects:@[]];
 
     LBShown(stock);
@@ -5530,6 +5741,25 @@ static void LBPrintPicked(LBStockEditor *editor, NSUInteger ticked) {
     LBCheck(@"the shelf's code scanned: the warehouses' page, at the shelf", [settings.tabs.selectedTabViewItem.identifier isEqual:@"warehouses"]
                 && [LBWorkspace current].shownScreen == settings && settings.locationList.selectedObjects.firstObject == shelf,
             settings.locationList.selectedObjects);
+
+    /* The shelf's label, typed on a new one: asked as it is saved. */
+    LBMainWindowController *main = [LBWorkspace current].windowController;
+    NSString *code = [shelf.assetTag copy];
+    LBClick(settings.window, @"addLocation");
+    LBTypeInRow(settings.window, @"a second location's name", @"Shelf B");
+    Location *other = settings.locationList.selectedObjects.firstObject;
+    LBTypeInCell(settings.window, @"locationsTable", 3, code);
+    LBSavedIn(settings, @"the new shelf saved");
+    LBCheck(@"Shelf A's code typed on Shelf B: asked, not moved: B with none, A as it was", [main.lastAsked containsString:code] && other != shelf
+                && [other.locationName isEqual:@"Shelf B"] && !other.assetTag && [shelf.assetTag isEqual:code], main.lastAsked);
+    main.movesLabels = YES;
+    LBTypeInCell(settings.window, @"locationsTable", 3, code);
+    LBMenuCommand(settings.window, @selector(save:));
+    LBSpin();
+    LBCheck(@"nothing left to save", !settings.context.lb_hasUnsavedChanges && !settings.lastError, settings.lastError ?: settings.context.lb_unsavedChanges);
+    LBCheck(@"moved: B's, A with none, the server's the same", [other.assetTag isEqual:code] && !shelf.assetTag && !shelf.label
+                && [[LBServerOf(other) assetTag] isEqual:code] && ![LBServerOf(shelf) assetTag], settings.lastError ?: other.assetTag);
+    main.movesLabels = NO;
 }
 
 @end

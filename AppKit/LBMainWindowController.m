@@ -10,6 +10,7 @@
 #import "LBCurrencies.h"
 #import "LBStore.h"
 #import "LBLocalStore.h"
+#import "LBLabels.h"
 #import "LBDisplay.h"
 #import "LBReportsController.h"
 #import "LBRemindersController.h"
@@ -86,8 +87,21 @@ static void *LBRecordsChanged = &LBRecordsChanged;
         _tyreSets = @[];
         _trips = @[];
         _serviceKinds = @[];
+        __weak LBMainWindowController *weakSelf = self;
+        store.movesCode = ^BOOL(LBCodeMove *move) { return [weakSelf asksToMove:move]; };
     }
     return self;
+}
+
+- (BOOL)asksToMove:(LBCodeMove *)move {
+    _lastAsked = [move.question copy];
+    if (_quiet) return _movesLabels;
+    NSAlert *ask = [[NSAlert alloc] init];
+    ask.messageText = move.question;
+    ask.informativeText = move.consequence;
+    [ask addButtonWithTitle:@"Move"];
+    [ask addButtonWithTitle:@"Cancel"];
+    return [ask runModal] == NSAlertFirstButtonReturn;
 }
 
 - (void)dealloc {

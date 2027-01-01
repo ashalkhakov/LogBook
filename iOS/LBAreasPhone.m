@@ -1,5 +1,7 @@
 #import "LBAreasPhone.h"
 #import "LBWorkOrdersPhone.h"
+#import "LBLabelsPhone.h"
+#import "LBFormRows.h"
 #import "LBPlaceLists.h"
 #import "LBJobLists.h"
 #import "LBTags.h"
@@ -118,12 +120,16 @@ void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)) {
     return rows;
 }
 
+- (NSArray<Label *> *)labelsToStickOn {
+    return [Label lb_toStickOnInContext:_phone.store.context];
+}
+
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 3;
+    return 4;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section == 0 ? @"Your Areas" : section == 1 ? @"Work at Places" : @"Jobs";
+    return section == 0 ? @"Your Areas" : section == 1 ? @"Work at Places" : section == 2 ? @"Jobs" : @"Labels";
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -134,13 +140,15 @@ void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)) {
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return (NSInteger)(section == 0 ? _places.count : section == 1 ? _placeWork.count : _jobs.count);
+    return (NSInteger)(section == 0 ? _places.count : section == 1 ? _placeWork.count : section == 2 ? _jobs.count : 1);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.section == 3)
+        return LBOpeningCell(LBValueCell(@"Labels to Stick On", [NSString stringWithFormat:@"%lu", (unsigned long)[self labelsToStickOn].count]));
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"area"]
         ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"area"];
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    cell.accessoryType = indexPath.section == 0 ? UITableViewCellAccessoryDetailDisclosureButton : UITableViewCellAccessoryDisclosureIndicator;
     if (indexPath.section == 0) {
         FunctionalLocation *place = _places[(NSUInteger)indexPath.row];
         cell.textLabel.text = place.lbTitle;
@@ -167,7 +175,22 @@ void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)) {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     if (indexPath.section == 0) [self choosePlace:_places[(NSUInteger)indexPath.row]];
     else if (indexPath.section == 1) [self showOrder:_placeWork[(NSUInteger)indexPath.row]];
-    else [self showJob:_jobs[(NSUInteger)indexPath.row]];
+    else if (indexPath.section == 2) [self showJob:_jobs[(NSUInteger)indexPath.row]];
+    else {
+        __weak LBAreasViewController *weakSelf = self;
+        UIViewController *labels = [[LBStockLabelsViewController alloc] initWithStore:_phone.store labels:^{ return [weakSelf labelsToStickOn] ?: @[]; }];
+        [self.navigationController pushViewController:labels animated:YES];
+    }
+}
+
+- (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.section == 0) [self showPlace:_places[(NSUInteger)indexPath.row]];
+}
+
+- (UIViewController *)showPlace:(FunctionalLocation *)place {
+    LBPlaceViewController *page = [[LBPlaceViewController alloc] initWithPlace:place phone:_phone];
+    [self.navigationController pushViewController:page animated:YES];
+    return page;
 }
 
 - (void)choosePlace:(FunctionalLocation *)place {
@@ -197,10 +220,15 @@ void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)) {
 }
 
 - (UIViewController *)scanned:(NSString *)tag {
+    FunctionalLocation *place = [LBTags placeTagged:tag inContext:_phone.store.context];
+    if (place) {
+        self.lastSaid = nil;
+        return [self showPlace:place];
+    }
     StockUnit *unit = [LBTags unitTagged:tag inContext:_phone.store.context];
     Asset *asset = unit.asset;
     if (!asset) {
-        self.lastSaid = [NSString stringWithFormat:@"No asset has the tag %@.", tag];
+        self.lastSaid = [NSString stringWithFormat:@"No asset or place has the tag %@.", tag];
         if (!NSClassFromString(@"XCTestCase")) LBTell(self, @"Not Found", @[ self.lastSaid ]);
         return nil;
     }
@@ -223,6 +251,102 @@ void LBPresentScanner(UIViewController *over, void (^read)(NSString *tag)) {
     if ([asset isKindOfClass:[Vehicle class]]) _phone.chosenAssets = @[ (Vehicle *)asset ];
     [self.navigationController popViewControllerAnimated:YES];
     return self.navigationController.topViewController;
+}
+
+@end
+
+#pragma mark - A place
+
+@implementation LBPlaceViewController {
+    LBPhone *_phone;
+    NSArray<Asset *> *_assets;
+    NSArray<Service *> *_work;
+}
+
+- (instancetype)initWithPlace:(FunctionalLocation *)place phone:(LBPhone *)phone {
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        _place = place;
+        _phone = phone;
+        self.title = place.lbTitle;
+        [self read];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:LBLocalStoreDidChangeNotification object:phone.store];
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+/* The assets in it, and the open work: theirs, and at it or within it. */
+- (void)read {
+    NSManagedObjectContext *context = _phone.store.context;
+    _assets = _place.lbAssets;
+    NSMutableOrderedSet *work = [NSMutableOrderedSet orderedSetWithArray:
+        [LBMaintenance workOrdersAtPlaces:LBPlaceAndWithin(_place, [LBPlaceLists placesInContext:context]) inContext:context filter:LBWorkOrdersOpen]];
+    [work addObjectsFromArray:[LBMaintenance workOrdersOfAssets:_assets filter:LBWorkOrdersOpen]];
+    _work = work.array;
+}
+
+- (void)reload {
+    /* Removed elsewhere: nothing left to show. */
+    if (_place.isDeleted || !_place.managedObjectContext) {
+        [self.navigationController popViewControllerAnimated:YES];
+        return;
+    }
+    [self read];
+    if (self.isViewLoaded) [self.tableView reloadData];
+}
+
+- (NSArray<NSArray<NSString *> *> *)facts {
+    return [@[ @[ @"Where", _place.lbPath ] ] arrayByAddingObjectsFromArray:LBLabelFacts(_place)];
+}
+
+- (NSArray<NSString *> *)shownRows {
+    NSMutableArray *rows = [NSMutableArray array];
+    for (NSArray *fact in [self facts]) [rows addObject:[fact componentsJoinedByString:@": "]];
+    for (Asset *asset in _assets) [rows addObject:asset.lbTitle ?: @""];
+    for (Service *order in _work) [rows addObject:order.lbOrderTitle ?: @""];
+    return rows;
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+    return 4;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    return section == 2 ? @"Installed Here" : section == 3 ? @"Open Work" : nil;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    if (section == 1) return LBLabelNote;
+    return (section == 2 && !_assets.count) || (section == 3 && !_work.count) ? @"Nothing." : nil;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return (NSInteger)(section == 0 ? [self facts].count : section == 1 ? 2 : section == 2 ? _assets.count : _work.count);
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSUInteger row = (NSUInteger)indexPath.row;
+    if (indexPath.section == 0) return LBValueCell([self facts][row][0], [self facts][row][1]);
+    if (indexPath.section == 1) return LBActionCell(row == 0 ? @"Print Label" : @"Scan the Code on It…", YES);
+    if (indexPath.section == 3) return LBOpeningCell(LBValueCell(_work[row].lbOrderTitle, _work[row].lbStateText));
+    UITableViewCell *cell = LBValueCell(_assets[row].lbTitle, _assets[row].stockUnit.assetTag);
+    return _assets[row].stockUnit ? LBOpeningCell(cell) : cell;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    NSUInteger row = (NSUInteger)indexPath.row;
+    __weak LBPlaceViewController *weakSelf = self;
+    void (^done)(void) = ^{ [weakSelf reload]; };
+    UIViewController *page = nil;
+    if (indexPath.section == 1 && row == 0) LBPrintLabel(self, [tableView cellForRowAtIndexPath:indexPath], _phone.store, _place, done);
+    else if (indexPath.section == 1) LBScanCodeOnto(self, _phone.store, _place, done);
+    else if (indexPath.section == 2 && _assets[row].stockUnit) page = [[LBLabelViewController alloc] initWithThing:_assets[row].stockUnit store:_phone.store];
+    else if (indexPath.section == 3) page = [[LBWorkOrderViewController alloc] initWithOrder:_work[row] phone:_phone];
+    if (page) [self.navigationController pushViewController:page animated:YES];
 }
 
 @end

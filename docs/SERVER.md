@@ -89,10 +89,11 @@ host to the container's port 8080, and give the address users reach as
 ## Label printers
 
 The server prints the labels ([STOCK.md](STOCK.md#labels)): it draws them
-(`Label.rdl`, beside it) and sends them by IPP, as a PDF, to a print server
+(`Label.rdl`, or `LabelTall.rdl` where the labels are about as high as wide,
+beside it) and sends them by IPP, as a PDF, to a print server
 such as CUPS, which knows the printer. The apps only ask it to.
 
-Which printers a catalog has is set up in the app. Where the server may
+Which printers there are is set up in the app (Settings > Printers). Where the server may
 print at all is its administrator's to say, as a printer's address is
 typed by a user and the server is inside the network:
 
@@ -111,7 +112,7 @@ docker run -p 8080:8080 -v logbook:/data \
   address. Its driver's label size is best set to the labels' too.
 - Not set, the server prints nothing, and says so when asked.
 
-`LB_LABEL_REPORT` names another report file in place of `Label.rdl` (RDL,
+`LB_LABEL_REPORT` names another report file in place of both (RDL,
 made in RDLDesigner): its parameters are `Code`, `Title` and `Detail`.
 
 ## Importing another app's data

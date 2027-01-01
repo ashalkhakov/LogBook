@@ -39,6 +39,9 @@
 					<orm:Role ref="_91CC885C-79AB-4842-9E12-BEC4300D95E3" />
 					<orm:Role ref="_D3A927B9-7EA9-4DC0-AB14-AD0251C162FB" />
 					<orm:Role ref="_DD89D2A4-B2B0-4404-9881-2D4FE38000B8" />
+					<orm:Role ref="_416A7221-2E85-4293-B423-1EA483D060EC" />
+					<orm:Role ref="_29F8C042-7780-4F8F-828C-6F0212EEA239" />
+					<orm:Role ref="_E55C5DD9-3DB0-49E0-B57F-2A985EFB143A" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_1B982383-4388-47AA-AB8D-C953113B822C" />
 			</orm:EntityType>
@@ -667,6 +670,7 @@ decimals are the platform's, in the user's language.</orm:Text>
 					<orm:Role ref="_0D3D4E8C-4D7A-4268-8BAC-02E6E1E111A4" />
 					<orm:Role ref="_AD3CB732-D395-47F2-913B-65B773AE2D67" />
 					<orm:Role ref="_556CA33E-3EF0-4864-B59F-14E92D480F98" />
+					<orm:Role ref="_17451361-A621-43BD-B0E1-69A030C3332C" />
 				</orm:PlayedRoles>
 				<orm:ConceptualDataType id="_236E2994-0DC3-4D0D-A07B-C9E039D0FC97" ref="_0E0A13D2-1DAE-4FD1-977F-0BAC2E7EFBB8" Scale="0" Length="0" />
 			</orm:ValueType>
@@ -1584,7 +1588,6 @@ to; its currency and units are what new items are entered in.</orm:Text>
 					<orm:Role ref="_B68A838B-1EEB-4810-8A68-742DC027CE78" />
 					<orm:Role ref="_CCAB8011-2CCB-49E8-A466-4BAFAEF4C588" />
 					<orm:Role ref="_D062DCEC-4C63-43D6-8495-98AF67C2B902" />
-					<orm:Role ref="_50284FF8-675B-4549-B34C-765090007DCE" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_2FE2FC35-91B7-4A21-9D43-F2C509907D38" />
 			</orm:EntityType>
@@ -1995,6 +1998,7 @@ locations, each within another (Aisle 3/Shelf B/Bin 2).</orm:Text>
 					<orm:Role ref="_2F35DF10-F82E-4A5E-959D-C18A67467E8B" />
 					<orm:Role ref="_A3B02CE4-022F-4DBB-8783-20500B81DD92" />
 					<orm:Role ref="_7284F9B3-4B35-4164-9107-EA3B06F597DB" />
+					<orm:Role ref="_70315124-5FFF-4193-B4B5-36D039E914EF" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_AFE725C0-5316-4468-8CAA-A217E7BE9BF4" />
 			</orm:EntityType>
@@ -3098,6 +3102,7 @@ TV's DHKWM657JD): held, received and moved as itself, one at a time.</orm:Text>
 					<orm:Role ref="_6233243B-4E21-487D-B14C-E994067DD0AD" />
 					<orm:Role ref="_BFCE26B2-3CE7-4126-850B-8ECEE5012590" />
 					<orm:Role ref="_D819FBC0-9683-4BC6-8A27-08CADCE505CD" />
+					<orm:Role ref="_6EC5B8B7-CAD9-48CB-8A26-C8D3A0C2BDFF" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_22A60DC6-30B5-457A-AF16-0222EB3471A6" />
 			</orm:EntityType>
@@ -3821,6 +3826,9 @@ stock's locations; a warehouse may be at one.</orm:Text>
 					<orm:Role ref="_A4C8D6D5-8040-4234-B367-1AAFEBEBB7A4" />
 					<orm:Role ref="_5E0AEE50-6376-47E9-A955-9556E899A2EB" />
 					<orm:Role ref="_633882CB-0DF1-4A0E-8459-6848BD79E4AB" />
+					<orm:Role ref="_1E2BC484-4033-4F58-9F40-1CF2FBCF90E8" />
+					<orm:Role ref="_FD08D8F0-09E2-4194-96FA-5244123354C0" />
+					<orm:Role ref="_E5F4AEC4-6C56-4DA4-AF6F-86207B13DBE2" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_701E9843-2BE1-415F-B4BF-8DA117377321" />
 			</orm:EntityType>
@@ -3936,12 +3944,15 @@ services, which are each done on their own.</orm:Text>
 			<orm:ValueType id="_2F7FEBD4-4AC8-4462-8674-8F4D30C3E2F4" Name="AssetTag">
 				<orm:Notes>
 					<orm:Note id="_A514F4CB-3469-4A7E-86BD-881F82B8A449">
-						<orm:Text>A label on a unit, read by a phone's camera: unique.</orm:Text>
+						<orm:Text>A code on a label, read by a phone's camera: plain text, whatever it is,
+on one thing at most.</orm:Text>
 					</orm:Note>
 				</orm:Notes>
 				<orm:PlayedRoles>
 					<orm:Role ref="_B5CB4997-302A-460D-8CDC-907C0E058A64" />
 					<orm:Role ref="_DAA7DDD1-0380-4855-8242-A7B3086E0721" />
+					<orm:Role ref="_2E9355C0-3FAA-4C60-BA86-9DA6418288A3" />
+					<orm:Role ref="_79F255BB-202C-4696-93EE-2F3D482E4927" />
 				</orm:PlayedRoles>
 				<orm:ConceptualDataType id="_67F65A9E-1673-4419-9A09-A7527BAA1CD9" ref="_380AB1C0-186E-4409-B484-09338C079516" Scale="0" Length="40" />
 			</orm:ValueType>
@@ -3983,19 +3994,19 @@ crew's places changes on its first day and after its last.</orm:Text>
 			<orm:EntityType id="_F0A3B04C-0EF3-4FBC-9922-0B919C506F6F" Name="Printer" _ReferenceMode="id">
 				<orm:Notes>
 					<orm:Note id="_A1EF1A80-A459-429D-8245-6A0AF702C414">
-						<orm:Text>A printer of a catalog's labels, a queue of a print server (CUPS): the
+						<orm:Text>A label printer, everyone's, a queue of a print server (CUPS): the
 server prints on it (Server/LBPrintActions.h), the devices never do.</orm:Text>
 					</orm:Note>
 				</orm:Notes>
 				<orm:PlayedRoles>
 					<orm:Role ref="_77051D16-8937-49A9-B338-AC70F4F401A6" />
-					<orm:Role ref="_B133CA4E-1A13-43BD-B02B-90C5BA3854F2" />
 					<orm:Role ref="_A8BA818D-ADAF-4DBB-9CC4-5CE169DBEE3B" />
 					<orm:Role ref="_83FA9889-E807-4594-BAB9-FBFF8C3A40E9" />
 					<orm:Role ref="_7D6CBC41-9D75-40FB-9B85-658DB0813296" />
 					<orm:Role ref="_CFF6FC2C-D7F8-46C2-B831-91721611731E" />
 					<orm:Role ref="_FB16DF8B-DD4A-47C5-AAED-C8908678A000" />
 					<orm:Role ref="_75D71546-A92E-44FE-BFE5-D274073FAF4D" />
+					<orm:Role ref="_DFB98A36-7CB7-417D-AEEB-8D17DFE9A6F6" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_78F2DE2B-89AC-433F-A79A-4E2751F6E6A3" />
 			</orm:EntityType>
@@ -4047,7 +4058,7 @@ server prints on it (Server/LBPrintActions.h), the devices never do.</orm:Text>
 			<orm:EntityType id="_A4CFFB20-C81F-4D80-A41A-D94C0F7DABB5" Name="Label" _ReferenceMode="id">
 				<orm:Notes>
 					<orm:Note id="_64AE0A10-50E0-488B-8D7F-69E35257B848">
-						<orm:Text>The label of a location or a unit, as last printed; stuck on once it is
+						<orm:Text>The label of a location, a unit or a place, as last printed; stuck on once it is
 scanned where it is. Printed again, it is to be stuck on again.</orm:Text>
 					</orm:Note>
 				</orm:Notes>
@@ -4058,6 +4069,7 @@ scanned where it is. Printed again, it is to be stuck on again.</orm:Text>
 					<orm:Role ref="_C4B576C8-67F0-4E1C-8C22-DFF754A7BAD0" />
 					<orm:Role ref="_23B86D47-1F34-4D42-A7D6-081EFE94FECA" />
 					<orm:Role ref="_2CCE98A0-A735-497D-96EE-4A1E7C6E426E" />
+					<orm:Role ref="_F0873ABC-8AF7-4E8A-B6F4-A1BA38D14BB6" />
 				</orm:PlayedRoles>
 				<orm:PreferredIdentifier ref="_84F97A0F-1E58-4F0E-B53B-2CDF6E331778" />
 			</orm:EntityType>
@@ -4066,6 +4078,100 @@ scanned where it is. Printed again, it is to be stuck on again.</orm:Text>
 					<orm:Role ref="_DBDD8AF8-5D9C-4E92-832F-AF2BFD42B496" />
 				</orm:PlayedRoles>
 				<orm:ConceptualDataType id="_3D3EBA5A-66FC-4439-BDFB-F5BB4E6E4D1C" ref="_EA5BBACA-CD80-4C5B-B0E5-1C3525347A21" Scale="0" Length="0" />
+			</orm:ValueType>
+			<orm:EntityType id="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" Name="TagAssignment" _ReferenceMode="id">
+				<orm:Notes>
+					<orm:Note id="_AE53ED1C-A5AE-4845-B5F1-8FB8B39FC503">
+						<orm:Text>A code given to a thing, or moved to it from another: kept as it was made,
+so that who gave a code to what, and when, is known.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
+				<orm:PlayedRoles>
+					<orm:Role ref="_AEBAB485-C3BF-4C48-897A-19C15E51057A" />
+					<orm:Role ref="_0225580B-55F7-41C8-A6CF-86849FC89DEE" />
+					<orm:Role ref="_11549985-C501-4BBE-9B9B-677BFD2BF688" />
+					<orm:Role ref="_7CD88666-AD79-4F9C-9B81-27ACECB967EA" />
+					<orm:Role ref="_55F40C3C-347C-4C7E-A630-4B2F5A5208A6" />
+					<orm:Role ref="_5390C3CD-9403-47EA-A44A-8941188F844D" />
+					<orm:Role ref="_637B7D64-2FD5-4211-AF8F-F4C75518AD43" />
+				</orm:PlayedRoles>
+				<orm:PreferredIdentifier ref="_CD9097DB-0706-43A5-852B-09172A1A8532" />
+			</orm:EntityType>
+			<orm:ValueType id="_0E996417-AD4A-41AD-9591-DCB2C11DF344" Name="TagAssignment_id">
+				<orm:PlayedRoles>
+					<orm:Role ref="_887679A8-A9C1-444C-880B-32FA31617704" />
+				</orm:PlayedRoles>
+				<orm:ConceptualDataType id="_71473893-BF80-46CB-8B41-5785F4E67023" ref="_EA5BBACA-CD80-4C5B-B0E5-1C3525347A21" Scale="0" Length="0" />
+			</orm:ValueType>
+			<orm:EntityType id="_A656B162-5E33-4AB6-A53D-3600E87A3D50" Name="CodePool" _ReferenceMode="id">
+				<orm:Notes>
+					<orm:Note id="_AEEF2C90-B6DC-4000-8633-362F6A71E604">
+						<orm:Text>How the codes of one kind of thing are made: the prefix, then the next
+number, in so many digits at least. One for each kind, everyone's.</orm:Text>
+					</orm:Note>
+				</orm:Notes>
+				<orm:PlayedRoles>
+					<orm:Role ref="_AFCC585B-D0F7-4E19-AE9D-3BC1C11B7A38" />
+					<orm:Role ref="_A6EB21CC-1C6A-4264-8D5D-B1774D42D112" />
+					<orm:Role ref="_372EA799-65E9-4336-A359-D4D581CEF2A2" />
+					<orm:Role ref="_389E5496-6B55-4305-9EA7-B1B002B5F522" />
+					<orm:Role ref="_CC7F945B-4169-42E4-A651-8656B6540DD2" />
+					<orm:Role ref="_BFFDC4A5-7315-412E-B05F-25822A4B7CB3" />
+				</orm:PlayedRoles>
+				<orm:PreferredIdentifier ref="_5090F578-20C7-4B97-A33F-F3C2B989286B" />
+			</orm:EntityType>
+			<orm:ValueType id="_B33B0C4E-7341-4766-883B-9BC4A8C30504" Name="CodePool_id">
+				<orm:PlayedRoles>
+					<orm:Role ref="_38BDF56D-8E74-414F-937A-50E87A32049A" />
+				</orm:PlayedRoles>
+				<orm:ConceptualDataType id="_2ECC5290-435B-48E5-B808-AA10169B90C2" ref="_EA5BBACA-CD80-4C5B-B0E5-1C3525347A21" Scale="0" Length="0" />
+			</orm:ValueType>
+			<orm:ValueType id="_FE389BD7-9845-4299-A3B6-6C5CF2E37F51" Name="CodedKind">
+				<orm:PlayedRoles>
+					<orm:Role ref="_F1B452C4-5857-47E1-8BC1-17DAB491CAB3" />
+				</orm:PlayedRoles>
+				<orm:ConceptualDataType id="_B1B23045-FFB7-4F36-99A6-C740124D6AF2" ref="_380AB1C0-186E-4409-B484-09338C079516" Scale="0" Length="20" />
+				<orm:ValueRestriction>
+					<orm:ValueConstraint id="_271B2388-FD7E-4F21-BD79-0447AD45BECB" Name="ValueTypeValueConstraint59">
+						<orm:ValueRanges>
+							<orm:ValueRange id="_7F9BAFB3-75C6-4B19-84B3-64C1E7E778E9" MinValue="Unit" MaxValue="Unit" MinInclusion="NotSet" MaxInclusion="NotSet" />
+							<orm:ValueRange id="_03FCD0F1-3C2D-4624-BA3F-747277B63913" MinValue="Location" MaxValue="Location" MinInclusion="NotSet" MaxInclusion="NotSet" />
+							<orm:ValueRange id="_3DC00D4A-9FA3-484A-8451-C0D1D35EDCA8" MinValue="Place" MaxValue="Place" MinInclusion="NotSet" MaxInclusion="NotSet" />
+						</orm:ValueRanges>
+					</orm:ValueConstraint>
+				</orm:ValueRestriction>
+			</orm:ValueType>
+			<orm:ValueType id="_BCA30ED6-B190-4CA6-9249-37334435DF15" Name="CodePrefix">
+				<orm:PlayedRoles>
+					<orm:Role ref="_CB34D7E0-8108-4DB8-AEA5-A3A1632A059E" />
+				</orm:PlayedRoles>
+				<orm:ConceptualDataType id="_903E36D5-EA1A-4E82-BB5D-F707598AC3C8" ref="_380AB1C0-186E-4409-B484-09338C079516" Scale="0" Length="20" />
+			</orm:ValueType>
+			<orm:ValueType id="_0697400A-79B4-4432-957B-24F0A3E167DD" Name="CodeDigits">
+				<orm:PlayedRoles>
+					<orm:Role ref="_B18CC4AC-0158-4F2E-B367-BDCBDAF4CD63" />
+				</orm:PlayedRoles>
+				<orm:ConceptualDataType id="_FAF2D00E-7975-4A01-80B4-4564C84D09E2" ref="_43ECF0EA-7767-477B-AC6A-B876876D36DA" Scale="0" Length="0" />
+				<orm:ValueRestriction>
+					<orm:ValueConstraint id="_397ACFAD-C9AD-44D3-ABA2-A30A919257D7" Name="ValueTypeValueConstraint60">
+						<orm:ValueRanges>
+							<orm:ValueRange id="_2C3A0884-F9F6-47B1-B35A-F67D6ECBD107" MinValue="1" MaxValue="12" MinInclusion="NotSet" MaxInclusion="NotSet" />
+						</orm:ValueRanges>
+					</orm:ValueConstraint>
+				</orm:ValueRestriction>
+			</orm:ValueType>
+			<orm:ValueType id="_E608D53F-E042-4A3F-81B1-522859DA59E8" Name="CodeNumber">
+				<orm:PlayedRoles>
+					<orm:Role ref="_D8A56A93-AFA4-4580-9E84-00D678359D63" />
+				</orm:PlayedRoles>
+				<orm:ConceptualDataType id="_DC043DB9-2AA7-4B2B-AC42-9A479B15A7A4" ref="_4B1ABD11-9A33-45DD-9A4A-C331810CC3FB" Scale="0" Length="0" />
+				<orm:ValueRestriction>
+					<orm:ValueConstraint id="_FEBA4D80-E9A0-4DB4-A9C8-E8910AEA8113" Name="ValueTypeValueConstraint61">
+						<orm:ValueRanges>
+							<orm:ValueRange id="_9FDA3306-6C89-4A45-96AC-514FDCF571A8" MinValue="1" MaxValue="" MinInclusion="NotSet" MaxInclusion="NotSet" />
+						</orm:ValueRanges>
+					</orm:ValueConstraint>
+				</orm:ValueRestriction>
 			</orm:ValueType>
 		</orm:Objects>
 		<orm:Facts>
@@ -26828,39 +26934,9 @@ generator room cleaned every month. Only a work order is at a place.</orm:Text>
 					<orm:UniquenessConstraint ref="_78F2DE2B-89AC-433F-A79A-4E2751F6E6A3" />
 				</orm:InternalConstraints>
 			</orm:Fact>
-			<orm:Fact id="_AEC23651-BBCC-4F32-86B9-B0B9ED7281EE" _Name="PrinterIsOfCatalog">
-				<orm:FactRoles>
-					<orm:Role id="_B133CA4E-1A13-43BD-B02B-90C5BA3854F2" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
-						<orm:RolePlayer ref="_F0A3B04C-0EF3-4FBC-9922-0B919C506F6F" />
-					</orm:Role>
-					<orm:Role id="_50284FF8-675B-4549-B34C-765090007DCE" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="">
-						<orm:RolePlayer ref="_31998C5F-FF1E-4872-BCFE-3AA93A1B3B42" />
-					</orm:Role>
-				</orm:FactRoles>
-				<orm:ReadingOrders>
-					<orm:ReadingOrder id="_517DE4B8-4D45-400A-9E60-D52B6AFE0FF0">
-						<orm:Readings>
-							<orm:Reading id="_3A9E21E8-8554-4679-A229-5AA658321A95">
-								<orm:Data>{0} is of {1}</orm:Data>
-								<orm:ExpandedData>
-									<orm:RoleText RoleIndex="0" FollowingText=" is of " />
-								</orm:ExpandedData>
-							</orm:Reading>
-						</orm:Readings>
-						<orm:RoleSequence>
-							<orm:Role ref="_B133CA4E-1A13-43BD-B02B-90C5BA3854F2" />
-							<orm:Role ref="_50284FF8-675B-4549-B34C-765090007DCE" />
-						</orm:RoleSequence>
-					</orm:ReadingOrder>
-				</orm:ReadingOrders>
-				<orm:InternalConstraints>
-					<orm:UniquenessConstraint ref="_FCB81D6C-292F-48D4-BCF3-1140A75A2648" />
-					<orm:MandatoryConstraint ref="_E6D4B0C9-BD0A-4635-90DC-1C009A346C1C" />
-				</orm:InternalConstraints>
-			</orm:Fact>
 			<orm:Fact id="_B237623B-8525-4818-9B12-E64E7DD60E23" _Name="PrinterHasPrinterName">
 				<orm:FactRoles>
-					<orm:Role id="_A8BA818D-ADAF-4DBB-9CC4-5CE169DBEE3B" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
+					<orm:Role id="_A8BA818D-ADAF-4DBB-9CC4-5CE169DBEE3B" _IsMandatory="true" _Multiplicity="ZeroToOne" Name="">
 						<orm:RolePlayer ref="_F0A3B04C-0EF3-4FBC-9922-0B919C506F6F" />
 					</orm:Role>
 					<orm:Role id="_55F770C1-C3C0-4443-813E-EF920B243820" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="">
@@ -26886,6 +26962,7 @@ generator room cleaned every month. Only a work order is at a place.</orm:Text>
 				<orm:InternalConstraints>
 					<orm:UniquenessConstraint ref="_BBBC8A55-9661-4CEE-82C0-CE3C2207526F" />
 					<orm:MandatoryConstraint ref="_B34005E7-F0E0-441F-8322-37AF5EA74A0C" />
+					<orm:UniquenessConstraint ref="_7718EA09-42CE-47FA-96D8-6FDCF6EE6F86" />
 				</orm:InternalConstraints>
 			</orm:Fact>
 			<orm:Fact id="_88F3078F-615E-4192-8B25-BC7D9A7142DD" _Name="PrinterIsAtPrinterAddress">
@@ -27236,6 +27313,510 @@ generator room cleaned every month. Only a work order is at a place.</orm:Text>
 					<orm:UniquenessConstraint ref="_55C7F7C4-2BDE-4525-B4C7-2321A82A900C" />
 				</orm:InternalConstraints>
 			</orm:Fact>
+			<orm:Fact id="_ADE1F2A4-5131-4E86-AE4E-6E17E3E942A4" _Name="FunctionalLocationIsTaggedAssetTag">
+				<orm:FactRoles>
+					<orm:Role id="_1E2BC484-4033-4F58-9F40-1CF2FBCF90E8" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
+					</orm:Role>
+					<orm:Role id="_2E9355C0-3FAA-4C60-BA86-9DA6418288A3" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_2F7FEBD4-4AC8-4462-8674-8F4D30C3E2F4" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_D5EF432F-735E-421E-8A19-87C4D0BA6EA5">
+						<orm:Readings>
+							<orm:Reading id="_C5F66FA4-5E89-46CC-A001-5E9812A3B379">
+								<orm:Data>{0} is tagged {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is tagged " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_1E2BC484-4033-4F58-9F40-1CF2FBCF90E8" />
+							<orm:Role ref="_2E9355C0-3FAA-4C60-BA86-9DA6418288A3" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_67B0669D-AB56-44CD-AA89-C7D8A042C6A5" />
+					<orm:UniquenessConstraint ref="_0B3FD2E7-3A92-47A2-B80F-53505E5BAE5D" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_EB06953E-7515-4C18-954E-17E86A17E7B7" _Name="LabelIsOfFunctionalLocation">
+				<orm:FactRoles>
+					<orm:Role id="_F0873ABC-8AF7-4E8A-B6F4-A1BA38D14BB6" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_A4CFFB20-C81F-4D80-A41A-D94C0F7DABB5" />
+					</orm:Role>
+					<orm:Role id="_FD08D8F0-09E2-4194-96FA-5244123354C0" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_E28BBBB8-F4BD-4B58-B413-52263F2CBB1C">
+						<orm:Readings>
+							<orm:Reading id="_A445B2FE-EACE-4CCA-8FBC-03CDED4691CE">
+								<orm:Data>{0} is of {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is of " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_F0873ABC-8AF7-4E8A-B6F4-A1BA38D14BB6" />
+							<orm:Role ref="_FD08D8F0-09E2-4194-96FA-5244123354C0" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_75387B6D-7035-4EC6-A615-CA7E1A88E4CB" />
+					<orm:UniquenessConstraint ref="_ABC0EA92-2FC7-46BA-960F-0ADB2E686D50" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_58187257-EE58-4BE7-9566-1AB2B535A591" _Name="TagAssignmentHasTagAssignmentid">
+				<orm:FactRoles>
+					<orm:Role id="_AEBAB485-C3BF-4C48-897A-19C15E51057A" _IsMandatory="true" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+					</orm:Role>
+					<orm:Role id="_887679A8-A9C1-444C-880B-32FA31617704" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="">
+						<orm:RolePlayer ref="_0E996417-AD4A-41AD-9591-DCB2C11DF344" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_2BC5182D-0B16-4F30-8FF6-190729B485E1">
+						<orm:Readings>
+							<orm:Reading id="_0CBE75B8-9068-4FD0-8376-401C19FC6A14">
+								<orm:Data>{0} has {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" has " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_AEBAB485-C3BF-4C48-897A-19C15E51057A" />
+							<orm:Role ref="_887679A8-A9C1-444C-880B-32FA31617704" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+					<orm:ReadingOrder id="_872C9FD7-5536-4278-B126-B422608121AC">
+						<orm:Readings>
+							<orm:Reading id="_1D3DC976-A5F7-401A-8ABD-A47F3CD06679">
+								<orm:Data>{0} is of {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is of " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_887679A8-A9C1-444C-880B-32FA31617704" />
+							<orm:Role ref="_AEBAB485-C3BF-4C48-897A-19C15E51057A" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_1898C115-3E72-4904-AC2F-06184A9F443B" />
+					<orm:MandatoryConstraint ref="_19486098-4B9D-434C-94CC-1AA74C4BCEB6" />
+					<orm:UniquenessConstraint ref="_CD9097DB-0706-43A5-852B-09172A1A8532" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_748EB88C-EACB-457C-94FF-5C1217F5F267" _Name="TagAssignmentGivesAssetTag">
+				<orm:FactRoles>
+					<orm:Role id="_0225580B-55F7-41C8-A6CF-86849FC89DEE" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+					</orm:Role>
+					<orm:Role id="_79F255BB-202C-4696-93EE-2F3D482E4927" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="">
+						<orm:RolePlayer ref="_2F7FEBD4-4AC8-4462-8674-8F4D30C3E2F4" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_0271973F-CC1D-444B-9F0A-DC13E75BB6B0">
+						<orm:Readings>
+							<orm:Reading id="_1DCE1817-4ABE-4EBB-9CE0-4C1BF9D7A692">
+								<orm:Data>{0} gives {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" gives " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_0225580B-55F7-41C8-A6CF-86849FC89DEE" />
+							<orm:Role ref="_79F255BB-202C-4696-93EE-2F3D482E4927" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_61E6CD08-6500-41DC-A430-AF80427DE703" />
+					<orm:MandatoryConstraint ref="_479909D9-F367-41FF-9DEA-C3AAD96FA909" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_72DC7D46-0C06-44E6-A41D-56561D781690" _Name="TagAssignmentWasMadeAtMoment">
+				<orm:FactRoles>
+					<orm:Role id="_11549985-C501-4BBE-9B9B-677BFD2BF688" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+					</orm:Role>
+					<orm:Role id="_17451361-A621-43BD-B0E1-69A030C3332C" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="AssignedAt">
+						<orm:RolePlayer ref="_64C7769B-046B-495E-B2CD-AD0522B51F56" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_9F031249-EA24-4E42-81F9-D8D2AE56ED1A">
+						<orm:Readings>
+							<orm:Reading id="_9E00BC7C-C7BE-4E62-9FBF-EFC750F28DDC">
+								<orm:Data>{0} was made at {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" was made at " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_11549985-C501-4BBE-9B9B-677BFD2BF688" />
+							<orm:Role ref="_17451361-A621-43BD-B0E1-69A030C3332C" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_F53CE3FB-E19D-4688-8E6F-1328AE568F98" />
+					<orm:MandatoryConstraint ref="_4982FDA3-CC8C-4BFA-9D55-35B1A7DDAEB0" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_4A7301C0-DBDF-4D7C-AA55-43421C48D542" _Name="TagAssignmentWasMadeByUser">
+				<orm:FactRoles>
+					<orm:Role id="_7CD88666-AD79-4F9C-9B81-27ACECB967EA" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+					</orm:Role>
+					<orm:Role id="_416A7221-2E85-4293-B423-1EA483D060EC" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="AssignedBy">
+						<orm:RolePlayer ref="_1660F6CB-8F66-4035-A24B-1114041EB14B" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_62EF0554-9471-4468-B08B-DF9AB913C85C">
+						<orm:Readings>
+							<orm:Reading id="_F0FF17EF-378B-49C2-8357-50307208DC8D">
+								<orm:Data>{0} was made by {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" was made by " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_7CD88666-AD79-4F9C-9B81-27ACECB967EA" />
+							<orm:Role ref="_416A7221-2E85-4293-B423-1EA483D060EC" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_58E609E8-7EDC-4B55-93D7-7857D864944B" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_4E5B6889-87A1-436D-BBC6-9D133EFEA193" _Name="TagAssignmentIsToLocation">
+				<orm:FactRoles>
+					<orm:Role id="_55F40C3C-347C-4C7E-A630-4B2F5A5208A6" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+					</orm:Role>
+					<orm:Role id="_70315124-5FFF-4193-B4B5-36D039E914EF" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_9AF9AFC3-0496-46E9-83C9-2C066EB48285" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_B533642C-9CA0-45F6-9711-3CFEC38435E2">
+						<orm:Readings>
+							<orm:Reading id="_6CC51088-7B77-4DBA-A77E-40E6B8182162">
+								<orm:Data>{0} is to {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is to " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_55F40C3C-347C-4C7E-A630-4B2F5A5208A6" />
+							<orm:Role ref="_70315124-5FFF-4193-B4B5-36D039E914EF" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_2E511063-3F69-4E4E-96C7-6F4F3DC88877" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_AF67306F-37F4-4029-85ED-88F5982DFEE3" _Name="TagAssignmentIsToStockUnit">
+				<orm:FactRoles>
+					<orm:Role id="_5390C3CD-9403-47EA-A44A-8941188F844D" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+					</orm:Role>
+					<orm:Role id="_6EC5B8B7-CAD9-48CB-8A26-C8D3A0C2BDFF" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_D73F00DF-29C6-4865-9A41-EBD753563D44" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_6B10E177-8650-453E-AA16-5AD7B4C7727D">
+						<orm:Readings>
+							<orm:Reading id="_718F2B11-714F-4C80-BFC5-042865CE7323">
+								<orm:Data>{0} is to {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is to " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_5390C3CD-9403-47EA-A44A-8941188F844D" />
+							<orm:Role ref="_6EC5B8B7-CAD9-48CB-8A26-C8D3A0C2BDFF" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_5E827951-0D26-460D-81DB-6F2E23E88582" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_CA53C59D-602D-491D-9294-C850149D206B" _Name="TagAssignmentIsToFunctionalLocation">
+				<orm:FactRoles>
+					<orm:Role id="_637B7D64-2FD5-4211-AF8F-F4C75518AD43" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+					</orm:Role>
+					<orm:Role id="_E5F4AEC4-6C56-4DA4-AF6F-86207B13DBE2" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_95135EBC-80F9-4BC7-817D-29E2CA9F684F">
+						<orm:Readings>
+							<orm:Reading id="_2D14C595-7E4B-4265-AA72-19270979BFCC">
+								<orm:Data>{0} is to {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is to " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_637B7D64-2FD5-4211-AF8F-F4C75518AD43" />
+							<orm:Role ref="_E5F4AEC4-6C56-4DA4-AF6F-86207B13DBE2" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_261105DC-972B-4EE6-BE28-5544BABC86C4" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_CEE45A70-C039-433F-8DE0-2A8A3D1F897E" _Name="PrinterIsKeptByUser">
+				<orm:FactRoles>
+					<orm:Role id="_DFB98A36-7CB7-417D-AEEB-8D17DFE9A6F6" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_F0A3B04C-0EF3-4FBC-9922-0B919C506F6F" />
+					</orm:Role>
+					<orm:Role id="_29F8C042-7780-4F8F-828C-6F0212EEA239" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="Keeper">
+						<orm:RolePlayer ref="_1660F6CB-8F66-4035-A24B-1114041EB14B" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_3551566D-5316-4378-9CA7-0636DEFDE180">
+						<orm:Readings>
+							<orm:Reading id="_D5ECFC72-4A4C-436A-8329-D2BF8C9EE3C8">
+								<orm:Data>{0} is kept by {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is kept by " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_DFB98A36-7CB7-417D-AEEB-8D17DFE9A6F6" />
+							<orm:Role ref="_29F8C042-7780-4F8F-828C-6F0212EEA239" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_510AAA76-B8A8-4598-AF25-585B5A86C9F6" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_49C71458-C2FF-477F-9507-273BED3AA9EC" _Name="CodePoolHasCodePoolid">
+				<orm:FactRoles>
+					<orm:Role id="_AFCC585B-D0F7-4E19-AE9D-3BC1C11B7A38" _IsMandatory="true" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_A656B162-5E33-4AB6-A53D-3600E87A3D50" />
+					</orm:Role>
+					<orm:Role id="_38BDF56D-8E74-414F-937A-50E87A32049A" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="">
+						<orm:RolePlayer ref="_B33B0C4E-7341-4766-883B-9BC4A8C30504" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_237DC163-AA96-4469-A0C7-EE7D39CB432E">
+						<orm:Readings>
+							<orm:Reading id="_AFCF1299-9C84-44A4-B9FB-0006EFFB7008">
+								<orm:Data>{0} has {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" has " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_AFCC585B-D0F7-4E19-AE9D-3BC1C11B7A38" />
+							<orm:Role ref="_38BDF56D-8E74-414F-937A-50E87A32049A" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+					<orm:ReadingOrder id="_020D5DA8-3462-4957-995A-E276759077DD">
+						<orm:Readings>
+							<orm:Reading id="_0FD01E8B-B745-4B1C-9103-D32162A0AB46">
+								<orm:Data>{0} is of {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is of " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_38BDF56D-8E74-414F-937A-50E87A32049A" />
+							<orm:Role ref="_AFCC585B-D0F7-4E19-AE9D-3BC1C11B7A38" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_89A967F3-EEAA-49B6-B7C3-8D6B3599B266" />
+					<orm:MandatoryConstraint ref="_7EE67AFB-4661-457E-A394-8BDF58B8C3DF" />
+					<orm:UniquenessConstraint ref="_5090F578-20C7-4B97-A33F-F3C2B989286B" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_589958DA-5F18-4EFB-A15C-C3C6ACF072BB" _Name="CodePoolIsForCodedKind">
+				<orm:FactRoles>
+					<orm:Role id="_A6EB21CC-1C6A-4264-8D5D-B1774D42D112" _IsMandatory="true" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_A656B162-5E33-4AB6-A53D-3600E87A3D50" />
+					</orm:Role>
+					<orm:Role id="_F1B452C4-5857-47E1-8BC1-17DAB491CAB3" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="">
+						<orm:RolePlayer ref="_FE389BD7-9845-4299-A3B6-6C5CF2E37F51" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_A7BEA9F4-A2F0-47CA-A05E-358814580B53">
+						<orm:Readings>
+							<orm:Reading id="_09645045-D8B9-4C19-B0AD-ACFA74ADC37F">
+								<orm:Data>{0} is for {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is for " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_A6EB21CC-1C6A-4264-8D5D-B1774D42D112" />
+							<orm:Role ref="_F1B452C4-5857-47E1-8BC1-17DAB491CAB3" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_D1D95B6B-FBF0-460C-A4B2-2BB0812AA3BA" />
+					<orm:MandatoryConstraint ref="_48F18F7A-B3E4-47B3-9130-CDC76A3182BE" />
+					<orm:UniquenessConstraint ref="_CF2545DB-85DE-482B-BBB2-27E783559057" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_E5EA6949-892D-4867-B53D-BD228104B2B3" _Name="CodePoolBeginsWithCodePrefix">
+				<orm:FactRoles>
+					<orm:Role id="_372EA799-65E9-4336-A359-D4D581CEF2A2" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_A656B162-5E33-4AB6-A53D-3600E87A3D50" />
+					</orm:Role>
+					<orm:Role id="_CB34D7E0-8108-4DB8-AEA5-A3A1632A059E" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="">
+						<orm:RolePlayer ref="_BCA30ED6-B190-4CA6-9249-37334435DF15" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_9F053D4C-81C6-4A2A-9A9F-BC106F2AD137">
+						<orm:Readings>
+							<orm:Reading id="_52C595EF-786D-4AEB-8981-709CB95E2ADB">
+								<orm:Data>{0} begins with {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" begins with " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_372EA799-65E9-4336-A359-D4D581CEF2A2" />
+							<orm:Role ref="_CB34D7E0-8108-4DB8-AEA5-A3A1632A059E" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_8B94636B-C4B3-46E5-91DF-409F311307D3" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_0E0B52E8-EBC4-486E-9039-CD49D53C832E" _Name="CodePoolWritesItsNumberInCodeDigits">
+				<orm:FactRoles>
+					<orm:Role id="_389E5496-6B55-4305-9EA7-B1B002B5F522" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_A656B162-5E33-4AB6-A53D-3600E87A3D50" />
+					</orm:Role>
+					<orm:Role id="_B18CC4AC-0158-4F2E-B367-BDCBDAF4CD63" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="">
+						<orm:RolePlayer ref="_0697400A-79B4-4432-957B-24F0A3E167DD" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_B636384D-B387-4F5D-87C1-427103027B4F">
+						<orm:Readings>
+							<orm:Reading id="_D10DF82A-3626-4AD1-9E6B-8B91B5345798">
+								<orm:Data>{0} writes its number in {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" writes its number in " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_389E5496-6B55-4305-9EA7-B1B002B5F522" />
+							<orm:Role ref="_B18CC4AC-0158-4F2E-B367-BDCBDAF4CD63" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_246F64BF-83DC-4B8C-9DE0-DF20074C2C2A" />
+					<orm:MandatoryConstraint ref="_CC25F954-01B5-4A07-A032-AB88549DD921" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_742BC328-601F-4DF4-BDA6-E875376521D0" _Name="CodePoolGoesOnWithCodeNumber">
+				<orm:FactRoles>
+					<orm:Role id="_CC7F945B-4169-42E4-A651-8656B6540DD2" _IsMandatory="true" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_A656B162-5E33-4AB6-A53D-3600E87A3D50" />
+					</orm:Role>
+					<orm:Role id="_D8A56A93-AFA4-4580-9E84-00D678359D63" _IsMandatory="false" _Multiplicity="ExactlyOne" Name="NextNumber">
+						<orm:RolePlayer ref="_E608D53F-E042-4A3F-81B1-522859DA59E8" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_2C265687-B539-4BA6-99CF-AF109D64201D">
+						<orm:Readings>
+							<orm:Reading id="_512F24A9-2598-44B1-A999-393365BCCC90">
+								<orm:Data>{0} goes on with {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" goes on with " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_CC7F945B-4169-42E4-A651-8656B6540DD2" />
+							<orm:Role ref="_D8A56A93-AFA4-4580-9E84-00D678359D63" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_A3A575FF-9B1D-44CA-919C-2EA9DF1582B7" />
+					<orm:MandatoryConstraint ref="_FF19F5C2-FA14-4310-99D0-62753E4C4F08" />
+				</orm:InternalConstraints>
+			</orm:Fact>
+			<orm:Fact id="_96BA9D94-702A-49A9-B4A0-718C64319C62" _Name="CodePoolIsKeptByUser">
+				<orm:FactRoles>
+					<orm:Role id="_BFFDC4A5-7315-412E-B05F-25822A4B7CB3" _IsMandatory="false" _Multiplicity="ZeroToMany" Name="">
+						<orm:RolePlayer ref="_A656B162-5E33-4AB6-A53D-3600E87A3D50" />
+					</orm:Role>
+					<orm:Role id="_E55C5DD9-3DB0-49E0-B57F-2A985EFB143A" _IsMandatory="false" _Multiplicity="ZeroToOne" Name="Keeper">
+						<orm:RolePlayer ref="_1660F6CB-8F66-4035-A24B-1114041EB14B" />
+					</orm:Role>
+				</orm:FactRoles>
+				<orm:ReadingOrders>
+					<orm:ReadingOrder id="_E065FF75-D7CF-4A09-AA01-C34A079CFF50">
+						<orm:Readings>
+							<orm:Reading id="_886A03ED-DE95-467A-AD3D-9BEDD2BB987E">
+								<orm:Data>{0} is kept by {1}</orm:Data>
+								<orm:ExpandedData>
+									<orm:RoleText RoleIndex="0" FollowingText=" is kept by " />
+								</orm:ExpandedData>
+							</orm:Reading>
+						</orm:Readings>
+						<orm:RoleSequence>
+							<orm:Role ref="_BFFDC4A5-7315-412E-B05F-25822A4B7CB3" />
+							<orm:Role ref="_E55C5DD9-3DB0-49E0-B57F-2A985EFB143A" />
+						</orm:RoleSequence>
+					</orm:ReadingOrder>
+				</orm:ReadingOrders>
+				<orm:InternalConstraints>
+					<orm:UniquenessConstraint ref="_7A0B0EAC-458E-4E95-8B2D-6BC6A7ED65ED" />
+				</orm:InternalConstraints>
+			</orm:Fact>
 		</orm:Facts>
 		<orm:Constraints>
 			<orm:UniquenessConstraint id="_1FEF91CF-70BC-4EDF-9E47-39016ED2922D" Name="InternalUniquenessConstraint1" IsInternal="true">
@@ -27340,6 +27921,9 @@ generator room cleaned every month. Only a work order is at a place.</orm:Text>
 					<orm:Role id="_2ECE6F7B-8B16-48B0-A7EB-E39C16B69A51" ref="_91CC885C-79AB-4842-9E12-BEC4300D95E3" />
 					<orm:Role id="_2CE0359E-AD2A-4828-8853-83591181A33D" ref="_D3A927B9-7EA9-4DC0-AB14-AD0251C162FB" />
 					<orm:Role id="_B2859E38-C933-4DA5-8332-2C268E509C86" ref="_DD89D2A4-B2B0-4404-9881-2D4FE38000B8" />
+					<orm:Role id="_6E39571A-D02C-4B6B-B01E-1E6591EDE93B" ref="_416A7221-2E85-4293-B423-1EA483D060EC" />
+					<orm:Role id="_08379765-4172-4C6A-9189-DC37B20BCF64" ref="_29F8C042-7780-4F8F-828C-6F0212EEA239" />
+					<orm:Role id="_8D5A1B8E-82EF-4517-B38E-9750D044A47E" ref="_E55C5DD9-3DB0-49E0-B57F-2A985EFB143A" />
 				</orm:RoleSequence>
 				<orm:ImpliedByObjectType ref="_1660F6CB-8F66-4035-A24B-1114041EB14B" />
 			</orm:MandatoryConstraint>
@@ -27939,6 +28523,7 @@ generator room cleaned every month. Only a work order is at a place.</orm:Text>
 					<orm:Role id="_13BF51DB-9B93-4A80-8E56-63B992349EF2" ref="_0D3D4E8C-4D7A-4268-8BAC-02E6E1E111A4" />
 					<orm:Role id="_47D217F5-DA6A-463A-8C9F-AB8716171C6D" ref="_AD3CB732-D395-47F2-913B-65B773AE2D67" />
 					<orm:Role id="_772BB3F8-3828-442A-A72C-680DEB18080E" ref="_556CA33E-3EF0-4864-B59F-14E92D480F98" />
+					<orm:Role id="_94EE4BEC-B776-452D-8A95-2CB5301E7374" ref="_17451361-A621-43BD-B0E1-69A030C3332C" />
 				</orm:RoleSequence>
 				<orm:ImpliedByObjectType ref="_64C7769B-046B-495E-B2CD-AD0522B51F56" />
 			</orm:MandatoryConstraint>
@@ -36984,6 +37569,8 @@ or a checklist.</orm:Text>
 				<orm:RoleSequence>
 					<orm:Role id="_D25750BB-B946-4B60-9665-EC7867FC2E7C" ref="_B5CB4997-302A-460D-8CDC-907C0E058A64" />
 					<orm:Role id="_6AD38BEA-496D-4B89-8FB7-CD823594E346" ref="_DAA7DDD1-0380-4855-8242-A7B3086E0721" />
+					<orm:Role id="_1C153A4D-7C7D-4BB9-B401-8A46F408B03A" ref="_2E9355C0-3FAA-4C60-BA86-9DA6418288A3" />
+					<orm:Role id="_22E357C0-EA1D-4FDA-8139-8F4D19FDC269" ref="_79F255BB-202C-4696-93EE-2F3D482E4927" />
 				</orm:RoleSequence>
 				<orm:ImpliedByObjectType ref="_2F7FEBD4-4AC8-4462-8674-8F4D30C3E2F4" />
 			</orm:MandatoryConstraint>
@@ -37071,16 +37658,6 @@ or a checklist.</orm:Text>
 				</orm:RoleSequence>
 				<orm:ImpliedByObjectType ref="_EB04FB80-2CCD-465C-8800-B346E3D517C3" />
 			</orm:MandatoryConstraint>
-			<orm:UniquenessConstraint id="_FCB81D6C-292F-48D4-BCF3-1140A75A2648" Name="InternalUniquenessConstraint739" IsInternal="true">
-				<orm:RoleSequence>
-					<orm:Role id="_2E751C0B-EBC6-4583-B98F-0C388FA26C50" ref="_B133CA4E-1A13-43BD-B02B-90C5BA3854F2" />
-				</orm:RoleSequence>
-			</orm:UniquenessConstraint>
-			<orm:MandatoryConstraint id="_E6D4B0C9-BD0A-4635-90DC-1C009A346C1C" Name="SimpleMandatoryConstraint321" IsSimple="true">
-				<orm:RoleSequence>
-					<orm:Role id="_8FBE4BE5-1283-4241-BEB6-F5591993D58B" ref="_B133CA4E-1A13-43BD-B02B-90C5BA3854F2" />
-				</orm:RoleSequence>
-			</orm:MandatoryConstraint>
 			<orm:MandatoryConstraint id="_5AC3FF61-B31E-44B8-89FF-3D6B66F097C4" Name="ImpliedMandatoryConstraint258" IsImplied="true">
 				<orm:RoleSequence>
 					<orm:Role id="_61E0281F-9EDD-4946-95D5-396AF4E8170E" ref="_55F770C1-C3C0-4443-813E-EF920B243820" />
@@ -37097,12 +37674,6 @@ or a checklist.</orm:Text>
 					<orm:Role id="_5D9870F9-8F1A-41AD-8815-B5299723094B" ref="_A8BA818D-ADAF-4DBB-9CC4-5CE169DBEE3B" />
 				</orm:RoleSequence>
 			</orm:MandatoryConstraint>
-			<orm:UniquenessConstraint id="_6E714A5E-84A2-4FD7-BBA6-BD9FFC5423DD" Name="ExternalUniquenessConstraint28">
-				<orm:RoleSequence>
-					<orm:Role id="_BE91111A-1CAB-418D-AAC9-E05CAA1686BE" ref="_50284FF8-675B-4549-B34C-765090007DCE" />
-					<orm:Role id="_8D7A0D71-F1F7-4BE4-B90C-6CE0035751F3" ref="_55F770C1-C3C0-4443-813E-EF920B243820" />
-				</orm:RoleSequence>
-			</orm:UniquenessConstraint>
 			<orm:MandatoryConstraint id="_193CFE3D-9445-4A7B-8960-E32ACC50B035" Name="ImpliedMandatoryConstraint259" IsImplied="true">
 				<orm:RoleSequence>
 					<orm:Role id="_3360ED6B-3D06-41D9-A554-D4A34BE13913" ref="_0D623662-BEB6-43DC-94DE-4CECA1DA0E34" />
@@ -37214,24 +37785,6 @@ or a checklist.</orm:Text>
 					<orm:Role id="_763F50BF-97D3-4CB5-AD80-6B50C6F8744A" ref="_D819FBC0-9683-4BC6-8A27-08CADCE505CD" />
 				</orm:RoleSequence>
 			</orm:UniquenessConstraint>
-			<orm:ExclusionConstraint id="_566AD698-FA3A-4EE6-9B12-717F5799C7B1" Name="ExclusionConstraint22">
-				<orm:RoleSequences>
-					<orm:RoleSequence id="_A227053A-8E41-4E4D-95EB-7FF6222CD2BC">
-						<orm:Role id="_B39346EA-A373-4104-AD3F-07A5AED6DFF3" ref="_9785C85A-9066-41EF-89F6-92EBB6513ED2" />
-					</orm:RoleSequence>
-					<orm:RoleSequence id="_1740E415-9286-4F8E-9932-F7F86A014CAD">
-						<orm:Role id="_800051F6-D879-4078-8410-7AC4347D8957" ref="_84B2F25D-0231-46CA-AC9F-44E46FB84913" />
-					</orm:RoleSequence>
-				</orm:RoleSequences>
-				<orm:ExclusiveOrMandatoryConstraint ref="_54E8A9D4-6779-40BC-89F9-E1FDFE35B975" />
-			</orm:ExclusionConstraint>
-			<orm:MandatoryConstraint id="_54E8A9D4-6779-40BC-89F9-E1FDFE35B975" Name="ExclusiveOrConstraint6">
-				<orm:RoleSequence>
-					<orm:Role id="_32BD523B-A523-49CA-A372-5F0D55EC60E6" ref="_9785C85A-9066-41EF-89F6-92EBB6513ED2" />
-					<orm:Role id="_966745F4-A394-42A3-AA07-08E04E2A747B" ref="_84B2F25D-0231-46CA-AC9F-44E46FB84913" />
-				</orm:RoleSequence>
-				<orm:ExclusiveOrExclusionConstraint ref="_566AD698-FA3A-4EE6-9B12-717F5799C7B1" />
-			</orm:MandatoryConstraint>
 			<orm:UniquenessConstraint id="_7F2AC7F1-1C6E-4409-B0A9-E49F3A4FFD95" Name="InternalUniquenessConstraint753" IsInternal="true">
 				<orm:RoleSequence>
 					<orm:Role id="_D82F64E9-2DD2-49BB-AC71-A511114F8D8A" ref="_C4B576C8-67F0-4E1C-8C22-DFF754A7BAD0" />
@@ -37252,6 +37805,211 @@ or a checklist.</orm:Text>
 					<orm:Role id="_57FE03DA-5974-4D5B-A126-6BBBCB8D59C8" ref="_2CCE98A0-A735-497D-96EE-4A1E7C6E426E" />
 				</orm:RoleSequence>
 			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_67B0669D-AB56-44CD-AA89-C7D8A042C6A5" Name="InternalUniquenessConstraint756" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_3CA32427-8C50-445D-A7F4-0C94172E147D" ref="_1E2BC484-4033-4F58-9F40-1CF2FBCF90E8" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_0B3FD2E7-3A92-47A2-B80F-53505E5BAE5D" Name="InternalUniquenessConstraint757" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_CA5116BF-03D6-4736-99D5-5F626C2E1CAE" ref="_2E9355C0-3FAA-4C60-BA86-9DA6418288A3" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_75387B6D-7035-4EC6-A615-CA7E1A88E4CB" Name="InternalUniquenessConstraint759" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_085C3334-BD12-4859-8DB6-7B201940EE3B" ref="_F0873ABC-8AF7-4E8A-B6F4-A1BA38D14BB6" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_ABC0EA92-2FC7-46BA-960F-0ADB2E686D50" Name="InternalUniquenessConstraint760" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_E1E15EB5-1574-4A87-AEE8-252D2EB9405E" ref="_FD08D8F0-09E2-4194-96FA-5244123354C0" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:ExclusionConstraint id="_60DC3915-E88A-4CED-8C09-4854CDC9AF65" Name="ExclusionConstraint23">
+				<orm:RoleSequences>
+					<orm:RoleSequence id="_970DE24A-A2B5-405D-8753-49A50830EB08">
+						<orm:Role id="_9B5E63E6-4CAB-4E9E-A45E-E2121752D5E8" ref="_9785C85A-9066-41EF-89F6-92EBB6513ED2" />
+					</orm:RoleSequence>
+					<orm:RoleSequence id="_E246896C-8D27-4724-AE7E-EE93D5F167B4">
+						<orm:Role id="_4EDD0555-9861-468D-8F90-EE80591E99A8" ref="_84B2F25D-0231-46CA-AC9F-44E46FB84913" />
+					</orm:RoleSequence>
+					<orm:RoleSequence id="_77D5781A-3D1F-4B99-9962-6C5B832F9F59">
+						<orm:Role id="_C1656A5C-CD49-4A1E-833A-B4D1EF91D084" ref="_F0873ABC-8AF7-4E8A-B6F4-A1BA38D14BB6" />
+					</orm:RoleSequence>
+				</orm:RoleSequences>
+				<orm:ExclusiveOrMandatoryConstraint ref="_C5A2B202-4A92-439A-AD62-24CD19FC309D" />
+			</orm:ExclusionConstraint>
+			<orm:MandatoryConstraint id="_C5A2B202-4A92-439A-AD62-24CD19FC309D" Name="ExclusiveOrConstraint7">
+				<orm:RoleSequence>
+					<orm:Role id="_5965F154-100F-4C5C-AC82-133B1F0EC6F4" ref="_9785C85A-9066-41EF-89F6-92EBB6513ED2" />
+					<orm:Role id="_0D29EE2D-05EB-48EB-991D-21E8E4E5ED04" ref="_84B2F25D-0231-46CA-AC9F-44E46FB84913" />
+					<orm:Role id="_14823A24-8121-4491-9A71-6F76B45EE438" ref="_F0873ABC-8AF7-4E8A-B6F4-A1BA38D14BB6" />
+				</orm:RoleSequence>
+				<orm:ExclusiveOrExclusionConstraint ref="_60DC3915-E88A-4CED-8C09-4854CDC9AF65" />
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_1898C115-3E72-4904-AC2F-06184A9F443B" Name="InternalUniquenessConstraint761" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_8C769ECC-6471-47A6-8A9D-9F938C8625D1" ref="_AEBAB485-C3BF-4C48-897A-19C15E51057A" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_19486098-4B9D-434C-94CC-1AA74C4BCEB6" Name="SimpleMandatoryConstraint329" IsSimple="true">
+				<orm:RoleSequence>
+					<orm:Role id="_13BA853D-39C1-4B39-B40E-42AF927CC202" ref="_AEBAB485-C3BF-4C48-897A-19C15E51057A" />
+				</orm:RoleSequence>
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_CD9097DB-0706-43A5-852B-09172A1A8532" Name="InternalUniquenessConstraint762" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_3B952687-A710-409E-864E-1B165A818503" ref="_887679A8-A9C1-444C-880B-32FA31617704" />
+				</orm:RoleSequence>
+				<orm:PreferredIdentifierFor ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_70DAB6E1-E0AF-449B-BCE8-EE9E58548521" Name="ImpliedMandatoryConstraint263" IsImplied="true">
+				<orm:RoleSequence>
+					<orm:Role id="_C187C410-3D55-4FDB-A598-68CCF6C8EEE3" ref="_887679A8-A9C1-444C-880B-32FA31617704" />
+				</orm:RoleSequence>
+				<orm:ImpliedByObjectType ref="_0E996417-AD4A-41AD-9591-DCB2C11DF344" />
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_61E6CD08-6500-41DC-A430-AF80427DE703" Name="InternalUniquenessConstraint763" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_C346C69A-B8D2-4ED7-A367-1E737927D26E" ref="_0225580B-55F7-41C8-A6CF-86849FC89DEE" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_479909D9-F367-41FF-9DEA-C3AAD96FA909" Name="SimpleMandatoryConstraint330" IsSimple="true">
+				<orm:RoleSequence>
+					<orm:Role id="_172B9953-4638-4D02-BC37-34BCD1425648" ref="_0225580B-55F7-41C8-A6CF-86849FC89DEE" />
+				</orm:RoleSequence>
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_F53CE3FB-E19D-4688-8E6F-1328AE568F98" Name="InternalUniquenessConstraint764" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_C9C7BC0C-D6FD-428F-BC08-AF6D50BD625F" ref="_11549985-C501-4BBE-9B9B-677BFD2BF688" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_4982FDA3-CC8C-4BFA-9D55-35B1A7DDAEB0" Name="SimpleMandatoryConstraint331" IsSimple="true">
+				<orm:RoleSequence>
+					<orm:Role id="_5CAD0F37-0020-493E-8B7E-1D3EF5D72DCA" ref="_11549985-C501-4BBE-9B9B-677BFD2BF688" />
+				</orm:RoleSequence>
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_58E609E8-7EDC-4B55-93D7-7857D864944B" Name="InternalUniquenessConstraint765" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_224A57F0-7FC7-4093-B9A3-BA2AE90E879C" ref="_7CD88666-AD79-4F9C-9B81-27ACECB967EA" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_2E511063-3F69-4E4E-96C7-6F4F3DC88877" Name="InternalUniquenessConstraint766" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_547026E5-2689-49EA-94FC-9B0731F910AF" ref="_55F40C3C-347C-4C7E-A630-4B2F5A5208A6" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_5E827951-0D26-460D-81DB-6F2E23E88582" Name="InternalUniquenessConstraint767" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_E72BD298-49CE-4A82-96BB-BC6D4DD84F06" ref="_5390C3CD-9403-47EA-A44A-8941188F844D" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_261105DC-972B-4EE6-BE28-5544BABC86C4" Name="InternalUniquenessConstraint768" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_85FBB443-82BC-47EF-AB71-A1AAE6120B07" ref="_637B7D64-2FD5-4211-AF8F-F4C75518AD43" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_7718EA09-42CE-47FA-96D8-6FDCF6EE6F86" Name="InternalUniquenessConstraint769" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_4711F316-7BEA-4AE4-9FF0-05216B1F0A8A" ref="_55F770C1-C3C0-4443-813E-EF920B243820" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_510AAA76-B8A8-4598-AF25-585B5A86C9F6" Name="InternalUniquenessConstraint770" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_12C5022E-662D-4003-93DB-CB1CDEA739B9" ref="_DFB98A36-7CB7-417D-AEEB-8D17DFE9A6F6" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:UniquenessConstraint id="_89A967F3-EEAA-49B6-B7C3-8D6B3599B266" Name="InternalUniquenessConstraint771" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_2B017A1F-80F8-47B6-B7D9-C88B4350F8AD" ref="_AFCC585B-D0F7-4E19-AE9D-3BC1C11B7A38" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_7EE67AFB-4661-457E-A394-8BDF58B8C3DF" Name="SimpleMandatoryConstraint332" IsSimple="true">
+				<orm:RoleSequence>
+					<orm:Role id="_479CED1C-C232-4A1A-AB90-01DAF9FB485B" ref="_AFCC585B-D0F7-4E19-AE9D-3BC1C11B7A38" />
+				</orm:RoleSequence>
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_5090F578-20C7-4B97-A33F-F3C2B989286B" Name="InternalUniquenessConstraint772" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_101353FF-DF8D-4695-A42E-5337FF7AF23C" ref="_38BDF56D-8E74-414F-937A-50E87A32049A" />
+				</orm:RoleSequence>
+				<orm:PreferredIdentifierFor ref="_A656B162-5E33-4AB6-A53D-3600E87A3D50" />
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_8574EA65-C79F-4AE5-BB4C-C0D30D2D833A" Name="ImpliedMandatoryConstraint264" IsImplied="true">
+				<orm:RoleSequence>
+					<orm:Role id="_AC0B7C90-6722-4EE1-98EE-57A523AC0595" ref="_38BDF56D-8E74-414F-937A-50E87A32049A" />
+				</orm:RoleSequence>
+				<orm:ImpliedByObjectType ref="_B33B0C4E-7341-4766-883B-9BC4A8C30504" />
+			</orm:MandatoryConstraint>
+			<orm:MandatoryConstraint id="_57C007F9-7AF6-4030-8CFC-30B2C23569C9" Name="ImpliedMandatoryConstraint266" IsImplied="true">
+				<orm:RoleSequence>
+					<orm:Role id="_AF7CF19B-064C-4099-8922-3E72056DB8CA" ref="_F1B452C4-5857-47E1-8BC1-17DAB491CAB3" />
+				</orm:RoleSequence>
+				<orm:ImpliedByObjectType ref="_FE389BD7-9845-4299-A3B6-6C5CF2E37F51" />
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_D1D95B6B-FBF0-460C-A4B2-2BB0812AA3BA" Name="InternalUniquenessConstraint773" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_E714B032-4767-4F19-92DA-5D7EE6318910" ref="_A6EB21CC-1C6A-4264-8D5D-B1774D42D112" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_48F18F7A-B3E4-47B3-9130-CDC76A3182BE" Name="SimpleMandatoryConstraint333" IsSimple="true">
+				<orm:RoleSequence>
+					<orm:Role id="_91D0352E-DC9E-4722-94BE-990318D7EBE3" ref="_A6EB21CC-1C6A-4264-8D5D-B1774D42D112" />
+				</orm:RoleSequence>
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_CF2545DB-85DE-482B-BBB2-27E783559057" Name="InternalUniquenessConstraint774" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_EF0C924D-4EC3-46BA-A80B-6E1618A3920C" ref="_F1B452C4-5857-47E1-8BC1-17DAB491CAB3" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_17E962C6-2FE1-4975-869C-F2FB381222A4" Name="ImpliedMandatoryConstraint267" IsImplied="true">
+				<orm:RoleSequence>
+					<orm:Role id="_8588CD28-260C-4E2F-AAC0-978191CF79B2" ref="_CB34D7E0-8108-4DB8-AEA5-A3A1632A059E" />
+				</orm:RoleSequence>
+				<orm:ImpliedByObjectType ref="_BCA30ED6-B190-4CA6-9249-37334435DF15" />
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_8B94636B-C4B3-46E5-91DF-409F311307D3" Name="InternalUniquenessConstraint775" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_7F24D9DF-B2D3-441F-A788-D96566A263DA" ref="_372EA799-65E9-4336-A359-D4D581CEF2A2" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_1118E799-BBFF-43D8-BFC3-CBD1C294C2C0" Name="ImpliedMandatoryConstraint268" IsImplied="true">
+				<orm:RoleSequence>
+					<orm:Role id="_3F761F6F-F260-4A39-BDB5-AA5539247608" ref="_B18CC4AC-0158-4F2E-B367-BDCBDAF4CD63" />
+				</orm:RoleSequence>
+				<orm:ImpliedByObjectType ref="_0697400A-79B4-4432-957B-24F0A3E167DD" />
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_246F64BF-83DC-4B8C-9DE0-DF20074C2C2A" Name="InternalUniquenessConstraint776" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_7BA07423-2AC8-4355-8FD0-1C39AAA8B716" ref="_389E5496-6B55-4305-9EA7-B1B002B5F522" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_CC25F954-01B5-4A07-A032-AB88549DD921" Name="SimpleMandatoryConstraint334" IsSimple="true">
+				<orm:RoleSequence>
+					<orm:Role id="_97BB5E23-3F93-4F2E-829A-5780E3FB9CC9" ref="_389E5496-6B55-4305-9EA7-B1B002B5F522" />
+				</orm:RoleSequence>
+			</orm:MandatoryConstraint>
+			<orm:MandatoryConstraint id="_372E2FC2-DF66-4E11-BE45-ED28C169440E" Name="ImpliedMandatoryConstraint269" IsImplied="true">
+				<orm:RoleSequence>
+					<orm:Role id="_AD6834E0-8DB0-4947-ADB2-6EB3514D8D0F" ref="_D8A56A93-AFA4-4580-9E84-00D678359D63" />
+				</orm:RoleSequence>
+				<orm:ImpliedByObjectType ref="_E608D53F-E042-4A3F-81B1-522859DA59E8" />
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_A3A575FF-9B1D-44CA-919C-2EA9DF1582B7" Name="InternalUniquenessConstraint777" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_25BB082C-9B31-489E-8F70-4748772AB3DD" ref="_CC7F945B-4169-42E4-A651-8656B6540DD2" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
+			<orm:MandatoryConstraint id="_FF19F5C2-FA14-4310-99D0-62753E4C4F08" Name="SimpleMandatoryConstraint335" IsSimple="true">
+				<orm:RoleSequence>
+					<orm:Role id="_7DAE08B6-C4AB-4B1B-836D-DE0D60C39C03" ref="_CC7F945B-4169-42E4-A651-8656B6540DD2" />
+				</orm:RoleSequence>
+			</orm:MandatoryConstraint>
+			<orm:UniquenessConstraint id="_7A0B0EAC-458E-4E95-8B2D-6BC6A7ED65ED" Name="InternalUniquenessConstraint778" IsInternal="true">
+				<orm:RoleSequence>
+					<orm:Role id="_B19397F6-5592-4644-93D9-DD9175FBE440" ref="_BFFDC4A5-7315-412E-B05F-25822A4B7CB3" />
+				</orm:RoleSequence>
+			</orm:UniquenessConstraint>
 		</orm:Constraints>
 		<orm:DataTypes>
 			<orm:UnspecifiedDataType id="_75EA85C2-1A83-415B-A49C-FCBB218BCD3B" />
@@ -37268,6 +38026,7 @@ or a checklist.</orm:Text>
 			<orm:UnsignedIntegerNumericDataType id="_D1B5152D-8878-4B1B-9FC0-787DAEA55DCB" />
 			<orm:LargeLengthRawDataDataType id="_1FA1B312-6B20-45DD-9D6A-C58BFE38FAD1" />
 			<orm:SignedIntegerNumericDataType id="_A4804BFB-3C90-4FEF-98F4-611F097C34CF" />
+			<orm:SignedLargeIntegerNumericDataType id="_4B1ABD11-9A33-45DD-9A4A-C331810CC3FB" />
 		</orm:DataTypes>
 		<orm:Functions>
 			<orm:Function id="_124193E2-394E-9EBE-DD4B-85257E1A7F69" Name="minutes">
@@ -44346,6 +45105,96 @@ or a checklist.</orm:Text>
 					<ormDiagram:Role ref="_F0303285-4638-4454-86C2-AF9219487930" />
 				</ormDiagram:RoleDisplayOrder>
 			</ormDiagram:FactTypeShape>
+			<ormDiagram:ObjectTypeShape id="_8A0223BB-EF78-4D45-B9C4-7838A7649BBA" IsExpanded="true" AbsoluteBounds="35.05555555555556, 0.75, 0.835, 0.22944444444444445">
+				<ormDiagram:Subject ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:ObjectTypeShape id="_47E75AD3-B390-4EDB-81F6-052675625CDB" IsExpanded="true" AbsoluteBounds="36.611111111111114, 0.75, 0.56, 0.22944444444444445">
+				<ormDiagram:Subject ref="_2F7FEBD4-4AC8-4462-8674-8F4D30C3E2F4" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:FactTypeShape id="_D37AD594-381F-47B4-A138-DF475437016A" IsExpanded="true" AbsoluteBounds="35.986111111111114, 0.7361111111111112, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_C5E6C55B-7755-49B1-8216-0434673DEC47" IsExpanded="true" AbsoluteBounds="35.986111111111114, 1.0447000001034803, 1.4000000000000001, 0.1295030266046524">
+						<ormDiagram:Subject ref="_0271973F-CC1D-444B-9F0A-DC13E75BB6B0" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_748EB88C-EACB-457C-94FF-5C1217F5F267" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_0225580B-55F7-41C8-A6CF-86849FC89DEE" />
+					<ormDiagram:Role ref="_79F255BB-202C-4696-93EE-2F3D482E4927" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:FactTypeShape id="_799FD8D9-0DA6-44E0-AADE-DA899EE38516" IsExpanded="true" AbsoluteBounds="24.75, 0.5138888888888888, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_242CF7BE-93F7-4C00-8910-8A3A9D647276" IsExpanded="true" AbsoluteBounds="24.75, 0.8224777778812581, 1.6, 0.1295030266046524">
+						<ormDiagram:Subject ref="_9F031249-EA24-4E42-81F9-D8D2AE56ED1A" />
+					</ormDiagram:ReadingShape>
+					<ormDiagram:RoleNameShape id="_EEC035F3-4B5A-4F70-8C7E-A7689AABA57D" IsExpanded="true" AbsoluteBounds="24.981944444496186, 0.41083333338507344, 0.05, 0.05">
+						<ormDiagram:Subject ref="_17451361-A621-43BD-B0E1-69A030C3332C" />
+					</ormDiagram:RoleNameShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_72DC7D46-0C06-44E6-A41D-56561D781690" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_11549985-C501-4BBE-9B9B-677BFD2BF688" />
+					<ormDiagram:Role ref="_17451361-A621-43BD-B0E1-69A030C3332C" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:FactTypeShape id="_8E255DEF-C0FF-44F3-9C15-BFE57CC18269" IsExpanded="true" AbsoluteBounds="23.833333333333332, 0.5138888888888888, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_BDE31995-2022-4171-9E4D-D678935217A9" IsExpanded="true" AbsoluteBounds="23.833333333333332, 0.8224777778812581, 1.5, 0.1295030266046524">
+						<ormDiagram:Subject ref="_62EF0554-9471-4468-B08B-DF9AB913C85C" />
+					</ormDiagram:ReadingShape>
+					<ormDiagram:RoleNameShape id="_67008268-D2B9-463A-A22B-60F191BD03A0" IsExpanded="true" AbsoluteBounds="24.065277777829518, 0.41083333338507344, 0.05, 0.05">
+						<ormDiagram:Subject ref="_416A7221-2E85-4293-B423-1EA483D060EC" />
+					</ormDiagram:RoleNameShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_4A7301C0-DBDF-4D7C-AA55-43421C48D542" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_7CD88666-AD79-4F9C-9B81-27ACECB967EA" />
+					<ormDiagram:Role ref="_416A7221-2E85-4293-B423-1EA483D060EC" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:FactTypeShape id="_6598B597-D234-4A69-A266-D76980560F22" IsExpanded="true" AbsoluteBounds="18, 1.4861111111111112, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_E93A61C4-5E00-4E74-B5A9-2107A0C34E7D" IsExpanded="true" AbsoluteBounds="18, 1.7947000001034803, 1.4000000000000001, 0.1295030266046524">
+						<ormDiagram:Subject ref="_B533642C-9CA0-45F6-9711-3CFEC38435E2" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_4E5B6889-87A1-436D-BBC6-9D133EFEA193" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_55F40C3C-347C-4C7E-A630-4B2F5A5208A6" />
+					<ormDiagram:Role ref="_70315124-5FFF-4193-B4B5-36D039E914EF" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:ObjectTypeShape id="_C24F090D-D77B-479C-B444-7F3B187A9C74" IsExpanded="true" AbsoluteBounds="37.94444444444444, 0.6944444444444444, 0.89, 0.3590277777777778">
+				<ormDiagram:Subject ref="_D73F00DF-29C6-4865-9A41-EBD753563D44" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:FactTypeShape id="_59A84038-CE5D-4085-A38E-C086B8015178" IsExpanded="true" AbsoluteBounds="36.736111111111114, 1.0416666666666667, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_3992C2BC-F97E-4DE8-95DE-C9EEE22D00B2" IsExpanded="true" AbsoluteBounds="36.736111111111114, 1.3502555556590359, 1.4500000000000002, 0.1295030266046524">
+						<ormDiagram:Subject ref="_6B10E177-8650-453E-AA16-5AD7B4C7727D" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_AF67306F-37F4-4029-85ED-88F5982DFEE3" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_5390C3CD-9403-47EA-A44A-8941188F844D" />
+					<ormDiagram:Role ref="_6EC5B8B7-CAD9-48CB-8A26-C8D3A0C2BDFF" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:ObjectTypeShape id="_B7556AF8-1248-47DE-AD87-BF4CFC45DAF5" IsExpanded="true" AbsoluteBounds="39.138888888888886, 0.6944444444444444, 1.385, 0.3590277777777778">
+				<ormDiagram:Subject ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:FactTypeShape id="_0043E470-B252-4A59-80D0-C3CD46BA6FF5" IsExpanded="true" AbsoluteBounds="37.458333333333336, 0.75, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_7F8278E0-9CE2-4D76-9B62-40BEFF3C35A5" IsExpanded="true" AbsoluteBounds="37.458333333333336, 1.0585888889923691, 1.9000000000000001, 0.1295030266046524">
+						<ormDiagram:Subject ref="_95135EBC-80F9-4BC7-817D-29E2CA9F684F" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_CA53C59D-602D-491D-9294-C850149D206B" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_637B7D64-2FD5-4211-AF8F-F4C75518AD43" />
+					<ormDiagram:Role ref="_E5F4AEC4-6C56-4DA4-AF6F-86207B13DBE2" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
 		</ormDiagram:Shapes>
 		<ormDiagram:Subject ref="_2C7E073F-10CB-4429-9D8F-D072A08D2C9F" />
 	</ormDiagram:ORMDiagram>
@@ -45258,6 +46107,24 @@ or a checklist.</orm:Text>
 					<ormDiagram:Role ref="_5E0AEE50-6376-47E9-A955-9556E899A2EB" />
 				</ormDiagram:RoleDisplayOrder>
 			</ormDiagram:FactTypeShape>
+			<ormDiagram:ObjectTypeShape id="_FC0B4601-16A6-48AC-97B1-E7ECDD69CAF5" IsExpanded="true" AbsoluteBounds="14.597222222222221, 0.8888888888888888, 0.56, 0.22944444444444445">
+				<ormDiagram:Subject ref="_2F7FEBD4-4AC8-4462-8674-8F4D30C3E2F4" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:FactTypeShape id="_4881898E-C30D-4AEB-80BF-B1C9FDFBF3BD" IsExpanded="true" AbsoluteBounds="11.069444444444445, 3.9583333333333335, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_52ED3D27-7513-4593-80F6-4194E517D3AB" IsExpanded="true" AbsoluteBounds="11.069444444444445, 4.266922222325702, 1.8500000000000003, 0.1295030266046524">
+						<ormDiagram:Subject ref="_D5EF432F-735E-421E-8A19-87C4D0BA6EA5" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_ADE1F2A4-5131-4E86-AE4E-6E17E3E942A4" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_1E2BC484-4033-4F58-9F40-1CF2FBCF90E8" />
+					<ormDiagram:Role ref="_2E9355C0-3FAA-4C60-BA86-9DA6418288A3" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:ObjectTypeShape id="_BD6614C7-571F-4B12-995E-0B029E67FDD9" IsExpanded="true" AbsoluteBounds="15.76388888888889, 0.8194444444444444, 0.7799999999999999, 0.3590277777777778">
+				<ormDiagram:Subject ref="_31998C5F-FF1E-4872-BCFE-3AA93A1B3B42" />
+			</ormDiagram:ObjectTypeShape>
 		</ormDiagram:Shapes>
 		<ormDiagram:Subject ref="_2C7E073F-10CB-4429-9D8F-D072A08D2C9F" />
 	</ormDiagram:ORMDiagram>
@@ -45464,18 +46331,6 @@ or a checklist.</orm:Text>
 			<ormDiagram:ObjectTypeShape id="_14CECC2C-6B55-4278-A352-CE75310EB9CB" IsExpanded="true" AbsoluteBounds="10.73611111111111, 9.347222222222221, 0.7799999999999999, 0.3590277777777778">
 				<ormDiagram:Subject ref="_31998C5F-FF1E-4872-BCFE-3AA93A1B3B42" />
 			</ormDiagram:ObjectTypeShape>
-			<ormDiagram:FactTypeShape id="_DE99B86C-CD84-49C0-AD9C-30278451551B" IsExpanded="true" AbsoluteBounds="9.708333333333334, 8.472222222222221, 0.3838888889923692, 0.24388888899236916">
-				<ormDiagram:RelativeShapes>
-					<ormDiagram:ReadingShape id="_7FC0494F-1455-471B-B966-7852778F988E" IsExpanded="true" AbsoluteBounds="9.708333333333334, 8.780811111214591, 1.05, 0.1295030266046524">
-						<ormDiagram:Subject ref="_517DE4B8-4D45-400A-9E60-D52B6AFE0FF0" />
-					</ormDiagram:ReadingShape>
-				</ormDiagram:RelativeShapes>
-				<ormDiagram:Subject ref="_AEC23651-BBCC-4F32-86B9-B0B9ED7281EE" />
-				<ormDiagram:RoleDisplayOrder>
-					<ormDiagram:Role ref="_B133CA4E-1A13-43BD-B02B-90C5BA3854F2" />
-					<ormDiagram:Role ref="_50284FF8-675B-4549-B34C-765090007DCE" />
-				</ormDiagram:RoleDisplayOrder>
-			</ormDiagram:FactTypeShape>
 			<ormDiagram:FactTypeShape id="_32A4690F-8B78-4A3E-B653-70425A7A610F" IsExpanded="true" AbsoluteBounds="9.75, 7.263888888888889, 0.3838888889923692, 0.24388888899236916">
 				<ormDiagram:RelativeShapes>
 					<ormDiagram:ReadingShape id="_F747F619-CA54-435A-B9E9-3A1DF8BDB164" IsExpanded="true" AbsoluteBounds="9.75, 7.572477777881257, 1.1500000000000001, 0.1295030266046524">
@@ -45488,9 +46343,6 @@ or a checklist.</orm:Text>
 					<ormDiagram:Role ref="_55F770C1-C3C0-4443-813E-EF920B243820" />
 				</ormDiagram:RoleDisplayOrder>
 			</ormDiagram:FactTypeShape>
-			<ormDiagram:ExternalConstraintShape id="_18395BE7-13D8-4454-B531-543D3D9A1F81" IsExpanded="true" AbsoluteBounds="10.902777777777779, 8.097222222222221, 0.16, 0.16">
-				<ormDiagram:Subject ref="_6E714A5E-84A2-4FD7-BBA6-BD9FFC5423DD" />
-			</ormDiagram:ExternalConstraintShape>
 			<ormDiagram:FactTypeShape id="_9914FEE5-8445-4FFF-8AF3-407483ABEA99" IsExpanded="true" AbsoluteBounds="8.791666666666666, 9.305555555555555, 0.24388888899236916, 0.3838888889923692" DisplayOrientation="VerticalRotatedRight">
 				<ormDiagram:RelativeShapes>
 					<ormDiagram:ReadingShape id="_0A88F8D2-4B0C-4FE5-9CC5-A01FFD7E7023" IsExpanded="true" AbsoluteBounds="9.027777777777779, 9.430555555555555, 1.4000000000000001, 0.1295030266046524">
@@ -45593,9 +46445,6 @@ or a checklist.</orm:Text>
 					<ormDiagram:Role ref="_84B2F25D-0231-46CA-AC9F-44E46FB84913" />
 				</ormDiagram:RoleDisplayOrder>
 			</ormDiagram:FactTypeShape>
-			<ormDiagram:ExternalConstraintShape id="_F98AFFA2-3BA6-45E8-A955-FCD747DEF769" IsExpanded="true" AbsoluteBounds="5.027777777777778, 1.7361111111111112, 0.16, 0.16">
-				<ormDiagram:Subject ref="_566AD698-FA3A-4EE6-9B12-717F5799C7B1" />
-			</ormDiagram:ExternalConstraintShape>
 			<ormDiagram:ObjectTypeShape id="_87C01CAD-0702-421E-AD2F-A71948B38BD4" IsExpanded="true" AbsoluteBounds="8.402777777777779, 1.8888888888888888, 0.44999999999999996, 0.22944444444444445">
 				<ormDiagram:Subject ref="_64C7769B-046B-495E-B2CD-AD0522B51F56" />
 			</ormDiagram:ObjectTypeShape>
@@ -45641,6 +46490,123 @@ or a checklist.</orm:Text>
 					<ormDiagram:Role ref="_556CA33E-3EF0-4864-B59F-14E92D480F98" />
 				</ormDiagram:RoleDisplayOrder>
 			</ormDiagram:FactTypeShape>
+			<ormDiagram:ObjectTypeShape id="_D7E305FA-989D-4C5C-B96C-479AF66DCA48" IsExpanded="true" AbsoluteBounds="11.930555555555555, 0.8194444444444444, 1.385, 0.3590277777777778">
+				<ormDiagram:Subject ref="_FAE2C340-C6B6-4816-990E-7D590C244842" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:FactTypeShape id="_FB4BB65C-7E3C-45EE-A82C-4EDC2D4AC782" IsExpanded="true" AbsoluteBounds="9.5, 2.263888888888889, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_86290892-7C04-4905-A549-D9194F65BA57" IsExpanded="true" AbsoluteBounds="9.5, 2.572477777881258, 1.5, 0.1295030266046524">
+						<ormDiagram:Subject ref="_E28BBBB8-F4BD-4B58-B413-52263F2CBB1C" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_EB06953E-7515-4C18-954E-17E86A17E7B7" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_F0873ABC-8AF7-4E8A-B6F4-A1BA38D14BB6" />
+					<ormDiagram:Role ref="_FD08D8F0-09E2-4194-96FA-5244123354C0" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:ExternalConstraintShape id="_307FB3BE-9D23-41A2-B4CD-EFC16D39D563" IsExpanded="true" AbsoluteBounds="6.916666666666667, 2.3333333333333335, 0.16, 0.16">
+				<ormDiagram:Subject ref="_60DC3915-E88A-4CED-8C09-4854CDC9AF65" />
+			</ormDiagram:ExternalConstraintShape>
+			<ormDiagram:ObjectTypeShape id="_F26469BA-0F9C-4F82-91AC-E7C382C166FC" IsExpanded="true" AbsoluteBounds="13.930555555555555, 0.8194444444444444, 0.7799999999999999, 0.3590277777777778">
+				<ormDiagram:Subject ref="_1660F6CB-8F66-4035-A24B-1114041EB14B" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:FactTypeShape id="_E3759C87-F1B2-4D99-AFF9-713F9D6249AD" IsExpanded="true" AbsoluteBounds="11.11111111111111, 4.375, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_2CC0F464-CFAF-4E7E-ADD4-C91D47AC1BF2" IsExpanded="true" AbsoluteBounds="11.11111111111111, 4.683588888992369, 1.1500000000000001, 0.1295030266046524">
+						<ormDiagram:Subject ref="_3551566D-5316-4378-9CA7-0636DEFDE180" />
+					</ormDiagram:ReadingShape>
+					<ormDiagram:RoleNameShape id="_514DE33C-8CB4-41D9-8C71-92852F87D03E" IsExpanded="true" AbsoluteBounds="11.343055555607297, 4.271944444496184, 0.05, 0.05">
+						<ormDiagram:Subject ref="_29F8C042-7780-4F8F-828C-6F0212EEA239" />
+					</ormDiagram:RoleNameShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_CEE45A70-C039-433F-8DE0-2A8A3D1F897E" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_DFB98A36-7CB7-417D-AEEB-8D17DFE9A6F6" />
+					<ormDiagram:Role ref="_29F8C042-7780-4F8F-828C-6F0212EEA239" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:ObjectTypeShape id="_23F73B91-E411-4A2C-B32E-7710BFB4B74A" IsExpanded="true" AbsoluteBounds="15.430555555555555, 0.8888888888888888, 0.56, 0.22944444444444445">
+				<ormDiagram:Subject ref="_A656B162-5E33-4AB6-A53D-3600E87A3D50" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:ObjectTypeShape id="_472D4BB8-FF71-4C8F-B214-FC56A4A47F5A" IsExpanded="true" AbsoluteBounds="16.680555555555557, 0.8888888888888888, 0.615, 0.22944444444444445">
+				<ormDiagram:Subject ref="_FE389BD7-9845-4299-A3B6-6C5CF2E37F51" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:ObjectTypeShape id="_9C619305-7A8D-4353-93F9-7DD2132823E4" IsExpanded="true" AbsoluteBounds="17.958333333333332, 0.8888888888888888, 0.67, 0.22944444444444445">
+				<ormDiagram:Subject ref="_BCA30ED6-B190-4CA6-9249-37334435DF15" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:ObjectTypeShape id="_1BE674EA-35FC-4132-8884-B4F80581B1EB" IsExpanded="true" AbsoluteBounds="19.291666666666668, 0.8888888888888888, 0.67, 0.22944444444444445">
+				<ormDiagram:Subject ref="_0697400A-79B4-4432-957B-24F0A3E167DD" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:ObjectTypeShape id="_CCB26FE7-6DE4-49DF-800B-C73D4A999740" IsExpanded="true" AbsoluteBounds="20.625, 0.8888888888888888, 0.67, 0.22944444444444445">
+				<ormDiagram:Subject ref="_E608D53F-E042-4A3F-81B1-522859DA59E8" />
+			</ormDiagram:ObjectTypeShape>
+			<ormDiagram:FactTypeShape id="_599606A7-6CB8-43C7-B8D2-EF57EF2F737C" IsExpanded="true" AbsoluteBounds="16.15277777777778, 0.875, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_D5AE2475-3097-445B-BB03-2036ED0BA611" IsExpanded="true" AbsoluteBounds="16.15277777777778, 1.1835888889923691, 1.25, 0.1295030266046524">
+						<ormDiagram:Subject ref="_A7BEA9F4-A2F0-47CA-A05E-358814580B53" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_589958DA-5F18-4EFB-A15C-C3C6ACF072BB" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_A6EB21CC-1C6A-4264-8D5D-B1774D42D112" />
+					<ormDiagram:Role ref="_F1B452C4-5857-47E1-8BC1-17DAB491CAB3" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:FactTypeShape id="_CA30ECFB-C0FE-491A-9072-722D39A0F753" IsExpanded="true" AbsoluteBounds="16.805555555555557, 1.1805555555555556, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_5C867844-DFAC-401D-8B14-75FDF058F478" IsExpanded="true" AbsoluteBounds="16.805555555555557, 1.4891444445479247, 1.55, 0.1295030266046524">
+						<ormDiagram:Subject ref="_9F053D4C-81C6-4A2A-9A9F-BC106F2AD137" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_E5EA6949-892D-4867-B53D-BD228104B2B3" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_372EA799-65E9-4336-A359-D4D581CEF2A2" />
+					<ormDiagram:Role ref="_CB34D7E0-8108-4DB8-AEA5-A3A1632A059E" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:FactTypeShape id="_E856A718-FEEF-4A53-9C49-9D2B96164660" IsExpanded="true" AbsoluteBounds="17.47222222222222, 0.875, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_09E3736D-1A12-4220-AEAF-4FB950043158" IsExpanded="true" AbsoluteBounds="17.47222222222222, 1.1835888889923691, 2, 0.1295030266046524">
+						<ormDiagram:Subject ref="_B636384D-B387-4F5D-87C1-427103027B4F" />
+					</ormDiagram:ReadingShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_0E0B52E8-EBC4-486E-9039-CD49D53C832E" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_389E5496-6B55-4305-9EA7-B1B002B5F522" />
+					<ormDiagram:Role ref="_B18CC4AC-0158-4F2E-B367-BDCBDAF4CD63" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:FactTypeShape id="_1A1FC3A5-3034-4558-B6A7-EB2DC239AE78" IsExpanded="true" AbsoluteBounds="18.13888888888889, 1.1805555555555556, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_83CBD9F3-C06C-4FE9-AB6D-2D596B7EF58D" IsExpanded="true" AbsoluteBounds="18.13888888888889, 1.4891444445479247, 1.6, 0.1295030266046524">
+						<ormDiagram:Subject ref="_2C265687-B539-4BA6-99CF-AF109D64201D" />
+					</ormDiagram:ReadingShape>
+					<ormDiagram:RoleNameShape id="_28247E13-8615-4872-B3BF-C5D159F2E49C" IsExpanded="true" AbsoluteBounds="18.370833333385075, 1.0775000000517403, 0.05, 0.05">
+						<ormDiagram:Subject ref="_D8A56A93-AFA4-4580-9E84-00D678359D63" />
+					</ormDiagram:RoleNameShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_742BC328-601F-4DF4-BDA6-E875376521D0" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_CC7F945B-4169-42E4-A651-8656B6540DD2" />
+					<ormDiagram:Role ref="_D8A56A93-AFA4-4580-9E84-00D678359D63" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
+			<ormDiagram:FactTypeShape id="_834B0217-B0F3-4897-9322-E4B22207C994" IsExpanded="true" AbsoluteBounds="14.819444444444445, 0.875, 0.3838888889923692, 0.24388888899236916">
+				<ormDiagram:RelativeShapes>
+					<ormDiagram:ReadingShape id="_380FF81A-2D6A-4876-B401-12FB03A92819" IsExpanded="true" AbsoluteBounds="14.819444444444445, 1.1835888889923691, 1.2000000000000002, 0.1295030266046524">
+						<ormDiagram:Subject ref="_E065FF75-D7CF-4A09-AA01-C34A079CFF50" />
+					</ormDiagram:ReadingShape>
+					<ormDiagram:RoleNameShape id="_E2683E48-F6EB-48E2-9317-CA2B4E60B642" IsExpanded="true" AbsoluteBounds="15.051388888940629, 0.7719444444961847, 0.05, 0.05">
+						<ormDiagram:Subject ref="_E55C5DD9-3DB0-49E0-B57F-2A985EFB143A" />
+					</ormDiagram:RoleNameShape>
+				</ormDiagram:RelativeShapes>
+				<ormDiagram:Subject ref="_96BA9D94-702A-49A9-B4A0-718C64319C62" />
+				<ormDiagram:RoleDisplayOrder>
+					<ormDiagram:Role ref="_BFFDC4A5-7315-412E-B05F-25822A4B7CB3" />
+					<ormDiagram:Role ref="_E55C5DD9-3DB0-49E0-B57F-2A985EFB143A" />
+				</ormDiagram:RoleDisplayOrder>
+			</ormDiagram:FactTypeShape>
 		</ormDiagram:Shapes>
 		<ormDiagram:Subject ref="_2C7E073F-10CB-4429-9D8F-D072A08D2C9F" />
 	</ormDiagram:ORMDiagram>
@@ -45649,6 +46615,7 @@ or a checklist.</orm:Text>
 			<ormcd:Override ref="_41C1A239-7FFC-4DB2-9E16-14C52E846C42" Name="DistanceUnit" />
 			<ormcd:Sync ref="_41C1A239-7FFC-4DB2-9E16-14C52E846C42" Direction="Down" />
 			<ormcd:Sync ref="_85EE3DE3-F6D0-48E6-8ACE-B4E615636FC8" Direction="Down" />
+			<ormcd:Sync ref="_1E0E5672-BBE6-4D09-963A-D3AE8C510B6C" Direction="Down" />
 		</ormcd:Mapping>
 	</ormcd:CoreDataMappings>
 	<ormq:Queries>

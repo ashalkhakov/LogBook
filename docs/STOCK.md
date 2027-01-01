@@ -89,6 +89,20 @@ says when it was last counted and when it is next to be. A new catalog gets
 one warehouse with one location ("Main", "Default"), so a person with one
 shelf never sees either until they want a second.
 
+A location's **Inside**, in the inspector, is the one it is within: any
+other of its warehouse, or the warehouse itself; never itself, nor one
+within it. The list has it too, each location after what it is inside.
+
+**Add Shelves…** makes a rack's or a wall's locations at once: the rack by
+name (new, or one there already; none, for shelves straight in the room),
+its sections (A to D, left to right) and its shelves (1 to 5, from the
+bottom up), so "B3" is the third shelf up in the second section. Sections
+or shelves alone do too, and either may be letters or numbers (1 and 1 come
+to "1-1"). The sheet says what it will make. Those there already are left
+as they are, so a rack that grew is done by adding it again, larger. At
+most 200 at once; nothing is kept until Save. **Print Labels…** then has
+them all ticked.
+
 **Who works where.** A warehouse's staff: a user and their role, keeper or
 manager. The catalog's owner may do anything; a manager what keepers may,
 and orders, counts and the warehouse's locations; a keeper receives, ships,
@@ -360,25 +374,29 @@ so SKUs have room for 120 characters.
 
 Every location and every unit can carry a **label**: a QR code, its name,
 and under it where it is (a location) or its serial number (a unit). A
-scan then says which one it is.
+scan then says which one it is. An asset's label is its unit's, the same
+one; a place of the maintenance side has a label too, printed, stuck on
+and moved in the same way ([MAINTENANCE.md](MAINTENANCE.md#labels)).
 
-1. **A printer is set up** once, by the catalog's owner, on the desktop:
-   the catalog's **Printers** page, **+**, its name, its address (the
-   queue at the print server, `ipp://server/printers/name`), its labels'
-   width and height in millimetres and its dots per inch. **Print Test
-   Label** tries it. The server prints, never the desktop or the phone, and
-   only on the queues its settings allow ([SERVER.md](SERVER.md#label-printers)).
+1. **A printer is set up** once, on the desktop: **Settings > Printers**,
+   **+**, its name, its address (the queue at the print server,
+   `ipp://server/printers/name`), its labels' width and height in
+   millimetres (58 by 40, unless changed) and its dots per inch. **Print
+   Test Label** tries it. It is everyone's, for stock and maintenance alike;
+   whoever added it changes it. The server prints, never the desktop or the
+   phone, and only on the queues its settings allow
+   ([SERVER.md](SERVER.md#label-printers)).
 2. **Labels are printed.** On the desktop, **Print Labels…** under a
    warehouse's locations, or under an item's units: those with no label yet
    are ticked, to be changed. On the phone, **Print Label** on a location's
    page or a unit's. With several printers, one is chosen. Each thing that
-   has no code is given one as it is printed (`LC-1A2B3C4D` a location's,
-   `LB-1A2B3C4D` a unit's); one that has a code keeps it. A code already on
+   has no code is given the next one as it is printed ([Codes](#codes));
+   one that has a code keeps it. A code already on
    a shelf can be typed on the desktop (its Code), or scanned on the
    phone (Scan the Code on It…).
 3. **They are stuck on.** A label printed is *To stick on* until it is said
    to be stuck on: on the phone, Overview, **Labels to Stick On**, scan
-   each one where it now is; on the desktop, the Printers page's list,
+   each one where it now is; on the desktop, the list under Settings > Printers,
    **Mark as Stuck On**. **Print Again…** there prints one that was spoilt.
 
 **Scanned** on the phone (Items, Scan), a location's label opens its page,
@@ -386,13 +404,46 @@ what it holds; a unit's, the unit. Where a move, a receipt, a shipment or a
 count asks for a location, **Scan Its Label…** chooses it. On the desktop,
 a scanner's reading in Stock's search opens either.
 
+### Codes
+
+A thing with no code gets the next of its kind's when its label is
+printed. **Settings > Label Codes** has the three kinds (assets and stock
+units, warehouse locations, places), each with what its codes start with,
+how many digits they have at least, and the next number; what the next code
+will be is shown. Choose one, change it in the inspector (or in the list, by
+a double click), and Save. Unless changed, they are `LB-00001`, `LC-00001` and
+`PL-00001`, and count up by one. Nothing at all before the number is fine
+too. Who first changes a kind's keeps it, and only they change it after.
+
+Only the server gives numbers out, so two devices never get the same one.
+No number is given twice: one already on something, or ever given before
+(even to what was since deleted), is passed over. Changing how the next
+codes are made changes none already given. Below is every code given: to
+what, by whom, when.
+
+**Codes you already have stay.** A code is plain text that is looked up,
+never read for a meaning, so the labels of another system do as they are,
+whatever is in them (InvenTree's `{"stocklocation": 1234}`, a maker's
+barcode), up to 40 characters: scan each onto its thing on the phone (Scan
+the Code on It…), and nothing needs a new label.
+
 A code belongs to the thing, not to its label (`Shared/LBTags.h`), so an
-RFID tag could carry the same code later. A code is on one thing only.
+RFID tag could carry the same code later. A code is on one thing only, of
+whatever kind.
+
+**A code in use is moved** where it is given to another thing: typed there
+on the desktop and saved, or scanned onto it on the phone. Both say what it
+is on and ask first. Moved, the first is left with no code and no label,
+and what was recorded of each stays its own. Not moved, both are as they
+were. The server moves it, so offline it is refused. Giving or moving a
+code is for who is responsible for the thing, and moving it for who is
+responsible for both ([Who may](#who-may)). Each code given is kept, with who gave
+it and when.
 Printing needs the server: offline, it is refused, and nothing is printed.
 
-The Assets page's Print Labels… is another thing: a sheet of the assets'
-labels, printed on an ordinary printer by the desktop itself
-([MAINTENANCE.md](MAINTENANCE.md)).
+The Assets page's Print Labels… prints on these printers too, or on a
+sheet, on an ordinary printer, by the desktop itself
+([MAINTENANCE.md](MAINTENANCE.md#labels)).
 
 ## Moves: transfers and adjustments
 
@@ -584,12 +635,17 @@ set.
 |---|---|---|---|
 | catalog, items, kits, categories, suppliers, customers | yes | | |
 | warehouses, locations, staff | yes | locations of theirs | |
-| label printers: set up, try | yes | | |
 | print labels, say they are stuck on | yes | at theirs | at theirs |
+| give a location a code, or move it | yes | at theirs | |
+| give a unit a code, or move it | yes, and its asset's owner | | |
 | orders: make, confirm, close, cancel | yes | yes | |
 | receive, ship, return, transfer, adjust, count, assemble | yes | at theirs | at theirs |
 | a record's parts: its sale, from where it ships | yes | at theirs | at theirs |
 | see the catalog | yes | yes | yes |
+
+Label printers and how codes are made are no catalog's: everyone signed in
+sees them and may add a printer; one is changed, tried and removed by who
+added it, and a kind's codes by who first set them.
 
 It is `Server/Logbook.permissions.plist`, as relations (ODataKit's
 permissions file): the service checks every read, write and action
@@ -611,7 +667,7 @@ Logbook's namespace):
 | an assembly's moves | `<assembly id> uses <item id>`, `<assembly id> makes` |
 | a count's adjustment | `<count id> for <item id> at <location id>` |
 | a holding | `<item id> at <location id>` |
-| a label | `label of <location or unit id>` |
+| a label | `label of <location, unit or place id>` |
 | a reorder's draft order, its lines | `reorder <rule date> from <supplier id>`, `<order id> for <item id>` |
 
 A holding named by its item and location is one holding however many
@@ -634,7 +690,8 @@ devices make it.
   | `Assemble` | a kit | `Batches`, `At`, `Day`, `Disassemble` | the assembly |
   | `Count` | a warehouse | `Location` (none: all of it), `Found` [{Item, Location, Quantity}], `Day` | the count |
   | `Reorder` | a warehouse | `Day` | the drafts |
-  | `PrintLabels` | a printer | `Locations` [id], `Units` [id] (200 at most) | the labels |
+  | `PrintLabels` | a printer | `Locations` [id], `Units` [id], `Places` [id] (200 at most) | the labels |
+  | `TakeCode` | a location, a unit, a place | `Code`, `From` (what it is on now, where it is in use) | nothing |
   | `TestPrint` | a printer | | nothing |
 
   An order or a count posted with no number is given the next.

@@ -1,10 +1,14 @@
 #import "LBLabelsPhone.h"
+#import "LBStockPhone.h"
 #import "LBStockControllers.h"
 #import "LBiOSControllers.h"
 #import "LBAreasPhone.h"
 #import "LBFormRows.h"
 #import "LBSyncStatus.h"
 #import "LBDisplay.h"
+#import "LBLocalStore.h"
+#import "LBPrinting.h"
+#import "LBProcedures.h"
 #import "Holding+CoreDataClass.h"
 
 #pragma mark - Choosing
@@ -46,20 +50,120 @@ void LBOfferPlaces(UIViewController *over, UITableViewCell *cell, NSString *titl
     [over presentViewController:sheet animated:YES completion:nil];
 }
 
-void LBPrintLabel(UIViewController *over, UITableViewCell *cell, LBStockPhone *phone, NSManagedObject<LBLabelled> *thing, void (^done)(void)) {
-    NSArray<Printer *> *printers = thing.lb_labelCatalog.lb_printers;
-    if (!printers.count) {
-        return LBTell(over, @"No Printer", @[ @"A printer is set up on the desktop, on the catalog's Printers page: it comes here as the phone syncs." ]);
-    }
+void LBPrintLabel(UIViewController *over, UITableViewCell *cell, LBLocalStore *store, NSManagedObject<LBLabelled> *thing, void (^done)(void)) {
+    NSArray<Printer *> *printers = [Printer lb_allInContext:store.context];
+    if (!printers.count)
+        return LBTell(over, @"No Printer", @[ @"A printer is set up on the desktop: Printers, under Settings in the sidebar. It comes here as the phone syncs." ]);
     void (^on)(Printer *) = ^(Printer *printer) {
-        NSArray *problems = nil;
-        BOOL printed = [phone printLabelsOf:@[ thing ] on:printer problems:&problems];
+        NSError *error = nil;
+        BOOL printed = (!store.context.hasChanges || [store save:&error])
+            && [[[LBPrinting alloc] initWithStore:store] printLabelsOf:@[ thing ] on:printer error:&error];
         done();
-        LBTell(over, printed ? @"Printed" : @"Not Printed", printed ? @[ @"Stick it on, then scan it from Overview, Labels to Stick On." ] : problems ?: @[]);
+        LBTell(over, printed ? @"Printed" : @"Not Printed", printed ? @[ @"Stick it on, then scan it from Labels to Stick On." ]
+                                                                    : [LBLocalStore sentencesOfError:error]);
     };
     if (printers.count == 1) return on(printers[0]);
     LBOfferChoices(over, cell, @"Print On", printers, on);
 }
+
+void LBScanCodeOnto(UIViewController *over, LBLocalStore *store, NSManagedObject<LBLabelled> *thing, void (^done)(void)) {
+    __weak UIViewController *weakOver = over;
+    LBPresentScanner(over, ^(NSString *text) {
+        UIViewController *controller = weakOver;
+        if (!controller) return;
+        LBPrinting *labels = [[LBPrinting alloc] initWithStore:store];
+        NSManagedObject<LBLabelled> *had = nil;
+        NSError *error = nil;
+        BOOL given = [labels giveCode:text to:thing moving:NO usedBy:&had error:&error];
+        if (given || !had) {
+            done();
+            if (!given) LBTell(controller, @"Not Saved", [LBLocalStore sentencesOfError:error]);
+            return;
+        }
+        NSString *asked = [NSString stringWithFormat:@"%@ is on %@. Moved to %@, it leaves that with no label; what was recorded of each stays its own.",
+                                                     text, had.lb_labelTitle, thing.lb_labelTitle];
+        UIAlertController *ask = [UIAlertController alertControllerWithTitle:@"Move This Label?" message:asked preferredStyle:UIAlertControllerStyleAlert];
+        [ask addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+        [ask addAction:[UIAlertAction actionWithTitle:@"Move" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+            NSError *refused = nil;
+            BOOL moved = [labels giveCode:text to:thing moving:YES usedBy:NULL error:&refused];
+            done();
+            if (!moved && weakOver) LBTell(weakOver, @"Not Moved", [LBLocalStore sentencesOfError:refused]);
+        }]];
+        [controller presentViewController:ask animated:YES completion:nil];
+    });
+}
+
+#pragma mark - A label
+
+/* A thing's code and label, as its page says them; and what is done. */
+NSArray<NSArray<NSString *> *> *LBLabelFacts(NSManagedObject<LBLabelled> *thing) {
+    return @[ @[ @"Code", thing.assetTag ?: @"None yet" ], @[ @"Label", thing.label ? thing.lbLabelState : @"Not printed" ] ];
+}
+
+NSString * const LBLabelNote = @"Printing gives it a code where it has none. A code already on it can be scanned instead.";
+
+@implementation LBLabelViewController {
+    NSManagedObject<LBLabelled> *_thing;
+    LBLocalStore *_store;
+}
+
+- (instancetype)initWithThing:(NSManagedObject<LBLabelled> *)thing store:(LBLocalStore *)store {
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        _thing = thing;
+        _store = store;
+        self.title = @"Label";
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:LBLocalStoreDidChangeNotification object:store];
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)reload {
+    if (self.isViewLoaded) [self.tableView reloadData];
+}
+
+- (NSArray<NSArray<NSString *> *> *)rows {
+    return [@[ @[ @"Label of", _thing.lb_labelTitle ] ] arrayByAddingObjectsFromArray:LBLabelFacts(_thing)];
+}
+
+- (NSArray<NSString *> *)shownRows {
+    NSMutableArray *rows = [NSMutableArray array];
+    for (NSArray *row in [self rows]) [rows addObject:[row componentsJoinedByString:@": "]];
+    return rows;
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+    return 2;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    return section == 1 ? LBLabelNote : nil;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return section == 0 ? (NSInteger)[self rows].count : 2;
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSUInteger row = (NSUInteger)indexPath.row;
+    if (indexPath.section == 0) return LBValueCell([self rows][row][0], [self rows][row][1]);
+    return LBActionCell(row == 0 ? @"Print Label" : @"Scan the Code on It…", YES);
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if (indexPath.section != 1) return;
+    __weak LBLabelViewController *weakSelf = self;
+    void (^done)(void) = ^{ [weakSelf reload]; };
+    if (indexPath.row == 0) LBPrintLabel(self, [tableView cellForRowAtIndexPath:indexPath], _store, _thing, done);
+    else LBScanCodeOnto(self, _store, _thing, done);
+}
+
+@end
 
 static UIBarButtonItem *LBScanButton(id target) {
     UIBarButtonItem *scan = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"barcode.viewfinder"]
@@ -155,8 +259,7 @@ static UIBarButtonItem *LBScanButton(id target) {
 }
 
 - (NSArray<NSArray<NSString *> *> *)rows {
-    return @[ @[ @"Where", _location.lbTitle ?: @"" ], @[ @"Code", _location.assetTag ?: @"None yet" ],
-              @[ @"Label", _location.label ? _location.lbLabelState : @"Not printed" ] ];
+    return [@[ @[ @"Where", _location.lbTitle ?: @"" ] ] arrayByAddingObjectsFromArray:LBLabelFacts(_location)];
 }
 
 - (NSArray<NSString *> *)shownRows {
@@ -171,15 +274,6 @@ static UIBarButtonItem *LBScanButton(id target) {
     return rows;
 }
 
-- (BOOL)takeCode:(NSString *)code problems:(NSArray<NSString *> **)problems {
-    NSString *read = [code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if (!read.length) return NO;
-    _location.assetTag = read;
-    if ([_phone saveProblems:problems]) return YES;
-    [_phone.store.context rollback];
-    return NO;
-}
-
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
     return 3;
 }
@@ -189,7 +283,7 @@ static UIBarButtonItem *LBScanButton(id target) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (section == 1) return @"Printing gives it a code where it has none. A code already on the shelf can be scanned instead.";
+    if (section == 1) return LBLabelNote;
     return section == 2 && !_held.count ? @"Nothing." : nil;
 }
 
@@ -212,14 +306,9 @@ static UIBarButtonItem *LBScanButton(id target) {
         UIViewController *item = [[LBStockItemViewController alloc] initWithItem:_held[(NSUInteger)indexPath.row].stockItem phone:_phone];
         [self.navigationController pushViewController:item animated:YES];
     } else if (indexPath.section == 1 && indexPath.row == 0) {
-        LBPrintLabel(self, [tableView cellForRowAtIndexPath:indexPath], _phone, _location, ^{ [weakSelf reload]; });
+        LBPrintLabel(self, [tableView cellForRowAtIndexPath:indexPath], _phone.store, _location, ^{ [weakSelf reload]; });
     } else if (indexPath.section == 1) {
-        LBPresentScanner(self, ^(NSString *text) {
-            LBStockLocationViewController *page = weakSelf;
-            NSArray *problems = nil;
-            if (page && ![page takeCode:text problems:&problems]) LBTell(page, @"Not Saved", problems ?: @[]);
-            [page reload];
-        });
+        LBScanCodeOnto(self, _phone.store, _location, ^{ [weakSelf reload]; });
     }
 }
 
@@ -232,17 +321,23 @@ static UIBarButtonItem *LBScanButton(id target) {
 @end
 
 @implementation LBStockLabelsViewController {
-    LBStockPhone *_phone;
+    LBLocalStore *_store;
+    NSArray<Label *> *(^_ask)(void);
     NSArray<Label *> *_labels;
 }
 
 - (instancetype)initWithStockPhone:(LBStockPhone *)phone {
+    return [self initWithStore:phone.store labels:^{ return [phone labelsToStickOn]; }];
+}
+
+- (instancetype)initWithStore:(LBLocalStore *)store labels:(NSArray<Label *> *(^)(void))labels {
     if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
-        _phone = phone;
-        _labels = [phone labelsToStickOn];
+        _store = store;
+        _ask = [labels copy];
+        _labels = _ask();
         self.title = @"Labels to Stick On";
         self.navigationItem.rightBarButtonItem = LBScanButton(self);
-        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:LBLocalStoreDidChangeNotification object:phone.store];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:LBLocalStoreDidChangeNotification object:store];
     }
     return self;
 }
@@ -257,7 +352,7 @@ static UIBarButtonItem *LBScanButton(id target) {
 }
 
 - (void)reload {
-    _labels = [_phone labelsToStickOn];
+    _labels = _ask();
     self.navigationItem.rightBarButtonItem.enabled = _labels.count > 0;
     if (self.isViewLoaded) [self.tableView reloadData];
 }
@@ -281,11 +376,17 @@ static UIBarButtonItem *LBScanButton(id target) {
 }
 
 - (BOOL)scanned:(NSString *)code {
-    NSArray *problems = nil;
-    BOOL stuck = [_phone stuckOnCoded:code problems:&problems];
-    self.lastSaid = stuck ? nil : [problems componentsJoinedByString:@"\n"];
+    NSString *read = [code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    self.lastSaid = [NSString stringWithFormat:@"No label to stick on has the code %@.", read];
+    for (Label *label in _ask()) {
+        if (![label.lbCode isEqualToString:read]) continue;
+        [label lb_stuckOnAt:LBNow()];
+        NSError *error = nil;
+        self.lastSaid = [_store save:&error] ? nil : [[LBLocalStore sentencesOfError:error] componentsJoinedByString:@"\n"];
+        break;
+    }
     [self reload];
-    return stuck;
+    return self.lastSaid == nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {

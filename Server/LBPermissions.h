@@ -40,6 +40,12 @@ FOUNDATION_EXPORT NSString *_Nullable LBEmailOf(ODataRequest *request);
 // permissions (no sign-in). An action asks it of what a parameter names.
 FOUNDATION_EXPORT BOOL LBHolds(ODataRequest *request, NSString *relation, NSManagedObject *_Nullable object);
 
+// Who a change of the context's is by, for what the server keeps of it
+// (TagAssignment): the last signed-in user who wrote or acted there; nil,
+// not known. Said by the handlers; LBActsIn says it for an action.
+FOUNDATION_EXPORT User *_Nullable LBWriterIn(NSManagedObjectContext *context);
+FOUNDATION_EXPORT void LBActsIn(NSManagedObjectContext *context, ODataRequest *request);
+
 // Each entity set's handler; before ODataSyncService is made (it keeps a
 // handler that is already an ODataSyncSetHandler), after the service is
 // given its permissions.

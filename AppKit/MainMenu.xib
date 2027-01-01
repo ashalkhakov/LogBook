@@ -291,6 +291,17 @@
                                     <action selector="showExchangeRates:" target="appController" id="exchangeRatesItemAction"/>
                                 </connections>
                             </menuItem>
+                            <menuItem isSeparatorItem="YES" id="separatorSettings"/>
+                            <menuItem title="Printers" id="printersItem">
+                                <connections>
+                                    <action selector="showPrinters:" target="appController" id="printersItemAction"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Label Codes" id="labelCodesItem">
+                                <connections>
+                                    <action selector="showLabelCodes:" target="appController" id="labelCodesItemAction"/>
+                                </connections>
+                            </menuItem>
                         </items>
                     </menu>
                 </menuItem>

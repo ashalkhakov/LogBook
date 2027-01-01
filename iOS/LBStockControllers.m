@@ -599,7 +599,10 @@ static NSArray<NSArray<NSString *> *> *LBUnitFields(void) {
             return;
         }
         __weak LBStockUnitViewController *weakSelf = self;
-        LBPrintLabel(self, [tableView cellForRowAtIndexPath:indexPath], _phone, _unit, ^{ [weakSelf.tableView reloadData]; });
+        LBPrintLabel(self, [tableView cellForRowAtIndexPath:indexPath], _phone.store, _unit, ^{ [weakSelf.tableView reloadData]; });
+    } else if (indexPath.section == 2 && indexPath.row == 1 && !_unit.isInserted) {
+        __weak LBStockUnitViewController *weakSelf = self;
+        LBScanCodeOnto(self, _phone.store, _unit, ^{ [weakSelf.tableView reloadData]; });
     } else if (indexPath.section == 2) {
         NSString *title = LBUnitFields()[(NSUInteger)indexPath.row][0];
         __weak LBStockUnitViewController *weakSelf = self;

@@ -35,10 +35,13 @@ FOUNDATION_EXPORT NSString *LBStandingOf(NSDate *from, NSDate *_Nullable until, 
 
 @interface FunctionalLocation (LBPlaces)
 // A new place within the one given (nil: a site, at the top), kept by the
-// user: a site's an area, an area's a system (ISO 14224's levels 3 to 5).
+// user: a site's an area, an area's a system (ISO 14224's levels 3 to 5);
+// its labels printed where those of what it is within are.
 // Nothing saved.
 + (FunctionalLocation *)lb_newWithin:(nullable FunctionalLocation *)within keeper:(nullable User *)keeper
                            inContext:(NSManagedObjectContext *)context;
+// Whether it is the other, or within it.
+- (BOOL)lb_isIn:(FunctionalLocation *)other;
 @end
 
 @interface Crew (LBPlaces)
