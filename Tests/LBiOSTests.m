@@ -1278,10 +1278,12 @@ static BOOL const LBSyncSendsCycles = NO;
     form.what = @"Mirror cracked";
     form.priority = @"Urgent";
     form.note = @"The left one";
-    WorkRequest *request = [form ask:nil];
+    NSArray *refused = nil;
+    WorkRequest *request = [form askWithProblems:&refused];
     LBSync(store, @"synced");
     LBSay(request && [[list shownRows] isEqualToArray:@[ @"Mirror cracked — Golf · Urgent · Open" ]],
-          [NSString stringWithFormat:@"asked: listed open (%@)", [list shownRows]]);
+          [NSString stringWithFormat:@"asked: listed open (%@; of %@; refused: %@)", [list shownRows], [[app.phone shownAssets] valueForKey:@"lbTitle"],
+                                     [refused componentsJoinedByString:@"; "]]);
     if (!request) return;
     NSDictionary *there = LBServerHas([NSString stringWithFormat:@"Records(%@)", LBKey(request.id)]);
     LBSay([there[@"Title"] isEqual:@"Mirror cracked"] && [there[@"Priority"] isEqual:@"Urgent"], [NSString stringWithFormat:@"the server has it (%@)", there[@"Title"]]);
@@ -1296,7 +1298,8 @@ static BOOL const LBSyncSendsCycles = NO;
     LBSpin(0.8);
     LBSay(made && made.order == request.service && [made.order.title isEqual:@"Mirror cracked"] && [made.order.workState isEqual:LBWorkDraft]
               && [made.navigationController.topViewController isKindOfClass:[LBPlanWorkOrderViewController class]],
-          [NSString stringWithFormat:@"made a work order, a draft, Plan over its page (%@)", made.order.title]);
+          [NSString stringWithFormat:@"made a work order, a draft, Plan over its page (%@, %@, %@; %@)", made.order.title, made.order.workState,
+                                     made.order == request.service ? @"the request's" : @"not the request's", made.navigationController.viewControllers]);
     if (!made) return;
     LBSay(![[made shownRows] containsObject:@"Put Off…"], @"in no job: not put off");
 

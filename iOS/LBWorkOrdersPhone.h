@@ -33,6 +33,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 // One of the titles picked, in a list over the controller's navigation.
 FOUNDATION_EXPORT void LBPick(UIViewController *over, NSString *title, NSArray<NSString *> *titles, NSInteger chosen, void (^picked)(NSInteger index));
+// The order's page shown over the controller with Plan's form over it, in
+// one go: two screens pushed one after the other, each moving, may leave
+// the second out. The page.
+@class LBWorkOrderViewController;
+FOUNDATION_EXPORT LBWorkOrderViewController *LBShowPlanOf(Service *order, UIViewController *over, LBPhone *phone);
 // A refusal's sentences; "Not saved." where it has none.
 FOUNDATION_EXPORT NSArray<NSString *> *LBSentences(NSError *_Nullable error);
 // A day of the model (UTC) as a date picker shows it, here; today for none.

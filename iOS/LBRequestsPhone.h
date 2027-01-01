@@ -61,6 +61,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Ask: saved; the block given it. nil where refused, said at its fields.
 @property (nonatomic, copy, nullable) void (^asked)(WorkRequest *request);
 - (nullable WorkRequest *)ask:(nullable id)sender;
+// The same; why it was refused, every reason.
+- (nullable WorkRequest *)askWithProblems:(NSArray<NSString *> *_Nullable *_Nullable)problems;
 @end
 
 // New Request's form over the controller, in a navigation bar of its own.

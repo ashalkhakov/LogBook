@@ -210,9 +210,7 @@ void LBPresentNewRequest(UIViewController *over, LBPhone *phone, Asset *asset, v
         LBTell(self, @"Not Made", LBSentences(error));
         return nil;
     }
-    LBWorkOrderViewController *page = (LBWorkOrderViewController *)[self showOrder:sender];
-    [page plan:nil];
-    return page;
+    return LBShowPlanOf(_request.service, self, _phone);
 }
 
 - (void)decide:(BOOL (^)(NSError **error))decision {
@@ -327,6 +325,10 @@ void LBPresentNewRequest(UIViewController *over, LBPhone *phone, Asset *asset, v
 }
 
 - (WorkRequest *)ask:(id)sender {
+    return [self askWithProblems:NULL];
+}
+
+- (WorkRequest *)askWithProblems:(NSArray<NSString *> **)problems {
     [self.view endEditing:YES];
     LBLocalStore *store = _phone.store;
     WorkRequest *request = [WorkRequest lb_newOfAsset:_asset by:store.user inContext:store.context];
@@ -337,6 +339,7 @@ void LBPresentNewRequest(UIViewController *over, LBPhone *phone, Asset *asset, v
     BOOL saved = [LBWorkOrderSteps saveRequest:request store:store error:&error];
     NSArray<NSString *> *rest = [_rows showRefusal:saved ? nil : error in:self.tableView section:0];
     if (!saved) {
+        if (problems) *problems = LBSentences(error);
         if (rest.count) LBTell(self, @"Not Asked", rest);
         return nil;
     }

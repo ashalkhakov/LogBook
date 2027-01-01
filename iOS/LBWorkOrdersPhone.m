@@ -259,8 +259,7 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone);
         if (!list) return;
         [list dismissViewControllerAnimated:YES completion:^{
             list.state = 0;
-            UIViewController *page = [list showOrder:order];
-            [(LBWorkOrderViewController *)page plan:nil];
+            LBShowPlanOf(order, list, list->_phone);
         }];
     };
     UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:form];
@@ -644,6 +643,14 @@ static void LBPresentAssetPicker(UIViewController *over, LBPhone *phone) {
 }
 
 @end
+
+LBWorkOrderViewController *LBShowPlanOf(Service *order, UIViewController *over, LBPhone *phone) {
+    LBWorkOrderViewController *page = [[LBWorkOrderViewController alloc] initWithOrder:order phone:phone];
+    LBPlanWorkOrderViewController *form = [[LBPlanWorkOrderViewController alloc] initWithOrder:order phone:phone];
+    UINavigationController *navigation = over.navigationController;
+    [navigation setViewControllers:[navigation.viewControllers arrayByAddingObjectsFromArray:@[ page, form ]] animated:YES];
+    return page;
+}
 
 #pragma mark - Put off
 
