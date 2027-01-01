@@ -38,6 +38,22 @@ static NSString *LBRaisable(id where, NSString *element, NSString *whereWhy, NSS
     return nil;
 }
 
+/* The session opened and saved. What it refused it says by its elements,
+   and not as an error: made one here, each reason at its element. */
+static BOOL LBSaveSession(ORMFormSession *session, NSError **error) {
+    NSError *failure = nil;
+    if (session && [session open:&failure] && [session save:&failure]) return YES;
+    NSMutableArray<NSError *> *each = [NSMutableArray array];
+    for (NSString *element in [session.errors.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+        [each addObject:[NSError errorWithDomain:LBProceduresErrorDomain code:LBProceduresErrorRefused
+                                        userInfo:@{ NSLocalizedDescriptionKey: session.errors[element], @"ORMKeys": @[ element ] }]];
+    }
+    if (each.count == 1) failure = each.firstObject;
+    else if (each.count) failure = [NSError errorWithDomain:NSCocoaErrorDomain code:NSValidationMultipleErrorsError userInfo:@{ NSDetailedErrorsKey: each }];
+    if (error && failure) *error = failure;
+    return NO;
+}
+
 @implementation LBWorkOrderSteps
 
 + (BOOL)submitStep:(NSString *)formName ofOrder:(Service *)order store:(LBLocalStore *)store waiting:(BOOL *)waiting error:(NSError **)error {
@@ -102,7 +118,7 @@ static NSString *LBRaisable(id where, NSString *element, NSString *whereWhy, NSS
         return [store save:failure];
     }];
     session.key = order.id.UUIDString;
-    if (!session || ![session open:error] || ![session save:error]) {
+    if (!LBSaveSession(session, error)) {
         [context rollback];
         return nil;
     }
@@ -150,7 +166,7 @@ static LBTaskStep *LBOpenStep(Service *order) {
     ORMFormSession *session = form ? [[ORMFormSession alloc] initWithForm:form given:request.lb_given] : nil;
     [session useContext:context saving:^BOOL(NSManagedObjectContext *saving, NSError **failure) { return [store save:failure]; }];
     session.key = request.id.UUIDString;
-    if (session && [session open:error] && [session save:error]) return YES;
+    if (LBSaveSession(session, error)) return YES;
     [context rollback];
     return NO;
 }

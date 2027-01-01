@@ -1276,9 +1276,15 @@ static BOOL const LBSyncSendsCycles = NO;
     LBSay(![form ask:nil] && [form.formRows issuesOf:what].count == 1 && !store.context.hasChanges,
           [NSString stringWithFormat:@"asked for nothing: said under What (%@)", [form.formRows noteOf:what]]);
     form.what = @"Mirror cracked";
-    form.priority = @"Urgent";
     form.note = @"The left one";
+    /* What the form itself refuses: its reason, not only "Not saved.". */
+    form.priority = @"Soon";
     NSArray *refused = nil;
+    LBSay(![form askWithProblems:&refused] && refused.count && ![refused.firstObject isEqual:@"Not saved."] && !store.context.hasChanges
+              && [form.formRows issuesOf:[form.formRows.elements indexOfObject:@"priority"]].count,
+          [NSString stringWithFormat:@"no such priority: why, under Priority (%@)", [refused componentsJoinedByString:@"; "]]);
+    form.priority = @"Urgent";
+    refused = nil;
     WorkRequest *request = [form askWithProblems:&refused];
     LBSync(store, @"synced");
     LBSay(request && [[list shownRows] isEqualToArray:@[ @"Mirror cracked — Golf · Urgent · Open" ]],
